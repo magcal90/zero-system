@@ -2,6 +2,7 @@
 
 PLANTUML=plantuml
 DIAGRAMS_DIR=docs/diagrams
+DOCKER_COMPOSE?=docker compose
 
 PUML_FILES=$(wildcard $(DIAGRAMS_DIR)/*.puml)
 PNG_FILES=$(PUML_FILES:.puml=.png)
@@ -24,3 +25,17 @@ clean:
 shields:
 	@echo "# Shields Preview\n" > docs/SHIELDS-PREVIEW.md
 	@grep -oE '!\[[^]]*\]\([^)]*\)' docs/SHIELDS.md >> docs/SHIELDS-PREVIEW.md
+
+.PHONY: docker-build docker-up docker-down docker-logs
+
+docker-build:
+	$(DOCKER_COMPOSE) build
+
+docker-up:
+	$(DOCKER_COMPOSE) up -d
+
+docker-down:
+	$(DOCKER_COMPOSE) down
+
+docker-logs:
+	$(DOCKER_COMPOSE) logs -f
