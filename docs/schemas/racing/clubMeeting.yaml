@@ -1,0 +1,46 @@
+$schema: "http://json-schema.org/draft/2020-12/schema"
+title: ClubMeeting
+type: object
+required:
+  - meetingId
+  - fixtureDate
+  - venue
+  - races
+properties:
+  meetingId:
+    type: string
+    format: uuid
+    description: Unique identifier for the meeting/fixture.
+  fixtureDate:
+    type: string
+    format: date
+    description: Local calendar date of the meeting (fixture date).
+  venue:
+    type: string
+    description: Name of the racecourse/venue.
+  races:
+    type: array
+    items:
+      type: object
+      required:
+        - raceId
+        - localStartTime
+        - operatorStartTime
+      properties:
+        raceId:
+          type: string
+          format: uuid
+        localStartTime:
+          type: string
+          format: date-time
+          description: Race start time at venue’s local timezone.
+        operatorStartTime:
+          type: string
+          format: date-time
+          description: Race start time in operator’s standardized timezone.
+        pools:
+          type: array
+          items:
+            type: string
+            format: uuid
+            description: References to pool IDs offered for this race.

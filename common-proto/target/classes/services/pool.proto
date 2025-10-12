@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package zero.pool.v1;
+
+option java_package = "com.zero.grpc.pool.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "common/common.proto";
+import "common/selection.proto";
+
+service PoolService {
+  rpc PlaceBet(PlaceBetRequest) returns (PlaceBetResponse);
+  rpc GetPoolState(GetPoolStateRequest) returns (GetPoolStateResponse);
+}
+
+message PlaceBetRequest {
+  zero.common.v1.BetId bet = 1;
+  string pool_id = 2;
+  zero.selection.v1.BetSelectionMask selection = 3;
+  google.type.Money stake = 4;
+  google.protobuf.Timestamp created_at = 5;
+  string correlation_id = 6;
+  repeated zero.common.v1.Attribute attributes = 7;
+}
+
+message PlaceBetResponse {
+  bool accepted = 1;
+  string status_reason = 2;
+}
+
+message GetPoolStateRequest {
+  string pool_id = 1;
+}
+
+message GetPoolStateResponse {
+  string pool_id = 1;
+  google.protobuf.Timestamp closes_at = 2;
+  google.type.Money turnover = 3;
+}

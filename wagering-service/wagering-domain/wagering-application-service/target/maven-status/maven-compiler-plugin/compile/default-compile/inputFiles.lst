@@ -1,0 +1,10 @@
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/BetEntryCommand.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/BetSelectionCommand.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/PlaceBetApplicationService.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/PlaceBetCommand.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/PlaceBetResult.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/TicketRepository.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/TicketStatus.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/WageringEventGateway.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/WageringTicket.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/package-info.java

@@ -1,0 +1,37 @@
+{
+  "groups": [
+    {
+      "name": "zero.grpc",
+      "type": "com.zero.common.application.grpc.GrpcClientProperties",
+      "sourceType": "com.zero.common.application.grpc.GrpcClientProperties"
+    },
+    {
+      "name": "zero.schema",
+      "type": "com.zero.common.application.schema.SchemaRegistryProperties",
+      "sourceType": "com.zero.common.application.schema.SchemaRegistryProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "zero.grpc.deadline",
+      "type": "java.time.Duration",
+      "sourceType": "com.zero.common.application.grpc.GrpcClientProperties",
+      "defaultValue": "5s"
+    },
+    {
+      "name": "zero.grpc.endpoints",
+      "type": "java.util.Map<java.lang.String,com.zero.common.application.grpc.GrpcClientProperties$Endpoint>",
+      "sourceType": "com.zero.common.application.grpc.GrpcClientProperties"
+    },
+    {
+      "name": "zero.schema.base-path",
+      "type": "java.nio.file.Path",
+      "sourceType": "com.zero.common.application.schema.SchemaRegistryProperties",
+      "defaultValue": "docs\/schemas"
+    }
+  ],
+  "hints": [],
+  "ignored": {
+    "properties": []
+  }
+}

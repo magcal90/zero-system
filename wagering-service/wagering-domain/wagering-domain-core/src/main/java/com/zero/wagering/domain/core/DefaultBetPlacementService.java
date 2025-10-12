@@ -1,0 +1,170 @@
+package com.zero.wagering.domain.core;
+
+import com.zero.common.domain.BetSelection;
+import com.zero.common.domain.BetTypeRules;
+import com.zero.common.domain.BetTypeRegistry;
+import com.zero.common.domain.LegSpec;
+import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.Bet;
+import com.zero.common.domain.bets.BetStatus;
+import com.zero.common.domain.YamlBetTypeRegistry;
+import com.zero.common.domain.bets.SelectionFormat;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Basic domain service that accepts all incoming bets after minimal validation.
+ */
+public class DefaultBetPlacementService implements BetPlacementService {
+
+    private static final Map<BetPoolType, String> RULE_CODE_LOOKUP = createRuleCodeLookup();
+    private static final Map<SelectionFormat, String> SELECTION_METHOD_CODES = createSelectionMethodCodes();
+
+    private final BetTypeRegistry betTypeRegistry;
+    private final Clock clock;
+
+    public DefaultBetPlacementService() {
+        this(createDefaultRegistry(), Clock.systemUTC());
+    }
+
+    public DefaultBetPlacementService(Clock clock) {
+        this(createDefaultRegistry(), clock);
+    }
+
+    public DefaultBetPlacementService(BetTypeRegistry betTypeRegistry) {
+        this(betTypeRegistry, Clock.systemUTC());
+    }
+
+    public DefaultBetPlacementService(BetTypeRegistry betTypeRegistry, Clock clock) {
+        this.betTypeRegistry = Objects.requireNonNull(betTypeRegistry, "betTypeRegistry");
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @Override
+    public BetPlacementResult placeTicket(BetPlacementRequest request) {
+        List<Bet> accepted = new ArrayList<>();
+        Instant now = clock.instant();
+
+        for (BetDescriptor descriptor : request.bets()) {
+            if (!isValid(descriptor)) {
+                continue;
+            }
+
+            BetSelection selection = toSelection(descriptor.selection());
+            String betId = descriptor.betId() != null ? descriptor.betId() : UUID.randomUUID().toString();
+
+            Bet bet = new Bet(
+                    betId,
+                    request.accountId(),
+                    descriptor.poolId(),
+                    List.of(selection),
+                    descriptor.stakeFraction(),
+                    descriptor.baseStake(),
+                    descriptor.combinationsCount(),
+                    descriptor.totalStake(),
+                    BetStatus.ACCEPTED,
+                    now
+            );
+            accepted.add(bet);
+        }
+
+        return new BetPlacementResult(accepted);
+    }
+
+    private BetSelection toSelection(BetSelectionDescriptor descriptor) {
+        return new BetSelection(
+                descriptor.poolType(),
+                descriptor.selectionFormat(),
+                descriptor.placeMasks(),
+                descriptor.lineCount(),
+                descriptor.metadata()
+        );
+    }
+
+    private boolean isValid(BetDescriptor descriptor) {
+        BetSelectionDescriptor selection = descriptor.selection();
+        String ruleCode = RULE_CODE_LOOKUP.get(selection.poolType());
+        if (ruleCode == null) {
+            ruleCode = selection.poolType().name();
+        }
+
+        BetTypeRules rules = betTypeRegistry.findRulesByCode(ruleCode).orElse(null);
+        if (rules == null) {
+            return false;
+        }
+
+        List<LegSpec> legs = rules.spec().legs();
+        if (!legs.isEmpty()) {
+            List<String> allowed = legs.get(0).allowedSelectionMethods();
+            if (!allowed.isEmpty()) {
+                String requestedFormat = SELECTION_METHOD_CODES.getOrDefault(
+                        selection.selectionFormat(),
+                        selection.selectionFormat().name().toLowerCase(Locale.ROOT)
+                );
+                if (!allowed.contains(requestedFormat)) {
+                    return false;
+                }
+            }
+        }
+
+        if (rules.unitStake().isPresent()) {
+            BigDecimal unitStake = rules.unitStake().orElseThrow();
+            if (!isMultipleOf(descriptor.baseStake(), unitStake)) {
+                return false;
+            }
+        }
+
+        BigDecimal expectedTotal = descriptor.baseStake()
+                .multiply(BigDecimal.valueOf(descriptor.combinationsCount()));
+        if (descriptor.totalStake().compareTo(expectedTotal) != 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static boolean isMultipleOf(BigDecimal amount, BigDecimal unit) {
+        if (unit.compareTo(BigDecimal.ZERO) <= 0) {
+            return false;
+        }
+        BigDecimal remainder = amount.remainder(unit);
+        return remainder.compareTo(BigDecimal.ZERO) == 0;
+    }
+
+    private static Map<BetPoolType, String> createRuleCodeLookup() {
+        Map<BetPoolType, String> lookup = new EnumMap<>(BetPoolType.class);
+        lookup.put(BetPoolType.ROLL_WIN, "ROLL");
+        return lookup;
+    }
+
+    private static Map<SelectionFormat, String> createSelectionMethodCodes() {
+        Map<SelectionFormat, String> lookup = new HashMap<>();
+        lookup.put(SelectionFormat.SIMPLE, "single");
+        lookup.put(SelectionFormat.BOX, "box");
+        lookup.put(SelectionFormat.BANKER, "banker");
+        lookup.put(SelectionFormat.DOUBLE_BANKER, "double_banker");
+        lookup.put(SelectionFormat.SYSTEM, "system");
+        return lookup;
+    }
+
+    private static BetTypeRegistry createDefaultRegistry() {
+        YamlBetTypeRegistry registry = new YamlBetTypeRegistry();
+        try {
+            registry.load("/bet-rules.yaml");
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to load bet rules from classpath", e);
+        }
+        return registry;
+    }
+}

@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:wagering;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        format_sql: false
+  kafka:
+    bootstrap-servers: localhost:9092
+  cloud:
+    stream:
+      enabled: false
+    bus:
+      enabled: false
+  autoconfigure:
+    exclude:
+      - org.springframework.cloud.stream.function.StreamFunctionAutoConfiguration
+      - org.springframework.cloud.stream.config.BindingServiceConfiguration
+      - org.springframework.cloud.stream.function.FunctionConfiguration
+      - org.springframework.cloud.bus.BusStreamAutoConfiguration
+      - org.springframework.cloud.bus.BusAutoConfiguration
+      - org.springframework.cloud.bus.endpoint.BusEndpointAutoConfiguration
+      - org.apache.camel.spring.boot.CamelAutoConfiguration
+      - org.apache.camel.spring.boot.RoutesCollectorAutoConfiguration
+
+camel:
+  springboot:
+    enabled: false

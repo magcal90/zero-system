@@ -1,0 +1,46 @@
+$schema: "http://json-schema.org/draft/2020-12/schema"
+title: Dividend
+type: object
+required:
+  - dividendId
+  - poolId
+  - raceId
+  - winningSelections
+  - dividendPerUnit
+properties:
+  dividendId:
+    type: string
+    format: uuid
+    description: Unique identifier for this dividend record.
+  poolId:
+    type: string
+    format: uuid
+    description: Pool associated with this dividend (e.g. WIN, PLACE, TRIO).
+  raceId:
+    type: string
+    format: uuid
+    description: Race this dividend belongs to.
+  winningSelections:
+    type: array
+    description: Winning combination(s) for this pool.
+    items:
+      type: object
+      required: [selectionMask, order]
+      properties:
+        selectionMask:
+          type: string
+          description: Hexadecimal mask representing winning horses.
+        order:
+          type: integer
+          description: Order of placing (e.g., 1 for Win, 2 for Place).
+  dividendPerUnit:
+    type: number
+    format: decimal
+    description: Dividend per unit stake for this selection.
+  carryForward:
+    type: boolean
+    description: True if no winning bet, and pool total is carried forward.
+  declaredAt:
+    type: string
+    format: date-time
+    description: When the dividend was declared by Settlement Service.

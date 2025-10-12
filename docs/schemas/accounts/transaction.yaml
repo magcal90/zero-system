@@ -1,0 +1,33 @@
+$schema: "http://json-schema.org/draft/2020-12/schema"
+title: Transaction
+type: object
+required:
+  - transactionId
+  - walletId
+  - type
+  - amount
+  - balanceAfter
+  - createdAt
+properties:
+  transactionId:
+    type: string
+    format: uuid
+  walletId:
+    type: string
+    format: uuid
+  type:
+    type: string
+    enum: [DEBIT, CREDIT, REFUND, PAYOUT, ADJUSTMENT]
+  amount:
+    type: number
+    format: decimal
+  balanceAfter:
+    type: number
+    format: decimal
+    description: Wallet balance after this transaction.
+  referenceId:
+    type: string
+    description: Links to Bet, Settlement, or external payment.
+  createdAt:
+    type: string
+    format: date-time

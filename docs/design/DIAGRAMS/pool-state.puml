@@ -1,0 +1,85 @@
+@startuml
+title Zero Project – Pool Service State Machine
+
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam state {
+  FontStyle bold
+  BackgroundColor #F4F9FF
+  BorderColor #145DA0
+}
+
+[*] --> Draft : PoolDefinitionCreated
+
+state Draft
+note right of Draft
+  Definition exists but pool
+  is not yet accepting bets.
+  Pool Service persists
+  the configuration only.
+end note
+
+Draft --> Accepting : PoolActivated / RaceStatus=OPEN
+
+state Accepting
+note right of Accepting
+  • Pool Service writes bets (ledger)
+  • Selection totals incremented
+  • gRPC PlaceBet requests allowed
+  • Publishes bet.placed events
+end note
+
+Accepting --> Locked : RaceClosed / lock betting
+Accepting --> Cancelled : RaceAbandoned / PoolCancelled
+
+state Locked
+note right of Locked
+  • Stop accepting bets
+  • Freeze pool totals
+  • Emit PoolLocked snapshot
+  • Await race result
+end note
+
+Locked --> Resulting : RaceResultPublished
+Locked --> Cancelled : RaceVoidDeclared
+
+state Resulting
+note right of Resulting
+  • Dividend Service fetches PoolSnapshot
+  • Computes dividends / refunds
+  • Pool Service holds ledger static
+  • Await DividendDeclared
+end note
+
+Resulting --> Settled : DividendDeclared & SettlementCompleted
+Resulting --> Voided : DividendDeclared(dividends=VOID) / All bets refunded
+
+state Settled
+note right of Settled
+  • Settlement posts BetSettled records
+  • Wallet credits issued
+  • Pool Service stores settlement refs
+  • Emits pool.settled event
+end note
+
+Settled --> Archived : RetentionWindowElapsed
+
+state Cancelled
+note right of Cancelled
+  • All bets auto-refunded
+  • Pool snapshot marked CANCELLED
+  • Event Info notified of cancellation
+end note
+
+state Voided
+note right of Voided
+  • Special case where dividends void
+  • Bets refunded based on rulebook
+  • Distinct from cancellation trigger
+end note
+
+Archived --> [*]
+Cancelled --> Archived
+Voided --> Archived
+
+@enduml

@@ -1,0 +1,10 @@
+$schema: "http://json-schema.org/draft/2020-12/schema"
+title: ChannelCodes
+type: string
+enum:
+  - RETAIL_TERMINAL
+  - ONLINE_APP
+  - CALL_CENTER
+  - PARTNER_API
+  - MOBILE_WEB
+  - KIOSK

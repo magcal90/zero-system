@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:zero:schemas:events:race.opened",
+  "title": "RaceOpened",
+  "type": "object",
+  "required": [
+    "eventType",
+    "eventId",
+    "occurredAt",
+    "producer",
+    "data"
+  ],
+  "properties": {
+    "eventType": {
+      "type": "string",
+      "const": "RaceOpened"
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "string"
+    },
+    "traceId": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "raceId",
+        "operatorStartTime",
+        "localStartTime",
+        "pools"
+      ],
+      "properties": {
+        "raceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operatorStartTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "localStartTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "meetingId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "pools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

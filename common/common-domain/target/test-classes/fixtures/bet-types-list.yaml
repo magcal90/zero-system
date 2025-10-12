@@ -1,0 +1,14 @@
+bet_types:
+  - code: WIN
+    displayName: Win Pool
+    formats: [SIMPLE, BOX]
+    legs:
+      - name: primary
+        shape: ORDERED_POSITIONS
+        n: 1
+        allowedSelectionMethods: [SIMPLE]
+    settlement:
+      strategy: ORDERED_EQUALS_TOP_N
+      commissionRate: 0.18
+      winningConditions: [first]
+    storage: UNION_MASK

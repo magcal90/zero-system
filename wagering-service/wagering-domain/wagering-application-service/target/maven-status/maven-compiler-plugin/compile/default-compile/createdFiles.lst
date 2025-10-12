@@ -1,0 +1,10 @@
+com/zero/wagering/domain/application/service/package-info.class
+com/zero/wagering/domain/application/service/PlaceBetApplicationService.class
+com/zero/wagering/domain/application/service/PlaceBetResult.class
+com/zero/wagering/domain/application/service/BetSelectionCommand.class
+com/zero/wagering/domain/application/service/TicketRepository.class
+com/zero/wagering/domain/application/service/WageringTicket.class
+com/zero/wagering/domain/application/service/WageringEventGateway.class
+com/zero/wagering/domain/application/service/TicketStatus.class
+com/zero/wagering/domain/application/service/PlaceBetCommand.class
+com/zero/wagering/domain/application/service/BetEntryCommand.class

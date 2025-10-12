@@ -1,0 +1,28 @@
+$schema: "http://json-schema.org/draft/2020-12/schema"
+title: Wallet
+type: object
+required:
+  - walletId
+  - balance
+  - currency
+properties:
+  walletId:
+    type: string
+    format: uuid
+  balance:
+    type: number
+    format: decimal
+    minimum: 0.0
+  currency:
+    type: string
+    description: ISO 4217 currency code, e.g. "SGD"
+  status:
+    type: string
+    enum: [ACTIVE, FROZEN, CLOSED]
+  transactions:
+    type: array
+    items:
+      $ref: "transaction.yaml"
+  updatedAt:
+    type: string
+    format: date-time

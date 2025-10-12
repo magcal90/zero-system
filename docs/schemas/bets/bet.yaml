@@ -1,0 +1,101 @@
+$schema: "http://json-schema.org/draft/2020-12/schema"
+title: Bet
+type: object
+required:
+  - betId
+  - ticketId
+  - betType
+  - accountId
+  - poolId
+  - selections
+  - stakeFraction
+  - baseStake
+  - combinationsCount
+  - totalStake
+  - currency
+  - status
+  - createdAt
+properties:
+  betId:
+    type: string
+    format: uuid
+    description: Server-assigned identifier for this bet entry.
+  ticketId:
+    type: string
+    format: uuid
+    description: Identifier of the ticket (betting request) that produced this bet.
+  betType:
+    type: string
+    enum: [WIN, PLACE, FORECAST, PLACE_FORECAST, TIERCE, TRIO, QUADRO, QUARTET, TRIPLE_TRIO, ROLL_WIN]
+    description: Product code indicating the pool semantics for this bet.
+  accountId:
+    type: string
+    format: uuid
+    description: Bettor’s account placing this bet (omitted for anonymous retail where tickets are cash based).
+  poolId:
+    type: string
+    format: uuid
+    description: Identifier of the downstream pool instance this bet will join.
+  selections:
+    type: array
+    minItems: 1
+    items:
+      $ref: "betSelection.yaml"
+    description: Logical selections that make up this bet. Multi-leg products generally use a single selection with multiple mask slots.
+  stakeFraction:
+    type: number
+    exclusiveMinimum: 0
+    description: Portion of a full unit stake applied to each expanded combination (e.g. 1.0 = full unit, 0.5 = half unit).
+  baseStake:
+    type: number
+    exclusiveMinimum: 0
+    description: Monetary value of a full unit stake for this bet (e.g. $5.00).
+  combinationsCount:
+    type: integer
+    minimum: 1
+    description: Total number of expanded combinations (lines) generated from the selections.
+  lineCount:
+    type: integer
+    minimum: 1
+    description: Optional pre-computed number of combinations contributed by the primary selection; useful for validation and reporting.
+  totalStake:
+    type: number
+    exclusiveMinimum: 0
+    description: stakeFraction × baseStake × combinationsCount.
+  currency:
+    type: string
+    pattern: "^[A-Z]{3}$"
+    description: ISO-4217 currency code used for this bet’s monetary amounts.
+  correlationId:
+    type: string
+    description: Correlation identifier linking the bet to the broader workflow or ticket submission (mirrors ticket.requestId when supplied).
+  status:
+    type: string
+    enum: [PENDING, ACCEPTED, REJECTED, SETTLED]
+  statusReason:
+    type: string
+    description: Optional human-readable explanation for the current status (primarily populated when REJECTED).
+  createdAt:
+    type: string
+    format: date-time
+    description: Timestamp the bet was created/received by the wagering service.
+  acceptedAt:
+    type: string
+    format: date-time
+    description: Timestamp the bet transitioned to ACCEPTED (null if not accepted).
+  rejectedAt:
+    type: string
+    format: date-time
+    description: Timestamp the bet was rejected (null if not rejected).
+  settledAt:
+    type: string
+    format: date-time
+    description: Timestamp the bet was settled (null if unsettled).
+  updatedAt:
+    type: string
+    format: date-time
+    description: Last time the bet record was updated for auditing/optimistic locking.
+  metadata:
+    type: object
+    description: Extensible key/value bag for product or channel specific attributes (e.g. best price taken, promo references).
+    additionalProperties: true

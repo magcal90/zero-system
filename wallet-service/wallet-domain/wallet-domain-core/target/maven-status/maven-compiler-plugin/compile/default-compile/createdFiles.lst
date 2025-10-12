@@ -1,0 +1,7 @@
+com/zero/wallet/domain/core/WalletDuplicateReferenceException.class
+com/zero/wallet/domain/core/WalletTransactionType.class
+com/zero/wallet/domain/core/WalletTransaction.class
+com/zero/wallet/domain/core/package-info.class
+com/zero/wallet/domain/core/WalletInsufficientFundsException.class
+com/zero/wallet/domain/core/Wallet$1.class
+com/zero/wallet/domain/core/Wallet.class

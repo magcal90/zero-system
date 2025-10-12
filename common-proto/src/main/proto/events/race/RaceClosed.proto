@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package zero.events.race.v1;
+
+option java_package = "com.zero.grpc.events.race.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "events/common/EventMetadata.proto";
+
+message RaceClosed {
+  zero.events.common.v1.EventMetadata metadata = 1;
+  string race_id = 2;
+  repeated string pool_ids = 3;
+  google.protobuf.Timestamp closed_at = 4;
+  string closure_reason = 5;
+}

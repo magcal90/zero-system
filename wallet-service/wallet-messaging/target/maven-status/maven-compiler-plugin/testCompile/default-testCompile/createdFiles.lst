@@ -1,0 +1,7 @@
+com/zero/wallet/messaging/package-info.class
+com/zero/wallet/messaging/KafkaWalletEventGatewayTest$RecordingPublisher.class
+com/zero/wallet/messaging/WalletDebitRequestedConsumerTest$RecordingWalletApplicationService.class
+com/zero/wallet/messaging/WalletDebitRequestedConsumerTest$NoopWalletRepository.class
+com/zero/wallet/messaging/WalletDebitRequestedConsumerTest$NoopWalletEventGateway.class
+com/zero/wallet/messaging/WalletDebitRequestedConsumerTest.class
+com/zero/wallet/messaging/KafkaWalletEventGatewayTest.class

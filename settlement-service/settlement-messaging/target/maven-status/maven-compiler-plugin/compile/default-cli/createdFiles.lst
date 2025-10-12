@@ -1,0 +1,3 @@
+com/zero/settlement/messaging/BetPlacedConsumer.class
+com/zero/settlement/messaging/DividendDeclaredConsumer.class
+com/zero/settlement/messaging/KafkaSettlementEventGateway.class

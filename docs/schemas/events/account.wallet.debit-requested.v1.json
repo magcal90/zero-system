@@ -1,0 +1,62 @@
+﻿{
+  "$id": "https://schemas.zero-project.io/events/account.wallet.debit-requested.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WalletDebitRequestedPayload",
+  "description": "Payload requesting the wallet service to perform a debit operation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "requestId",
+    "walletId",
+    "accountId",
+    "amount",
+    "currency",
+    "reason",
+    "referenceId",
+    "requestedAt"
+  ],
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifier for the debit request message."
+    },
+    "walletId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Wallet that should be debited."
+    },
+    "accountId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Account owner of the wallet."
+    },
+    "amount": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Amount to debit from the wallet."
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency code for the debit."
+    },
+    "reason": {
+      "type": "string",
+      "description": "Business reason for the debit (e.g. BET_STAKE)."
+    },
+    "referenceId": {
+      "type": "string",
+      "description": "External reference tying the debit to the upstream bet or workflow."
+    },
+    "requestedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the debit was requested."
+    },
+    "correlationId": {
+      "type": "string",
+      "description": "Correlation identifier for saga/workflow tracing."
+    }
+  }
+}

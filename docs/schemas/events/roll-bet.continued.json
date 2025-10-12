@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:zero:schemas:events:roll-bet.continued",
+  "title": "RollBetContinued",
+  "type": "object",
+  "required": [
+    "eventType",
+    "eventId",
+    "occurredAt",
+    "producer",
+    "data"
+  ],
+  "properties": {
+    "eventType": {
+      "type": "string",
+      "const": "RollBetContinued"
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "string"
+    },
+    "traceId": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "rollBetId",
+        "fromLeg",
+        "toLeg",
+        "stake"
+      ],
+      "properties": {
+        "rollBetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fromLeg": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "toLeg": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stake": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

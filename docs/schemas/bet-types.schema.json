@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bet Types Config Schema",
+  "type": "object",
+  "properties": {
+    "bet_types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "name", "legs", "formats", "settlement", "storage"],
+        "properties": {
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "legs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "oneOf": [
+                { "properties": { "shape": { "enum": ["ORDERED_POSITIONS"] }, "n": { "type": "integer" } } },
+                { "properties": { "shape": { "enum": ["UNORDERED_SET"] }, "k": { "type": "integer" } } }
+              ]
+            }
+          },
+          "formats": {
+            "type": "array",
+            "items": { "enum": ["SIMPLE", "BOX", "BANKER", "DOUBLE_BANKER", "SYSTEM"] }
+          },
+          "settlement": {
+            "type": "object",
+            "properties": {
+              "matcher": { "type": "string" },
+              "n": { "type": "integer" },
+              "size": { "type": "integer" },
+              "top_n_by_field_size": { "type": "object" }
+            }
+          },
+          "storage": { "enum": ["UNION_MASK", "POSITION_MASKS", "MULTI_LEG_UNION_MASK"] }
+        }
+      }
+    }
+  }
+}

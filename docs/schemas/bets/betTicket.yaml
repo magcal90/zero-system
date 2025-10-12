@@ -1,0 +1,123 @@
+$schema: "http://json-schema.org/draft/2020-12/schema"
+title: BetTicket
+description: >
+  Represents a bettor's ticket (betting request) and the resulting adjudication
+  of each bet entry. The $defs section also describes the incoming bet slip used
+  when submitting wagers.
+type: object
+required:
+  - ticketId
+  - channel
+  - submittedAt
+  - status
+  - bets
+properties:
+  ticketId:
+    type: string
+    format: uuid
+    description: Unique identifier issued once the request is accepted for processing.
+  requestId:
+    type: string
+    description: Optional client-supplied identifier for idempotency (also used as correlationId).
+  correlationId:
+    type: string
+    description: Tracking identifier surfaced on events/logging when requestId is not provided. Optional but recommended for anonymous channels and propagated across downstream events.
+  accountId:
+    type: string
+    format: uuid
+    description: Account placing the ticket (null for anonymous retail slips).
+  channel:
+    $ref: "channelCodes.yaml"
+  submittedAt:
+    type: string
+    format: date-time
+    description: Timestamp the bet slip was received.
+  status:
+    type: string
+    enum: [ACCEPTED, PARTIALLY_ACCEPTED, REJECTED]
+    description: Overall ticket outcome after evaluating all bet entries.
+  bets:
+    type: array
+    description: Materialised bet entries returned in the ticket response.
+    items:
+      $ref: "bet.yaml"
+  acceptedCount:
+    type: integer
+    minimum: 0
+    description: Number of bets on the ticket that were accepted.
+  rejectedCount:
+    type: integer
+    minimum: 0
+    description: Number of bets on the ticket that were rejected.
+  metadata:
+    type: object
+    additionalProperties: true
+    description: Extra ticket-level attributes (terminal id, sales agent id, promotion references, etc.).
+  slip:
+    $ref: "#/$defs/BetSlip"
+    description: Original bet slip payload that produced this ticket.
+$defs:
+  BetSlip:
+    type: object
+    description: Request payload representing the stack of bet entries submitted by the bettor.
+    required:
+      - channel
+      - submittedAt
+      - entries
+    properties:
+      requestId:
+        type: string
+        description: Client-generated identifier used for idempotent submissions.
+      accountId:
+        type: string
+        format: uuid
+        description: Account placing the request (optional for anonymous cash slips).
+      channel:
+        $ref: "channelCodes.yaml"
+      submittedAt:
+        type: string
+        format: date-time
+      entries:
+        type: array
+        minItems: 1
+        description: Individual bet slips entered by the bettor.
+        items:
+          $ref: "#/$defs/BetSlipEntry"
+  BetSlipEntry:
+    type: object
+    description: Single bet entry captured on the slip prior to processing.
+    required:
+      - betType
+      - selections
+      - stakeFraction
+      - baseStake
+      - currency
+    properties:
+      betType:
+        type: string
+        enum: [WIN, PLACE, FORECAST, PLACE_FORECAST, TIERCE, TRIO, QUADRO, QUARTET, TRIPLE_TRIO, ROLL_WIN]
+      poolId:
+        type: string
+        format: uuid
+        description: Optional target pool identifier when the pool is known at capture time.
+      selections:
+        type: array
+        minItems: 1
+        items:
+          $ref: "betSelection.yaml"
+      stakeFraction:
+        type: number
+        exclusiveMinimum: 0
+      baseStake:
+        type: number
+        exclusiveMinimum: 0
+      combinationsCount:
+        type: integer
+        minimum: 1
+        description: If provided, represents the submitter’s calculated line count for validation.
+      currency:
+        type: string
+        pattern: "^[A-Z]{3}$"
+      metadata:
+        type: object
+        additionalProperties: true

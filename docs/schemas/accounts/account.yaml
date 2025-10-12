@@ -1,0 +1,28 @@
+$schema: "http://json-schema.org/draft/2020-12/schema"
+title: Account
+type: object
+required:
+  - accountId
+  - username
+  - walletId
+properties:
+  accountId:
+    type: string
+    format: uuid
+    description: Unique account identifier.
+  username:
+    type: string
+    description: Login or display name.
+  walletId:
+    type: string
+    format: uuid
+    description: Linked wallet for this account.
+  status:
+    type: string
+    enum: [ACTIVE, SUSPENDED, CLOSED]
+  createdAt:
+    type: string
+    format: date-time
+  updatedAt:
+    type: string
+    format: date-time

@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package zero.events.settlement.v1;
+
+option java_package = "com.zero.grpc.events.settlement.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "events/common/EventMetadata.proto";
+
+message SettlementCompleted {
+  zero.events.common.v1.EventMetadata metadata = 1;
+  string settlement_id = 2;
+  string pool_id = 3;
+  google.type.Money total_payout = 4;
+  uint64 total_bets = 5;
+  string status = 6;
+  google.protobuf.Timestamp completed_at = 7;
+}

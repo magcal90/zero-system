@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:zero:schemas:events:bet.settled",
+  "title": "BetSettled",
+  "type": "object",
+  "required": [
+    "eventType",
+    "eventId",
+    "occurredAt",
+    "producer",
+    "data"
+  ],
+  "properties": {
+    "eventType": {
+      "type": "string",
+      "const": "BetSettled"
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "string"
+    },
+    "traceId": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "betId",
+        "status"
+      ],
+      "properties": {
+        "betId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "WON",
+            "LOST",
+            "REFUNDED"
+          ]
+        },
+        "payout": {
+          "type": "number"
+        },
+        "poolId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "raceId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

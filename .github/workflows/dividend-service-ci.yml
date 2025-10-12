@@ -1,0 +1,34 @@
+name: Dividend Service CI
+
+on:
+  push:
+    paths:
+      - 'dividend-service/**'
+      - '.github/workflows/dividend-service-ci.yml'
+      - 'pom.xml'
+      - 'common/**'
+  pull_request:
+    paths:
+      - 'dividend-service/**'
+      - '.github/workflows/dividend-service-ci.yml'
+      - 'pom.xml'
+      - 'common/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build & test dividend-service
+        run: mvn -pl dividend-service -am verify

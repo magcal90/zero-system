@@ -1,0 +1,26 @@
+package com.zero.pool.messaging;
+
+import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.KafkaEventPublisher;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.pool.PoolUpdatedData;
+import com.zero.pool.domain.application.service.PoolEventGateway;
+import org.springframework.stereotype.Component;
+
+/**
+ * Publishes pool updates to Kafka.
+ */
+@Component
+public class KafkaPoolEventGateway implements PoolEventGateway {
+
+    private final KafkaEventPublisher publisher;
+
+    public KafkaPoolEventGateway(KafkaEventPublisher publisher) {
+        this.publisher = publisher;
+    }
+
+    @Override
+    public void publishPoolUpdated(EventEnvelope<PoolUpdatedData> envelope) {
+        publisher.publish(KafkaTopics.POOL_EVENTS, envelope);
+    }
+}

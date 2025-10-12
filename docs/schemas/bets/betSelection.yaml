@@ -1,0 +1,44 @@
+$schema: "http://json-schema.org/draft/2020-12/schema"
+title: BetSelection
+description: >
+  Canonical encoding of a bettor's selection. Each selection records the pool type,
+  the entry format used at capture time, and one or more 64-bit hexadecimal masks
+  describing which starters are eligible for each placing/leg slot.
+type: object
+properties:
+  poolType:
+    type: string
+    enum: [WIN, PLACE, FORECAST, PLACE_FORECAST, TIERCE, TRIO, QUADRO, QUARTET, TRIPLE_TRIO, ROLL_WIN]
+    description: Pool type this selection applies to.
+  selectionFormat:
+    type: string
+    enum: [SIMPLE, BOX, BANKER, DOUBLE_BANKER, SYSTEM]
+    description: Input format captured from the bettor; used to round-trip the display representation.
+  placeMasks:
+    type: array
+    minItems: 1
+    maxItems: 9
+    description: >
+      Ordered collection of hexadecimal masks (0x-prefix) representing eligible starters for
+      each placing or leg slot. For multi-leg products the list spans legs in order; for
+      banker formats consecutive entries capture banker/rover pairs.
+    items:
+      type: string
+      pattern: "^0x[0-9A-Fa-f]{1,16}$"
+      description: Unsigned 64-bit mask where bit n corresponds to starter (n+1). Unused positions may be "0x0".
+  lineCount:
+    type: integer
+    minimum: 1
+    description: Number of combinations contributed by this selection before applying stake fractions.
+  sequenceIndex:
+    type: integer
+    minimum: 0
+    description: Relative ordering of the selection within the ticket/bet (useful when multiple selections exist).
+  metadata:
+    type: object
+    additionalProperties: true
+    description: Extensible attributes for channel or product specific fields (e.g. favourite indicator, quick-pick source).
+required:
+  - poolType
+  - selectionFormat
+  - placeMasks

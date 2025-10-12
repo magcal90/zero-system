@@ -1,0 +1,34 @@
+name: Pool Service CI
+
+on:
+  push:
+    paths:
+      - 'pool-service/**'
+      - '.github/workflows/pool-service-ci.yml'
+      - 'pom.xml'
+      - 'common/**'
+  pull_request:
+    paths:
+      - 'pool-service/**'
+      - '.github/workflows/pool-service-ci.yml'
+      - 'pom.xml'
+      - 'common/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build & test pool-service
+        run: mvn -pl pool-service -am verify

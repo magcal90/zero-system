@@ -1,0 +1,6 @@
+/home/magcyh/projects/zero-system/wagering-service/wagering-dataaccess/src/main/java/com/zero/wagering/dataaccess/JpaTicketRepository.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-dataaccess/src/main/java/com/zero/wagering/dataaccess/PersistedBet.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-dataaccess/src/main/java/com/zero/wagering/dataaccess/PersistedBetListConverter.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-dataaccess/src/main/java/com/zero/wagering/dataaccess/TicketEntity.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-dataaccess/src/main/java/com/zero/wagering/dataaccess/TicketJpaRepository.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-dataaccess/src/main/java/com/zero/wagering/dataaccess/package-info.java

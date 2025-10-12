@@ -1,0 +1,34 @@
+name: Settlement Service CI
+
+on:
+  push:
+    paths:
+      - 'settlement-service/**'
+      - '.github/workflows/settlement-service-ci.yml'
+      - 'pom.xml'
+      - 'common/**'
+  pull_request:
+    paths:
+      - 'settlement-service/**'
+      - '.github/workflows/settlement-service-ci.yml'
+      - 'pom.xml'
+      - 'common/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build & test settlement-service
+        run: mvn -pl settlement-service -am verify

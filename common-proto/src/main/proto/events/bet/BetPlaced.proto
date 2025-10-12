@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package zero.events.bet.v1;
+
+option java_package = "com.zero.grpc.events.bet.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "events/common/EventMetadata.proto";
+import "common/common.proto";
+import "common/selection.proto";
+
+message BetPlaced {
+  zero.events.common.v1.EventMetadata metadata = 1;
+  zero.common.v1.BetId bet = 2;
+  string account_id = 3;
+  string pool_id = 4;
+  google.type.Money stake_amount = 5;
+  zero.selection.v1.BetSelectionMask selection = 6;
+  google.protobuf.Timestamp placed_at = 7;
+  zero.common.v1.Channel channel = 8;
+  string status = 9;
+}

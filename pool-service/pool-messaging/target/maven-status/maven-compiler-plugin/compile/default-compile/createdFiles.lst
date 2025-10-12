@@ -1,0 +1,3 @@
+com/zero/pool/messaging/BetPlacedConsumer.class
+com/zero/pool/messaging/KafkaPoolEventGateway.class
+com/zero/pool/messaging/package-info.class

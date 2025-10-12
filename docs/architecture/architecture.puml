@@ -1,0 +1,137 @@
+@startuml zero-project-architecture
+
+' Legend
+legend left
+  .. gRPC ..       Synchronous gRPC call
+  -->             Event-driven (Kafka)
+endlegend
+
+' Legend
+legend left
+  |<- gRPC RPC ->|  = Synchronous gRPC call
+  -->             = Event-driven (Kafka)
+endlegend
+title Zero Project - Service Architecture Overview
+
+' Common Shared Packages
+package "common" {
+  [common-application]
+  [common-domain]
+  [common-dataaccess]
+}
+
+' Core Services
+package "wagering-service" {
+  [wagering-application]
+  [wagering-domain]
+  [wagering-dataaccess]
+  [wagering-messaging]
+}
+
+package "pool-service" {
+  [pool-application]
+  [pool-domain]
+  [pool-dataaccess]
+  [pool-messaging]
+}
+
+package "dividend-service" {
+  [dividend-application]
+  [dividend-domain]
+  [dividend-dataaccess]
+  [dividend-messaging]
+}
+
+package "settlement-service" {
+  [settlement-application]
+  [settlement-domain]
+  [settlement-dataaccess]
+  [settlement-messaging]
+}
+
+package "wallet-service" {
+  [wallet-application]
+  [wallet-domain]
+  [wallet-dataaccess]
+  [wallet-messaging]
+}
+
+package "event-service" {
+  [event-application]
+  [event-domain]
+  [event-dataaccess]
+  [event-messaging]
+}
+
+package "event-info-service" {
+  [event-info-application]
+  [event-info-domain]
+  [event-info-dataaccess]
+  [event-info-messaging]
+}
+
+' Sale Channels
+package "sale-terminal-service"
+package "online-sale-service"
+
+' Infrastructure
+package "infrastructure" {
+  package "kafka" {
+    [kafka-config-data]
+    [kafka-consumer]
+    [kafka-producer]
+    [kafka-model]
+  }
+  [outbox]
+  [saga]
+  [file-processing]
+  [notification]
+  [web-publisher]
+  [data-sync]
+  [logging-monitoring]
+}
+
+' Dependencies between services (simplified high-level)
+[wagering-application] --> [wagering-domain]
+[wagering-application] --> [wagering-dataaccess]
+[wagering-application] --> [wagering-messaging]
+
+[pool-application] --> [pool-domain]
+[pool-application] --> [pool-dataaccess]
+[pool-application] --> [pool-messaging]
+
+[dividend-application] --> [dividend-domain]
+[dividend-application] --> [dividend-dataaccess]
+[dividend-application] --> [dividend-messaging]
+
+[settlement-application] --> [settlement-domain]
+[settlement-application] --> [settlement-dataaccess]
+[settlement-application] --> [settlement-messaging]
+
+[wallet-application] --> [wallet-domain]
+[wallet-application] --> [wallet-dataaccess]
+[wallet-application] --> [wallet-messaging]
+
+[event-application] --> [event-domain]
+[event-application] --> [event-dataaccess]
+[event-application] --> [event-messaging]
+
+[event-info-application] --> [event-info-domain]
+[event-info-application] --> [event-info-dataaccess]
+[event-info-application] --> [event-info-messaging]
+
+' Service-to-service flows (key high-level arrows)
+[sale-terminal-service] --> [wagering-application]
+[online-sale-service] --> [wagering-application]
+
+[wagering-messaging] --> [pool-application]
+
+[pool-messaging] --> [dividend-application]
+[dividend-messaging] --> [settlement-application]
+
+[settlement-messaging] --> [wallet-application]
+[event-messaging] --> [event-info-application]
+[pool-messaging] --> [event-info-application]
+[settlement-messaging] --> [event-info-application]
+
+@enduml

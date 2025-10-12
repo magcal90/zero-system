@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package zero.common.v1;
+
+option java_package = "com.zero.grpc.common.v1";
+option java_multiple_files = true;
+
+// Shared identifier used by events and RPCs.
+message BetId {
+  string ticket_id = 1;
+  string bet_id = 2;
+}
+
+// Canonical channel enumeration aligned with channelCodes.yaml.
+enum Channel {
+  CHANNEL_UNSPECIFIED = 0;
+  RETAIL_TERMINAL = 1;
+  ONLINE_APP = 2;
+  CALL_CENTER = 3;
+  PARTNER_API = 4;
+  MOBILE_WEB = 5;
+  KIOSK = 6;
+}
+
+// Generic metadata key/value pair (for extensibility).
+message Attribute {
+  string key = 1;
+  string value = 2;
+}

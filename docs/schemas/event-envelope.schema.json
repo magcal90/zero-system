@@ -1,0 +1,90 @@
+﻿{
+  "$id": "https://schemas.zero-project.io/event-envelope.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ZeroEventEnvelope",
+  "description": "Standard event envelope used across the Zero platform for Kafka publications.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "type",
+    "version",
+    "occurredAt",
+    "producedAt",
+    "source",
+    "partitionKey",
+    "schemaRef",
+    "payload"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier for the event envelope."
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z]+\\.[a-z]+\\.[a-z-]+\\.v[0-9]+$",
+      "description": "Fully qualified topic name using {context}.{entity}.{eventType}.v{major}."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Major schema version associated with the payload."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Instant (UTC) when the business event occurred."
+    },
+    "producedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Instant (UTC) when the event was published to Kafka."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Service name originating the event."
+    },
+    "traceId": {
+      "type": "string",
+      "description": "Tracing identifier for distributed workflows."
+    },
+    "correlationId": {
+      "type": "string",
+      "description": "Correlation identifier used to tie related events."
+    },
+    "tenantId": {
+      "type": "string",
+      "description": "Optional tenant or jurisdiction code where applicable."
+    },
+    "partitionKey": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Key used for Kafka partitioning."
+    },
+    "schemaRef": {
+      "type": "string",
+      "format": "uri",
+      "description": "Absolute URI to the payload schema definition."
+    },
+    "meta": {
+      "type": "object",
+      "description": "Loose metadata map for transport headers.",
+      "additionalProperties": {
+        "oneOf": [
+          {"type": "string"},
+          {"type": "number"},
+          {"type": "integer"},
+          {"type": "boolean"},
+          {"type": "null"}
+        ]
+      }
+    },
+    "payload": {
+      "type": "object",
+      "description": "Payload document conforming to schemaRef."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+com/zero/wallet/application/web/WalletRestControllerTest$NoopWalletRepository.class
+com/zero/wallet/application/web/WalletExceptionHandlerTest.class
+com/zero/wallet/application/web/WalletRestIntegrationTest$RecordingKafkaEventPublisher.class
+com/zero/wallet/application/web/WalletRestControllerTest$NoopWalletEventGateway.class
+com/zero/wallet/application/web/WalletRestIntegrationTest$WalletTestConfig.class
+com/zero/wallet/application/web/WalletRestControllerTest$RecordingWalletApplicationService.class
+com/zero/wallet/application/package-info.class
+com/zero/wallet/application/web/WalletRestControllerTest$InMemoryWalletRepository.class
+com/zero/wallet/application/web/WalletRestControllerTest.class
+com/zero/wallet/application/web/WalletRestIntegrationTest.class

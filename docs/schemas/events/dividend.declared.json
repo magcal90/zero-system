@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:zero:schemas:events:dividend.declared",
+  "title": "DividendDeclared",
+  "type": "object",
+  "required": [
+    "eventType",
+    "eventId",
+    "occurredAt",
+    "producer",
+    "data"
+  ],
+  "properties": {
+    "eventType": {
+      "type": "string",
+      "const": "DividendDeclared"
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "string"
+    },
+    "traceId": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "poolId",
+        "raceId",
+        "dividendPerUnit",
+        "winningSelections",
+        "roundingPolicy"
+      ],
+      "properties": {
+        "poolId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "raceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "winningSelections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "selectionMask"
+            ],
+            "properties": {
+              "selectionMask": {
+                "type": "string"
+              },
+              "order": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "dividendPerUnit": {
+          "type": "number"
+        },
+        "carryForward": {
+          "type": "boolean",
+          "default": false
+        },
+        "roundingPolicy": {
+          "type": "string",
+          "enum": [
+            "NEAREST_DOLLAR_DOWN"
+          ]
+        },
+        "declaredAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,40 @@
+# ROUNDING-RULES
+
+This document defines the rounding standards for dividends and payouts.
+
+---
+
+## 1. General Principle
+
+- All dividends and payouts must be **rounded down to the nearest dollar**.
+- No overpayment is permitted.
+- Applies to both dividend declarations and customer payouts.
+
+---
+
+## 2. Rules
+
+1. **Dividend Declaration**
+    - Dividends are declared per unit stake.
+    - Calculated dividend is truncated (rounded down) to the nearest whole dollar.
+
+   Example: $12.37 → declared as $12.00.
+
+2. **Payout to Bettor**
+    - Bettor’s payout = declared dividend × stake units.
+    - Also truncated to the nearest dollar.
+
+   Example: Stake $10 × dividend $12.37 → payout $120.00.
+
+3. **Refunds**
+    - Refunds are exact, no rounding applied.
+
+4. **Carry Forward**
+    - If no winners, the entire pool (after commission) is carried forward, no rounding applied.
+
+---
+
+## 3. Compliance Notes
+
+- Default rule: **truncate down to nearest dollar**.
+- Configurable if regulatory authority mandates another rounding policy.

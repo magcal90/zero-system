@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package zero.events.notification.v1;
+
+option java_package = "com.zero.grpc.events.notification.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "events/common/EventMetadata.proto";
+import "common/common.proto";
+
+message UserAlert {
+  zero.events.common.v1.EventMetadata metadata = 1;
+  string alert_id = 2;
+  string user_id = 3;
+  string channel = 4; // EMAIL / SMS / PUSH
+  string target = 5;
+  string message = 6;
+  string source_event = 7;
+  google.protobuf.Timestamp created_at = 8;
+  repeated zero.common.v1.Attribute attributes = 9;
+}

@@ -1,0 +1,5 @@
+com/zero/wallet/dataaccess/WalletSpringDataRepository.class
+com/zero/wallet/dataaccess/JpaWalletRepository.class
+com/zero/wallet/dataaccess/package-info.class
+com/zero/wallet/dataaccess/WalletEntity.class
+com/zero/wallet/dataaccess/WalletTransactionEntity.class

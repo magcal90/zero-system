@@ -1,0 +1,8 @@
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/BetDescriptor.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/BetPlacementRequest.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/BetPlacementResult.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/BetPlacementService.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/BetSelectionDescriptor.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/DefaultBetPlacementService.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/WageringDomainException.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/package-info.java

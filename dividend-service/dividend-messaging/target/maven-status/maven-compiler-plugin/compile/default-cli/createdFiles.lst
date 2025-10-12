@@ -1,0 +1,3 @@
+com/zero/dividend/messaging/RaceResultConsumer.class
+com/zero/dividend/messaging/PoolSnapshotConsumer.class
+com/zero/dividend/messaging/KafkaDividendEventGateway.class

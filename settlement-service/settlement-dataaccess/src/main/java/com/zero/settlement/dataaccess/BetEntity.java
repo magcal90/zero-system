@@ -1,0 +1,78 @@
+package com.zero.settlement.dataaccess;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.math.BigDecimal;
+
+@Entity
+@Table(name = "settlement_bet")
+class BetEntity {
+
+    @Id
+    private String betId;
+
+    private String ticketId;
+    private String accountId;
+
+    @Column(nullable = false)
+    private String poolId;
+
+    @Column(nullable = false)
+    private int selectionIndex;
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal stake;
+
+    @Column(length = 3)
+    private String currency;
+
+    protected BetEntity() {
+    }
+
+    BetEntity(String betId,
+              String ticketId,
+              String accountId,
+              String poolId,
+              int selectionIndex,
+              BigDecimal stake,
+              String currency) {
+        this.betId = betId;
+        this.ticketId = ticketId;
+        this.accountId = accountId;
+        this.poolId = poolId;
+        this.selectionIndex = selectionIndex;
+        this.stake = stake;
+        this.currency = currency;
+    }
+
+    String getBetId() {
+        return betId;
+    }
+
+    String getTicketId() {
+        return ticketId;
+    }
+
+    String getAccountId() {
+        return accountId;
+    }
+
+    String getPoolId() {
+        return poolId;
+    }
+
+    int getSelectionIndex() {
+        return selectionIndex;
+    }
+
+    BigDecimal getStake() {
+        return stake;
+    }
+
+    String getCurrency() {
+        return currency;
+    }
+}

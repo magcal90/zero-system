@@ -1,0 +1,11 @@
+package com.zero.wallet.domain.core;
+
+import java.math.BigDecimal;
+
+public class WalletInsufficientFundsException extends RuntimeException {
+
+    public WalletInsufficientFundsException(String walletId, BigDecimal balance, BigDecimal attemptedDebit) {
+        super("Wallet %s has insufficient funds. Balance=%s, attempted debit=%s"
+                .formatted(walletId, balance, attemptedDebit));
+    }
+}

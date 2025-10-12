@@ -1,0 +1,108 @@
+bet_types:
+  - code: WIN
+    name: Win
+    legs:
+      - shape: UNORDERED_SET
+        k: 1
+    formats: [SIMPLE, BOX]
+    settlement:
+      matcher: ORDERED_EQUALS_TOP_N
+      n: 1
+    storage: UNION_MASK
+
+  - code: PLA
+    name: Place
+    legs:
+      - shape: UNORDERED_SET
+        k: 1
+    formats: [SIMPLE, BOX]
+    settlement:
+      matcher: MEMBER_OF_TOP_N
+      top_n_by_field_size:
+        "4-7": 2
+        "8+": 3
+    storage: UNION_MASK
+
+  - code: FCT
+    name: Forecast
+    legs:
+      - shape: ORDERED_POSITIONS
+        n: 2
+    formats: [SIMPLE, BOX, BANKER]
+    settlement:
+      matcher: SET_EQUALS_TOP_N
+      n: 2
+    storage: POSITION_MASKS
+
+  - code: PFT
+    name: Place Forecast
+    legs:
+      - shape: UNORDERED_SET
+        k: 2
+    formats: [SIMPLE, BOX]
+    settlement:
+      matcher: SUBSET_OF_TOP_N
+      n: 3
+      size: 2
+    storage: UNION_MASK
+
+  - code: TCE
+    name: Tierce
+    legs:
+      - shape: ORDERED_POSITIONS
+        n: 3
+    formats: [SIMPLE, BOX, BANKER, DOUBLE_BANKER, SYSTEM]
+    settlement:
+      matcher: ORDERED_EQUALS_TOP_N
+      n: 3
+    storage: POSITION_MASKS
+
+  - code: TRI
+    name: Trio
+    legs:
+      - shape: UNORDERED_SET
+        k: 3
+    formats: [SIMPLE, BOX, BANKER, SYSTEM]
+    settlement:
+      matcher: SET_EQUALS_TOP_N
+      n: 3
+    storage: UNION_MASK
+
+  - code: QDO
+    name: Quadro
+    legs:
+      - shape: UNORDERED_SET
+        k: 4
+    formats: [SIMPLE, BOX, BANKER, DOUBLE_BANKER, SYSTEM]
+    settlement:
+      matcher: SET_EQUALS_TOP_N
+      n: 4
+    storage: UNION_MASK
+
+  - code: QTT
+    name: Quartet
+    legs:
+      - shape: ORDERED_POSITIONS
+        n: 4
+    formats: [SIMPLE, BOX, BANKER, DOUBLE_BANKER, SYSTEM]
+    settlement:
+      matcher: ORDERED_EQUALS_TOP_N
+      n: 4
+    storage: POSITION_MASKS
+
+  - code: TTT
+    name: Triple-Trio
+    legs:
+      - shape: UNORDERED_SET
+        k: 3
+      - shape: UNORDERED_SET
+        k: 3
+      - shape: UNORDERED_SET
+        k: 3
+    formats: [SIMPLE, BOX, BANKER, SYSTEM]
+    settlement:
+      matcher: PER_LEG_AND
+      leg_matcher:
+        matcher: SET_EQUALS_TOP_N
+        n: 3
+    storage: MULTI_LEG_UNION_MASK

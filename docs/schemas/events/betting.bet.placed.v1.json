@@ -1,0 +1,57 @@
+﻿{
+  "$id": "https://schemas.zero-project.io/events/betting.bet.placed.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BetPlacedPayload",
+  "description": "Payload emitted when a bet has been accepted by the wagering service.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "betId",
+    "accountId",
+    "poolId",
+    "unitStake",
+    "numCombinations",
+    "totalStake"
+  ],
+  "properties": {
+    "betId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Aggregate identifier of the bet."
+    },
+    "accountId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Account placing the bet."
+    },
+    "poolId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Pool to which the bet is allocated."
+    },
+    "unitStake": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Stake value per combination expressed in currency units."
+    },
+    "numCombinations": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of generated bet combinations."
+    },
+    "totalStake": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Total stake debited for the bet (unitStake * numCombinations)."
+    },
+    "channel": {
+      "type": "string",
+      "description": "Origin channel identifier (e.g. TERMINAL, ONLINE)."
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency code."
+    }
+  }
+}

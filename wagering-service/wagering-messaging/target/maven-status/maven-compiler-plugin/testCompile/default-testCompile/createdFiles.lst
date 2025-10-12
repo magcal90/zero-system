@@ -1,0 +1,3 @@
+com/zero/wagering/messaging/package-info.class
+com/zero/wagering/messaging/KafkaWageringEventGatewayTest.class
+com/zero/wagering/messaging/KafkaWageringEventGatewayTest$RecordingPublisher.class

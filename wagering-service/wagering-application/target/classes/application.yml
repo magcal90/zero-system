@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: wagering-service
+  datasource:
+    url: ${WAGERING_DB_URL:jdbc:postgresql://localhost:5432/wagering}
+    username: ${WAGERING_DB_USERNAME:wagering}
+    password: ${WAGERING_DB_PASSWORD:password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+grpc:
+  server:
+    port: ${WAGERING_GRPC_PORT:9091}

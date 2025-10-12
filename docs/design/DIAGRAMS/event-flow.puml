@@ -1,0 +1,41 @@
+# Event Flow – Kafka Topics Diagram
+
+This diagram shows the main **Kafka topics** and how services publish/consume them.
+It provides a high-level view of the event-driven backbone in the Zero Project.
+
+```plantuml
+@startuml EventFlow
+
+!include <C4/C4_Container>
+
+System_Boundary(zero, "Zero Project") {
+  Container(sale, "Sale Terminal Service", "Publishes/consumes via Wagering")
+  Container(wagering, "Wagering Service", "Publishes BetPlaced")
+  Container(pool, "Bet Pool Service", "Consumes BetPlaced, Publishes PoolUpdated")
+  Container(settlement, "Settlement Service", "Publishes SettlementCompleted")
+  Container(wallet, "Wallet Service", "Triggered by gRPC only")
+  Container(eventInfo, "Event Info Service", "Consumes BetPlaced, PoolUpdated, SettlementCompleted")
+  Container(orchestrator, "Workflow Orchestrator", "Consumes SettlementCompleted, orchestrates workflows")
+  Container(fileProc, "File Processing Service", "Triggered by Orchestrator")
+  Container(notify, "Notification Service", "Triggered by Orchestrator")
+  Container(webPub, "Web Publisher Service", "Triggered by Orchestrator")
+  Container(dataSync, "Data Sync Service", "Triggered by Orchestrator")
+  Container(logMon, "Logging & Monitoring", "Consumes all events for audit")
+}
+
+System_Ext(kafka, "Kafka", "Event Broker")
+
+' Event flows
+Rel(wagering, kafka, "Publish BetPlaced")
+Rel(kafka, pool, "Consume BetPlaced")
+Rel(pool, kafka, "Publish PoolUpdated")
+Rel(kafka, eventInfo, "Consume BetPlaced, PoolUpdated, SettlementCompleted")
+Rel(settlement, kafka, "Publish SettlementCompleted")
+Rel(kafka, orchestrator, "Consume SettlementCompleted")
+Rel(orchestrator, fileProc, "Trigger via gRPC/async")
+Rel(orchestrator, notify, "Trigger via gRPC/async")
+Rel(orchestrator, webPub, "Trigger via gRPC/async")
+Rel(orchestrator, dataSync, "Trigger via gRPC/async")
+Rel(kafka, logMon, "All events consumed for audit")
+
+@enduml

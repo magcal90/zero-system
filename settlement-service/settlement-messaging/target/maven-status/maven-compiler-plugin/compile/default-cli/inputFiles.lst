@@ -1,0 +1,4 @@
+/home/magcyh/projects/zero-system/settlement-service/settlement-messaging/src/main/java/com/zero/settlement/messaging/BetPlacedConsumer.java
+/home/magcyh/projects/zero-system/settlement-service/settlement-messaging/src/main/java/com/zero/settlement/messaging/DividendDeclaredConsumer.java
+/home/magcyh/projects/zero-system/settlement-service/settlement-messaging/src/main/java/com/zero/settlement/messaging/KafkaSettlementEventGateway.java
+/home/magcyh/projects/zero-system/settlement-service/settlement-messaging/src/main/java/com/zero/settlement/messaging/package-info.java

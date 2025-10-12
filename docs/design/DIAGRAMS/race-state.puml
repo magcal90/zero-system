@@ -1,0 +1,27 @@
+# Race State – State Diagram
+
+This diagram illustrates the lifecycle of a **Race** in the system.
+It shows how a race progresses from scheduling, through betting, to final settlement.
+
+```plantuml
+@startuml RaceState
+
+[*] --> Scheduled
+
+Scheduled : Race created from Turf Club feed
+Scheduled --> Open : Betting opened
+Open : Bets accepted via Sale Terminals
+Open --> Closed : Pool closed\n(No further bets accepted)
+Closed : Awaiting results from Turf Club
+Closed --> ResultDeclared : Race results received
+ResultDeclared --> Settled : Settlement completed\n(dividends, payouts distributed)
+
+' Exceptional flows
+Open --> Cancelled : Race cancelled\n(Scratch, void race)
+Closed --> Cancelled : Race abandoned\n(no results)
+ResultDeclared --> Cancelled : Race voided after result
+
+Settled : Immutable final state
+Cancelled : Immutable final state
+
+@enduml

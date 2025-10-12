@@ -1,0 +1,60 @@
+{
+  "$id": "https://schemas.zero-project.io/events/account.wallet.debited.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WalletDebitedPayload",
+  "description": "Payload sent after a successful debit operation against a wallet ledger.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "walletId",
+    "transactionId",
+    "accountId",
+    "amount",
+    "currency",
+    "occurredAt"
+  ],
+  "properties": {
+    "walletId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifier of the wallet affected by the debit."
+    },
+    "transactionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Ledger transaction identifier created for the debit."
+    },
+    "accountId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Account owner of the wallet."
+    },
+    "amount": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Debit amount expressed in wallet currency."
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency code."
+    },
+    "balanceAfter": {
+      "type": "number",
+      "description": "Wallet balance after applying the debit if known at publish time."
+    },
+    "referenceId": {
+      "type": "string",
+      "description": "Upstream reference id (e.g. bet id)."
+    },
+    "correlationId": {
+      "type": "string",
+      "description": "Correlation identifier carried over from the request."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp captured by the ledger for when the debit committed."
+    }
+  }
+}

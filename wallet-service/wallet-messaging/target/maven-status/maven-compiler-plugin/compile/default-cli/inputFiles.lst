@@ -1,0 +1,4 @@
+/home/magcyh/projects/zero-system/wallet-service/wallet-messaging/src/main/java/com/zero/wallet/messaging/KafkaWalletEventGateway.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-messaging/src/main/java/com/zero/wallet/messaging/OutboxPublishingWalletEventGateway.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-messaging/src/main/java/com/zero/wallet/messaging/WalletDebitRequestedConsumer.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-messaging/src/main/java/com/zero/wallet/messaging/package-info.java

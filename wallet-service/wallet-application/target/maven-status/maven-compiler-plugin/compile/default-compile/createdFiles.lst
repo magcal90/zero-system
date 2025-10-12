@@ -1,0 +1,9 @@
+com/zero/wallet/application/web/WalletRestController.class
+com/zero/wallet/application/web/WalletDetailsResponse$WalletTransactionResponse.class
+com/zero/wallet/application/web/WalletOperationResponse.class
+com/zero/wallet/application/web/WalletDetailsResponse.class
+com/zero/wallet/application/WalletApplication.class
+com/zero/wallet/application/web/WalletExceptionHandler.class
+com/zero/wallet/application/web/WalletExceptionHandler$ErrorResponse.class
+com/zero/wallet/application/package-info.class
+com/zero/wallet/application/web/WalletOperationRequest.class

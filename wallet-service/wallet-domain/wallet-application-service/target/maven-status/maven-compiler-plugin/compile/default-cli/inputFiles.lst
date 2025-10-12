@@ -1,0 +1,10 @@
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/CreditWalletCommand.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/DebitWalletCommand.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/RefundWalletCommand.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/WalletAccountMismatchException.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/WalletApplicationService.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/WalletEventGateway.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/WalletNotFoundException.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/WalletOperationResult.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/WalletRepository.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/package-info.java

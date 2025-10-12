@@ -1,0 +1,49 @@
+@startuml
+title End-to-End Bet Flow (Zero Project)
+
+actor Bettor
+participant "Sale Terminal / Online Channel" as STS
+participant "Wagering Service" as WS
+participant "Event Service" as ES
+participant "Wallet Service" as WAL
+participant "Bet Pool Service" as BPS
+participant "Settlement Service" as SS
+participant "Notification Service" as NS
+participant "Web Publisher Service" as WPS
+participant "Data Sync Service" as DS
+participant "Logging & Monitoring Service" as LMS
+
+Bettor -> STS: Select race, pool, stake, horses
+STS -> WS: Submit bet request (bet.yaml + betSelection.yaml)
+WS -> ES: Validate race & pool status
+WS -> WS: Expand selections, calculate total stake
+
+alt Online Betting
+    WS -> WAL: Debit wallet (transaction.yaml)
+    WAL --> WS: WalletDebited event
+end
+
+WS -> BPS: Register bet in pool
+BPS --> WS: BetPlaced event
+WS -> Bettor: Issue ticket
+
+ES --> WS: RaceClosed event
+ES --> SS: RaceResultPublished event
+
+SS -> SS: Calculate dividends & settle bets
+SS --> WAL: BetSettled event (for online accounts)
+WAL -> WAL: Credit wallet (transaction.yaml)
+WAL --> WS: WalletCredited event
+
+SS --> NS: DividendDeclared event
+NS -> Bettor: Send notification (email/SMS/webhook)
+
+SS --> WPS: Publish results & dividends
+WPS -> Bettor: Real-time updates
+
+SS --> DS: Send settlement + accounting data
+SS --> LMS: Log settlement activity
+WS --> LMS: Log bet lifecycle
+WAL --> LMS: Log wallet transactions
+
+@enduml

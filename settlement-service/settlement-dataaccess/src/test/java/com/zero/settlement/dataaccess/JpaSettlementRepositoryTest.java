@@ -1,0 +1,83 @@
+package com.zero.settlement.dataaccess;
+
+import com.zero.settlement.domain.core.BetSettlementOutcome;
+import com.zero.settlement.domain.core.SettlementBet;
+import com.zero.common.domain.events.bets.BetSettlementStatus;
+import com.zero.settlement.domain.application.service.SettlementRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DataJpaTest
+@Testcontainers
+@Import(JpaSettlementRepository.class)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+class JpaSettlementRepositoryTest {
+
+    @Container
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
+            .withDatabaseName("settlement_service")
+            .withUsername("settlement_user")
+            .withPassword("settlement_pass");
+
+    @DynamicPropertySource
+    static void datasourceProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "update");
+    }
+
+    @Autowired
+    private SettlementRepository repository;
+
+    @Test
+    void savesAndSettlesBets() {
+        SettlementBet bet = new SettlementBet(
+                "bet-1",
+                "ticket-1",
+                "acct-1",
+                "pool-1",
+                1,
+                new BigDecimal("10.00"),
+                "HKD"
+        );
+        repository.saveBet(bet);
+
+        List<SettlementBet> loaded = repository.findBetsByPoolId("pool-1");
+        assertThat(loaded).hasSize(1);
+
+        BetSettlementOutcome outcome = new BetSettlementOutcome(
+                "bet-1",
+                BetSettlementStatus.WON,
+                new BigDecimal("123.00"),
+                BigDecimal.ZERO,
+                Instant.parse("2025-01-01T00:05:00Z")
+        );
+
+        repository.recordSettlement(
+                "settlement-1",
+                "pool-1",
+                loaded,
+                List.of(outcome),
+                new BigDecimal("123.00"),
+                "HKD",
+                Instant.parse("2025-01-01T00:05:00Z")
+        );
+
+        assertThat(repository.findBetsByPoolId("pool-1")).isEmpty();
+    }
+}

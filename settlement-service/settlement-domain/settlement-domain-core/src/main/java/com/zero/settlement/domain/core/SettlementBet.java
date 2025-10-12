@@ -1,0 +1,28 @@
+package com.zero.settlement.domain.core;
+
+import java.math.BigDecimal;
+import java.util.Objects;
+
+/**
+ * Snapshot of a bet awaiting settlement.
+ */
+public record SettlementBet(String betId,
+                            String ticketId,
+                            String accountId,
+                            String poolId,
+                            int selectionIndex,
+                            BigDecimal stake,
+                            String currency) {
+
+    public SettlementBet {
+        Objects.requireNonNull(betId, "betId");
+        Objects.requireNonNull(poolId, "poolId");
+        Objects.requireNonNull(stake, "stake");
+        if (stake.signum() < 0) {
+            throw new IllegalArgumentException("stake must be >= 0");
+        }
+        if (currency != null && currency.length() != 3) {
+            throw new IllegalArgumentException("currency must be a 3-letter ISO code when provided");
+        }
+    }
+}

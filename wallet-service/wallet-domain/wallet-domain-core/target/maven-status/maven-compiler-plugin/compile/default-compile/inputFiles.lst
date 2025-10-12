@@ -1,0 +1,6 @@
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-domain-core/src/main/java/com/zero/wallet/domain/core/Wallet.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-domain-core/src/main/java/com/zero/wallet/domain/core/WalletDuplicateReferenceException.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-domain-core/src/main/java/com/zero/wallet/domain/core/WalletInsufficientFundsException.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-domain-core/src/main/java/com/zero/wallet/domain/core/WalletTransaction.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-domain-core/src/main/java/com/zero/wallet/domain/core/WalletTransactionType.java
+/home/magcyh/projects/zero-system/wallet-service/wallet-domain/wallet-domain-core/src/main/java/com/zero/wallet/domain/core/package-info.java
