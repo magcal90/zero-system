@@ -1,0 +1,50 @@
+# Build output
+target/
+out/
+build/
+
+# IntelliJ IDEA
+.idea/*
+!.idea/vcs.xml
+!.idea/git.xml
+*.iml
+*.ipr
+*.iws
+
+# Logs and temp files
+*.log
+*.tmp
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment & local configs
+.env
+application-local.yml
+application-dev.yml
+
+# Maven / Gradle
+.mvn/wrapper/maven-wrapper.jar
+.gradle/
+!.mvn/wrapper/maven-wrapper.properties
+
+# Backup / Misc
+*.bak
+*.old
+*.orig
+
+# Test reports
+surefire-reports/
+failsafe-reports/
+
+# JetBrains Fleet / Rider
+.projector/
+
+# Codex AI configs
+.codex/
+
+# Maven cache
+.m2/
+
