@@ -20,7 +20,7 @@ import java.util.Optional;
 
 /**
  * Immutable lookup table describing how Place Forecast pools should apportion net pools during dead heats.
- * Values are sourced from {@code docs/design/RULES/place-forecast-dead-heat.yaml}.
+ * Values are sourced from {@code docs/design/domain/rules/place-forecast-dead-heat.yaml}.
  */
 public final class PlaceForecastDeadHeatTable {
 

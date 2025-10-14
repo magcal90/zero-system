@@ -27,6 +27,6 @@ Accepted
 - Operational tooling (observability, tracing) can standardise on metadata propagated through gRPC interceptors.
 
 ## References
-- `docs/design/ARCHITECTURE.md` — Communication patterns section.
+- `docs/architecture/ARCHITECTURE.md` — Communication patterns section.
 - `docs/schemas/grpc/*.proto` — Canonical contract definitions.
-- `docs/design/DIAGRAMS/roll-bet-reinvestment.puml` — Example mixed sync/async flow.
+- `docs/design/diagrams/events/roll-bet-reinvestment.puml` — Example mixed sync/async flow.

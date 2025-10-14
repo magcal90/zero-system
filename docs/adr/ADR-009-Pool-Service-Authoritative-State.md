@@ -22,7 +22,7 @@ Accepted
 - Engineering focus stays on hardening one source of truth instead of synchronising multiple stores.
 
 ## References
-- `docs/design/ARCHITECTURE.md` — Pool service responsibilities.
-- `docs/design/DIAGRAMS/pool-to-dividend-to-settlement.puml` — Interaction overview across pool, dividend, settlement services.
+- `docs/architecture/ARCHITECTURE.md` — Pool service responsibilities.
+- `docs/design/diagrams/services/pool-to-dividend-to-settlement.puml` — Interaction overview across pool, dividend, settlement services.
 - `docs/design/roll-bet.md` — Dependence on pool state during reinvestment.
 - `docs/schemas/grpc/pool.proto` — Canonical interface for pool queries and updates.

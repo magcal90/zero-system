@@ -1,5 +1,5 @@
 # Runtime mirror of Place Forecast dead-heat fractions.
-# Source: docs/design/RULES/place-forecast-dead-heat.yaml.
+# Source: docs/design/domain/rules/place-forecast-dead-heat.yaml.
 
 placeForecastDeadHeat:
   firstPlace:
