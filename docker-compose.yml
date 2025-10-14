@@ -1,0 +1,156 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - zero-postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-multi-db.sql:/docker-entrypoint-initdb.d/init-multi-db.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: bitnami/kafka:3.7
+    environment:
+      - KAFKA_CFG_NODE_ID=1
+      - KAFKA_CFG_PROCESS_ROLES=broker,controller
+      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - ALLOW_PLAINTEXT_LISTENER=yes
+    ports:
+      - "9092:9092"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
+    ports:
+      - "8088:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  wagering-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: wagering-service/wagering-application
+        SERVICE_NAME: wagering-service
+        SERVICE_PORT: 8080
+    environment:
+      - WAGERING_DB_URL=jdbc:postgresql://postgres:5432/wagering
+      - WAGERING_DB_USERNAME=wagering
+      - WAGERING_DB_PASSWORD=password
+      - WAGERING_GRPC_PORT=9091
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_PROFILES_ACTIVE=container
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+      - "9091:9091"
+
+  pool-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: pool-service/pool-application
+        SERVICE_NAME: pool-service
+        SERVICE_PORT: 8080
+    environment:
+      - POOL_DB_URL=jdbc:postgresql://postgres:5432/pool_service
+      - POOL_DB_USERNAME=pool_service
+      - POOL_DB_PASSWORD=pool_service
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_PROFILES_ACTIVE=container
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8082:8080"
+
+  dividend-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: dividend-service/dividend-application
+        SERVICE_NAME: dividend-service
+        SERVICE_PORT: 8080
+    environment:
+      - DIVIDEND_DB_URL=jdbc:postgresql://postgres:5432/dividend_service
+      - DIVIDEND_DB_USERNAME=dividend_service
+      - DIVIDEND_DB_PASSWORD=dividend_service
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_PROFILES_ACTIVE=container
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8083:8080"
+
+  settlement-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: settlement-service/settlement-application
+        SERVICE_NAME: settlement-service
+        SERVICE_PORT: 8080
+    environment:
+      - SETTLEMENT_DB_URL=jdbc:postgresql://postgres:5432/settlement_service
+      - SETTLEMENT_DB_USERNAME=settlement_service
+      - SETTLEMENT_DB_PASSWORD=settlement_service
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_PROFILES_ACTIVE=container
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8084:8080"
+
+  wallet-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: wallet-service/wallet-application
+        SERVICE_NAME: wallet-service
+        SERVICE_PORT: 8080
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_PROFILES_ACTIVE=container
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8085:8080"
+
+volumes:
+  zero-postgres-data:

@@ -1,0 +1,33 @@
+@startuml UC-007 – Handle Race Cancellation Sequence
+
+actor Operator
+participant EventService
+participant Kafka
+participant PoolService
+participant WageringService
+participant WalletService
+participant EventInfoService
+
+Operator -> EventService : Trigger RaceCancelled(raceId, reason)
+EventService -> EventService : Update race.status = CANCELLED
+EventService -> Kafka : Publish event.race.cancelled
+
+Kafka -> PoolService : event.race.cancelled
+PoolService -> PoolService : Update pools.status = VOID
+PoolService -> Kafka : Publish pool.voided (per pool)
+
+Kafka -> WageringService : event.race.cancelled
+WageringService -> WageringService : Mark bets REFUND_PENDING
+WageringService -> Kafka : Publish wallet.refund.requested (for each bettor)
+
+Kafka -> WalletService : wallet.refund.requested
+WalletService -> WalletService : Process refund
+WalletService -> Kafka : wallet.refund.completed
+
+Kafka -> EventInfoService : event.race.cancelled
+EventInfoService -> EventInfoService : Update displays to CANCELLED
+
+Kafka -> EventService : pool.voided / wallet.refund.completed
+EventService -> EventService : Record completion logs
+
+@enduml

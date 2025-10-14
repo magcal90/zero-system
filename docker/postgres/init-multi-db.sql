@@ -1,0 +1,23 @@
+-- Create service-specific roles and databases for the Zero System demo stack.
+DO
+$$
+BEGIN
+   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'wagering') THEN
+      CREATE ROLE wagering LOGIN PASSWORD 'password';
+   END IF;
+   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'pool_service') THEN
+      CREATE ROLE pool_service LOGIN PASSWORD 'pool_service';
+   END IF;
+   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'dividend_service') THEN
+      CREATE ROLE dividend_service LOGIN PASSWORD 'dividend_service';
+   END IF;
+   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'settlement_service') THEN
+      CREATE ROLE settlement_service LOGIN PASSWORD 'settlement_service';
+   END IF;
+END
+$$;
+
+CREATE DATABASE wagering OWNER wagering;
+CREATE DATABASE pool_service OWNER pool_service;
+CREATE DATABASE dividend_service OWNER dividend_service;
+CREATE DATABASE settlement_service OWNER settlement_service;

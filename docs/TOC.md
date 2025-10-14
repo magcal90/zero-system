@@ -30,3 +30,6 @@
 5.1 [CONVENTIONS.md](CONVENTIONS.md)  
 5.2 [TEST-STRATEGY.md](TEST-STRATEGY.md)  
 5.3 [CONSIDERATIONS.md](CONSIDERATIONS.md)  
+
+## 6. Deployment
+6.1 [deployment/docker-demo.md](deployment/docker-demo.md)  

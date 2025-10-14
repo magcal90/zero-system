@@ -14,3 +14,4 @@ It contains rules, schemas, diagrams, ADRs, and collaboration guides.
 - [SPEC-INDEX.md](SPEC-INDEX.md) — Cross-reference index  
 - [SPEC-FLOW.md](SPEC-FLOW.md) — Bet lifecycle flow  
 - [SHIELDS.md](SHIELDS.md) — Badge reference  
+- [deployment/docker-demo.md](deployment/docker-demo.md) — Docker & cloud demo guide  

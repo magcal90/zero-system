@@ -1,4 +1,5 @@
-@startuml
+@startuml Pool State Machine
+
 title Zero Project – Pool Service State Machine
 
 skinparam shadowing false
@@ -11,75 +12,72 @@ skinparam state {
 
 [*] --> Draft : PoolDefinitionCreated
 
-state Draft
-note right of Draft
-  Definition exists but pool
-  is not yet accepting bets.
-  Pool Service persists
-  the configuration only.
-end note
+state Draft {
+  note right
+    Definition exists but pool
+    is not yet accepting bets.
+    Pool Service persists the
+    configuration only.
+  end note
+}
 
-Draft --> Accepting : PoolActivated / RaceStatus=OPEN
+Draft --> Active : PoolActivated / RaceOpened
 
-state Accepting
-note right of Accepting
-  • Pool Service writes bets (ledger)
-  • Selection totals incremented
-  • gRPC PlaceBet requests allowed
-  • Publishes bet.placed events
-end note
+state Active {
+  note right
+    Pool accepting bets.
+    Wagering Service places bets via gRPC.
+    Kafka publishes bet.accepted events.
+  end note
+}
 
-Accepting --> Locked : RaceClosed / lock betting
-Accepting --> Cancelled : RaceAbandoned / PoolCancelled
+Active --> Locked : RaceClosed / PoolLocked
+Active --> Cancelled : RaceAbandoned
 
-state Locked
-note right of Locked
-  • Stop accepting bets
-  • Freeze pool totals
-  • Emit PoolLocked snapshot
-  • Await race result
-end note
+state Locked {
+  note right
+    Pool locked after race jump.
+    No further bet acceptance.
+    Totals frozen for settlement.
+  end note
+}
 
-Locked --> Resulting : RaceResultPublished
-Locked --> Cancelled : RaceVoidDeclared
+Locked --> Resulted : DividendDeclared / RaceResultPublished
 
-state Resulting
-note right of Resulting
-  • Dividend Service fetches PoolSnapshot
-  • Computes dividends / refunds
-  • Pool Service holds ledger static
-  • Await DividendDeclared
-end note
+state Resulted {
+  note right
+    Settlement Service computes
+    dividends based on results.
+  end note
+}
 
-Resulting --> Settled : DividendDeclared & SettlementCompleted
-Resulting --> Voided : DividendDeclared(dividends=VOID) / All bets refunded
+Resulted --> Settled : AllBetsSettled
 
-state Settled
-note right of Settled
-  • Settlement posts BetSettled records
-  • Wallet credits issued
-  • Pool Service stores settlement refs
-  • Emits pool.settled event
-end note
+state Settled {
+  note right
+    All bets settled and paid.
+    Pool ready for archival.
+  end note
+}
 
-Settled --> Archived : RetentionWindowElapsed
+Draft --> Cancelled : PoolVoided
+Active --> Cancelled : PoolVoided
+Locked --> Cancelled : PoolVoided
 
-state Cancelled
-note right of Cancelled
-  • All bets auto-refunded
-  • Pool snapshot marked CANCELLED
-  • Event Info notified of cancellation
-end note
+state Cancelled {
+  note right
+    Pool abandoned or voided.
+    Refunds issued to bettors.
+  end note
+}
 
-state Voided
-note right of Voided
-  • Special case where dividends void
-  • Bets refunded based on rulebook
-  • Distinct from cancellation trigger
-end note
+Settled --> Archived : ArchiveComplete
 
-Archived --> [*]
-Cancelled --> Archived
-Voided --> Archived
+state Archived {
+  note right
+    Historical pool data archived.
+    Immutable and read-only.
+  end note
+}
 
 @enduml

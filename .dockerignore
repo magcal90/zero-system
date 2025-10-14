@@ -1,0 +1,11 @@
+.git
+.gitignore
+target
+**/target
+.mvn
+**/*.iml
+.idea
+node_modules
+docs/diagrams/*.png
+docs/diagrams/*.svg
+*.log

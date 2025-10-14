@@ -1,0 +1,22 @@
+FROM maven:3.9.9-eclipse-temurin-21 AS builder
+WORKDIR /workspace
+
+COPY . .
+
+ARG SERVICE_MODULE
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -pl "${SERVICE_MODULE}" -am -DskipTests clean package && \
+    cp "$(find ${SERVICE_MODULE}/target -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)" /workspace/app.jar
+
+FROM eclipse-temurin:21-jre-jammy AS runtime
+WORKDIR /app
+
+ARG SERVICE_NAME
+ARG SERVICE_PORT=8080
+ENV SPRING_PROFILES_ACTIVE=container \
+    JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom"
+
+COPY --from=builder /workspace/app.jar app.jar
+
+EXPOSE ${SERVICE_PORT}
+ENTRYPOINT ["sh", "-c", "java ${JAVA_OPTS} -jar /app/app.jar"]
