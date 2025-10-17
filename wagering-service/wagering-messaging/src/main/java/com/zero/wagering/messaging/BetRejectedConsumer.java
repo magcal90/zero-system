@@ -1,0 +1,45 @@
+package com.zero.wagering.messaging;
+
+import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.KafkaEventConsumer;
+import com.zero.common.application.schema.EnvelopeValidator;
+import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.bets.BetRejectedData;
+import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.stereotype.Component;
+
+@Component
+class BetRejectedConsumer extends KafkaEventConsumer<BetRejectedData> {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BetRejectedConsumer.class);
+    private static final String EVENT_TYPE = "betting.bet.rejected.v1";
+    private static final String SCHEMA_REFERENCE = "events/bet.rejected.json";
+
+    private final PlaceBetApplicationService placeBetApplicationService;
+
+    BetRejectedConsumer(PlaceBetApplicationService placeBetApplicationService,
+                        EnvelopeValidator envelopeValidator,
+                        PayloadValidator payloadValidator) {
+        super(envelopeValidator, payloadValidator);
+        this.placeBetApplicationService = placeBetApplicationService;
+    }
+
+    @KafkaListener(topics = KafkaTopics.BET_EVENTS, groupId = "wagering-bet-rejected")
+    public void onMessage(@Payload EventEnvelope<BetRejectedData> envelope) {
+        if (!EVENT_TYPE.equals(envelope.eventType())) {
+            LOGGER.debug("Ignoring bet event type {}", envelope.eventType());
+            return;
+        }
+        consume(envelope, SCHEMA_REFERENCE);
+    }
+
+    @Override
+    protected void handle(EventEnvelope<BetRejectedData> envelope) {
+        placeBetApplicationService.handleBetRejected(envelope.payload(), envelope.timestamp());
+    }
+}

@@ -3,9 +3,11 @@ package com.zero.wallet.domain.application.service;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
+import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.wallet.domain.core.Wallet;
 import com.zero.wallet.domain.core.WalletTransaction;
+import com.zero.wallet.domain.core.WalletInsufficientFundsException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,9 +33,25 @@ public class WalletApplicationService {
     @Transactional
     public WalletOperationResult debit(DebitWalletCommand command) {
         Wallet wallet = loadWallet(command.walletId());
-        verifyAccountOwnership(wallet, command.accountId());
-        ensureCurrencyMatches(wallet, command.currency());
-        Wallet updated = wallet.debit(command.amount(), command.referenceId(), command.reason());
+        try {
+            verifyAccountOwnership(wallet, command.accountId());
+        } catch (WalletAccountMismatchException ex) {
+            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "ACCOUNT_MISMATCH");
+            throw ex;
+        }
+        try {
+            ensureCurrencyMatches(wallet, command.currency());
+        } catch (IllegalArgumentException ex) {
+            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "CURRENCY_MISMATCH");
+            throw ex;
+        }
+        Wallet updated;
+        try {
+            updated = wallet.debit(command.amount(), command.referenceId(), command.reason());
+        } catch (WalletInsufficientFundsException ex) {
+            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "INSUFFICIENT_FUNDS");
+            throw ex;
+        }
         walletRepository.save(updated);
         publishDebitedEvent(updated, latestTransaction(updated), command.correlationId());
         return new WalletOperationResult(updated.walletId(), updated.balance(), command.correlationId());
@@ -42,8 +60,18 @@ public class WalletApplicationService {
     @Transactional
     public WalletOperationResult credit(CreditWalletCommand command) {
         Wallet wallet = loadWallet(command.walletId());
-        verifyAccountOwnership(wallet, command.accountId());
-        ensureCurrencyMatches(wallet, command.currency());
+        try {
+            verifyAccountOwnership(wallet, command.accountId());
+        } catch (WalletAccountMismatchException ex) {
+            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "ACCOUNT_MISMATCH");
+            throw ex;
+        }
+        try {
+            ensureCurrencyMatches(wallet, command.currency());
+        } catch (IllegalArgumentException ex) {
+            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "CURRENCY_MISMATCH");
+            throw ex;
+        }
         Wallet updated = wallet.payout(command.amount(), command.referenceId(), command.reason());
         walletRepository.save(updated);
         publishCreditedEvent(updated, latestTransaction(updated), command.reason(), command.correlationId());
@@ -133,6 +161,21 @@ public class WalletApplicationService {
                 txn.occurredAt());
         EventEnvelope<WalletRefundedData> envelope = envelope("account.wallet.refunded.v1", correlationId, payload);
         eventGateway.publishWalletRefunded(envelope);
+    }
+
+    private void publishDebitFailedEvent(Wallet wallet,
+                                         BigDecimal amount,
+                                         String referenceId,
+                                         String correlationId,
+                                         String reason) {
+        WalletDebitFailedData payload = new WalletDebitFailedData(
+                wallet.walletId(),
+                amount,
+                referenceId,
+                reason
+        );
+        EventEnvelope<WalletDebitFailedData> envelope = envelope("wallet.debit.failed", correlationId, payload);
+        eventGateway.publishWalletDebitFailed(envelope);
     }
 
     private <T> EventEnvelope<T> envelope(String eventType, String correlationId, T payload) {

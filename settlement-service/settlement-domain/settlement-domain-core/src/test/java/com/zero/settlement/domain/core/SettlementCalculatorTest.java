@@ -30,4 +30,54 @@ class SettlementCalculatorTest {
         assertThat(computation.outcomes().get(0).status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.WON);
         assertThat(computation.outcomes().get(1).status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.LOST);
     }
+
+    @Test
+    void refundsWhenSelectionIndexUnavailable() {
+        SettlementBet ambiguousBet = new SettlementBet(
+                "bet-3",
+                "ticket-3",
+                "acct-3",
+                "pool-1",
+                -1,
+                new BigDecimal("12.50"),
+                "HKD"
+        );
+
+        SettlementComputation computation = calculator.settle(
+                List.of(ambiguousBet),
+                Map.of(),
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        assertThat(computation.outcomes()).hasSize(1);
+        BetSettlementOutcome outcome = computation.outcomes().getFirst();
+        assertThat(outcome.status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.REFUNDED);
+        assertThat(outcome.refund()).isEqualByComparingTo("12.50");
+        assertThat(outcome.payout()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void refundsWhenDividendIsZero() {
+        SettlementBet bet = new SettlementBet(
+                "bet-4",
+                "ticket-4",
+                "acct-4",
+                "pool-1",
+                8,
+                new BigDecimal("7.00"),
+                "HKD"
+        );
+
+        SettlementComputation computation = calculator.settle(
+                List.of(bet),
+                Map.of(8, BigDecimal.ZERO),
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        assertThat(computation.outcomes()).hasSize(1);
+        BetSettlementOutcome outcome = computation.outcomes().getFirst();
+        assertThat(outcome.status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.REFUNDED);
+        assertThat(outcome.refund()).isEqualByComparingTo("7.00");
+        assertThat(outcome.payout()).isEqualByComparingTo("0.00");
+    }
 }

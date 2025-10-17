@@ -5,6 +5,7 @@ import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
+import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,23 @@ class KafkaWalletEventGatewayTest {
         EventEnvelope<WalletRefundedData> envelope = envelope(payload);
 
         gateway.publishWalletRefunded(envelope);
+
+        assertEquals(KafkaTopics.WALLET_EVENTS, publisher.topic);
+        assertEquals(envelope, publisher.envelope);
+    }
+
+    @Test
+    void publishesWalletDebitFailedEventsToWalletTopic() {
+        WalletDebitFailedData payload = new WalletDebitFailedData(
+                "wallet-4",
+                BigDecimal.valueOf(30),
+                "bet-4",
+                "INSUFFICIENT_FUNDS"
+        );
+
+        EventEnvelope<WalletDebitFailedData> envelope = envelope(payload);
+
+        gateway.publishWalletDebitFailed(envelope);
 
         assertEquals(KafkaTopics.WALLET_EVENTS, publisher.topic);
         assertEquals(envelope, publisher.envelope);

@@ -1,6 +1,7 @@
 package com.zero.pool.domain.application.service;
 
 import com.zero.common.domain.BetSelection;
+import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.pool.PoolUpdatedData;
@@ -10,6 +11,7 @@ import com.zero.pool.domain.core.PoolSnapshot;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,7 +39,7 @@ public class PoolRecordingService {
         this(poolRepository, eventGateway, Clock.systemUTC());
     }
 
-    public PoolSnapshot record(BetPlacedData betPlaced) {
+    public PoolRecordResult record(BetPlacedData betPlaced) {
         String poolId = betPlaced.poolId();
         BetSelection selection = betPlaced.selection();
         String poolType = selection != null && selection.poolType() != null
@@ -48,11 +50,20 @@ public class PoolRecordingService {
                 .orElseGet(() -> PoolLedger.create(poolId, poolType));
 
         BigDecimal stake = Optional.ofNullable(betPlaced.totalStake()).orElse(BigDecimal.ZERO);
-        PoolSnapshot snapshot = ledger.recordStake(deriveSelectionKey(selection), stake);
+        int selectionIndex = SelectionIndexResolver.resolve(selection).orElse(-1);
+        PoolSnapshot snapshot = ledger.recordStake(
+                selectionIndex,
+                stake,
+                betPlaced.currency(),
+                Instant.now(clock)
+        );
         poolRepository.save(ledger);
 
         publishSnapshot(snapshot);
-        return snapshot;
+        BigDecimal selectionTotal = selectionIndex >= 0
+                ? snapshot.selectionTotals().getOrDefault(selectionIndex, BigDecimal.ZERO)
+                : BigDecimal.ZERO;
+        return new PoolRecordResult(snapshot, selectionIndex, selectionTotal);
     }
 
     private void publishSnapshot(PoolSnapshot snapshot) {
@@ -60,7 +71,13 @@ public class PoolRecordingService {
                 snapshot.poolId(),
                 snapshot.poolType(),
                 snapshot.totalStake(),
-                snapshot.selectionTotals(),
+                snapshot.selectionTotals().entrySet().stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                entry -> String.valueOf(entry.getKey()),
+                                Map.Entry::getValue,
+                                (left, right) -> left,
+                                java.util.LinkedHashMap::new
+                        )),
                 snapshot.updatedAt()
         );
         EventEnvelope<PoolUpdatedData> envelope = new EventEnvelope<>(
@@ -75,12 +92,8 @@ public class PoolRecordingService {
         eventGateway.publishPoolUpdated(envelope);
     }
 
-    private String deriveSelectionKey(BetSelection selection) {
-        if (selection == null) {
-            return "UNKNOWN";
-        }
-        return selection.placeMasks() == null || selection.placeMasks().isEmpty()
-                ? selection.poolType().name()
-                : selection.placeMasks().toString();
+    public record PoolRecordResult(PoolSnapshot snapshot,
+                                   int selectionIndex,
+                                   BigDecimal selectionTotal) {
     }
 }

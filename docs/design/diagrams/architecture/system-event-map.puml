@@ -1,0 +1,49 @@
+@startuml System Event Map – Cross-Service Kafka Flow
+
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowThickness 1
+skinparam componentStyle rectangle
+skinparam queue {
+  BackgroundColor #EAF7FF
+  BorderColor #2B547E
+}
+
+rectangle "Event Service" as ES #F8F9FF
+rectangle "Wagering Service" as WS #F8FFF8
+rectangle "Bet Pool Service" as PS #FFF8F8
+rectangle "Settlement Service" as SS #FFFDF4
+rectangle "Wallet Service" as WAL #F4FFF8
+rectangle "Event Info Service" as INF #F4F8FF
+rectangle "Workflow Orchestrator" as ORC #FFF4FF
+
+queue "race.*" as Q_RACE
+queue "bet.*" as Q_BET
+queue "wallet.*" as Q_WAL
+queue "pool.*" as Q_POOL
+queue "workflow.*" as Q_ORC
+
+ES --> Q_RACE : race.opened\nrace.closed\nrace.result\nrace.result.amended
+Q_RACE --> WS
+Q_RACE --> PS
+Q_RACE --> SS
+Q_RACE --> INF
+
+WS --> PS : REST/gRPC PlaceBet()
+PS --> Q_BET : bet.registered\nbet.cancelled
+Q_BET --> SS : build projection
+Q_BET --> WS : confirmations
+
+SS --> Q_BET : bet.settled\nbet.resettled
+Q_BET --> WAL : credit/adjust wallets
+Q_BET --> INF : update results/payouts
+
+WS --> WAL : wallet.debit.requested
+WAL --> Q_WAL : wallet.debit.completed\nwallet.credit.completed
+Q_WAL --> WS
+Q_WAL --> INF
+
+SS --> ORC : leg.settled (optional)
+ORC --> Q_ORC : rollbet.continued\nworkflow.completed
+Q_ORC --> WS
+@enduml

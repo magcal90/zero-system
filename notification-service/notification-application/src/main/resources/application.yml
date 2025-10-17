@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5432/notification}
+    username: ${NOTIFICATION_DB_USERNAME:notification}
+    password: ${NOTIFICATION_DB_PASSWORD:notification}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: notification-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        spring.json.trusted.packages: '*'
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  level:
+    com.zero.notification: INFO
+
+notification:
+  channels:
+    email:
+      endpoint: ${NOTIFICATION_EMAIL_ENDPOINT:http://notification-connectors/email}
+      from: ${NOTIFICATION_EMAIL_FROM:no-reply@zero.system}
+      default-recipient: ${NOTIFICATION_EMAIL_RECIPIENT:ops@zero.system}
+    sms:
+      endpoint: ${NOTIFICATION_SMS_ENDPOINT:http://notification-connectors/sms}
+      default-recipient: ${NOTIFICATION_SMS_RECIPIENT:+6512345678}
+    webhook:
+      endpoint: ${NOTIFICATION_WEBHOOK_ENDPOINT:https://hooks.zero.system/notification}

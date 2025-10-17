@@ -7,6 +7,7 @@ public final class KafkaTopics {
 
     public static final String RACE_EVENTS = "race.events";
     public static final String BET_EVENTS = "bet.events";
+    public static final String BET_REGISTERED_EVENTS = "bet.registered";
     public static final String POOL_EVENTS = "pool.events";
     public static final String DIVIDEND_EVENTS = "dividend.events";
     public static final String SETTLEMENT_EVENTS = "settlement.events";

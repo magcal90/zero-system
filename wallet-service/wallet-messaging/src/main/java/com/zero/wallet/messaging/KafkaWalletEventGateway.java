@@ -5,6 +5,7 @@ import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
+import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.wallet.domain.application.service.WalletEventGateway;
 import org.springframework.stereotype.Component;
@@ -33,6 +34,11 @@ public class KafkaWalletEventGateway implements WalletEventGateway {
 
     @Override
     public void publishWalletRefunded(EventEnvelope<WalletRefundedData> envelope) {
+        publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
+    }
+
+    @Override
+    public void publishWalletDebitFailed(EventEnvelope<WalletDebitFailedData> envelope) {
         publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
     }
 }

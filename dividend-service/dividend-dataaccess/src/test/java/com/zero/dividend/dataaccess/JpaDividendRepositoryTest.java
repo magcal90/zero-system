@@ -23,7 +23,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @Import(JpaDividendRepository.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class JpaDividendRepositoryTest {
@@ -50,13 +50,15 @@ class JpaDividendRepositoryTest {
         PoolSnapshotData snapshot = new PoolSnapshotData(
                 "pool-1",
                 "race-1",
+                "WIN",
                 new BigDecimal("10000"),
                 new BigDecimal("9200"),
                 Map.of(1, new BigDecimal("9200")),
                 "CLOSED",
                 Instant.parse("2025-01-01T00:00:00Z"),
                 100L,
-                "HKD"
+                "HKD",
+                new BigDecimal("0.18")
         );
         repository.saveSnapshot(snapshot);
 
@@ -82,7 +84,9 @@ class JpaDividendRepositoryTest {
                 Map.of(1, new BigDecimal("12.30")),
                 "rules-v1",
                 "NEAREST_TENTH",
-                "HKD"
+                "HKD",
+                BigDecimal.ZERO,
+                false
         );
 
         repository.saveDividend(declaration);

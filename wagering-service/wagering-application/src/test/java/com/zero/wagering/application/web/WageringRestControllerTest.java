@@ -1,15 +1,14 @@
 package com.zero.wagering.application.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zero.common.domain.BetSelection;
-import com.zero.common.domain.bets.Bet;
 import com.zero.common.domain.bets.BetPoolType;
-import com.zero.common.domain.bets.BetStatus;
 import com.zero.common.domain.bets.SelectionFormat;
+import com.zero.wagering.domain.application.service.BetPlacementSaga;
+import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
 import com.zero.wagering.domain.application.service.TicketRepository;
-import com.zero.wagering.domain.application.service.WageringEventGateway;
 import com.zero.wagering.domain.application.service.WageringTicket;
+import com.zero.wagering.domain.application.service.WageringEventGateway;
 import com.zero.wagering.domain.core.DefaultBetPlacementService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,10 +21,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -37,6 +36,7 @@ class WageringRestControllerTest {
     private ObjectMapper objectMapper;
     private RecordingTicketRepository ticketRepository;
     private RecordingEventGateway eventGateway;
+    private RecordingSagaRepository sagaRepository;
     private Clock clock;
 
     private PlaceBetRequestDto requestDto;
@@ -47,9 +47,10 @@ class WageringRestControllerTest {
         clock = Clock.fixed(Instant.parse("2025-01-01T00:00:00Z"), ZoneOffset.UTC);
         ticketRepository = new RecordingTicketRepository();
         eventGateway = new RecordingEventGateway();
+        sagaRepository = new RecordingSagaRepository();
 
         PlaceBetApplicationService placeBetApplicationService =
-                new PlaceBetApplicationService(new DefaultBetPlacementService(clock), ticketRepository, eventGateway, clock);
+                new PlaceBetApplicationService(new DefaultBetPlacementService(clock), ticketRepository, sagaRepository, eventGateway, clock);
         WageringRestController controller = new WageringRestController(placeBetApplicationService);
 
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
@@ -90,20 +91,13 @@ class WageringRestControllerTest {
                         .content(objectMapper.writeValueAsBytes(requestDto)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.ticketId").isNotEmpty())
-                .andExpect(jsonPath("$.status").value("ACCEPTED"))
-                .andExpect(jsonPath("$.acceptedCount").value(1))
-                .andExpect(jsonPath("$.rejectedCount").value(0))
-                .andExpect(jsonPath("$.acceptedBets[0].betId").isNotEmpty());
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.acceptedCount").value(0))
+                .andExpect(jsonPath("$.acceptedBets").isEmpty());
 
-        WageringTicket storedTicket = ticketRepository.savedTicket;
-        UUID.fromString(storedTicket.ticketId());
-        Bet persistedBet = storedTicket.acceptedBets().get(0);
-        BetSelection selection = persistedBet.selections().get(0);
-
-        org.junit.jupiter.api.Assertions.assertEquals(List.of(0x1L), selection.placeMasks());
-        org.junit.jupiter.api.Assertions.assertEquals("acct-1", persistedBet.accountId());
-        org.junit.jupiter.api.Assertions.assertEquals("RETAIL_TERMINAL", storedTicket.channel());
-        org.junit.jupiter.api.Assertions.assertEquals(1, eventGateway.publishedEvents.size());
+        org.junit.jupiter.api.Assertions.assertNull(ticketRepository.savedTicket);
+        org.junit.jupiter.api.Assertions.assertEquals(1, eventGateway.betRequestedEvents.size());
+        org.junit.jupiter.api.Assertions.assertNotNull(eventGateway.walletDebitRequested);
     }
 
     private static final class RecordingTicketRepository implements TicketRepository {
@@ -126,13 +120,50 @@ class WageringRestControllerTest {
         }
     }
 
+    private static final class RecordingSagaRepository implements BetPlacementSagaRepository {
+
+        private BetPlacementSaga savedSaga;
+
+        @Override
+        public void save(BetPlacementSaga saga) {
+            this.savedSaga = saga;
+        }
+
+        @Override
+        public Optional<BetPlacementSaga> findByRequestId(String requestId) {
+            return Optional.ofNullable(savedSaga);
+        }
+
+        @Override
+        public Optional<BetPlacementSaga> findByTicketId(String ticketId) {
+            return Optional.empty();
+        }
+    }
+
     private static final class RecordingEventGateway implements WageringEventGateway {
 
-        private final List<com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.BetPlacedData>> publishedEvents = new java.util.ArrayList<>();
+        private final List<com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.BetPlacementRequestedData>> betRequestedEvents = new ArrayList<>();
+        private final List<com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.BetPlacedData>> betPlacedEvents = new ArrayList<>();
+        private com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitRequestedData> walletDebitRequested;
+
+        @Override
+        public void publishBetRequested(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.BetPlacementRequestedData> envelope) {
+            betRequestedEvents.add(envelope);
+        }
 
         @Override
         public void publishBetPlaced(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.BetPlacedData> envelope) {
-            publishedEvents.add(envelope);
+            betPlacedEvents.add(envelope);
+        }
+
+        @Override
+        public void publishWalletDebitRequested(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitRequestedData> envelope) {
+            walletDebitRequested = envelope;
+        }
+
+        @Override
+        public void publishWalletRefundRequested(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundRequestedData> envelope) {
+            // no-op for tests
         }
     }
 }

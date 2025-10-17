@@ -20,6 +20,9 @@ class PoolSnapshotEntity {
     @Column(nullable = false)
     private String raceId;
 
+    @Column(nullable = false)
+    private String poolType;
+
     @Column(precision = 19, scale = 2)
     private BigDecimal grossTotal;
 
@@ -40,20 +43,26 @@ class PoolSnapshotEntity {
     @Column(length = 3)
     private String currency;
 
+    @Column(name = "commission_rate", precision = 5, scale = 4)
+    private BigDecimal commissionRate;
+
     protected PoolSnapshotEntity() {
     }
 
     PoolSnapshotEntity(String poolId,
                        String raceId,
+                       String poolType,
                        BigDecimal grossTotal,
                        BigDecimal netTotal,
                        Map<Integer, BigDecimal> selectionTotals,
                        String state,
                        Instant snapshotAt,
                        Long totalBets,
-                       String currency) {
+                       String currency,
+                       BigDecimal commissionRate) {
         this.poolId = poolId;
         this.raceId = raceId;
+        this.poolType = poolType;
         this.grossTotal = grossTotal;
         this.netTotal = netTotal;
         this.selectionTotals = selectionTotals;
@@ -61,6 +70,7 @@ class PoolSnapshotEntity {
         this.snapshotAt = snapshotAt;
         this.totalBets = totalBets;
         this.currency = currency;
+        this.commissionRate = commissionRate;
     }
 
     String getPoolId() {
@@ -69,6 +79,10 @@ class PoolSnapshotEntity {
 
     String getRaceId() {
         return raceId;
+    }
+
+    String getPoolType() {
+        return poolType;
     }
 
     BigDecimal getGrossTotal() {
@@ -97,5 +111,9 @@ class PoolSnapshotEntity {
 
     String getCurrency() {
         return currency;
+    }
+
+    BigDecimal getCommissionRate() {
+        return commissionRate;
     }
 }

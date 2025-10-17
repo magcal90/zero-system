@@ -7,6 +7,7 @@ import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
+import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.wallet.domain.application.service.WalletEventGateway;
 import org.slf4j.Logger;
@@ -56,6 +57,13 @@ public class OutboxPublishingWalletEventGateway implements WalletEventGateway {
     public void publishWalletRefunded(EventEnvelope<WalletRefundedData> envelope) {
         persist(envelope, envelope.payload().walletId());
         delegate.publishWalletRefunded(envelope);
+    }
+
+    @Override
+    @Transactional
+    public void publishWalletDebitFailed(EventEnvelope<WalletDebitFailedData> envelope) {
+        persist(envelope, envelope.payload().walletId());
+        delegate.publishWalletDebitFailed(envelope);
     }
 
     private void persist(EventEnvelope<?> envelope, String aggregateId) {

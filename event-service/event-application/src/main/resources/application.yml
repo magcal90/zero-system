@@ -1,3 +1,34 @@
 spring:
   application:
-    name: event-application
+    name: event-service
+  datasource:
+    url: ${EVENT_SERVICE_DB_URL:jdbc:postgresql://localhost:5432/event_service}
+    username: ${EVENT_SERVICE_DB_USERNAME:event_service}
+    password: ${EVENT_SERVICE_DB_PASSWORD:event_service}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  level:
+    com.zero.event: INFO

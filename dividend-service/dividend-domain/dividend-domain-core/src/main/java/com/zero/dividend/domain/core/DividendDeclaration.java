@@ -14,7 +14,9 @@ public record DividendDeclaration(String poolId,
                                   Map<Integer, BigDecimal> dividends,
                                   String ruleVersion,
                                   String roundingMode,
-                                  String currency) {
+                                  String currency,
+                                  BigDecimal carryForwardAmount,
+                                  boolean carryForward) {
 
     public DividendDeclaration {
         Objects.requireNonNull(poolId, "poolId");
@@ -24,6 +26,7 @@ public record DividendDeclaration(String poolId,
         if (currency != null && currency.length() != 3) {
             throw new IllegalArgumentException("currency must be a 3-letter ISO code when provided");
         }
+        carryForwardAmount = carryForwardAmount == null ? BigDecimal.ZERO : carryForwardAmount;
     }
 
     public boolean hasAnyDividend() {

@@ -1,0 +1,8 @@
+@startuml Notification Flow
+Kafka -> NotificationService: TicketUpdated / WalletRefunded
+NotificationService -> TemplateStore: Load template
+NotificationService -> EmailAdapter: Send email
+NotificationService -> SmsAdapter: Send SMS
+NotificationService -> WebhookAdapter: Send HTTP POST
+NotificationService -> DLQ: On failure after retries
+@enduml

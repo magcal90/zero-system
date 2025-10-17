@@ -1,0 +1,25 @@
+@startuml
+actor Customer
+participant "Online Wagering\nService" as Wagering
+participant "Wallet\nService" as Wallet
+participant "Settlement\nService" as Settlement
+participant "RollBet Orchestrator" as Orchestrator
+participant "Kafka\n(Event Bus)" as Kafka
+
+== Initial Placement ==
+Customer -> Wagering: Place Roll Bet (MultiLegBet)
+Wagering -> Wallet: Debit initial stake
+Wallet -> Kafka: WalletDebited
+Wagering -> Kafka: MultiLegBetPlaced
+
+== Leg 1 Settlement ==
+Settlement -> Kafka: LegSettled (WIN/REFUND/LOSE)
+Orchestrator -> Kafka: RollBetContinued (if WIN/REFUND)
+Orchestrator -> Wagering: Place next leg bet
+Wagering -> Kafka: BetPlaced (next race leg)
+
+== Final Leg ==
+Settlement -> Kafka: MultiLegBetCompleted
+Orchestrator -> Wallet: Credit final payout (if WIN)
+
+@enduml

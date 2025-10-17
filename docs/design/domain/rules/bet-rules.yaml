@@ -1,0 +1,145 @@
+# bet-rules.yaml
+version: 1.1
+lastUpdated: 2025-09-17
+
+general:
+  totalisator: true
+  immutableBets: true
+  cancellation:
+    allowed: [scratchedHorse, raceVoided]
+  stakeLimits:
+    min: 1
+    max: 100000
+
+betTypes:
+  WIN:
+    commissionRate: 0.18
+    selectionMethods: [single]
+    unitStake: 5
+    minStarters: 4
+    nonStarterHandling: refund
+    deadHeatHandling: split_among_tied_winners
+    carryForwardOnNoWinners: false
+    insufficientFinishers: void_pool
+  PLACE:
+    commissionRate: 0.18
+    selectionMethods: [single]
+    unitStake: 5
+    minStarters: 4
+    nonStarterHandling: refund
+    deadHeatHandling: split_place_shares_per_appendix
+    carryForwardOnNoWinners: false
+    insufficientFinishers: settle_on_remaining_finishers
+  FORECAST:
+    commissionRate: 0.25
+    selectionMethods: [single, box]
+    unitStake: 2
+    minStarters: 4
+    nonStarterHandling: refund_combination
+    deadHeatHandling: expand_two_runner_combinations
+    carryForwardOnNoWinners: false
+    fallbackOrder: [first_second, first_third, second_third]
+  PLACE_FORECAST:
+    commissionRate: 0.25
+    selectionMethods: [single, box]
+    unitStake: 2
+    minStarters: 7
+    nonStarterHandling: refund_combination
+    deadHeatHandling: appendix_a5_fractions
+    carryForwardOnNoWinners: false
+  TIERCE:
+    commissionRate: 0.25
+    selectionMethods: [single, box, banker, double_banker]
+    unitStake: 2
+    minStarters: 4
+    nonStarterHandling: refund_combination
+    deadHeatHandling: expand_ordered_permutations
+    carryForwardOnNoWinners: true
+    insufficientFinishers: void_pool
+  TRIO:
+    commissionRate: 0.25
+    selectionMethods: [single, box, banker]
+    unitStake: 2
+    minStarters: 4
+    nonStarterHandling: refund_combination
+    deadHeatHandling: expand_three_runner_sets
+    carryForwardOnNoWinners: true
+    insufficientFinishers: settle_on_remaining_finishers
+  QUARTET:
+    commissionRate: 0.25
+    selectionMethods: [single, box, banker, double_banker]
+    unitStake: 2
+    minStarters: 4
+    nonStarterHandling: refund_combination
+    deadHeatHandling: expand_ordered_permutations
+    carryForwardOnNoWinners: true
+    insufficientFinishers: void_pool
+  QUADRO:
+    commissionRate: 0.25
+    selectionMethods: [single, box, banker]
+    unitStake: 2
+    minStarters: 6
+    nonStarterHandling: refund_combination
+    deadHeatHandling: expand_four_runner_sets
+    carryForwardOnNoWinners: true
+    insufficientFinishers: settle_on_remaining_finishers
+  DOUBLE:
+    commissionRate: 0.25
+    selectionMethods: [single, system]
+  DOUBLE_FORECAST:
+    commissionRate: 0.25
+    selectionMethods: [single, box]
+  DOUBLE_TRIO:
+    commissionRate: 0.25
+    selectionMethods: [single, box]
+  TRIPLE_TRIO:
+    commissionRate: 0.25
+    selectionMethods: [single, box]
+    unitStake: 2
+    minStarters:
+      perLeg: 4
+    legCount: 3
+    nonStarterHandling: substitute_favourite
+    deadHeatHandling: expand_three_runner_sets_per_leg
+    carryForwardOnNoWinners: true
+    voidLegPolicy:
+      oneLegVoid: settle_remaining_two
+      twoLegsVoid: settle_remaining_one
+      allLegsVoid: refund_pool
+    insufficientFinishers:
+      perLeg: carry_forward_jackpot_if_less_than_three_finishers
+  SIX_UP:
+    commissionRate: 0.25
+    selectionMethods: [single, system]
+  ALL_UP:
+    commissionRate: 0.25
+    selectionMethods: [single, system]
+  ROLL:
+    commissionRate: 0.25
+    selectionMethods: [single, system]
+    unitStake: 5
+    legLimits:
+      min: 2
+      max: 6
+    underlyingPools: [WIN, PLACE]
+    winningsRollForward: true
+    nonStarterHandling: roll_refunds_forward
+    settlementDependency: all_legs_must_win
+
+selectionMethods:
+  single: {}
+  box: {}
+  banker: {}
+  double_banker: {}
+  system: {}
+
+specialConditions:
+  scratches:
+    refund: true
+  deadHeats:
+    rules: [first, second, third]
+  voidedRaces:
+    refund: true
+
+ruleSnapshots:
+  enabled: true

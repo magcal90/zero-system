@@ -5,6 +5,7 @@ import com.zero.common.domain.bets.Bet;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.BetStatus;
 import com.zero.common.domain.bets.SelectionFormat;
+import com.zero.wagering.domain.application.service.TicketStatus;
 import com.zero.wagering.domain.application.service.WageringTicket;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,9 @@ class JpaTicketRepositoryTest {
                 "RETAIL_TERMINAL",
                 "HKD",
                 Instant.parse("2025-01-01T00:00:00Z"),
+                TicketStatus.ACCEPTED,
+                1,
+                0,
                 List.of(bet)
         );
 

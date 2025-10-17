@@ -1,0 +1,201 @@
+package com.zero.wagering.messaging;
+
+import com.zero.common.application.schema.EnvelopeValidator;
+import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.application.schema.SchemaRegistryResolver;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.wallet.WalletDebitFailedData;
+import com.zero.wagering.domain.application.service.BetPlacementSaga;
+import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
+import com.zero.wagering.domain.application.service.BetPlacementSagaStatus;
+import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
+import com.zero.wagering.domain.application.service.TicketRepository;
+import com.zero.wagering.domain.application.service.WageringEventGateway;
+import com.zero.wagering.domain.core.BetDescriptor;
+import com.zero.wagering.domain.core.BetSelectionDescriptor;
+import com.zero.wagering.domain.core.BetPlacementResult;
+import com.zero.wagering.domain.core.BetPlacementRequest;
+import com.zero.wagering.domain.core.BetPlacementService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class WalletDebitFailedConsumerTest {
+
+    private RecordingSagaRepository sagaRepository;
+    private RecordingPlaceBetApplicationService applicationService;
+    private WalletDebitFailedConsumer consumer;
+
+    @BeforeEach
+    void setUp() {
+        sagaRepository = new RecordingSagaRepository();
+        applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
+        SchemaRegistryResolver resolver = new SchemaRegistryResolver();
+        consumer = new WalletDebitFailedConsumer(
+                sagaRepository,
+                applicationService,
+                new EnvelopeValidator(),
+                new PayloadValidator(resolver) {
+                    @Override
+                    public void validate(String schemaReference, Object payload) {
+                        // no-op for unit test
+                    }
+                }
+        );
+    }
+
+    @Test
+    void marksSagaAsFailedWhenWalletDebitFails() {
+        BetPlacementSaga saga = sampleSaga();
+        sagaRepository.save(saga);
+
+        WalletDebitFailedData payload = new WalletDebitFailedData(
+                "wallet-1",
+                BigDecimal.valueOf(12.5),
+                saga.ticketId(),
+                "INSUFFICIENT_FUNDS"
+        );
+        EventEnvelope<WalletDebitFailedData> envelope = new EventEnvelope<>(
+                "event-failed-1",
+                "wallet.debit.failed",
+                "v1",
+                Instant.parse("2025-01-01T00:00:02Z"),
+                "corr-failed-1",
+                "wallet-service",
+                payload
+        );
+
+        consumer.onMessage(envelope);
+
+        assertTrue(applicationService.failureCalled);
+        assertEquals("INSUFFICIENT_FUNDS", applicationService.lastReason);
+    }
+
+    private BetPlacementSaga sampleSaga() {
+        BetSelectionDescriptor selectionDescriptor = new BetSelectionDescriptor(
+                com.zero.common.domain.bets.BetPoolType.WIN,
+                com.zero.common.domain.bets.SelectionFormat.SIMPLE,
+                List.of(0x1L),
+                1,
+                Map.of()
+        );
+        BetDescriptor descriptor = new BetDescriptor(
+                "bet-1",
+                "pool-1",
+                BigDecimal.ONE,
+                BigDecimal.valueOf(5),
+                1,
+                BigDecimal.valueOf(5),
+                selectionDescriptor
+        );
+        return new BetPlacementSaga(
+                "request-1",
+                "ticket-1",
+                "corr-1",
+                "acct-1",
+                "wallet-1",
+                "RETAIL_TERMINAL",
+                "HKD",
+                List.of(descriptor),
+                BetPlacementSagaStatus.DEBIT_REQUESTED,
+                BigDecimal.valueOf(5),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                null,
+                null
+        );
+    }
+
+    private static final class RecordingSagaRepository implements BetPlacementSagaRepository {
+
+        private final Map<String, BetPlacementSaga> sagasByRequest = new HashMap<>();
+        private final Map<String, BetPlacementSaga> sagasByTicket = new HashMap<>();
+
+        @Override
+        public void save(BetPlacementSaga saga) {
+            sagasByRequest.put(saga.requestId(), saga);
+            sagasByTicket.put(saga.ticketId(), saga);
+        }
+
+        @Override
+        public Optional<BetPlacementSaga> findByRequestId(String requestId) {
+            return Optional.ofNullable(sagasByRequest.get(requestId));
+        }
+
+        @Override
+        public Optional<BetPlacementSaga> findByTicketId(String ticketId) {
+            return Optional.ofNullable(sagasByTicket.get(ticketId));
+        }
+    }
+
+    private static final class RecordingPlaceBetApplicationService extends PlaceBetApplicationService {
+
+        private boolean failureCalled;
+        private String lastReason;
+
+        RecordingPlaceBetApplicationService(BetPlacementSagaRepository sagaRepository) {
+            super(new NoopBetPlacementService(), new NoopTicketRepository(), sagaRepository, new NoopEventGateway(), Clock.systemUTC());
+        }
+
+        @Override
+        public void markBetFailed(BetPlacementSaga saga, Instant occurredAt, String reason) {
+            this.failureCalled = true;
+            this.lastReason = reason;
+        }
+    }
+
+    private static final class NoopBetPlacementService implements BetPlacementService {
+
+        @Override
+        public BetPlacementResult placeTicket(BetPlacementRequest request) {
+            return new BetPlacementResult(new ArrayList<>());
+        }
+    }
+
+    private static final class NoopTicketRepository implements TicketRepository {
+
+        @Override
+        public void save(com.zero.wagering.domain.application.service.WageringTicket ticket) {
+        }
+
+        @Override
+        public Optional<com.zero.wagering.domain.application.service.WageringTicket> findByTicketId(String ticketId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<com.zero.wagering.domain.application.service.WageringTicket> findByRequestId(String requestId) {
+            return Optional.empty();
+        }
+    }
+
+    private static final class NoopEventGateway implements WageringEventGateway {
+
+        @Override
+        public void publishBetRequested(EventEnvelope<com.zero.common.domain.events.bets.BetPlacementRequestedData> envelope) {
+        }
+
+        @Override
+        public void publishBetPlaced(EventEnvelope<com.zero.common.domain.events.bets.BetPlacedData> envelope) {
+        }
+
+        @Override
+        public void publishWalletDebitRequested(EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitRequestedData> envelope) {
+        }
+
+        @Override
+        public void publishWalletRefundRequested(EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundRequestedData> envelope) {
+        }
+    }
+}

@@ -2,5 +2,9 @@ package com.zero.settlement.dataaccess;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-interface SettlementSummaryJpaRepository extends JpaRepository<SettlementSummaryEntity, String> {
+import java.util.Optional;
+
+public interface SettlementSummaryJpaRepository extends JpaRepository<SettlementSummaryEntity, String> {
+
+    Optional<SettlementSummaryEntity> findTopByPoolIdOrderByCompletedAtDesc(String poolId);
 }

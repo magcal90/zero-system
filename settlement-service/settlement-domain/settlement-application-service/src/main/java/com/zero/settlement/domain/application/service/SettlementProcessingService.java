@@ -1,5 +1,6 @@
 package com.zero.settlement.domain.application.service;
 
+import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetSettledData;
@@ -17,7 +18,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 public class SettlementProcessingService {
@@ -27,17 +27,20 @@ public class SettlementProcessingService {
 
     private final SettlementRepository repository;
     private final SettlementEventGateway eventGateway;
+    private final WalletSettlementGateway walletGateway;
     private final SettlementCalculator calculator;
     private final PlaceForecastDeadHeatTable deadHeatTable;
     private final Clock clock;
 
     public SettlementProcessingService(SettlementRepository repository,
                                        SettlementEventGateway eventGateway,
+                                       WalletSettlementGateway walletGateway,
                                        SettlementCalculator calculator,
                                        PlaceForecastDeadHeatTable deadHeatTable,
                                        Clock clock) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.eventGateway = Objects.requireNonNull(eventGateway, "eventGateway");
+        this.walletGateway = Objects.requireNonNull(walletGateway, "walletGateway");
         this.calculator = Objects.requireNonNull(calculator, "calculator");
         this.deadHeatTable = Objects.requireNonNull(deadHeatTable, "deadHeatTable");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -45,14 +48,22 @@ public class SettlementProcessingService {
 
     public SettlementProcessingService(SettlementRepository repository,
                                        SettlementEventGateway eventGateway) {
-        this(repository, eventGateway, new SettlementCalculator(), PlaceForecastDeadHeatTable.loadDefault(), Clock.systemUTC());
+        this(repository, eventGateway, WalletSettlementGateway.noop(), new SettlementCalculator(), PlaceForecastDeadHeatTable.loadDefault(), Clock.systemUTC());
     }
 
     public SettlementProcessingService(SettlementRepository repository,
                                        SettlementEventGateway eventGateway,
                                        SettlementCalculator calculator,
                                        Clock clock) {
-        this(repository, eventGateway, calculator, PlaceForecastDeadHeatTable.loadDefault(), clock);
+        this(repository, eventGateway, WalletSettlementGateway.noop(), calculator, PlaceForecastDeadHeatTable.loadDefault(), clock);
+    }
+
+    public SettlementProcessingService(SettlementRepository repository,
+                                       SettlementEventGateway eventGateway,
+                                       WalletSettlementGateway walletGateway,
+                                       SettlementCalculator calculator,
+                                       Clock clock) {
+        this(repository, eventGateway, walletGateway, calculator, PlaceForecastDeadHeatTable.loadDefault(), clock);
     }
 
     public PlaceForecastDeadHeatTable deadHeatTable() {
@@ -60,12 +71,14 @@ public class SettlementProcessingService {
     }
 
     public void recordBet(BetPlacedData betPlaced) {
+        int selectionIndex = SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
+
         SettlementBet bet = new SettlementBet(
                 betPlaced.betId(),
                 betPlaced.ticketId(),
                 betPlaced.accountId(),
                 betPlaced.poolId(),
-                deriveSelectionIndex(betPlaced),
+                selectionIndex,
                 betPlaced.totalStake() == null ? BigDecimal.ZERO : betPlaced.totalStake(),
                 betPlaced.currency()
         );
@@ -76,6 +89,7 @@ public class SettlementProcessingService {
         List<SettlementBet> bets = repository.findBetsByPoolId(dividend.poolId());
         Instant settledAt = Instant.now(clock);
         String settlementId = UUID.randomUUID().toString();
+        String currency = resolveCurrency(dividend, bets);
 
         SettlementComputation computation = calculator.settle(bets, dividend.dividends(), settledAt);
 
@@ -85,18 +99,19 @@ public class SettlementProcessingService {
                 bets,
                 computation.outcomes(),
                 computation.totalPayout(),
-                resolveCurrency(dividend, bets),
+                currency,
                 settledAt
         );
 
-        emitBetSettledEvents(settlementId, bets, computation.outcomes(), dividend, settledAt);
-        emitSettlementCompletedEvent(settlementId, dividend, computation, bets.size(), settledAt);
+        emitBetSettledEvents(settlementId, bets, computation.outcomes(), dividend, currency, settledAt);
+        emitSettlementCompletedEvent(settlementId, dividend, computation, bets.size(), currency, settledAt);
     }
 
     private void emitBetSettledEvents(String settlementId,
                                       List<SettlementBet> bets,
                                       List<BetSettlementOutcome> outcomes,
                                       DividendDeclaredData dividend,
+                                      String currency,
                                       Instant settledAt) {
         Map<String, SettlementBet> betIndex = bets.stream()
                 .collect(java.util.stream.Collectors.toMap(SettlementBet::betId, bet -> bet));
@@ -115,7 +130,7 @@ public class SettlementProcessingService {
                     outcome.status(),
                     outcome.payout(),
                     outcome.refund(),
-                    resolveCurrency(dividend, bets),
+                    currency,
                     settledAt
             );
             EventEnvelope<BetSettledData> envelope = new EventEnvelope<>(
@@ -127,6 +142,7 @@ public class SettlementProcessingService {
                     "settlement-service",
                     payload
             );
+            publishWalletInstructions(envelope);
             eventGateway.publishBetSettled(envelope);
         }
     }
@@ -135,6 +151,7 @@ public class SettlementProcessingService {
                                                DividendDeclaredData dividend,
                                                SettlementComputation computation,
                                                int totalBets,
+                                               String currency,
                                                Instant settledAt) {
         SettlementCompletedData payload = new SettlementCompletedData(
                 settlementId,
@@ -143,7 +160,7 @@ public class SettlementProcessingService {
                 (long) totalBets,
                 "COMPLETED",
                 settledAt,
-                dividend.currency()
+                currency
         );
 
         EventEnvelope<SettlementCompletedData> envelope = new EventEnvelope<>(
@@ -158,6 +175,16 @@ public class SettlementProcessingService {
         eventGateway.publishSettlementCompleted(envelope);
     }
 
+    private void publishWalletInstructions(EventEnvelope<BetSettledData> envelope) {
+        BetSettledData payload = envelope.payload();
+        if (payload.payoutAmount() != null && payload.payoutAmount().signum() > 0) {
+            walletGateway.requestPayout(envelope);
+        }
+        if (payload.refundAmount() != null && payload.refundAmount().signum() > 0) {
+            walletGateway.requestRefund(envelope);
+        }
+    }
+
     private String resolveCurrency(DividendDeclaredData dividend, List<SettlementBet> bets) {
         if (dividend.currency() != null && !dividend.currency().isBlank()) {
             return dividend.currency();
@@ -169,37 +196,4 @@ public class SettlementProcessingService {
                 .orElse(null);
     }
 
-    private int deriveSelectionIndex(BetPlacedData betPlaced) {
-        if (betPlaced.selection() == null) {
-            return -1;
-        }
-        return selectionFromMetadata(betPlaced).orElseGet(() -> maskToSelection(betPlaced));
-    }
-
-    private Optional<Integer> selectionFromMetadata(BetPlacedData betPlaced) {
-        if (betPlaced.selection().metadata() == null) {
-            return Optional.empty();
-        }
-        for (String key : List.of("runner", "selection", "position")) {
-            String value = betPlaced.selection().metadata().get(key);
-            if (value != null) {
-                try {
-                    return Optional.of(Integer.parseInt(value));
-                } catch (NumberFormatException ignored) {
-                    // fall through and continue
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    private int maskToSelection(BetPlacedData betPlaced) {
-        List<Long> masks = betPlaced.selection().placeMasks();
-        if (masks.isEmpty()) {
-            return -1;
-        }
-        long mask = masks.getFirst();
-        int trailingZeros = Long.numberOfTrailingZeros(mask);
-        return trailingZeros + 1;
-    }
 }

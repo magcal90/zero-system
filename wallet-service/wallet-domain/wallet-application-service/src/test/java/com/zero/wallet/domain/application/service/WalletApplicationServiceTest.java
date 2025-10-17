@@ -1,0 +1,174 @@
+package com.zero.wallet.domain.application.service;
+
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.wallet.WalletCreditedData;
+import com.zero.common.domain.events.wallet.WalletDebitedData;
+import com.zero.common.domain.events.wallet.WalletDebitFailedData;
+import com.zero.common.domain.events.wallet.WalletRefundedData;
+import com.zero.wallet.domain.core.Wallet;
+import com.zero.wallet.domain.core.WalletInsufficientFundsException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class WalletApplicationServiceTest {
+
+    private static final String WALLET_ID = "wallet-1";
+    private static final String ACCOUNT_ID = "acct-1";
+
+    private InMemoryWalletRepository repository;
+    private RecordingWalletEventGateway eventGateway;
+    private WalletApplicationService service;
+
+    @BeforeEach
+    void setUp() {
+        repository = new InMemoryWalletRepository();
+        eventGateway = new RecordingWalletEventGateway();
+        service = new WalletApplicationService(repository, eventGateway);
+    }
+
+    @Test
+    void debitPublishesWalletDebitedEvent() {
+        repository.save(Wallet.restore(WALLET_ID, ACCOUNT_ID, "HKD", BigDecimal.valueOf(50), List.of()));
+
+        DebitWalletCommand command = new DebitWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(10),
+                "bet-1",
+                "BET_STAKE",
+                "HKD",
+                "corr-1"
+        );
+
+        WalletOperationResult result = service.debit(command);
+
+        assertEquals(WALLET_ID, result.walletId());
+        assertEquals(new BigDecimal("40.00"), result.balance());
+        assertEquals(1, eventGateway.debitedEvents.size());
+        EventEnvelope<WalletDebitedData> envelope = eventGateway.debitedEvents.get(0);
+        assertEquals("account.wallet.debited.v1", envelope.eventType());
+        assertEquals("bet-1", envelope.payload().referenceId());
+    }
+
+    @Test
+    void debitPublishesFailureEventOnInsufficientFunds() {
+        repository.save(Wallet.restore(WALLET_ID, ACCOUNT_ID, "HKD", BigDecimal.ZERO, List.of()));
+
+        DebitWalletCommand command = new DebitWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(25),
+                "bet-2",
+                "BET_STAKE",
+                "HKD",
+                "corr-2"
+        );
+
+        assertThrows(WalletInsufficientFundsException.class, () -> service.debit(command));
+
+        assertTrue(eventGateway.debitedEvents.isEmpty());
+        assertEquals(1, eventGateway.debitFailedEvents.size());
+        EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
+        assertEquals("wallet.debit.failed", failedEnvelope.eventType());
+        assertEquals("INSUFFICIENT_FUNDS", failedEnvelope.payload().reason());
+        assertEquals("bet-2", failedEnvelope.payload().referenceId());
+    }
+
+    @Test
+    void debitPublishesFailureEventOnAccountMismatch() {
+        repository.save(Wallet.restore(WALLET_ID, "acct-other", "HKD", BigDecimal.valueOf(30), List.of()));
+
+        DebitWalletCommand command = new DebitWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.TEN,
+                "bet-3",
+                "BET_STAKE",
+                "HKD",
+                "corr-3"
+        );
+
+        assertThrows(WalletAccountMismatchException.class, () -> service.debit(command));
+
+        assertTrue(eventGateway.debitedEvents.isEmpty());
+        assertEquals(1, eventGateway.debitFailedEvents.size());
+        EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
+        assertEquals("wallet.debit.failed", failedEnvelope.eventType());
+        assertEquals("ACCOUNT_MISMATCH", failedEnvelope.payload().reason());
+    }
+
+    @Test
+    void debitPublishesFailureEventOnCurrencyMismatch() {
+        repository.save(Wallet.restore(WALLET_ID, ACCOUNT_ID, "USD", BigDecimal.valueOf(30), List.of()));
+
+        DebitWalletCommand command = new DebitWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.TEN,
+                "bet-4",
+                "BET_STAKE",
+                "HKD",
+                "corr-4"
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> service.debit(command));
+
+        assertTrue(eventGateway.debitedEvents.isEmpty());
+        assertEquals(1, eventGateway.debitFailedEvents.size());
+        EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
+        assertEquals("wallet.debit.failed", failedEnvelope.eventType());
+        assertEquals("CURRENCY_MISMATCH", failedEnvelope.payload().reason());
+    }
+
+    private static final class InMemoryWalletRepository implements WalletRepository {
+
+        private final Map<String, Wallet> storage = new HashMap<>();
+
+        @Override
+        public Optional<Wallet> findByWalletId(String walletId) {
+            return Optional.ofNullable(storage.get(walletId));
+        }
+
+        @Override
+        public void save(Wallet wallet) {
+            storage.put(wallet.walletId(), wallet);
+        }
+    }
+
+    private static final class RecordingWalletEventGateway implements WalletEventGateway {
+
+        private final List<EventEnvelope<WalletDebitedData>> debitedEvents = new ArrayList<>();
+        private final List<EventEnvelope<WalletDebitFailedData>> debitFailedEvents = new ArrayList<>();
+
+        @Override
+        public void publishWalletDebited(EventEnvelope<WalletDebitedData> envelope) {
+            debitedEvents.add(envelope);
+        }
+
+        @Override
+        public void publishWalletCredited(EventEnvelope<WalletCreditedData> envelope) {
+            // not used in tests
+        }
+
+        @Override
+        public void publishWalletRefunded(EventEnvelope<WalletRefundedData> envelope) {
+            // not used in tests
+        }
+
+        @Override
+        public void publishWalletDebitFailed(EventEnvelope<WalletDebitFailedData> envelope) {
+            debitFailedEvents.add(envelope);
+        }
+    }
+}

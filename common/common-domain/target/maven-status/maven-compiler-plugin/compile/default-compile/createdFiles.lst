@@ -12,6 +12,7 @@ com/zero/common/domain/bets/MultiLegBetProduct.class
 com/zero/common/domain/bets/MultiLegBet.class
 com/zero/common/domain/bets/BetPoolType.class
 com/zero/common/domain/bets/StorageKind.class
+com/zero/common/domain/SelectionIndexResolver.class
 com/zero/common/domain/events/settlement/SettlementCompletedData.class
 com/zero/common/domain/BetTypeRules$RollRules.class
 com/zero/common/domain/events/bets/BetRejectedData.class
@@ -23,6 +24,7 @@ com/zero/common/domain/accounts/Transaction.class
 com/zero/common/domain/events/bets/BetPlacedData.class
 com/zero/common/domain/racing/ClubMeeting.class
 com/zero/common/domain/events/pool/PoolUpdatedData.class
+com/zero/common/domain/events/wallet/WalletRefundRequestedData.class
 com/zero/common/domain/events/bets/BetRejectedReason.class
 com/zero/common/domain/BetTypeRules.class
 com/zero/common/domain/SettlementSpec.class
@@ -31,6 +33,7 @@ com/zero/common/domain/bets/BetStatus.class
 com/zero/common/domain/events/pool/PoolSnapshotData.class
 com/zero/common/domain/BetTypeSpec.class
 com/zero/common/domain/accounts/Wallet.class
+com/zero/common/domain/events/bets/BetRegisteredData.class
 com/zero/common/domain/bets/MultiLegBetStatus.class
 com/zero/common/domain/accounts/TransactionType.class
 com/zero/common/domain/bets/BetTypeDefinition.class
@@ -48,8 +51,10 @@ com/zero/common/domain/settlement/Dividend.class
 com/zero/common/domain/bets/SelectionFormat.class
 com/zero/common/domain/events/notification/AdminAlertData.class
 com/zero/common/domain/package-info.class
+com/zero/common/domain/events/wallet/WalletCreditRequestedData.class
 com/zero/common/domain/events/EventEnvelope.class
 com/zero/common/domain/bets/MultiLegBetLegStatus.class
+com/zero/common/domain/events/wallet/WalletDebitFailedData.class
 com/zero/common/domain/events/bets/BetCancelledData.class
 com/zero/common/domain/accounts/WalletStatus.class
 com/zero/common/domain/events/bets/BetSettlementStatus.class

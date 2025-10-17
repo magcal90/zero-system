@@ -1,0 +1,71 @@
+@startuml
+title Zero Project – Pool → Wagering → Wallet Reject & Refund Flow
+
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam participant {
+  BackgroundColor #F4F9FF
+  BorderColor #145DA0
+  FontStyle bold
+}
+skinparam arrow {
+  Color #145DA0
+  FontColor #145DA0
+}
+
+actor SaleTerminal
+participant "Wagering Service" as W
+participant "Pool Service" as P
+participant "Wallet Service" as WA
+participant "Notification Service" as N
+
+== Bet Placement ==
+SaleTerminal -> W : PlaceBet(request)
+activate W
+W -> P : Publish BetPlaced(request)\n[Kafka: BetPlaced]
+activate P
+P --> P : Validate race/pool state\n(Closed? Invalid? Over limit?)
+P --> W : Publish BetRejected(reason)\n[Kafka: BetRejected]
+deactivate P
+
+== Rejection Handling ==
+W --> W : Mark bet as Rejected\nUpdate internal state
+W -> WA : Publish WalletRefundRequested(betId, amount, reason)\n[Kafka: WalletRefundRequested]
+activate WA
+WA --> WA : Credit refund to wallet
+WA --> W : Publish WalletRefundCompleted(walletId, betId)\n[Kafka: WalletRefundCompleted]
+deactivate WA
+
+== Ticket & Notification ==
+W --> W : Update ticket status = REJECTED
+W -> N : Publish TicketUpdated(ticketId, status=Rejected, refundAmount)\n[Kafka: TicketUpdated]
+activate N
+N -> SaleTerminal : NotifyRefund(ticketId, amount)\n(via WebSocket/API)
+deactivate N
+
+== Customer Outcome ==
+SaleTerminal --> Customer : Display “Bet Rejected — Refund $X Processed”
+deactivate W
+
+note right of P
+  Pool Service validation:
+  • RaceClosed
+  • PoolInactive
+  • InvalidSelections
+  → Emits BetRejected
+end note
+
+note right of W
+  Wagering Service compensation logic:
+  • Consume BetRejected
+  • Trigger WalletRefundRequested
+  • Update Ticket + emit TicketUpdated
+end note
+
+note right of WA
+  Wallet Service:
+  • Idempotent refund via Outbox
+  • Emits WalletRefundCompleted
+end note
+
+@enduml

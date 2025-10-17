@@ -1,0 +1,45 @@
+@startuml Settlement Sequence – PlaceBet → Projection → Resulted → Settled
+
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowThickness 1
+skinparam SequenceMessageAlign center
+
+actor Bettor
+participant "Sale Terminal / Online App" as APP
+participant "Wagering Service" as WS
+participant "Bet Pool Service" as PS
+queue "Kafka\n(bet.registered)" as K_REG
+queue "Kafka\n(race.result)" as K_RES
+queue "Kafka\n(bet.settled)" as K_SET
+participant "Event Service" as ES
+participant "Settlement Service" as SS
+participant "Wallet Service" as WAL
+
+== Bet placement & registration ==
+Bettor -> APP: Select bet & submit
+APP -> WS: POST /bets (PlaceBet)
+WS -> PS: validate & register bet (sync)
+PS --> WS: Accepted (betId, raceId, poolId, stake, selections)
+PS -[#blue,dashed]-> K_REG: publish BetRegistered
+
+== Projection build in Settlement ==
+SS -[#blue,dashed]-> K_REG: consume BetRegistered
+SS -> SS: Upsert bet_projection (idempotent upsert)
+
+== Race Resulted ==
+ES -[#blue,dashed]-> K_RES: publish RaceResultPublished
+SS -[#blue,dashed]-> K_RES: consume → launch SettleRaceJob(raceId)
+
+== Batch Job ==
+activate SS
+SS -> SS: Reader: SELECT * FROM bet_projection WHERE raceId=:X AND status='ACCEPTED'
+SS -> SS: Processor: dividends, dead-heats, voids, rounding rules
+SS -> SS: Writer: update status=SETTLED, write settlement_ledger
+SS -[#blue,dashed]-> K_SET: publish BetSettled
+deactivate SS
+
+== Wallet credit ==
+WAL -[#blue,dashed]-> K_SET: consume BetSettled
+WAL -> WAL: Credit wallet (idempotent by betId/settlementId)
+@enduml

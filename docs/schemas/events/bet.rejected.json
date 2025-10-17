@@ -13,7 +13,7 @@
   "properties": {
     "eventType": {
       "type": "string",
-      "const": "BetRejected"
+      "const": "betting.bet.rejected.v1"
     },
     "eventId": {
       "type": "string",
@@ -33,11 +33,21 @@
       "type": "object",
       "required": [
         "betId",
+        "ticketId",
+        "accountId",
         "poolId",
         "reason"
       ],
       "properties": {
         "betId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ticketId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "accountId": {
           "type": "string",
           "format": "uuid"
         },
@@ -48,12 +58,15 @@
         "reason": {
           "type": "string",
           "enum": [
-            "RACE_CLOSED",
-            "SCRATCHED",
             "INVALID_SELECTION",
-            "LIMITS",
-            "SYSTEM"
+            "INSUFFICIENT_FUNDS",
+            "POOL_CLOSED",
+            "LIMIT_EXCEEDED",
+            "SYSTEM_ERROR"
           ]
+        },
+        "description": {
+          "type": "string"
         }
       },
       "additionalProperties": false

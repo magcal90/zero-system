@@ -1,0 +1,112 @@
+package com.zero.wallet.messaging;
+
+import com.zero.common.application.schema.EnvelopeValidator;
+import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.application.schema.SchemaRegistryResolver;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
+import com.zero.wallet.domain.application.service.CreditWalletCommand;
+import com.zero.wallet.domain.application.service.WalletApplicationService;
+import com.zero.wallet.domain.application.service.WalletEventGateway;
+import com.zero.wallet.domain.application.service.WalletOperationResult;
+import com.zero.wallet.domain.application.service.WalletRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class WalletCreditRequestedConsumerTest {
+
+    private RecordingWalletApplicationService walletApplicationService;
+    private WalletCreditRequestedConsumer consumer;
+
+    @BeforeEach
+    void setUp() {
+        walletApplicationService = new RecordingWalletApplicationService();
+        SchemaRegistryResolver resolver = new SchemaRegistryResolver();
+        PayloadValidator payloadValidator = new PayloadValidator(resolver);
+        consumer = new WalletCreditRequestedConsumer(walletApplicationService, new EnvelopeValidator(), payloadValidator);
+    }
+
+    @Test
+    void convertsEnvelopeIntoCreditCommand() {
+        WalletCreditRequestedData payload = new WalletCreditRequestedData(
+                "req-99",
+                "wallet-99",
+                "acct-99",
+                BigDecimal.valueOf(64.25),
+                "HKD",
+                "bet-99",
+                "SETTLEMENT_PAYOUT",
+                Instant.parse("2025-01-09T00:00:00Z"),
+                "corr-99"
+        );
+        EventEnvelope<WalletCreditRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.credit.requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-99",
+                "settlement-service",
+                payload
+        );
+
+        consumer.onMessage(envelope);
+
+        assertThat(walletApplicationService.lastCommand).isNotNull();
+        assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-99");
+        assertThat(walletApplicationService.lastCommand.reason()).isEqualTo("SETTLEMENT_PAYOUT");
+        assertThat(walletApplicationService.lastCommand.referenceId()).isEqualTo("bet-99");
+    }
+
+    private static final class RecordingWalletApplicationService extends WalletApplicationService {
+
+        private CreditWalletCommand lastCommand;
+
+        private RecordingWalletApplicationService() {
+            super(new NoopWalletRepository(), new NoopWalletEventGateway());
+        }
+
+        @Override
+        public WalletOperationResult credit(CreditWalletCommand command) {
+            this.lastCommand = command;
+            return new WalletOperationResult(command.walletId(), command.amount(), command.correlationId());
+        }
+    }
+
+    private static final class NoopWalletRepository implements WalletRepository {
+
+        @Override
+        public java.util.Optional<com.zero.wallet.domain.core.Wallet> findByWalletId(String walletId) {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public void save(com.zero.wallet.domain.core.Wallet wallet) {
+            // no-op
+        }
+    }
+
+    private static final class NoopWalletEventGateway implements WalletEventGateway {
+
+        @Override
+        public void publishWalletDebited(EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitedData> envelope) {
+        }
+
+        @Override
+        public void publishWalletCredited(EventEnvelope<com.zero.common.domain.events.wallet.WalletCreditedData> envelope) {
+        }
+
+        @Override
+        public void publishWalletRefunded(EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundedData> envelope) {
+        }
+
+        @Override
+        public void publishWalletDebitFailed(EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitFailedData> envelope) {
+        }
+    }
+}

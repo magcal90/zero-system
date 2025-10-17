@@ -55,12 +55,16 @@ class PoolRecordingServiceTest {
                 Instant.parse("2025-01-01T00:00:00Z")
         );
 
-        PoolSnapshot snapshot = service.record(betPlaced);
+        PoolRecordingService.PoolRecordResult result = service.record(betPlaced);
+        PoolSnapshot snapshot = result.snapshot();
 
         assertThat(snapshot.totalStake()).isEqualByComparingTo(BigDecimal.TEN);
         assertThat(repository.savedLedger).isNotNull();
         assertThat(eventGateway.lastEnvelope).isNotNull();
         assertThat(eventGateway.lastEnvelope.payload().poolId()).isEqualTo("pool-1");
+        assertThat(eventGateway.lastEnvelope.payload().selectionTotals()).containsEntry("1", BigDecimal.TEN);
+        assertThat(result.selectionIndex()).isEqualTo(1);
+        assertThat(result.selectionTotal()).isEqualByComparingTo(BigDecimal.TEN);
     }
 
     private static final class RecordingPoolRepository implements PoolRepository {
@@ -85,6 +89,16 @@ class PoolRecordingServiceTest {
         @Override
         public void publishPoolUpdated(EventEnvelope<PoolUpdatedData> envelope) {
             this.lastEnvelope = envelope;
+        }
+
+        @Override
+        public void publishPoolSnapshot(EventEnvelope<com.zero.common.domain.events.pool.PoolSnapshotData> envelope) {
+            // not exercised in this test
+        }
+
+        @Override
+        public void publishBetRegistered(EventEnvelope<com.zero.common.domain.events.bets.BetRegisteredData> envelope) {
+            // not exercised in this test
         }
     }
 }

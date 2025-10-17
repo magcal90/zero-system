@@ -1,0 +1,36 @@
+@startuml Settlement Data Lifecycle – Projection → Resulted → Settled → Archived
+
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam state {
+  FontStyle bold
+  BackgroundColor #F6FAFF
+  BorderColor #145DA0
+}
+
+state "Bet Pool (Source of Truth)" as POOL {
+  [*] --> Draft
+  Draft --> Accepted : validate & register
+  Accepted --> Cancelled : BetCancelled
+  Accepted --> Closed : RaceClosed
+}
+
+state "Settlement Projection (Read Model)" as PROJ {
+  [*] --> Pending : on BetRegistered
+  Pending --> Invalid : on BetCancelled / PoolAbandoned
+  Pending --> ReadyForSettlement : on RaceResultPublished
+  ReadyForSettlement --> Settled : on SettleRaceJobComplete
+  Settled --> Archived : on ArchiveComplete (>= 90d)
+}
+
+POOL --> PROJ : Kafka: BetRegistered/BetCancelled
+POOL --> PROJ : Kafka: RaceClosed
+POOLEVENT: Event Service
+POOLEVENT --> PROJ : Kafka: RaceResultPublished
+
+note right of PROJ
+- Minimal columns for settlement
+- last_event_version / timestamp
+- Idempotent upsert semantics
+end note
+@enduml

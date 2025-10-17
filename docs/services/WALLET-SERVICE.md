@@ -1,0 +1,61 @@
+
+# Wallet Service — Service-Level Design
+
+**Context:** Account-based betting requires an immutable ledger with strong consistency at the wallet level and resilient event-driven integration with Wagering, Settlement, and Notification. This document defines contracts, topics, schemas, delivery guarantees, retries, and operational SLOs.
+
+## Responsibilities
+- Maintain wallet balances via an **immutable transaction ledger**.
+- Process debits, credits, and refunds with **idempotency**.
+- Expose **sync APIs** for balance/read and **async commands** via Kafka for money movements.
+- Publish **facts** (completed debits/credits) and **outcomes** (refund completed) for downstream consumers.
+
+## Domain Model (Core)
+- `Wallet`: `{ walletId, currency, status }`
+- `Transaction`: immutable `{ transactionId, walletId, type: DEBIT|CREDIT|REFUND|ADJUST, amount, balanceAfter, referenceId, createdAt }`
+- `IdempotencyKey`: unique key from caller `{source}:{referenceId}`
+
+## Topics & Messages
+
+### Commands (consumed by Wallet)
+- **`WalletDebitRequested`** — request to debit funds for a bet
+- **`WalletCreditRequested`** — request to credit payout/dividend
+- **`WalletRefundRequested`** — refund from rejected bet / compensation
+
+### Events (produced by Wallet)
+- **`WalletDebited`**
+- **`WalletCreditCompleted`**
+- **`WalletRefundCompleted`**
+- **`WalletTransactionFailed`** (non-retryable or max retries exceeded)
+
+**Partitioning:**
+- Key = `walletId` to ensure ordering per wallet.
+- Replication: 3; Min ISR: 2.
+
+**Schemas (Protobuf)** — see `schemas/wallet.proto` in this bundle.
+
+## Delivery Guarantees
+- **At-least-once** consumption with **idempotent command handling** (exactly-once semantics per wallet via `IdempotencyKey`).  
+- **Outbox Pattern** for publishing events: DB transaction inserts outbox row with the new Transaction; an outbox relay publishes to Kafka with the **same idempotency key**.
+- **Idempotency rule:** `(walletId, idempotencyKey)` is unique. Duplicate commands are no-ops.
+
+## API Surface
+- **REST/GET** `/wallets/{walletId}` → balance, currency, status
+- **REST/GET** `/wallets/{walletId}/transactions?from=...&to=...` → paged history
+- **Admin**: `/internal/health`, `/internal/metrics`
+
+> Note: All mutations are **event-driven** (Kafka commands). REST is read-only to preserve separation of concerns and audit trail integrity.
+
+## Failure & Retry
+- Command consumer retry with **exponential backoff** (up to 6 attempts: 1s, 2s, 4s, 8s, 16s, 32s).
+- On permanent failure → publish `WalletTransactionFailed` and route the command to **DLQ topic** `wallet.cmd.dlq` with headers:
+  - `x-retries`, `x-error`, `x-idempotency-key`.
+- Outbox relay retries indefinitely (no data loss), with alert after 5 minutes of lag.
+
+## Observability
+- Metrics: `wallet_debit_latency_ms`, `wallet_outbox_lag_ms`, `wallet_balance_mismatch_count` (should be 0).
+- Tracing: Propagate `traceparent` from incoming messages; annotate transactionId.
+- Logs: Structured JSON with `walletId`, `transactionId`, `idempotencyKey`.
+
+## SLOs
+- P50 command-to-event < 150 ms, P99 < 1.5 s under nominal load.
+- Zero double-debit/credit per wallet (enforced by idempotency uniqueness).

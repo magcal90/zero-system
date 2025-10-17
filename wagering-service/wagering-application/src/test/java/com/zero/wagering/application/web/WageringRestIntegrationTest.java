@@ -6,8 +6,10 @@ import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.wagering.application.support.TestKafkaConfig;
 import com.zero.wagering.application.WageringApplication;
 import com.zero.wagering.application.support.TestKafkaConfig.RecordingKafkaEventPublisher;
+import com.zero.wagering.domain.application.service.BetPlacementSaga;
+import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
+import com.zero.wagering.domain.application.service.BetPlacementSagaStatus;
 import com.zero.wagering.domain.application.service.TicketRepository;
-import com.zero.wagering.domain.application.service.WageringTicket;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +43,9 @@ class WageringRestIntegrationTest {
     private TicketRepository ticketRepository;
 
     @Autowired
+    private BetPlacementSagaRepository sagaRepository;
+
+    @Autowired
     private RecordingKafkaEventPublisher recordingKafkaEventPublisher;
 
     @Autowired
@@ -52,7 +57,7 @@ class WageringRestIntegrationTest {
     }
 
     @Test
-    void placeBetPersistsTicketAndPublishesEvent() throws Exception {
+    void placeBetCreatesPendingSagaAndEmitsEvents() throws Exception {
         String payload = """
                 {
                   "ticketId": "ticket-rest-1",
@@ -88,26 +93,27 @@ class WageringRestIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.ticketId").value("ticket-rest-1"))
                 .andExpect(jsonPath("$.correlationId").value("corr-rest-1"))
-                .andExpect(jsonPath("$.status").value("ACCEPTED"))
-                .andExpect(jsonPath("$.acceptedCount").value(1))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.acceptedCount").value(0))
                 .andExpect(jsonPath("$.rejectedCount").value(0))
+                .andExpect(jsonPath("$.acceptedBets").isEmpty())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
 
         JsonNode response = objectMapper.readTree(responseBody);
-        assertThat(response.path("acceptedBets")).hasSize(1);
+        assertThat(response.path("acceptedBets").size()).isZero();
 
-        Optional<WageringTicket> maybeTicket = ticketRepository.findByTicketId("ticket-rest-1");
-        assertThat(maybeTicket).isPresent();
-        WageringTicket ticket = maybeTicket.orElseThrow();
-        assertThat(ticket.acceptedBets()).hasSize(1);
-        assertThat(ticket.acceptedBets().get(0).totalStake()).isEqualByComparingTo(BigDecimal.TEN);
-        assertThat(ticket.status().name()).isEqualTo("ACCEPTED");
-        assertThat(ticket.acceptedCount()).isEqualTo(1);
-        assertThat(ticket.rejectedCount()).isZero();
+        assertThat(ticketRepository.findByTicketId("ticket-rest-1")).isEmpty();
 
-        assertThat(recordingKafkaEventPublisher.topics()).contains(KafkaTopics.BET_EVENTS);
+        Optional<BetPlacementSaga> maybeSaga = sagaRepository.findByRequestId("req-rest-1");
+        assertThat(maybeSaga).isPresent();
+        BetPlacementSaga saga = maybeSaga.orElseThrow();
+        assertThat(saga.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_REQUESTED);
+        assertThat(saga.betDescriptors()).hasSize(1);
+        assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.TEN);
+
+        assertThat(recordingKafkaEventPublisher.topics()).contains(KafkaTopics.BET_EVENTS, KafkaTopics.WALLET_EVENTS);
         assertThat(recordingKafkaEventPublisher.envelopes()).isNotEmpty();
     }
 }

@@ -1,0 +1,8 @@
+@startuml Workflow Orchestrator State Machine
+[*] --> PENDING
+PENDING --> IN_PROGRESS : LegSettledReceived
+IN_PROGRESS --> WAITING_NEXT_LEG : NextLegPending
+WAITING_NEXT_LEG --> COMPLETED : AllLegsSettled
+IN_PROGRESS --> FAILED : Error / MaxRetriesReached
+FAILED --> PENDING : ManualRestart
+@enduml

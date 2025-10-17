@@ -7,6 +7,9 @@ import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
+import com.zero.common.domain.events.bets.BetPlacementRequestedData;
+import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
+import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -57,6 +60,86 @@ class KafkaWageringEventGatewayTest {
         gateway.publishBetPlaced(envelope);
 
         assertEquals(KafkaTopics.BET_EVENTS, publisher.topic);
+        assertEquals(envelope, publisher.envelope);
+    }
+
+    @Test
+    void forwardsBetRequestedEnvelopeToBetTopic() {
+        BetPlacementRequestedData payload = new BetPlacementRequestedData(
+                "bet-req-1",
+                "acct-1",
+                "pool-1",
+                BigDecimal.TEN,
+                Instant.now()
+        );
+        EventEnvelope<BetPlacementRequestedData> envelope = new EventEnvelope<>(
+                "event-req-1",
+                "betting.bet.requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-req-1",
+                "wagering-service",
+                payload
+        );
+
+        gateway.publishBetRequested(envelope);
+
+        assertEquals(KafkaTopics.BET_EVENTS, publisher.topic);
+        assertEquals(envelope, publisher.envelope);
+    }
+
+    @Test
+    void forwardsWalletDebitRequestedEnvelopeToWalletTopic() {
+        WalletDebitRequestedData payload = new WalletDebitRequestedData(
+                "wallet-1",
+                "acct-1",
+                BigDecimal.valueOf(12.5),
+                "HKD",
+                "ticket-1",
+                Instant.now()
+        );
+        EventEnvelope<WalletDebitRequestedData> envelope = new EventEnvelope<>(
+                "event-wallet-1",
+                "account.wallet.debit-requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-wallet-1",
+                "wagering-service",
+                payload
+        );
+
+        gateway.publishWalletDebitRequested(envelope);
+
+        assertEquals(KafkaTopics.WALLET_EVENTS, publisher.topic);
+        assertEquals(envelope, publisher.envelope);
+    }
+
+    @Test
+    void forwardsWalletRefundRequestedEnvelopeToWalletTopic() {
+        WalletRefundRequestedData payload = new WalletRefundRequestedData(
+                "req-1",
+                "wallet-1",
+                "acct-1",
+                BigDecimal.valueOf(12.5),
+                "HKD",
+                "ticket-1",
+                "POOL_REJECTION",
+                Instant.now(),
+                "corr-wallet-2"
+        );
+        EventEnvelope<WalletRefundRequestedData> envelope = new EventEnvelope<>(
+                "event-wallet-2",
+                "account.wallet.refund-requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-wallet-2",
+                "wagering-service",
+                payload
+        );
+
+        gateway.publishWalletRefundRequested(envelope);
+
+        assertEquals(KafkaTopics.WALLET_EVENTS, publisher.topic);
         assertEquals(envelope, publisher.envelope);
     }
 

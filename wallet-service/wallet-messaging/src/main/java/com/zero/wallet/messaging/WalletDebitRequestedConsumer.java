@@ -8,6 +8,8 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.wallet.domain.application.service.DebitWalletCommand;
 import com.zero.wallet.domain.application.service.WalletApplicationService;
+import com.zero.wallet.domain.application.service.WalletAccountMismatchException;
+import com.zero.wallet.domain.core.WalletInsufficientFundsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -54,6 +56,12 @@ public class WalletDebitRequestedConsumer extends KafkaEventConsumer<WalletDebit
                 payload.currency(),
                 envelope.correlationId()
         );
-        walletApplicationService.debit(command);
+        try {
+            walletApplicationService.debit(command);
+        } catch (WalletInsufficientFundsException ex) {
+            LOGGER.info("Wallet debit failed due to insufficient funds for wallet {} and reference {}", command.walletId(), command.referenceId());
+        } catch (WalletAccountMismatchException | IllegalArgumentException ex) {
+            LOGGER.info("Wallet debit failed validation for wallet {} and reference {}: {}", command.walletId(), command.referenceId(), ex.getMessage());
+        }
     }
 }

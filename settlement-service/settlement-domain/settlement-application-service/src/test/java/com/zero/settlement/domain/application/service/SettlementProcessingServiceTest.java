@@ -1,6 +1,7 @@
 package com.zero.settlement.domain.application.service;
 
 import com.zero.common.domain.BetSelection;
+import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
@@ -28,15 +29,18 @@ class SettlementProcessingServiceTest {
 
     private InMemorySettlementRepository repository;
     private RecordingSettlementEventGateway eventGateway;
+    private RecordingWalletSettlementGateway walletGateway;
     private SettlementProcessingService service;
 
     @BeforeEach
     void setUp() {
         repository = new InMemorySettlementRepository();
         eventGateway = new RecordingSettlementEventGateway();
+        walletGateway = new RecordingWalletSettlementGateway();
         service = new SettlementProcessingService(
                 repository,
                 eventGateway,
+                walletGateway,
                 new SettlementCalculator(),
                 PlaceForecastDeadHeatTable.loadDefault(),
                 Clock.systemUTC()
@@ -66,7 +70,9 @@ class SettlementProcessingServiceTest {
                 Map.of(1, new BigDecimal("12.30")),
                 "rules-v1",
                 "NEAREST_TENTH",
-                "HKD"
+                "HKD",
+                BigDecimal.ZERO,
+                false
         );
 
         service.settle(dividend);
@@ -77,6 +83,43 @@ class SettlementProcessingServiceTest {
         assertThat(eventGateway.settlementCompletedEvents).hasSize(1);
         BetSettledData payload = eventGateway.betSettledEvents.get(0).payload();
         assertThat(payload.payoutAmount()).isEqualByComparingTo("123.00");
+        assertThat(walletGateway.payoutRequests).hasSize(1);
+        assertThat(walletGateway.refundRequests).isEmpty();
+    }
+
+    @Test
+    void issuesRefundInstructionWhenOutcomeRefunded() {
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-9",
+                "bet-9",
+                "acct-9",
+                "pool-9",
+                new BetSelection(BetPoolType.WIN, SelectionFormat.SIMPLE, List.of(1L), null, Map.of()),
+                new BigDecimal("8.75"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T01:00:00Z")
+        );
+        service.recordBet(betPlaced);
+
+        // Dividend map uses zero to signal refund.
+        DividendDeclaredData dividend = new DividendDeclaredData(
+                "pool-9",
+                "race-9",
+                Instant.parse("2025-01-01T01:05:00Z"),
+                Map.of(SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1), BigDecimal.ZERO),
+                "rules-v1",
+                "NEAREST_TENTH",
+                "HKD",
+                BigDecimal.ZERO,
+                false
+        );
+
+        service.settle(dividend);
+
+        assertThat(walletGateway.refundRequests).hasSize(1);
+        assertThat(walletGateway.payoutRequests).isEmpty();
     }
 
     private static final class InMemorySettlementRepository implements SettlementRepository {
@@ -132,6 +175,22 @@ class SettlementProcessingServiceTest {
         @Override
         public void publishSettlementCompleted(EventEnvelope<SettlementCompletedData> envelope) {
             settlementCompletedEvents.add(envelope);
+        }
+    }
+
+    private static final class RecordingWalletSettlementGateway implements WalletSettlementGateway {
+
+        private final List<EventEnvelope<BetSettledData>> payoutRequests = new ArrayList<>();
+        private final List<EventEnvelope<BetSettledData>> refundRequests = new ArrayList<>();
+
+        @Override
+        public void requestPayout(EventEnvelope<BetSettledData> betSettled) {
+            payoutRequests.add(betSettled);
+        }
+
+        @Override
+        public void requestRefund(EventEnvelope<BetSettledData> betSettled) {
+            refundRequests.add(betSettled);
         }
     }
 }

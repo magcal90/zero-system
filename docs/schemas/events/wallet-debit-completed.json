@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "walletId": {
+      "type": "string"
+    },
+    "transactionId": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number"
+    },
+    "sagaId": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "string"
+    }
+  }
+}

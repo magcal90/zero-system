@@ -1,3 +1,6 @@
+com/zero/pool/messaging/WalletDebitedConsumer.class
 com/zero/pool/messaging/BetPlacedConsumer.class
-com/zero/pool/messaging/KafkaPoolEventGateway.class
+com/zero/pool/messaging/RaceClosedConsumer.class
 com/zero/pool/messaging/package-info.class
+com/zero/pool/messaging/InMemoryPendingBetRepository.class
+com/zero/pool/messaging/KafkaPoolEventGateway.class

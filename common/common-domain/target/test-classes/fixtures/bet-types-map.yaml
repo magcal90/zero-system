@@ -1,9 +1,0 @@
-betTypes:
-  TRI:
-    name: Trio
-    commissionRate: 0.30
-    selectionMethods: [BOX, SIMPLE]
-    settlement:
-      matcher: SET_EQUALS_TOP_N
-      winningConditions: [topThree]
-    storage: UNION_MASK

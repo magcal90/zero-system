@@ -1,0 +1,45 @@
+@startuml PlaceBetSequence
+/'
+# Place Bet – Sequence Diagram (with Rollback Case)
+
+This diagram illustrates the interactions when a **Customer places a bet** through the Sale Terminal.
+It includes both the happy path and a rollback scenario where Wallet debit succeeds but Pool recording fails.
+
+```plantuml
+'/
+
+
+actor Customer
+participant "Sale Terminal Service" as SaleTerminal
+participant "Wagering Service" as Wagering
+participant "Wallet Service" as Wallet
+participant "Bet Pool Service" as Pool
+participant "Kafka (Event Broker)" as Kafka
+participant "Event Info Service" as EventInfo
+
+Customer -> SaleTerminal: Place Bet Request\n(selections, amount)
+SaleTerminal -> Wagering: Submit Bet
+Wagering -> Wallet: Debit wallet\n(check funds)
+Wallet --> Wagering: Debit success / failure
+
+alt Sufficient Funds
+    Wagering -> Pool: Record bet into pool
+    alt Pool Accepted
+        Pool --> Wagering: Bet accepted
+        Wagering -> Kafka: Publish BetPlaced event
+        Wagering --> SaleTerminal: Bet confirmation
+        SaleTerminal --> Customer: Display confirmation
+        Kafka -> EventInfo: Forward BetPlaced event\n(update odds)
+    else Pool Failure
+        Pool --> Wagering: Error inserting bet
+        Wagering -> Wallet: Compensating transaction\n(credit refund)
+        Wallet --> Wagering: Refund completed
+        Wagering --> SaleTerminal: Reject bet (System error)
+        SaleTerminal --> Customer: Display rejection\n("Bet failed, funds refunded")
+    end
+else Insufficient Funds
+    Wagering --> SaleTerminal: Reject bet (Insufficient funds)
+    SaleTerminal --> Customer: Display rejection
+end
+
+@enduml

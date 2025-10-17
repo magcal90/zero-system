@@ -1,8 +1,0 @@
-com/zero/settlement/domain/core/PlaceForecastDeadHeatTable.class
-com/zero/settlement/domain/core/SettlementBet.class
-com/zero/settlement/domain/core/BetSettlementOutcome.class
-com/zero/settlement/domain/core/SettlementCalculator.class
-com/zero/settlement/domain/core/PlaceForecastDeadHeatTable$FractionRule.class
-com/zero/settlement/domain/core/PlaceForecastDeadHeatTable$Stage.class
-com/zero/settlement/domain/core/SettlementComputation.class
-com/zero/settlement/domain/core/package-info.class

@@ -1,0 +1,62 @@
+# Zero Project – Event Observability & Monitoring
+
+
+## 1. Goals
+Provide **real-time visibility** into event flow health, consumer lag, processing latency, and end-to-end payout times.
+
+
+## 2. Metrics (Producers & Consumers)
+- **Broker metrics**: partition under-replicated, ISR changes, request rates.
+- **Consumer metrics**: `records-consumed-rate`, `records-lag-max`, `fetch-latency-avg`.
+- **Producer metrics**: `record-send-rate`, `request-latency-avg`, error rate.
+- **Application metrics** (Micrometer):
+- `settlement.job.duration{raceId}` – batch runtime per race.
+- `wallet.credit.latency{betId}` – time from `bet.settled` to credit.
+- `projection.lag{raceId}` – last consumed `bet.registered` vs race close.
+
+
+## 3. Tracing (OpenTelemetry)
+- Add headers: `traceId`, `spanId`, `correlationId`, `causationId`.
+- Propagate across HTTP/gRPC and Kafka via interceptors.
+- Visualize in Jaeger/Tempo/Grafana for spans: PlaceBet → Register → Settle → Credit.
+
+
+## 4. Dashboards
+- **Kafka**: topic throughput, consumer group lag by topic (`bet.*`, `race.*`).
+- **Settlement**: races waiting settlement, avg time-to-settle, failure retries.
+- **Wallet**: credit success rate, idempotency rejects.
+- **Event Info**: time from `race.result` to UI update.
+
+
+## 5. Alerts
+- `records-lag-max > X` for `bet.registered` (projection falling behind).
+- No `bet.settled` for >Y mins after `race.result` (stuck settlement).
+- Wallet DLQ volume spike (`wallet.credit.dlq`).
+
+
+## 6. Logging Standards
+- JSON logs with `raceId`, `betId`, `walletId`, `correlationId`.
+- One log line per race settlement summary: totals, winners, payout sum.
+
+
+## 7. Health & Readiness
+- `/actuator/health` includes broker connectivity, topic existence, consumer assignments.
+- Readiness waits for projection catch-up before enabling settlement job triggers.
+
+
+## 8. Tooling
+- **Kafdrop/Redpanda Console/Lens** for topic inspection.
+- **Grafana** for dashboards (Micrometer → Prometheus).
+- **Alertmanager** for alert routing.
+
+
+## 9. SLOs (suggested)
+- Settlement start within **≤ 60s** of `race.result`.
+- `bet.settled → wallet.credit.completed` P95 **≤ 5s**.
+- Consumer lag P99 **≤ 1,000 messages** during peak.
+
+
+## 10. Runbooks
+- Projection lag: scale Settlement consumers, check partitions, backpressure.
+- DLQ spike: sample payloads, validate schema versions, roll back/forward producer.
+- Slow credits: inspect Wallet idempotency locks, DB contention.

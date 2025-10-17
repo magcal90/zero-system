@@ -1,4 +1,7 @@
 /home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/BetEntryCommand.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/BetPlacementSaga.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/BetPlacementSagaRepository.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/BetPlacementSagaStatus.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/BetSelectionCommand.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/PlaceBetApplicationService.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/PlaceBetCommand.java

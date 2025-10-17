@@ -3,7 +3,6 @@ package com.zero.wagering.application.grpc;
 import com.google.protobuf.Timestamp;
 import com.google.type.Money;
 import com.zero.common.application.kafka.KafkaTopics;
-import com.zero.common.domain.events.EventEnvelope;
 import com.zero.grpc.common.v1.Attribute;
 import com.zero.grpc.common.v1.BetId;
 import com.zero.grpc.common.v1.Channel;
@@ -19,20 +18,22 @@ import com.zero.wagering.application.support.TestKafkaConfig;
 import com.zero.wagering.application.support.TestKafkaConfig.RecordingKafkaEventPublisher;
 import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.WageringTicket;
-import com.zero.wagering.domain.application.service.WageringEventGateway;
+import com.zero.wagering.domain.application.service.TicketStatus;
+import com.zero.common.domain.BetSelection;
+import com.zero.common.domain.bets.Bet;
+import com.zero.common.domain.bets.BetStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -57,7 +58,7 @@ class WageringGrpcServiceTest {
     }
 
     @Test
-    void placeInternalBetAcceptsBetAndStoresTicket() {
+    void placeInternalBetReturnsPendingAndEmitsEvents() {
         PlaceInternalBetRequest request = sampleRequest();
 
         TestStreamObserver<PlaceInternalBetResponse> observer = new TestStreamObserver<>();
@@ -65,22 +66,21 @@ class WageringGrpcServiceTest {
         grpcService.placeInternalBet(request, observer);
 
         PlaceInternalBetResponse response = observer.await();
-        assertThat(response.getAccepted()).isTrue();
+        assertThat(response.getAccepted()).isFalse();
+        assertThat(response.getStatusReason()).isEqualTo("PENDING");
 
-        WageringTicket ticket = ticketRepository.findByTicketId("ticket-grpc-1").orElseThrow();
-        assertThat(ticket.acceptedBets()).hasSize(1);
-        assertThat(ticket.acceptedBets().get(0).totalStake()).isEqualByComparingTo(new BigDecimal("12.5"));
+        assertThat(ticketRepository.findByTicketId("ticket-grpc-1")).isEmpty();
 
-        assertThat(recordingKafkaEventPublisher.topics()).contains(KafkaTopics.BET_EVENTS);
-        assertThat(recordingKafkaEventPublisher.envelopes()).extracting(EventEnvelope::eventType)
-                .contains("betting.bet.placed.v1");
+        assertThat(recordingKafkaEventPublisher.topics())
+                .contains(KafkaTopics.BET_EVENTS, KafkaTopics.WALLET_EVENTS);
+        assertThat(recordingKafkaEventPublisher.envelopes())
+                .extracting(envelope -> envelope.eventType())
+                .contains("betting.bet.requested.v1", "account.wallet.debit-requested.v1");
     }
 
     @Test
     void getTicketReturnsStoredDocument() {
-        TestStreamObserver<PlaceInternalBetResponse> placeObserver = new TestStreamObserver<>();
-        grpcService.placeInternalBet(sampleRequest(), placeObserver);
-        placeObserver.await();
+        saveSampleTicket();
 
         TestStreamObserver<GetTicketResponse> responseObserver = new TestStreamObserver<>();
 
@@ -120,6 +120,43 @@ class WageringGrpcServiceTest {
                 .addAttributes(Attribute.newBuilder().setKey("requestId").setValue("req-grpc-1").build())
                 .addAttributes(Attribute.newBuilder().setKey("poolId").setValue("WIN").build())
                 .build();
+    }
+
+    private void saveSampleTicket() {
+        Instant now = Instant.parse("2025-01-01T00:00:00Z");
+        BetSelection selection = new BetSelection(
+                com.zero.common.domain.bets.BetPoolType.WIN,
+                com.zero.common.domain.bets.SelectionFormat.SIMPLE,
+                List.of(0x1L),
+                null,
+                Map.of()
+        );
+        Bet bet = new Bet(
+                "bet-grpc-1",
+                "acct-grpc-1",
+                "pool-1",
+                List.of(selection),
+                BigDecimal.ONE,
+                BigDecimal.valueOf(12.5),
+                1,
+                BigDecimal.valueOf(12.5),
+                BetStatus.ACCEPTED,
+                now
+        );
+        WageringTicket ticket = new WageringTicket(
+                "ticket-grpc-1",
+                "req-grpc-1",
+                "corr-grpc-1",
+                "acct-grpc-1",
+                "ONLINE_APP",
+                "HKD",
+                now,
+                TicketStatus.ACCEPTED,
+                1,
+                0,
+                List.of(bet)
+        );
+        ticketRepository.save(ticket);
     }
 
     private static final class TestStreamObserver<T> implements io.grpc.stub.StreamObserver<T> {

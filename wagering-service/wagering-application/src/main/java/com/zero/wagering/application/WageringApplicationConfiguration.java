@@ -1,5 +1,6 @@
 package com.zero.wagering.application;
 
+import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
 import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.WageringEventGateway;
@@ -26,8 +27,15 @@ public class WageringApplicationConfiguration {
     @Bean
     public PlaceBetApplicationService placeBetApplicationService(BetPlacementService betPlacementService,
                                                                  TicketRepository ticketRepository,
+                                                                 BetPlacementSagaRepository sagaRepository,
                                                                  WageringEventGateway eventGateway,
                                                                  Clock wageringClock) {
-        return new PlaceBetApplicationService(betPlacementService, ticketRepository, eventGateway, wageringClock);
+        return new PlaceBetApplicationService(
+                betPlacementService,
+                ticketRepository,
+                sagaRepository,
+                eventGateway,
+                wageringClock
+        );
     }
 }

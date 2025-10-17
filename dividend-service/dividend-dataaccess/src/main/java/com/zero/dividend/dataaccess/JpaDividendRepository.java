@@ -29,13 +29,15 @@ class JpaDividendRepository implements DividendRepository {
         PoolSnapshotEntity entity = new PoolSnapshotEntity(
                 snapshot.poolId(),
                 snapshot.raceId(),
+                snapshot.poolType(),
                 snapshot.grossTotal(),
                 snapshot.netTotal(),
                 snapshot.selectionTotals(),
                 snapshot.state(),
                 snapshot.snapshotAt(),
                 snapshot.totalBets(),
-                snapshot.currency()
+                snapshot.currency(),
+                snapshot.commissionRate()
         );
         snapshotRepository.save(entity);
     }
@@ -94,7 +96,9 @@ class JpaDividendRepository implements DividendRepository {
                 declaration.dividends(),
                 declaration.ruleVersion(),
                 declaration.roundingMode(),
-                declaration.currency()
+                declaration.currency(),
+                declaration.carryForwardAmount(),
+                declaration.carryForward()
         );
         declarationRepository.save(entity);
     }
@@ -103,13 +107,15 @@ class JpaDividendRepository implements DividendRepository {
         return new PoolSnapshotData(
                 entity.getPoolId(),
                 entity.getRaceId(),
+                entity.getPoolType(),
                 entity.getGrossTotal(),
                 entity.getNetTotal(),
                 entity.getSelectionTotals(),
                 entity.getState(),
                 entity.getSnapshotAt(),
                 entity.getTotalBets(),
-                entity.getCurrency()
+                entity.getCurrency(),
+                entity.getCommissionRate()
         );
     }
 

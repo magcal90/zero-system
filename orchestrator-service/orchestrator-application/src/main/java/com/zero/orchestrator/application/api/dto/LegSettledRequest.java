@@ -1,0 +1,16 @@
+package com.zero.orchestrator.application.api.dto;
+
+import com.zero.orchestrator.application.port.in.command.LegSettledCommand;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.Instant;
+import java.util.UUID;
+
+public record LegSettledRequest(@NotNull UUID betId,
+                                @Min(1) int legNumber,
+                                Instant occurredAt) {
+    public LegSettledCommand toCommand(UUID workflowId) {
+        return new LegSettledCommand(workflowId, betId, legNumber, occurredAt);
+    }
+}

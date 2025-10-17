@@ -256,5 +256,9 @@ class WalletRestControllerTest {
         @Override
         public void publishWalletRefunded(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundedData> envelope) {
         }
+
+        @Override
+        public void publishWalletDebitFailed(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitFailedData> envelope) {
+        }
     }
 }

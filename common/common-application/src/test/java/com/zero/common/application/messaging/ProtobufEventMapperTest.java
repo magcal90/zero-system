@@ -8,8 +8,12 @@ import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
+import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
+import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import com.zero.grpc.events.bet.v1.BetPlaced;
 import com.zero.grpc.events.wallet.v1.WalletCredited;
+import com.zero.grpc.events.wallet.v1.WalletCreditRequested;
+import com.zero.grpc.events.wallet.v1.WalletRefundRequested;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -98,5 +102,77 @@ class ProtobufEventMapperTest {
         assertEquals("HKD", credited.getAmount().getCurrencyCode());
         assertEquals(5, credited.getAmount().getUnits());
         assertEquals(500_000_000, credited.getAmount().getNanos());
+    }
+
+    @Test
+    void mapsWalletCreditRequestedPayload() {
+        WalletCreditRequestedData payload = new WalletCreditRequestedData(
+                "req-42",
+                "wallet-2",
+                "account-2",
+                BigDecimal.valueOf(42.35),
+                "HKD",
+                "bet-42",
+                "SETTLEMENT_PAYOUT",
+                Instant.parse("2025-01-03T12:00:00Z"),
+                "corr-42"
+        );
+
+        EventEnvelope<WalletCreditRequestedData> envelope = new EventEnvelope<>(
+                "event-3",
+                "account.wallet.credit.requested.v1",
+                "v1",
+                Instant.parse("2025-01-03T12:00:05Z"),
+                "bet-42",
+                "settlement-service",
+                payload
+        );
+
+        Message message = mapper.toMessage(envelope);
+        assertTrue(message instanceof WalletCreditRequested);
+        WalletCreditRequested creditRequested = (WalletCreditRequested) message;
+
+        assertEquals("wallet-2", creditRequested.getWalletId());
+        assertEquals("SETTLEMENT_PAYOUT", creditRequested.getReasonCode());
+        assertEquals("HKD", creditRequested.getAmount().getCurrencyCode());
+        assertEquals(42, creditRequested.getAmount().getUnits());
+        assertEquals(350_000_000, creditRequested.getAmount().getNanos());
+        assertEquals("req-42", creditRequested.getRequestId());
+    }
+
+    @Test
+    void mapsWalletRefundRequestedPayload() {
+        WalletRefundRequestedData payload = new WalletRefundRequestedData(
+                "req-99",
+                "wallet-3",
+                "account-3",
+                BigDecimal.valueOf(15.90),
+                "USD",
+                "bet-99",
+                "SETTLEMENT_REFUND",
+                Instant.parse("2025-01-04T08:45:00Z"),
+                "corr-99"
+        );
+
+        EventEnvelope<WalletRefundRequestedData> envelope = new EventEnvelope<>(
+                "event-4",
+                "account.wallet.refund.requested.v1",
+                "v1",
+                Instant.parse("2025-01-04T08:45:05Z"),
+                "bet-99",
+                "settlement-service",
+                payload
+        );
+
+        Message message = mapper.toMessage(envelope);
+        assertTrue(message instanceof WalletRefundRequested);
+        WalletRefundRequested refundRequested = (WalletRefundRequested) message;
+
+        assertEquals("wallet-3", refundRequested.getWalletId());
+        assertEquals("SETTLEMENT_REFUND", refundRequested.getReasonCode());
+        assertEquals("USD", refundRequested.getAmount().getCurrencyCode());
+        assertEquals(15, refundRequested.getAmount().getUnits());
+        assertEquals(900_000_000, refundRequested.getAmount().getNanos());
+        assertEquals("req-99", refundRequested.getRequestId());
     }
 }

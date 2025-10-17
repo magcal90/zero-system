@@ -2,6 +2,8 @@ package com.zero.pool.dataaccess;
 
 import com.zero.pool.domain.application.service.PoolRepository;
 import com.zero.pool.domain.core.PoolLedger;
+import com.zero.pool.domain.core.PoolSnapshot;
+import com.zero.pool.domain.core.PoolStatus;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -23,23 +25,39 @@ class JpaPoolRepository implements PoolRepository {
 
     @Override
     public void save(PoolLedger ledger) {
+        PoolSnapshot snapshot = ledger.snapshot();
         PoolLedgerEntity entity = new PoolLedgerEntity(
-                ledger.snapshot().poolId(),
-                ledger.snapshot().poolType(),
-                ledger.snapshot().totalStake(),
-                ledger.snapshot().selectionTotals(),
-                ledger.snapshot().updatedAt()
+                snapshot.poolId(),
+                snapshot.poolType(),
+                snapshot.totalStake(),
+                snapshot.status().name(),
+                snapshot.selectionTotals(),
+                snapshot.totalBets(),
+                snapshot.raceId(),
+                snapshot.currency(),
+                snapshot.commissionRate(),
+                snapshot.updatedAt(),
+                snapshot.lockedAt()
         );
         jpaRepository.save(entity);
     }
 
     private PoolLedger toDomain(PoolLedgerEntity entity) {
+        PoolStatus status = entity.getStatus() == null
+                ? PoolStatus.ACTIVE
+                : PoolStatus.valueOf(entity.getStatus());
         return PoolLedger.restore(
                 entity.getPoolId(),
                 entity.getPoolType(),
                 entity.getTotalStake(),
                 entity.getSelectionTotals(),
-                entity.getUpdatedAt()
+                entity.getTotalBets() == null ? 0L : entity.getTotalBets(),
+                status,
+                entity.getRaceId(),
+                entity.getCurrency(),
+                entity.getCommissionRate(),
+                entity.getUpdatedAt(),
+                entity.getLockedAt()
         );
     }
 }
