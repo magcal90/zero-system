@@ -1,5 +1,5 @@
 # Runtime bet rules mirror for wagering + settlement services.
-# Source of truth: docs/design/RULES/bet-rules.yaml (keep in sync).
+# Source of truth: docs/design/domain/rules/bet-rules.yaml (keep in sync).
 
 betTypes:
   WIN:

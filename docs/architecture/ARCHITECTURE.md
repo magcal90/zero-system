@@ -82,4 +82,4 @@ Relationships between contexts are described in `CONTEXT-MAP.md`.
 ## 8. References
 - [CONTEXT-MAP.md](CONTEXT-MAP.md) – DDD context mapping.
 - [event-flow.md](../architecture/event-flow.md) – Kafka event flows.
-- [bet-rules.md](../rules/bet-rules.md) – Betting rule
+- [bet-rules.md](../RULES/bet-rules.md) – Betting rule

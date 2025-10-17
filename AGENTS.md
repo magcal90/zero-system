@@ -17,6 +17,23 @@ Includes RACI, PlantUML & Mermaid flows.
 
 ---
 
+## Design Workspace
+Each agent owns a curated corner of `docs/design` so implementation work starts from the right blueprint.
+
+| Agent | Focus Areas |
+|-------|-------------|
+| SAA | `docs/design/architecture/`, `docs/design/diagrams/architecture/` |
+| DEA | `docs/design/domain/`, `docs/design/domain/rules/`, `docs/design/domain/usecases/`, `docs/design/diagrams/domain/` |
+| DSA | `docs/design/data/`, `docs/design/diagrams/data/` |
+| SDA | `docs/design/services/`, `docs/design/diagrams/services/` |
+| EWA | `docs/design/events/`, `docs/design/events/flows/`, `docs/design/events/sagas/`, `docs/design/diagrams/events/` |
+| QTA | `docs/design/qa/` |
+| DOA | `docs/deployment/`, `docs/design/shared/` (conventions & prompts) |
+
+Shared diagrams live under `docs/design/diagrams/shared/` and collaboration aids under `docs/design/shared/prompts/`.
+
+---
+
 ## Interaction Flow (Mermaid)
 
 ```mermaid
