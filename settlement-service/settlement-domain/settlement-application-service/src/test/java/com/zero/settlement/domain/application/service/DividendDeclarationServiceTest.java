@@ -1,0 +1,90 @@
+package com.zero.settlement.domain.application.service;
+
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.settlement.domain.application.service.model.DeclareDividendCommand;
+import com.zero.settlement.domain.application.service.model.DividendRecord;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class DividendDeclarationServiceTest {
+
+    private static final Instant FIXED_NOW = Instant.parse("2025-01-01T12:00:00Z");
+
+    private RecordingDividendRepository repository;
+    private RecordingSettlementEventGateway gateway;
+    private DividendDeclarationService service;
+
+    @BeforeEach
+    void setUp() {
+        repository = new RecordingDividendRepository();
+        gateway = new RecordingSettlementEventGateway();
+        service = new DividendDeclarationService(repository, gateway, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    void declaresDividendAndPublishesEvent() {
+        DeclareDividendCommand command = new DeclareDividendCommand(
+                "pool-1",
+                "race-1",
+                Map.of(1, new BigDecimal("12.30")),
+                "win-1.0.0",
+                "TRUNCATE",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                null
+        );
+
+        service.declare(command);
+
+        assertThat(repository.savedRecords).hasSize(1);
+        DividendRecord record = repository.savedRecords.getFirst();
+        assertThat(record.poolId()).isEqualTo("pool-1");
+        assertThat(record.declaredAt()).isEqualTo(FIXED_NOW);
+        assertThat(gateway.declaredEvents).hasSize(1);
+        EventEnvelope<DividendDeclaredData> envelope = gateway.declaredEvents.getFirst();
+        assertThat(envelope.payload().poolId()).isEqualTo("pool-1");
+        assertThat(envelope.payload().dividends().get(1)).isEqualByComparingTo("12.30");
+    }
+
+    private static final class RecordingDividendRepository implements DividendRepository {
+
+        private final List<DividendRecord> savedRecords = new ArrayList<>();
+
+        @Override
+        public void save(DividendRecord record) {
+            savedRecords.add(record);
+        }
+    }
+
+    private static final class RecordingSettlementEventGateway implements SettlementEventGateway {
+
+        private final List<EventEnvelope<DividendDeclaredData>> declaredEvents = new ArrayList<>();
+
+        @Override
+        public void publishBetSettled(EventEnvelope<com.zero.common.domain.events.bets.BetSettledData> envelope) {
+            // not used in this test
+        }
+
+        @Override
+        public void publishSettlementCompleted(EventEnvelope<com.zero.common.domain.events.settlement.SettlementCompletedData> envelope) {
+            // not used in this test
+        }
+
+        @Override
+        public void publishDividendDeclared(EventEnvelope<DividendDeclaredData> envelope) {
+            declaredEvents.add(envelope);
+        }
+    }
+}

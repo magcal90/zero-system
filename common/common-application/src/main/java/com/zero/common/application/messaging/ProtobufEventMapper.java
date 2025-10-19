@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.google.protobuf.Message;
+import com.google.protobuf.StringValue;
 import com.google.protobuf.Timestamp;
 import com.google.type.Money;
 import com.zero.common.domain.BetSelection;
@@ -21,7 +22,10 @@ import com.zero.common.domain.events.bets.BetSettlementStatus;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.common.domain.events.notification.AdminAlertData;
 import com.zero.common.domain.events.notification.UserAlertData;
+import com.zero.common.domain.events.pool.PoolRegisterAcceptedData;
+import com.zero.common.domain.events.pool.PoolRegisterRejectedData;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
+import com.zero.common.domain.events.pool.PoolTotalsUpdatedData;
 import com.zero.common.domain.events.race.RaceClosedData;
 import com.zero.common.domain.events.race.RaceOpenedData;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
@@ -32,28 +36,28 @@ import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
-import com.zero.grpc.common.v1.Attribute;
-import com.zero.grpc.common.v1.BetId;
-import com.zero.grpc.common.v1.Channel;
-import com.zero.grpc.events.bet.v1.BetCancelled;
-import com.zero.grpc.events.bet.v1.BetPlaced;
-import com.zero.grpc.events.common.v1.EventMetadata;
-import com.zero.grpc.events.dividend.v1.DividendDeclared;
-import com.zero.grpc.events.notification.v1.AdminAlert;
-import com.zero.grpc.events.notification.v1.UserAlert;
-import com.zero.grpc.events.pool.v1.BetSettled;
-import com.zero.grpc.events.pool.v1.PoolSnapshot;
-import com.zero.grpc.events.race.v1.RaceClosed;
-import com.zero.grpc.events.race.v1.RaceOpened;
-import com.zero.grpc.events.race.v1.RaceResultPublished;
-import com.zero.grpc.events.settlement.v1.SettlementCompleted;
-import com.zero.grpc.events.wallet.v1.WalletCredited;
-import com.zero.grpc.events.wallet.v1.WalletCreditRequested;
-import com.zero.grpc.events.wallet.v1.WalletDebited;
-import com.zero.grpc.events.wallet.v1.WalletRefunded;
-import com.zero.grpc.events.wallet.v1.WalletRefundRequested;
-import com.zero.grpc.selection.v1.BetSelectionMask;
-import com.zero.grpc.selection.v1.PoolType;
+import com.zero.common.v1.Attribute;
+import com.zero.common.v1.BetId;
+import com.zero.common.v1.Channel;
+import com.zero.events.bet.v1.BetCancelled;
+import com.zero.events.bet.v1.BetPlaced;
+import com.zero.events.common.v1.EventMetadata;
+import com.zero.events.dividend.v1.DividendDeclared;
+import com.zero.events.notification.v1.AdminAlert;
+import com.zero.events.notification.v1.UserAlert;
+import com.zero.events.pool.v1.BetSettled;
+import com.zero.events.pool.v1.PoolSnapshot;
+import com.zero.events.race.v1.RaceClosed;
+import com.zero.events.race.v1.RaceOpened;
+import com.zero.events.race.v1.RaceResultPublished;
+import com.zero.events.settlement.v1.SettlementCompleted;
+import com.zero.events.wallet.v1.WalletCredited;
+import com.zero.events.wallet.v1.WalletCreditRequested;
+import com.zero.events.wallet.v1.WalletDebited;
+import com.zero.events.wallet.v1.WalletRefunded;
+import com.zero.events.wallet.v1.WalletRefundRequested;
+import com.zero.selection.v1.BetSelectionMask;
+import com.zero.selection.v1.PoolType;
 
 /**
  * Maps domain envelopes to the generated Protobuf event payloads so Kafka publishers
@@ -74,6 +78,15 @@ public class ProtobufEventMapper {
         }
         if (payload instanceof PoolSnapshotData poolSnapshot) {
             return toPoolSnapshot(envelope, poolSnapshot);
+        }
+        if (payload instanceof PoolRegisterAcceptedData poolRegisterAccepted) {
+            return toGenericJson(envelope, poolRegisterAccepted);
+        }
+        if (payload instanceof PoolRegisterRejectedData poolRegisterRejected) {
+            return toGenericJson(envelope, poolRegisterRejected);
+        }
+        if (payload instanceof PoolTotalsUpdatedData poolTotalsUpdated) {
+            return toGenericJson(envelope, poolTotalsUpdated);
         }
         if (payload instanceof DividendDeclaredData dividendDeclared) {
             return toDividendDeclared(envelope, dividendDeclared);
@@ -112,6 +125,90 @@ public class ProtobufEventMapper {
             return toAdminAlert(envelope, adminAlert);
         }
         throw new IllegalArgumentException("Unsupported payload type for protobuf mapping: " + payload.getClass().getName());
+    }
+
+    private Message toGenericJson(EventEnvelope<?> envelope, Object payload) {
+        String json = toJsonString(payload);
+        return StringValue.newBuilder()
+                .setValue(json)
+                .build();
+    }
+
+    private String toJsonString(Object payload) {
+        if (payload == null) {
+            return "null";
+        }
+        // Simple JSON serialization tailored for record-like payloads
+        if (payload instanceof PoolRegisterAcceptedData accepted) {
+            StringBuilder builder = new StringBuilder();
+            builder.append('{')
+                    .append("\"betId\":\"").append(escape(accepted.betId())).append('\"')
+                    .append(",\"ticketId\":\"").append(escape(accepted.ticketId())).append('\"')
+                    .append(",\"poolId\":\"").append(escape(accepted.poolId())).append('\"')
+                    .append(",\"poolType\":\"").append(escape(accepted.poolType())).append('\"')
+                    .append(",\"accountId\":\"").append(escape(accepted.accountId())).append('\"')
+                    .append(",\"currency\":\"").append(escape(accepted.currency())).append('\"')
+                    .append(",\"totalStake\":").append(number(accepted.totalStake()))
+                    .append(",\"grossPool\":").append(number(accepted.grossPool()))
+                    .append(",\"netPool\":").append(number(accepted.netPool()))
+                    .append(",\"registeredAt\":\"").append(accepted.registeredAt()).append('\"')
+                    .append(",\"topSelections\":[");
+            for (int i = 0; i < accepted.topSelections().size(); i++) {
+                PoolRegisterAcceptedData.SelectionStake stake = accepted.topSelections().get(i);
+                builder.append('{')
+                        .append("\"selectionKey\":\"").append(escape(stake.selectionKey())).append('\"')
+                        .append(",\"totalStake\":").append(number(stake.totalStake()))
+                        .append('}');
+                if (i < accepted.topSelections().size() - 1) {
+                    builder.append(',');
+                }
+            }
+            builder.append(']').append('}');
+            return builder.toString();
+        }
+        if (payload instanceof PoolRegisterRejectedData rejected) {
+            return "{" +
+                    "\"betId\":\"" + escape(rejected.betId()) + "\"," +
+                    "\"ticketId\":\"" + escape(rejected.ticketId()) + "\"," +
+                    "\"poolId\":\"" + escape(rejected.poolId()) + "\"," +
+                    "\"reason\":\"" + escape(rejected.reason()) + "\"," +
+                    "\"description\":\"" + escape(rejected.description()) + "\"," +
+                    "\"rejectedAt\":\"" + rejected.rejectedAt() + "\"" +
+                    "}";
+        }
+        if (payload instanceof PoolTotalsUpdatedData totals) {
+            StringBuilder builder = new StringBuilder();
+            builder.append('{')
+                    .append("\"poolId\":\"").append(escape(totals.poolId())).append('\"')
+                    .append(",\"poolType\":\"").append(escape(totals.poolType())).append('\"')
+                    .append(",\"grossPool\":").append(number(totals.grossPool()))
+                    .append(",\"netPool\":").append(number(totals.netPool()))
+                    .append(",\"updatedAt\":\"").append(totals.updatedAt()).append('\"')
+                    .append(",\"selectionTotals\":{");
+            var iterator = totals.selectionTotals().entrySet().iterator();
+            while (iterator.hasNext()) {
+                var entry = iterator.next();
+                builder.append("\"").append(escape(entry.getKey())).append("\":")
+                        .append(number(entry.getValue()));
+                if (iterator.hasNext()) {
+                    builder.append(',');
+                }
+            }
+            builder.append('}').append('}');
+            return builder.toString();
+        }
+        return '\"' + escape(payload.toString()) + '\"';
+    }
+
+    private String escape(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private String number(BigDecimal value) {
+        return value == null ? "null" : value.stripTrailingZeros().toPlainString();
     }
 
     private BetPlaced toBetPlaced(EventEnvelope<?> envelope, BetPlacedData data) {
@@ -474,27 +571,27 @@ public class ProtobufEventMapper {
         };
     }
 
-    private com.zero.grpc.selection.v1.SelectionFormat toSelectionFormat(SelectionFormat format) {
+    private com.zero.selection.v1.SelectionFormat toSelectionFormat(SelectionFormat format) {
         if (format == null) {
-            return com.zero.grpc.selection.v1.SelectionFormat.SELECTION_FORMAT_UNSPECIFIED;
+            return com.zero.selection.v1.SelectionFormat.SELECTION_FORMAT_UNSPECIFIED;
         }
         return switch (format) {
-            case SIMPLE -> com.zero.grpc.selection.v1.SelectionFormat.SELECTION_SIMPLE;
-            case BOX -> com.zero.grpc.selection.v1.SelectionFormat.SELECTION_BOX;
-            case BANKER -> com.zero.grpc.selection.v1.SelectionFormat.SELECTION_BANKER;
-            case DOUBLE_BANKER -> com.zero.grpc.selection.v1.SelectionFormat.SELECTION_DOUBLE_BANKER;
-            case SYSTEM -> com.zero.grpc.selection.v1.SelectionFormat.SELECTION_SYSTEM;
+            case SIMPLE -> com.zero.selection.v1.SelectionFormat.SELECTION_SIMPLE;
+            case BOX -> com.zero.selection.v1.SelectionFormat.SELECTION_BOX;
+            case BANKER -> com.zero.selection.v1.SelectionFormat.SELECTION_BANKER;
+            case DOUBLE_BANKER -> com.zero.selection.v1.SelectionFormat.SELECTION_DOUBLE_BANKER;
+            case SYSTEM -> com.zero.selection.v1.SelectionFormat.SELECTION_SYSTEM;
         };
     }
 
-    private List<com.zero.grpc.events.race.v1.RaceRunnerResult> toRunnerResults(List<RaceRunnerResult> placings) {
+    private List<com.zero.events.race.v1.RaceRunnerResult> toRunnerResults(List<RaceRunnerResult> placings) {
         return placings.stream()
                 .map(this::toRunnerResult)
                 .toList();
     }
 
-    private com.zero.grpc.events.race.v1.RaceRunnerResult toRunnerResult(RaceRunnerResult runner) {
-        com.zero.grpc.events.race.v1.RaceRunnerResult.Builder builder = com.zero.grpc.events.race.v1.RaceRunnerResult.newBuilder();
+    private com.zero.events.race.v1.RaceRunnerResult toRunnerResult(RaceRunnerResult runner) {
+        com.zero.events.race.v1.RaceRunnerResult.Builder builder = com.zero.events.race.v1.RaceRunnerResult.newBuilder();
         if (runner != null) {
             if (runner.position() != null) {
                 builder.setPosition(runner.position());

@@ -45,7 +45,9 @@ public class KafkaEventInfoListener {
             "pool.totals",
             "pool.activated",
             "bet.settled",
-            "wallet.credit.completed"
+            "wallet.credit.completed",
+            "bet.registered",
+            "bet.events"
     }, groupId = "event-info-service")
     public void consume(@Payload String message, ConsumerRecord<String, String> record) {
         try {
@@ -74,6 +76,8 @@ public class KafkaEventInfoListener {
             case "pool.activated" -> raceProjectionService.onPoolTotalsUpdated(mapPoolActivated(envelope));
             case "pool.totals" -> raceProjectionService.onPoolTotalsUpdated(mapPoolTotals(envelope));
             case "bet.settled" -> raceProjectionService.onBetSettled(mapBetSettled(envelope));
+            case "betting.bet.registered.v1" -> log.debug("Bet registered event received for projection update: {}", envelope.payload());
+            case "betting.bet.rejected.v1" -> log.debug("Bet rejected event received for projection update: {}", envelope.payload());
             case "wallet.credit.completed" -> raceProjectionService.onWalletCredit(mapWalletCredit(envelope));
             default -> log.debug("Ignoring unsupported event type {}", type);
         }

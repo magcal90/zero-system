@@ -91,12 +91,15 @@ class KafkaWageringEventGatewayTest {
     @Test
     void forwardsWalletDebitRequestedEnvelopeToWalletTopic() {
         WalletDebitRequestedData payload = new WalletDebitRequestedData(
+                "req-1",
                 "wallet-1",
                 "acct-1",
                 BigDecimal.valueOf(12.5),
                 "HKD",
                 "ticket-1",
-                Instant.now()
+                "BET_STAKE",
+                Instant.now(),
+                "corr-wallet-1"
         );
         EventEnvelope<WalletDebitRequestedData> envelope = new EventEnvelope<>(
                 "event-wallet-1",

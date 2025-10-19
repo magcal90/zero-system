@@ -3,8 +3,10 @@ package com.zero.wagering.domain.application.service;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
+import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
+import com.zero.common.domain.events.ticket.TicketUpdatedData;
 
 /**
  * Outbound port for publishing wagering-related events.
@@ -15,7 +17,11 @@ public interface WageringEventGateway {
 
     void publishBetPlaced(EventEnvelope<BetPlacedData> envelope);
 
+    void publishPoolRegistrationRequested(EventEnvelope<PoolRegistrationRequestedData> envelope);
+
     void publishWalletDebitRequested(EventEnvelope<WalletDebitRequestedData> envelope);
 
     void publishWalletRefundRequested(EventEnvelope<WalletRefundRequestedData> envelope);
+
+    void publishTicketUpdated(EventEnvelope<TicketUpdatedData> envelope);
 }

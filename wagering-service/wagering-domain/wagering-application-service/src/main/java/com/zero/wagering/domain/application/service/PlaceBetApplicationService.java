@@ -2,11 +2,15 @@ package com.zero.wagering.domain.application.service;
 
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
+import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
 import com.zero.common.domain.events.bets.BetRejectedData;
+import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
+import com.zero.common.domain.events.wallet.WalletRefundedData;
+import com.zero.common.domain.events.ticket.TicketUpdatedData;
 import com.zero.wagering.domain.core.BetDescriptor;
 import com.zero.wagering.domain.core.BetPlacementRequest;
 import com.zero.wagering.domain.core.BetPlacementService;
@@ -28,7 +32,9 @@ public class PlaceBetApplicationService {
 
     private static final String EVENT_TYPE_BET_REQUESTED = "betting.bet.requested.v1";
     private static final String EVENT_TYPE_BET_PLACED = "betting.bet.placed.v1";
+    private static final String EVENT_TYPE_POOL_REGISTER_REQUESTED = "pool.register.requested.v1";
     private static final String EVENT_TYPE_WALLET_DEBIT_REQUESTED = "account.wallet.debit-requested.v1";
+    private static final String EVENT_TYPE_TICKET_UPDATED = "wagering.ticket.updated.v1";
     private static final String EVENT_VERSION = "v1";
     private static final String EVENT_SOURCE = "wagering-service";
     private final BetPlacementService placementService;
@@ -151,8 +157,11 @@ public class PlaceBetApplicationService {
     }
 
     public void completeBetAfterWalletDebit(BetPlacementSaga saga, WalletDebitedData walletDebited, Instant occurredAt) {
-        if (ticketRepository.findByTicketId(saga.ticketId()).isPresent()) {
-            sagaRepository.save(saga.withStatus(BetPlacementSagaStatus.COMPLETED, occurredAt));
+        if (saga.status() == BetPlacementSagaStatus.DEBIT_CONFIRMED
+                || saga.status() == BetPlacementSagaStatus.POOL_REQUESTED
+                || saga.status() == BetPlacementSagaStatus.REFUND_REQUESTED
+                || saga.status() == BetPlacementSagaStatus.DEBIT_FAILED
+                || saga.status() == BetPlacementSagaStatus.COMPLETED) {
             return;
         }
 
@@ -170,6 +179,47 @@ public class PlaceBetApplicationService {
         sagaRepository.save(confirmedSaga);
 
         var result = placementService.placeTicket(placementRequest);
+
+        result.acceptedBets().forEach(bet -> {
+            publishPoolRegisterRequested(confirmedSaga, bet, occurredAt);
+            publishBetPlaced(
+                    confirmedSaga.ticketId(),
+                    confirmedSaga.correlationId(),
+                    bet,
+                    occurredAt,
+                    confirmedSaga.channel(),
+                    confirmedSaga.currency()
+            );
+        });
+
+        BetPlacementSaga poolRequested = confirmedSaga.withStatus(BetPlacementSagaStatus.POOL_REQUESTED, occurredAt);
+        sagaRepository.save(poolRequested);
+    }
+
+    public void handlePoolRegisterAccepted(BetRegisteredData betRegistered, Instant occurredAt) {
+        if (betRegistered.ticketId() == null || betRegistered.ticketId().isBlank()) {
+            return;
+        }
+        Optional<BetPlacementSaga> sagaOpt = sagaRepository.findByTicketId(betRegistered.ticketId());
+        if (sagaOpt.isEmpty()) {
+            return;
+        }
+        BetPlacementSaga saga = sagaOpt.get();
+        if (saga.status() == BetPlacementSagaStatus.COMPLETED) {
+            return;
+        }
+
+        BetPlacementRequest placementRequest = new BetPlacementRequest(
+                saga.ticketId(),
+                saga.requestId(),
+                saga.correlationId(),
+                saga.accountId(),
+                saga.channel(),
+                saga.currency(),
+                saga.betDescriptors()
+        );
+
+        var result = placementService.placeTicket(placementRequest);
         int acceptedCount = result.acceptedBets().size();
         int rejectedCount = Math.max(0, saga.betDescriptors().size() - acceptedCount);
         TicketStatus status = resolveStatus(acceptedCount, rejectedCount);
@@ -181,7 +231,7 @@ public class PlaceBetApplicationService {
                 saga.accountId(),
                 saga.channel(),
                 saga.currency(),
-                occurredAt,
+                saga.createdAt(),
                 status,
                 acceptedCount,
                 rejectedCount,
@@ -189,20 +239,31 @@ public class PlaceBetApplicationService {
         );
         ticketRepository.save(ticket);
 
-        result.acceptedBets()
-                .forEach(bet -> publishBetPlaced(
-                        saga.ticketId(),
-                        saga.correlationId(),
-                        bet,
-                        occurredAt,
-                        saga.channel(),
-                        saga.currency()
-                ));
+        BetPlacementSaga completed = saga.withStatus(BetPlacementSagaStatus.COMPLETED, occurredAt);
+        sagaRepository.save(completed);
 
-        sagaRepository.save(confirmedSaga.withStatus(BetPlacementSagaStatus.COMPLETED, occurredAt));
+        TicketUpdatedData payload = new TicketUpdatedData(
+                ticket.ticketId(),
+                ticket.accountId(),
+                ticket.status().name(),
+                null,
+                ticket.currency(),
+                occurredAt,
+                null
+        );
+        EventEnvelope<TicketUpdatedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                EVENT_TYPE_TICKET_UPDATED,
+                EVENT_VERSION,
+                occurredAt,
+                saga.correlationId(),
+                EVENT_SOURCE,
+                payload
+        );
+        eventGateway.publishTicketUpdated(envelope);
     }
 
-    public void handleBetRejected(BetRejectedData betRejected, Instant occurredAt) {
+    public void handlePoolRegisterRejected(BetRejectedData betRejected, Instant occurredAt) {
         if (betRejected.ticketId() == null || betRejected.ticketId().isBlank()) {
             return;
         }
@@ -227,22 +288,46 @@ public class PlaceBetApplicationService {
         BetPlacementSaga failed = saga.markFailure(reason, occurredAt);
         sagaRepository.save(failed);
 
-        if (ticketRepository.findByTicketId(saga.ticketId()).isEmpty()) {
-            WageringTicket ticket = new WageringTicket(
-                    saga.ticketId(),
-                    saga.requestId(),
-                    saga.correlationId(),
-                    saga.accountId(),
-                    saga.channel(),
-                    saga.currency(),
-                    occurredAt,
-                    TicketStatus.REJECTED,
-                    0,
-                    saga.betDescriptors().size(),
-                    List.of()
-            );
-            ticketRepository.save(ticket);
-        }
+        WageringTicket ticket = buildRejectedTicket(
+                saga,
+                ticketRepository.findByTicketId(saga.ticketId()).orElse(null),
+                occurredAt
+        );
+        ticketRepository.save(ticket);
+    }
+
+    public void finalizeAfterWalletRefund(BetPlacementSaga saga,
+                                          WalletRefundedData walletRefunded,
+                                          Instant occurredAt) {
+        BetPlacementSaga completed = saga.withStatus(BetPlacementSagaStatus.COMPLETED, occurredAt);
+        sagaRepository.save(completed);
+
+        WageringTicket ticket = buildRejectedTicket(
+                saga,
+                ticketRepository.findByTicketId(saga.ticketId()).orElse(null),
+                occurredAt
+        );
+        ticketRepository.save(ticket);
+
+        TicketUpdatedData payload = new TicketUpdatedData(
+                ticket.ticketId(),
+                ticket.accountId(),
+                ticket.status().name(),
+                walletRefunded.amount(),
+                ticket.currency(),
+                occurredAt,
+                walletRefunded.reasonCode() != null ? walletRefunded.reasonCode() : saga.failureReason()
+        );
+        EventEnvelope<TicketUpdatedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                EVENT_TYPE_TICKET_UPDATED,
+                EVENT_VERSION,
+                occurredAt,
+                saga.correlationId(),
+                EVENT_SOURCE,
+                payload
+        );
+        eventGateway.publishTicketUpdated(envelope);
     }
 
     private List<BetDescriptor> mapDescriptors(List<BetEntryCommand> betCommands) {
@@ -267,7 +352,7 @@ public class PlaceBetApplicationService {
         return new BetDescriptor(
                 betId,
                 command.poolId(),
-                command.stakeFraction(),
+                command.betUnit(),
                 command.baseStake(),
                 command.combinationsCount(),
                 command.totalStake(),
@@ -341,12 +426,15 @@ public class PlaceBetApplicationService {
 
     private void publishWalletDebitRequested(BetPlacementSaga saga, Instant now) {
         WalletDebitRequestedData payload = new WalletDebitRequestedData(
+                saga.requestId(),
                 saga.walletId(),
                 saga.accountId(),
                 saga.totalStake(),
                 saga.currency(),
                 saga.ticketId(),
-                now
+                "BET_STAKE",
+                now,
+                saga.correlationId()
         );
         EventEnvelope<WalletDebitRequestedData> envelope = new EventEnvelope<>(
                 UUID.randomUUID().toString(),
@@ -425,5 +513,75 @@ public class PlaceBetApplicationService {
         );
 
         eventGateway.publishBetPlaced(envelope);
+    }
+
+    private void publishPoolRegisterRequested(BetPlacementSaga saga,
+                                              com.zero.common.domain.bets.Bet bet,
+                                              Instant occurredAt) {
+        PoolRegistrationRequestedData payload = new PoolRegistrationRequestedData(
+                saga.ticketId(),
+                bet.betId(),
+                bet.accountId(),
+                bet.poolId(),
+                null,
+                bet.selections().isEmpty() ? null : bet.selections().getFirst().poolType(),
+                bet.selections(),
+                bet.baseStake(),
+                bet.betUnit(),
+                bet.combinationsCount(),
+                bet.totalStake(),
+                saga.channel(),
+                saga.currency(),
+                occurredAt
+        );
+
+        EventEnvelope<PoolRegistrationRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                EVENT_TYPE_POOL_REGISTER_REQUESTED,
+                EVENT_VERSION,
+                occurredAt,
+                saga.correlationId(),
+                EVENT_SOURCE,
+                payload
+        );
+
+        eventGateway.publishPoolRegistrationRequested(envelope);
+    }
+
+    private WageringTicket buildRejectedTicket(BetPlacementSaga saga,
+                                               WageringTicket existingTicket,
+                                               Instant occurredAt) {
+        String requestId = existingTicket != null && existingTicket.requestId() != null
+                ? existingTicket.requestId()
+                : saga.requestId();
+        String correlationId = existingTicket != null && existingTicket.correlationId() != null
+                ? existingTicket.correlationId()
+                : saga.correlationId();
+        String accountId = existingTicket != null && existingTicket.accountId() != null
+                ? existingTicket.accountId()
+                : saga.accountId();
+        String channel = existingTicket != null && existingTicket.channel() != null
+                ? existingTicket.channel()
+                : saga.channel();
+        String currency = existingTicket != null && existingTicket.currency() != null
+                ? existingTicket.currency()
+                : saga.currency();
+        Instant createdAt = existingTicket != null && existingTicket.createdAt() != null
+                ? existingTicket.createdAt()
+                : occurredAt;
+
+        return new WageringTicket(
+                saga.ticketId(),
+                requestId,
+                correlationId,
+                accountId,
+                channel,
+                currency,
+                createdAt,
+                TicketStatus.REJECTED,
+                0,
+                saga.betDescriptors().size(),
+                List.of()
+        );
     }
 }

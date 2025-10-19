@@ -8,6 +8,8 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import com.zero.wallet.domain.application.service.RefundWalletCommand;
 import com.zero.wallet.domain.application.service.WalletApplicationService;
+import com.zero.wallet.domain.application.service.WalletAccountMismatchException;
+import com.zero.wallet.domain.application.service.WalletNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -25,12 +27,15 @@ public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefu
     private static final String SCHEMA_REFERENCE = "events/account.wallet.refund-requested.v1.json";
 
     private final WalletApplicationService walletApplicationService;
+    private final WalletCommandDeadLetterPublisher deadLetterPublisher;
 
     public WalletRefundRequestedConsumer(WalletApplicationService walletApplicationService,
                                          EnvelopeValidator envelopeValidator,
-                                         PayloadValidator payloadValidator) {
+                                         PayloadValidator payloadValidator,
+                                         WalletCommandDeadLetterPublisher deadLetterPublisher) {
         super(envelopeValidator, payloadValidator);
         this.walletApplicationService = walletApplicationService;
+        this.deadLetterPublisher = deadLetterPublisher;
     }
 
     @KafkaListener(topics = KafkaTopics.WALLET_EVENTS, groupId = "wallet-refund-requests")
@@ -54,6 +59,15 @@ public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefu
                 payload.currency(),
                 envelope.correlationId()
         );
-        walletApplicationService.refund(command);
+        try {
+            walletApplicationService.refund(command);
+        } catch (WalletAccountMismatchException | IllegalArgumentException ex) {
+            LOGGER.info("Wallet refund failed validation for wallet {} and reference {}: {}", command.walletId(), command.referenceId(), ex.getMessage());
+        } catch (WalletNotFoundException ex) {
+            LOGGER.info("Wallet {} not found for refund reference {}", command.walletId(), command.referenceId());
+        } catch (RuntimeException ex) {
+            LOGGER.error("Wallet refund command failed unexpectedly for wallet {} ref {}", command.walletId(), command.referenceId(), ex);
+            deadLetterPublisher.publish(envelope, "SYSTEM_ERROR", command.referenceId(), ex);
+        }
     }
 }

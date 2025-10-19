@@ -6,6 +6,7 @@ import com.zero.common.dataaccess.outbox.OutboxMessageEntity;
 import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
+import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
 import com.zero.settlement.domain.application.service.SettlementEventGateway;
 import org.slf4j.Logger;
@@ -45,6 +46,13 @@ class OutboxPublishingSettlementEventGateway implements SettlementEventGateway {
     public void publishSettlementCompleted(EventEnvelope<SettlementCompletedData> envelope) {
         persist(envelope, envelope.payload().settlementId());
         delegate.publishSettlementCompleted(envelope);
+    }
+
+    @Override
+    @Transactional
+    public void publishDividendDeclared(EventEnvelope<DividendDeclaredData> envelope) {
+        persist(envelope, envelope.payload().poolId());
+        delegate.publishDividendDeclared(envelope);
     }
 
     private void persist(EventEnvelope<?> envelope, String aggregateId) {

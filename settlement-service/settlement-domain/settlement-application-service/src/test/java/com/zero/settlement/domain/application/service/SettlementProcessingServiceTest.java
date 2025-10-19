@@ -6,6 +6,7 @@ import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
+import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
@@ -85,6 +86,31 @@ class SettlementProcessingServiceTest {
         assertThat(payload.payoutAmount()).isEqualByComparingTo("123.00");
         assertThat(walletGateway.payoutRequests).hasSize(1);
         assertThat(walletGateway.refundRequests).isEmpty();
+    }
+
+    @Test
+    void recordsBetFromPoolRegistration() {
+        BetRegisteredData registered = new BetRegisteredData(
+                "bet-42",
+                "ticket-42",
+                "pool-42",
+                "acct-42",
+                new BigDecimal("12.50"),
+                1,
+                new BigDecimal("125.00"),
+                new BigDecimal("115.00"),
+                "HKD",
+                Instant.parse("2025-01-01T02:00:00Z")
+        );
+
+        service.recordRegisteredBet(registered);
+
+        assertThat(repository.savedBets)
+                .extracting(SettlementBet::betId)
+                .contains("bet-42");
+        SettlementBet stored = repository.savedBets.getFirst();
+        assertThat(stored.selectionIndex()).isEqualTo(1);
+        assertThat(stored.stake()).isEqualByComparingTo("12.50");
     }
 
     @Test

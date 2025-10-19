@@ -8,7 +8,7 @@ required:
   - accountId
   - poolId
   - selections
-  - stakeFraction
+  - betUnit
   - baseStake
   - combinationsCount
   - totalStake
@@ -42,7 +42,7 @@ properties:
     items:
       $ref: "betSelection.yaml"
     description: Logical selections that make up this bet. Multi-leg products generally use a single selection with multiple mask slots.
-  stakeFraction:
+  betUnit:
     type: number
     exclusiveMinimum: 0
     description: Portion of a full unit stake applied to each expanded combination (e.g. 1.0 = full unit, 0.5 = half unit).
@@ -61,7 +61,7 @@ properties:
   totalStake:
     type: number
     exclusiveMinimum: 0
-    description: stakeFraction × baseStake × combinationsCount.
+    description: betUnit × baseStake × combinationsCount.
   currency:
     type: string
     pattern: "^[A-Z]{3}$"

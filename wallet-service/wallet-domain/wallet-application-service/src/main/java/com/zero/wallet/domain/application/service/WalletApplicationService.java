@@ -6,13 +6,16 @@ import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.wallet.domain.core.Wallet;
-import com.zero.wallet.domain.core.WalletTransaction;
+import com.zero.wallet.domain.core.WalletDuplicateReferenceException;
 import com.zero.wallet.domain.core.WalletInsufficientFundsException;
+import com.zero.wallet.domain.core.WalletTransaction;
+import com.zero.wallet.domain.core.WalletTransactionType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -21,40 +24,82 @@ public class WalletApplicationService {
     private static final String EVENT_VERSION = "v1";
     private static final String SOURCE = "wallet-service";
 
+    private static final String REASON_ACCOUNT_MISMATCH = "ACCOUNT_MISMATCH";
+    private static final String REASON_CURRENCY_MISMATCH = "CURRENCY_MISMATCH";
+    private static final String REASON_INSUFFICIENT_FUNDS = "INSUFFICIENT_FUNDS";
+    private static final String REASON_WALLET_NOT_FOUND = "WALLET_NOT_FOUND";
+
     private final WalletRepository walletRepository;
     private final WalletEventGateway eventGateway;
+    private final WalletMetricsRecorder metrics;
 
     public WalletApplicationService(WalletRepository walletRepository,
                                     WalletEventGateway eventGateway) {
+        this(walletRepository, eventGateway, WalletMetricsRecorder.NOOP);
+    }
+
+    public WalletApplicationService(WalletRepository walletRepository,
+                                    WalletEventGateway eventGateway,
+                                    WalletMetricsRecorder metricsRecorder) {
         this.walletRepository = walletRepository;
         this.eventGateway = eventGateway;
+        this.metrics = metricsRecorder == null ? WalletMetricsRecorder.NOOP : metricsRecorder;
     }
 
     @Transactional
     public WalletOperationResult debit(DebitWalletCommand command) {
-        Wallet wallet = loadWallet(command.walletId());
+        long start = System.nanoTime();
+        Wallet wallet;
+        try {
+            wallet = loadWallet(command.walletId());
+        } catch (WalletNotFoundException ex) {
+            publishDebitFailedEvent(command.walletId(), command.amount(), command.referenceId(), command.correlationId(), REASON_WALLET_NOT_FOUND);
+            metrics.recordDebitFailure(command.walletId(), command.amount(), REASON_WALLET_NOT_FOUND, System.nanoTime() - start);
+            throw ex;
+        }
+
+        Optional<WalletTransaction> duplicate = findTransaction(wallet, command.referenceId());
+        if (duplicate.isPresent()) {
+            WalletTransaction txn = duplicate.get();
+            publishDebitedEvent(wallet, txn, command.correlationId());
+            metrics.recordDebitDuplicate(wallet.walletId(), command.referenceId());
+            metrics.recordDebitSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
+            return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
+        }
+
         try {
             verifyAccountOwnership(wallet, command.accountId());
         } catch (WalletAccountMismatchException ex) {
-            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "ACCOUNT_MISMATCH");
+            publishDebitFailedEvent(wallet.walletId(), command.amount(), command.referenceId(), command.correlationId(), REASON_ACCOUNT_MISMATCH);
+            metrics.recordDebitFailure(wallet.walletId(), command.amount(), REASON_ACCOUNT_MISMATCH, System.nanoTime() - start);
             throw ex;
         }
         try {
             ensureCurrencyMatches(wallet, command.currency());
         } catch (IllegalArgumentException ex) {
-            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "CURRENCY_MISMATCH");
+            publishDebitFailedEvent(wallet.walletId(), command.amount(), command.referenceId(), command.correlationId(), REASON_CURRENCY_MISMATCH);
+            metrics.recordDebitFailure(wallet.walletId(), command.amount(), REASON_CURRENCY_MISMATCH, System.nanoTime() - start);
             throw ex;
         }
-        Wallet updated;
+
         try {
-            updated = wallet.debit(command.amount(), command.referenceId(), command.reason());
+            Wallet updated = wallet.debit(command.amount(), command.referenceId(), command.reason());
+            walletRepository.save(updated);
+            WalletTransaction txn = latestTransaction(updated);
+            publishDebitedEvent(updated, txn, command.correlationId());
+            metrics.recordDebitSuccess(updated.walletId(), txn.amount(), System.nanoTime() - start);
+            return new WalletOperationResult(updated.walletId(), updated.balance(), command.correlationId());
         } catch (WalletInsufficientFundsException ex) {
-            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "INSUFFICIENT_FUNDS");
+            publishDebitFailedEvent(wallet.walletId(), command.amount(), command.referenceId(), command.correlationId(), REASON_INSUFFICIENT_FUNDS);
+            metrics.recordDebitFailure(wallet.walletId(), command.amount(), REASON_INSUFFICIENT_FUNDS, System.nanoTime() - start);
             throw ex;
+        } catch (WalletDuplicateReferenceException ex) {
+            WalletTransaction txn = wallet.findTransaction(command.referenceId()).orElseThrow(() -> ex);
+            publishDebitedEvent(wallet, txn, command.correlationId());
+            metrics.recordDebitDuplicate(wallet.walletId(), command.referenceId());
+            metrics.recordDebitSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
+            return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
         }
-        walletRepository.save(updated);
-        publishDebitedEvent(updated, latestTransaction(updated), command.correlationId());
-        return new WalletOperationResult(updated.walletId(), updated.balance(), command.correlationId());
     }
 
     @Transactional
@@ -63,13 +108,13 @@ public class WalletApplicationService {
         try {
             verifyAccountOwnership(wallet, command.accountId());
         } catch (WalletAccountMismatchException ex) {
-            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "ACCOUNT_MISMATCH");
+            publishDebitFailedEvent(wallet.walletId(), command.amount(), command.referenceId(), command.correlationId(), REASON_ACCOUNT_MISMATCH);
             throw ex;
         }
         try {
             ensureCurrencyMatches(wallet, command.currency());
         } catch (IllegalArgumentException ex) {
-            publishDebitFailedEvent(wallet, command.amount(), command.referenceId(), command.correlationId(), "CURRENCY_MISMATCH");
+            publishDebitFailedEvent(wallet.walletId(), command.amount(), command.referenceId(), command.correlationId(), REASON_CURRENCY_MISMATCH);
             throw ex;
         }
         Wallet updated = wallet.payout(command.amount(), command.referenceId(), command.reason());
@@ -80,12 +125,41 @@ public class WalletApplicationService {
 
     @Transactional
     public WalletOperationResult refund(RefundWalletCommand command) {
-        Wallet wallet = loadWallet(command.walletId());
-        verifyAccountOwnership(wallet, command.accountId());
-        ensureCurrencyMatches(wallet, command.currency());
+        long start = System.nanoTime();
+        Wallet wallet;
+        try {
+            wallet = loadWallet(command.walletId());
+        } catch (WalletNotFoundException ex) {
+            metrics.recordRefundFailure(command.walletId(), command.amount(), REASON_WALLET_NOT_FOUND, System.nanoTime() - start);
+            throw ex;
+        }
+        try {
+            verifyAccountOwnership(wallet, command.accountId());
+        } catch (WalletAccountMismatchException ex) {
+            metrics.recordRefundFailure(wallet.walletId(), command.amount(), REASON_ACCOUNT_MISMATCH, System.nanoTime() - start);
+            throw ex;
+        }
+        try {
+            ensureCurrencyMatches(wallet, command.currency());
+        } catch (IllegalArgumentException ex) {
+            metrics.recordRefundFailure(wallet.walletId(), command.amount(), REASON_CURRENCY_MISMATCH, System.nanoTime() - start);
+            throw ex;
+        }
+
+        Optional<WalletTransaction> duplicate = findTransaction(wallet, command.referenceId());
+        if (duplicate.isPresent() && duplicate.get().type() == WalletTransactionType.REFUND) {
+            WalletTransaction txn = duplicate.get();
+            publishRefundedEvent(wallet, txn, txn.reason(), command.correlationId());
+            metrics.recordRefundDuplicate(wallet.walletId(), command.referenceId());
+            metrics.recordRefundSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
+            return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
+        }
+
         Wallet updated = wallet.refund(command.amount(), command.referenceId(), command.reason());
         walletRepository.save(updated);
-        publishRefundedEvent(updated, latestTransaction(updated), command.reason(), command.correlationId());
+        WalletTransaction txn = latestTransaction(updated);
+        publishRefundedEvent(updated, txn, command.reason(), command.correlationId());
+        metrics.recordRefundSuccess(updated.walletId(), txn.amount(), System.nanoTime() - start);
         return new WalletOperationResult(updated.walletId(), updated.balance(), command.correlationId());
     }
 
@@ -96,6 +170,13 @@ public class WalletApplicationService {
 
     private WalletTransaction latestTransaction(Wallet wallet) {
         return wallet.transactions().get(wallet.transactions().size() - 1);
+    }
+
+    private Optional<WalletTransaction> findTransaction(Wallet wallet, String referenceId) {
+        if (referenceId == null || referenceId.isBlank()) {
+            return Optional.empty();
+        }
+        return wallet.findTransaction(referenceId);
     }
 
     private void verifyAccountOwnership(Wallet wallet, String accountId) {
@@ -163,13 +244,13 @@ public class WalletApplicationService {
         eventGateway.publishWalletRefunded(envelope);
     }
 
-    private void publishDebitFailedEvent(Wallet wallet,
+    private void publishDebitFailedEvent(String walletId,
                                          BigDecimal amount,
                                          String referenceId,
                                          String correlationId,
                                          String reason) {
         WalletDebitFailedData payload = new WalletDebitFailedData(
-                wallet.walletId(),
+                walletId,
                 amount,
                 referenceId,
                 reason

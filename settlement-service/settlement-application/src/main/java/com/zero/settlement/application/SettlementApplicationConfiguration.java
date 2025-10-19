@@ -1,5 +1,7 @@
 package com.zero.settlement.application;
 
+import com.zero.settlement.domain.application.service.DividendDeclarationService;
+import com.zero.settlement.domain.application.service.DividendRepository;
 import com.zero.settlement.domain.application.service.SettlementEventGateway;
 import com.zero.settlement.domain.application.service.SettlementProcessingService;
 import com.zero.settlement.domain.application.service.SettlementRepository;
@@ -26,5 +28,11 @@ public class SettlementApplicationConfiguration {
                 PlaceForecastDeadHeatTable.loadDefault(),
                 Clock.systemUTC()
         );
+    }
+
+    @Bean
+    DividendDeclarationService dividendDeclarationService(DividendRepository repository,
+                                                          SettlementEventGateway eventGateway) {
+        return new DividendDeclarationService(repository, eventGateway, Clock.systemUTC());
     }
 }

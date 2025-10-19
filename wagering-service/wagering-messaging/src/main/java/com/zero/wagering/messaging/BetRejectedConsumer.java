@@ -17,8 +17,8 @@ import org.springframework.stereotype.Component;
 class BetRejectedConsumer extends KafkaEventConsumer<BetRejectedData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BetRejectedConsumer.class);
-    private static final String EVENT_TYPE = "betting.bet.rejected.v1";
-    private static final String SCHEMA_REFERENCE = "events/bet.rejected.json";
+    private static final String EVENT_TYPE = "pool.register.rejected.v1";
+    private static final String SCHEMA_REFERENCE = "events/pool.register.rejected.v1.json";
 
     private final PlaceBetApplicationService placeBetApplicationService;
 
@@ -29,7 +29,7 @@ class BetRejectedConsumer extends KafkaEventConsumer<BetRejectedData> {
         this.placeBetApplicationService = placeBetApplicationService;
     }
 
-    @KafkaListener(topics = KafkaTopics.BET_EVENTS, groupId = "wagering-bet-rejected")
+    @KafkaListener(topics = KafkaTopics.POOL_EVENTS, groupId = "wagering-pool-register-rejected")
     public void onMessage(@Payload EventEnvelope<BetRejectedData> envelope) {
         if (!EVENT_TYPE.equals(envelope.eventType())) {
             LOGGER.debug("Ignoring bet event type {}", envelope.eventType());
@@ -40,6 +40,6 @@ class BetRejectedConsumer extends KafkaEventConsumer<BetRejectedData> {
 
     @Override
     protected void handle(EventEnvelope<BetRejectedData> envelope) {
-        placeBetApplicationService.handleBetRejected(envelope.payload(), envelope.timestamp());
+        placeBetApplicationService.handlePoolRegisterRejected(envelope.payload(), envelope.timestamp());
     }
 }

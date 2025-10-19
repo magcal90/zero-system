@@ -23,13 +23,20 @@ class WalletCreditRequestedConsumerTest {
 
     private RecordingWalletApplicationService walletApplicationService;
     private WalletCreditRequestedConsumer consumer;
+    private RecordingDeadLetterPublisher deadLetterPublisher;
 
     @BeforeEach
     void setUp() {
         walletApplicationService = new RecordingWalletApplicationService();
         SchemaRegistryResolver resolver = new SchemaRegistryResolver();
-        PayloadValidator payloadValidator = new PayloadValidator(resolver);
-        consumer = new WalletCreditRequestedConsumer(walletApplicationService, new EnvelopeValidator(), payloadValidator);
+        PayloadValidator payloadValidator = new PayloadValidator(resolver) {
+            @Override
+            public void validate(String schemaReference, Object payload) {
+                // no-op for unit test
+            }
+        };
+        deadLetterPublisher = new RecordingDeadLetterPublisher();
+        consumer = new WalletCreditRequestedConsumer(walletApplicationService, new EnvelopeValidator(), payloadValidator, deadLetterPublisher);
     }
 
     @Test
@@ -63,9 +70,40 @@ class WalletCreditRequestedConsumerTest {
         assertThat(walletApplicationService.lastCommand.referenceId()).isEqualTo("bet-99");
     }
 
+    @Test
+    void routesUnexpectedCreditErrorsToDeadLetter() {
+        walletApplicationService.throwSystemError = true;
+        WalletCreditRequestedData payload = new WalletCreditRequestedData(
+                "req-100",
+                "wallet-100",
+                "acct-100",
+                BigDecimal.valueOf(12.34),
+                "HKD",
+                "bet-100",
+                "SETTLEMENT_PAYOUT",
+                Instant.parse("2025-01-10T00:00:00Z"),
+                "corr-100"
+        );
+        EventEnvelope<WalletCreditRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.credit.requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-100",
+                "settlement-service",
+                payload
+        );
+
+        consumer.onMessage(envelope);
+
+        assertThat(deadLetterPublisher.published).isTrue();
+        assertThat(deadLetterPublisher.lastEnvelope).isSameAs(envelope);
+    }
+
     private static final class RecordingWalletApplicationService extends WalletApplicationService {
 
         private CreditWalletCommand lastCommand;
+        private boolean throwSystemError;
 
         private RecordingWalletApplicationService() {
             super(new NoopWalletRepository(), new NoopWalletEventGateway());
@@ -74,6 +112,9 @@ class WalletCreditRequestedConsumerTest {
         @Override
         public WalletOperationResult credit(CreditWalletCommand command) {
             this.lastCommand = command;
+            if (throwSystemError) {
+                throw new RuntimeException("credit failure");
+            }
             return new WalletOperationResult(command.walletId(), command.amount(), command.correlationId());
         }
     }
@@ -107,6 +148,18 @@ class WalletCreditRequestedConsumerTest {
 
         @Override
         public void publishWalletDebitFailed(EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitFailedData> envelope) {
+        }
+    }
+
+    private static final class RecordingDeadLetterPublisher implements WalletCommandDeadLetterPublisher {
+
+        private boolean published;
+        private EventEnvelope<?> lastEnvelope;
+
+        @Override
+        public void publish(EventEnvelope<?> envelope, String errorReason, String idempotencyKey, Throwable cause) {
+            this.published = true;
+            this.lastEnvelope = envelope;
         }
     }
 }

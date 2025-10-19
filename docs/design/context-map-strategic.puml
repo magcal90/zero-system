@@ -1,0 +1,117 @@
+@startuml
+title Zero Project – Strategic DDD Context Map
+skinparam rectangle {
+  BackgroundColor #ffffff
+  BorderColor #666666
+  RoundCorner 20
+}
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultTextAlignment center
+
+' ======= LEFT COLUMN =======
+package "Event Bounded Context" as EVENT {
+  [Event Service]
+  [Event Info Service]
+}
+
+note bottom of EVENT
+  ⭑ **Upstream (Publisher Context)**
+  • System of Record for Race & Pool lifecycles
+  • Publishes RaceOpened, RaceClosed, RaceResultPublished
+  → Downstream: Wagering, Pool, Event Info
+  Pattern: **Conformist** — all subscribers conform to Event schema
+end note
+
+' ======= MIDDLE LEFT =======
+package "Wagering Bounded Context" as WAGERING {
+  [Sale Terminal Service]
+  [Retail Wagering Service]
+  [Online Wagering Service]
+}
+
+note bottom of WAGERING
+  ⭑ **Downstream to Event, Upstream to Pool & Wallet**
+  • Core interaction hub for bet placement
+  • Coordinates Sagas with Wallet & Pool
+  Pattern: **Customer–Supplier** with Wallet,
+            **Anticorruption Layer** for legacy Event schema
+end note
+
+' ======= MIDDLE CENTER =======
+package "Pool Bounded Context" as POOL {
+  [Bet Pool Service]
+}
+
+note bottom of POOL
+  ⭑ **Upstream to Settlement**
+  • Aggregates bets into pools, computes totals
+  • Publishes PoolTotalsUpdated
+  Pattern: **Conformist** — Wagering aligns to Pool domain model
+end note
+
+' ======= MIDDLE RIGHT =======
+package "Account & Wallet Bounded Context" as ACCOUNT {
+  [Account Sale Service]
+  [Wallet Service]
+}
+
+note bottom of ACCOUNT
+  ⭑ **Independent Subdomain**
+  • Provides wallet operations, immutable transactions
+  • Supports both Online & Retail betting
+  Pattern: **Customer–Supplier** — Wagering is customer, Wallet is supplier
+  Contract: Kafka WalletDebitRequested / WalletCredited events
+end note
+
+' ======= RIGHTMOST =======
+package "Settlement Bounded Context" as SETTLEMENT {
+  [Settlement Service]
+}
+
+note bottom of SETTLEMENT
+  ⭑ **Downstream of Pool & Event**
+  • Computes dividends & payouts
+  • Publishes RaceResultPublished, DividendDeclared
+  Pattern: **Anticorruption Layer** — shields internal rule engine from Pool/Event schemas
+end note
+
+' ======= TOP ROW =======
+package "Event-Driven Backbone (Kafka Domain)" as EVENTDRIVEN {
+  [Workflow Orchestrator]
+  [File Processing Service]
+  [Notification Service]
+  [Web Publisher Service]
+  [Data Sync Service]
+  [Logging & Monitoring Service]
+}
+
+note bottom of EVENTDRIVEN
+  ⭑ **Supporting Subdomain (Generic)**
+  • Implements outbox / saga / async coordination
+  • Provides reliable event distribution
+  Pattern: **Shared Kernel** — common event vocabulary and contracts
+end note
+
+' ======= RELATIONSHIPS WITH DIRECTION =======
+EVENT -down[hidden]-> WAGERING
+WAGERING -right-> POOL : Customer–Supplier
+WAGERING -right-> ACCOUNT : Customer–Supplier
+POOL -right-> SETTLEMENT : Upstream → Downstream\n(Conformist)
+SETTLEMENT -left-> EVENT : Downstream → Upstream\n(ACL)
+SETTLEMENT -right-> ACCOUNT : Credit Winnings\n(Customer–Supplier)
+
+' Event backbone connections
+EVENTDRIVEN -down-> WAGERING : Saga / Orchestration
+EVENTDRIVEN -down-> SETTLEMENT : Trigger Workflows
+EVENTDRIVEN -down-> ACCOUNT : Notify / Sync
+EVENTDRIVEN -left-> POOL : Reporting Feed
+EVENTDRIVEN -left-> EVENT : Consume Lifecycle Events
+
+' ======= CONTEXT RELATION LABELS =======
+rectangle "⬆ Upstream Context" as upstream #DDFFDD
+rectangle "⬇ Downstream Context" as downstream #FFDDDD
+rectangle "⇄ Partnership / Shared Kernel" as shared #DDDDFF
+
+@enduml

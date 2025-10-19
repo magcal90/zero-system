@@ -5,8 +5,10 @@ import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
+import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
+import com.zero.common.domain.events.ticket.TicketUpdatedData;
 import com.zero.wagering.domain.application.service.WageringEventGateway;
 import org.springframework.stereotype.Component;
 
@@ -33,6 +35,11 @@ public class KafkaWageringEventGateway implements WageringEventGateway {
     }
 
     @Override
+    public void publishPoolRegistrationRequested(EventEnvelope<PoolRegistrationRequestedData> envelope) {
+        publisher.publish(KafkaTopics.POOL_EVENTS, envelope);
+    }
+
+    @Override
     public void publishWalletDebitRequested(EventEnvelope<WalletDebitRequestedData> envelope) {
         publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
     }
@@ -40,5 +47,10 @@ public class KafkaWageringEventGateway implements WageringEventGateway {
     @Override
     public void publishWalletRefundRequested(EventEnvelope<WalletRefundRequestedData> envelope) {
         publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
+    }
+
+    @Override
+    public void publishTicketUpdated(EventEnvelope<TicketUpdatedData> envelope) {
+        publisher.publish(KafkaTopics.TICKET_EVENTS, envelope);
     }
 }

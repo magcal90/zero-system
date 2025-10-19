@@ -9,7 +9,7 @@
     "betId",
     "accountId",
     "poolId",
-    "unitStake",
+    "unitPrice",
     "numCombinations",
     "totalStake"
   ],
@@ -29,7 +29,7 @@
       "format": "uuid",
       "description": "Pool to which the bet is allocated."
     },
-    "unitStake": {
+    "unitPrice": {
       "type": "number",
       "exclusiveMinimum": 0,
       "description": "Stake value per combination expressed in currency units."
@@ -42,7 +42,7 @@
     "totalStake": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "Total stake debited for the bet (unitStake * numCombinations)."
+      "description": "Total stake debited for the bet (unitPrice * numCombinations)."
     },
     "channel": {
       "type": "string",

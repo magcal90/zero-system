@@ -191,11 +191,19 @@ class WalletDebitFailedConsumerTest {
         }
 
         @Override
+        public void publishPoolRegistrationRequested(EventEnvelope<com.zero.common.domain.events.bets.PoolRegistrationRequestedData> envelope) {
+        }
+
+        @Override
         public void publishWalletDebitRequested(EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitRequestedData> envelope) {
         }
 
         @Override
         public void publishWalletRefundRequested(EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundRequestedData> envelope) {
+        }
+
+        @Override
+        public void publishTicketUpdated(EventEnvelope<com.zero.common.domain.events.ticket.TicketUpdatedData> envelope) {
         }
     }
 }

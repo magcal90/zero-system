@@ -27,6 +27,8 @@
         <grpc.version>1.69.0</grpc.version>
         <spring-cloud.version>2025.0.0</spring-cloud.version>
         <spring-grpc.version>0.11.0</spring-grpc.version>
+        <spring-boot.repackage.skip>true</spring-boot.repackage.skip>
+        <surefire.argLine>--add-opens java.base/java.lang=ALL-UNNAMED -Djdk.attach.allowAttachSelf=true -XX:+EnableDynamicAgentLoading -XX:+StartAttachListener</surefire.argLine>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <maven.compiler.source>${java.version}</maven.compiler.source>
@@ -251,6 +253,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
+                    <skip>${spring-boot.repackage.skip}</skip>
                     <image>
                         <runImage>paketobuildpacks/ubuntu-noble-run-base:latest</runImage>
                     </image>
@@ -260,6 +263,15 @@
                             <artifactId>lombok</artifactId>
                         </exclude>
                     </excludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.4</version>
+                <configuration>
+                    <argLine>${surefire.argLine}</argLine>
+                    <useModulePath>false</useModulePath>
                 </configuration>
             </plugin>
             <plugin>

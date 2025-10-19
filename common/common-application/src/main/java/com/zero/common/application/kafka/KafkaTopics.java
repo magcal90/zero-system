@@ -12,7 +12,9 @@ public final class KafkaTopics {
     public static final String DIVIDEND_EVENTS = "dividend.events";
     public static final String SETTLEMENT_EVENTS = "settlement.events";
     public static final String WALLET_EVENTS = "wallet.events";
+    public static final String WALLET_COMMAND_DLQ = "wallet.cmd.dlq";
     public static final String NOTIFICATION_EVENTS = "notification.events";
+    public static final String TICKET_EVENTS = "ticket.events";
 
     private KafkaTopics() {
     }

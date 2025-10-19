@@ -1,5 +1,7 @@
 package com.zero.wagering.application;
 
+import com.zero.common.domain.BetTypeRegistry;
+import com.zero.common.domain.YamlBetTypeRegistry;
 import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
 import com.zero.wagering.domain.application.service.TicketRepository;
@@ -9,6 +11,7 @@ import com.zero.wagering.domain.core.DefaultBetPlacementService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.io.IOException;
 import java.time.Clock;
 
 @Configuration
@@ -20,8 +23,19 @@ public class WageringApplicationConfiguration {
     }
 
     @Bean
-    public BetPlacementService betPlacementService(Clock wageringClock) {
-        return new DefaultBetPlacementService(wageringClock);
+    public BetTypeRegistry betTypeRegistry() {
+        YamlBetTypeRegistry registry = new YamlBetTypeRegistry();
+        try {
+            registry.load("/bet-rules.yaml");
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to load bet rules", e);
+        }
+        return registry;
+    }
+
+    @Bean
+    public BetPlacementService betPlacementService(Clock wageringClock, BetTypeRegistry betTypeRegistry) {
+        return new DefaultBetPlacementService(betTypeRegistry, wageringClock);
     }
 
     @Bean

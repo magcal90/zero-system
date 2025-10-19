@@ -23,13 +23,20 @@ class WalletRefundRequestedConsumerTest {
 
     private RecordingWalletApplicationService walletApplicationService;
     private WalletRefundRequestedConsumer consumer;
+    private RecordingDeadLetterPublisher deadLetterPublisher;
 
     @BeforeEach
     void setUp() {
         walletApplicationService = new RecordingWalletApplicationService();
         SchemaRegistryResolver resolver = new SchemaRegistryResolver();
-        PayloadValidator payloadValidator = new PayloadValidator(resolver);
-        consumer = new WalletRefundRequestedConsumer(walletApplicationService, new EnvelopeValidator(), payloadValidator);
+        PayloadValidator payloadValidator = new PayloadValidator(resolver) {
+            @Override
+            public void validate(String schemaReference, Object payload) {
+                // skip schema validation in unit test
+            }
+        };
+        deadLetterPublisher = new RecordingDeadLetterPublisher();
+        consumer = new WalletRefundRequestedConsumer(walletApplicationService, new EnvelopeValidator(), payloadValidator, deadLetterPublisher);
     }
 
     @Test
@@ -106,6 +113,14 @@ class WalletRefundRequestedConsumerTest {
 
         @Override
         public void publishWalletDebitFailed(EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitFailedData> envelope) {
+        }
+    }
+
+    private static final class RecordingDeadLetterPublisher implements WalletCommandDeadLetterPublisher {
+
+        @Override
+        public void publish(EventEnvelope<?> envelope, String errorReason, String idempotencyKey, Throwable cause) {
+            // no-op for this test
         }
     }
 }

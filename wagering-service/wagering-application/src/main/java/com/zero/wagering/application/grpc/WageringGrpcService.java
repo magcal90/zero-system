@@ -5,16 +5,21 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.Timestamp;
 import com.zero.common.domain.BetSelection;
+import com.zero.common.domain.BetTypeRegistry;
+import com.zero.common.domain.BetTypeRules;
 import com.zero.common.domain.bets.BetPoolType;
-import com.zero.grpc.common.v1.Attribute;
-import com.zero.grpc.common.v1.Channel;
-import com.zero.grpc.selection.v1.BetSelectionMask;
-import com.zero.grpc.selection.v1.PoolType;
-import com.zero.grpc.wagering.v1.GetTicketRequest;
-import com.zero.grpc.wagering.v1.GetTicketResponse;
-import com.zero.grpc.wagering.v1.PlaceInternalBetRequest;
-import com.zero.grpc.wagering.v1.PlaceInternalBetResponse;
-import com.zero.grpc.wagering.v1.WageringServiceGrpc;
+import com.zero.common.domain.bets.BetCombinationGenerator;
+import com.zero.common.domain.bets.CombinationUtils;
+import com.zero.common.domain.bets.ExpansionMode;
+import com.zero.common.v1.Attribute;
+import com.zero.common.v1.Channel;
+import com.zero.selection.v1.BetSelectionMask;
+import com.zero.selection.v1.PoolType;
+import com.zero.wagering.v1.GetTicketRequest;
+import com.zero.wagering.v1.GetTicketResponse;
+import com.zero.wagering.v1.PlaceInternalBetRequest;
+import com.zero.wagering.v1.PlaceInternalBetResponse;
+import com.zero.wagering.v1.WageringServiceGrpc;
 import com.zero.wagering.application.web.PlaceBetDtoMapper;
 import com.zero.wagering.domain.application.service.BetEntryCommand;
 import com.zero.wagering.domain.application.service.BetSelectionCommand;
@@ -31,27 +36,40 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @GrpcService
 public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImplBase {
 
     private static final String DEFAULT_ACCOUNT_ID = "anonymous-account";
+    private static final Map<BetPoolType, Integer> POOL_REQUIRED_SELECTIONS = Map.of(
+            BetPoolType.WIN, 1,
+            BetPoolType.PLACE, 1,
+            BetPoolType.FORECAST, 2,
+            BetPoolType.PLACE_FORECAST, 2,
+            BetPoolType.TIERCE, 3,
+            BetPoolType.TRIO, 3,
+            BetPoolType.QUARTET, 4,
+            BetPoolType.QUADRO, 4,
+            BetPoolType.TRIPLE_TRIO, 3,
+            BetPoolType.ROLL_WIN, 1
+    );
+    private static final Set<BetPoolType> ORDERED_POOLS = EnumSet.of(BetPoolType.TIERCE, BetPoolType.QUARTET);
 
     private final PlaceBetApplicationService placeBetApplicationService;
     private final TicketRepository ticketRepository;
     private final ObjectMapper objectMapper;
+    private final BetTypeRegistry betTypeRegistry;
 
     public WageringGrpcService(PlaceBetApplicationService placeBetApplicationService,
                                TicketRepository ticketRepository,
-                               ObjectMapper objectMapper) {
+                               ObjectMapper objectMapper,
+                               BetTypeRegistry betTypeRegistry) {
         this.placeBetApplicationService = placeBetApplicationService;
         this.ticketRepository = ticketRepository;
         this.objectMapper = objectMapper;
+        this.betTypeRegistry = betTypeRegistry;
     }
 
     @Override
@@ -121,15 +139,25 @@ public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImpl
         }
         String channel = mapChannel(request.getChannel());
 
-        BigDecimal totalStake = toBigDecimal(request.getStake());
-        BigDecimal baseStake = totalStake;
-        BigDecimal stakeFraction = BigDecimal.ONE;
-        int combinations = 1;
-        String currency = request.getStake().getCurrencyCode();
-
         BetSelectionMask selectionMask = request.getSelection();
         Map<String, String> selectionMetadata = toMetadata(selectionMask.getMetadataKeysList(), selectionMask.getMetadataValuesList());
-        Integer lineCount = selectionMask.getLineCount() == 0 ? null : selectionMask.getLineCount();
+        PoolType protoPoolType = selectionMask.getPoolType() == PoolType.POOL_TYPE_UNSPECIFIED
+                ? request.getBetType()
+                : selectionMask.getPoolType();
+        BetPoolType poolType = toPoolType(protoPoolType);
+        com.zero.common.domain.bets.SelectionFormat selectionFormat = toSelectionFormat(selectionMask.getSelectionFormat());
+
+        int combinations = computeCombinations(selectionMask, poolType, selectionFormat);
+        if (combinations < 1) {
+            combinations = 1;
+        }
+
+        BigDecimal totalStake = toBigDecimal(request.getStake());
+        BigDecimal baseStake = resolveBaseStake(poolType, combinations, totalStake);
+        BigDecimal betUnit = resolveBetUnit(totalStake, baseStake, combinations);
+        String currency = request.getStake().getCurrencyCode();
+
+        Integer lineCount = selectionMask.getLineCount() == 0 ? combinations : selectionMask.getLineCount();
         String poolId = nullSafe(attributes.get("poolId"));
         if (poolId == null) {
             poolId = nullSafe(attributes.get("pool_id"));
@@ -139,8 +167,8 @@ public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImpl
         }
 
         BetSelectionCommand selection = new BetSelectionCommand(
-                toPoolType(request.getBetType()),
-                toSelectionFormat(selectionMask.getSelectionFormat()),
+                poolType,
+                selectionFormat,
                 selectionMask.getPlaceMasksList(),
                 lineCount,
                 selectionMetadata
@@ -149,7 +177,7 @@ public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImpl
         BetEntryCommand entry = new BetEntryCommand(
                 betId,
                 poolId,
-                stakeFraction,
+                betUnit,
                 baseStake,
                 combinations,
                 totalStake,
@@ -183,6 +211,112 @@ public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImpl
         return metadata;
     }
 
+    private int computeCombinations(BetSelectionMask selectionMask,
+                                    BetPoolType poolType,
+                                    com.zero.common.domain.bets.SelectionFormat selectionFormat) {
+        if (selectionMask.getLineCount() > 0) {
+            return selectionMask.getLineCount();
+        }
+        int required = POOL_REQUIRED_SELECTIONS.getOrDefault(poolType, 1);
+        if (required <= 1) {
+            return 1;
+        }
+        List<List<Integer>> positional = selectionMask.getPlaceMasksList().stream()
+                .map(this::decodeMask)
+                .filter(list -> !list.isEmpty())
+                .collect(Collectors.toList());
+        if (positional.isEmpty()) {
+            return 1;
+        }
+
+        boolean orderMatters = ORDERED_POOLS.contains(poolType);
+        switch (selectionFormat) {
+            case BOX, SYSTEM -> {
+                List<Integer> numbers = positional.stream()
+                        .flatMap(List::stream)
+                        .distinct()
+                        .sorted()
+                        .toList();
+                if (numbers.size() < required) {
+                    return 1;
+                }
+                return toInt(orderMatters
+                        ? CombinationUtils.nPk(numbers.size(), required)
+                        : CombinationUtils.nCk(numbers.size(), required));
+            }
+            case SIMPLE -> {
+                return 1;
+            }
+            default -> {
+                List<List<Integer>> limited = positional.size() > required
+                        ? positional.subList(0, required)
+                        : positional;
+                return BetCombinationGenerator
+                        .expandFromPositions(limited, orderMatters)
+                        .size();
+            }
+        }
+    }
+
+    private List<Integer> decodeMask(long mask) {
+        if (mask == 0L) {
+            return List.of();
+        }
+        List<Integer> horses = new ArrayList<>();
+        long remaining = mask;
+        int bit = 0;
+        while (remaining != 0L) {
+            if ((remaining & 1L) == 1L) {
+                horses.add(bit + 1);
+            }
+            remaining >>>= 1;
+            bit++;
+        }
+        return horses;
+    }
+
+    private BigDecimal resolveBaseStake(BetPoolType poolType, int combinations, BigDecimal totalStake) {
+        BigDecimal unitPrice = betTypeRegistry.findRulesByCode(resolveRuleCode(poolType))
+                .flatMap(BetTypeRules::unitPrice)
+                .orElse(null);
+        if (unitPrice != null && unitPrice.signum() > 0) {
+            return unitPrice.setScale(6, RoundingMode.HALF_UP);
+        }
+        if (combinations > 0) {
+            return totalStake.divide(BigDecimal.valueOf(combinations), 6, RoundingMode.HALF_UP);
+        }
+        return totalStake;
+    }
+
+    private BigDecimal resolveBetUnit(BigDecimal totalStake, BigDecimal baseStake, int combinations) {
+        if (baseStake == null || baseStake.signum() <= 0 || combinations <= 0) {
+            return BigDecimal.ONE;
+        }
+        BigDecimal divisor = baseStake.multiply(BigDecimal.valueOf(combinations));
+        if (divisor.signum() == 0) {
+            return BigDecimal.ONE;
+        }
+        BigDecimal fraction = totalStake.divide(divisor, 6, RoundingMode.HALF_UP);
+        if (fraction.signum() <= 0) {
+            return BigDecimal.ONE;
+        }
+        return fraction;
+    }
+
+    private String resolveRuleCode(BetPoolType poolType) {
+        if (poolType == BetPoolType.ROLL_WIN) {
+            return "ROLL";
+        }
+        return poolType.name();
+    }
+
+    private int toInt(java.math.BigInteger value) {
+        if (value.compareTo(java.math.BigInteger.valueOf(Integer.MAX_VALUE)) > 0) {
+            return Integer.MAX_VALUE;
+        }
+        return value.intValue();
+    }
+
     private BetPoolType toPoolType(PoolType poolType) {
         return switch (poolType) {
             case POOL_PLACE -> BetPoolType.PLACE;
@@ -198,7 +332,7 @@ public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImpl
         };
     }
 
-    private com.zero.common.domain.bets.SelectionFormat toSelectionFormat(com.zero.grpc.selection.v1.SelectionFormat format) {
+    private com.zero.common.domain.bets.SelectionFormat toSelectionFormat(com.zero.selection.v1.SelectionFormat format) {
         return switch (format) {
             case SELECTION_BOX -> com.zero.common.domain.bets.SelectionFormat.BOX;
             case SELECTION_BANKER -> com.zero.common.domain.bets.SelectionFormat.BANKER;

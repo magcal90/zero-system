@@ -20,7 +20,7 @@ import java.util.OptionalInt;
 public final class BetTypeRules {
 
     private final BetTypeSpec spec;
-    private final BigDecimal unitStake;
+    private final BigDecimal unitPrice;
     private final Integer minStarters;
     private final Integer minStartersPerLeg;
     private final Integer legCount;
@@ -34,7 +34,7 @@ public final class BetTypeRules {
     private final RollRules rollRules;
 
     private BetTypeRules(BetTypeSpec spec,
-                         BigDecimal unitStake,
+                         BigDecimal unitPrice,
                          Integer minStarters,
                          Integer minStartersPerLeg,
                          Integer legCount,
@@ -47,7 +47,7 @@ public final class BetTypeRules {
                          Map<String, String> voidLegPolicy,
                          RollRules rollRules) {
         this.spec = Objects.requireNonNull(spec, "spec");
-        this.unitStake = unitStake;
+        this.unitPrice = unitPrice;
         this.minStarters = minStarters;
         this.minStartersPerLeg = minStartersPerLeg;
         this.legCount = legCount;
@@ -68,7 +68,7 @@ public final class BetTypeRules {
     public static BetTypeRules from(BetTypeSpec spec) {
         Map<String, Object> attributes = spec.attributes();
 
-        BigDecimal unitStake = asBigDecimal(attributes.get("unitStake"));
+        BigDecimal unitPrice = asBigDecimal(attributes.get("unitPrice"));
         Integer overallMinStarters = null;
         Integer perLegMinStarters = null;
         Object minStartersRaw = attributes.get("minStarters");
@@ -104,7 +104,7 @@ public final class BetTypeRules {
 
         return new BetTypeRules(
                 spec,
-                unitStake,
+                unitPrice,
                 overallMinStarters,
                 perLegMinStarters,
                 legCount,
@@ -123,8 +123,8 @@ public final class BetTypeRules {
         return spec;
     }
 
-    public Optional<BigDecimal> unitStake() {
-        return Optional.ofNullable(unitStake);
+    public Optional<BigDecimal> unitPrice() {
+        return Optional.ofNullable(unitPrice);
     }
 
     public OptionalInt minStarters() {

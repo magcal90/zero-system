@@ -32,7 +32,7 @@ Schemas are stored under `docs/schemas/` and represent the source of truth for e
 
 - **[bet.yaml](../schemas/bets/bet.yaml)**  
   Canonical bet entry produced from a ticket. Stores monetary breakdown, lifecycle timestamps, and the parent `ticketId` for each bet.
-    - `betId`, `ticketId`, `betType`, `selections[]`, `stakeFraction`, `baseStake`, `combinationsCount`, `totalStake`, `currency`, lifecycle timestamps/metadata.
+    - `betId`, `ticketId`, `betType`, `selections[]`, `betUnit`, `baseStake`, `combinationsCount`, `totalStake`, `currency`, lifecycle timestamps/metadata.
 
 - **[betSelection.yaml](../schemas/bets/betSelection.yaml)**  
   Encodes an individual selection using up to nine unsigned 64-bit masks plus the capture format.

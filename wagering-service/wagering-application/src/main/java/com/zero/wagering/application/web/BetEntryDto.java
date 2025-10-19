@@ -18,7 +18,7 @@ public record BetEntryDto(
         /** Required identifier of the pool this bet belongs to */
         @NotBlank String poolId,
         /** Fraction of the stake for this bet (must be positive) */
-        @Positive BigDecimal stakeFraction,
+        @Positive BigDecimal betUnit,
         /** Base stake amount (must be positive) */
         @Positive BigDecimal baseStake,
         /** Number of combinations in this bet (minimum 1) */

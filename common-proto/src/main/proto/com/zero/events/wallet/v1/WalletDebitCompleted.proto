@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package com.zero.events.wallet.v1;
+
+option java_package = "com.zero.events.wallet.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+
+message WalletDebitCompleted {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  string wallet_id = 2;
+  string account_id = 3;
+  google.type.Money amount = 4;
+  string reference_id = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  string correlation_id = 7;
+  string request_id = 8;
+  google.type.Money balance_after = 9;
+}

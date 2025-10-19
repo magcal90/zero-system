@@ -11,9 +11,11 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.mockito.ArgumentCaptor;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.util.concurrent.ListenableFuture;
+import org.springframework.kafka.support.SendResult;
+import org.springframework.util.concurrent.SettableListenableFuture;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -22,7 +24,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -45,9 +46,12 @@ class OutboxPublishingWalletSettlementGatewayTest {
         gateway = new OutboxPublishingWalletSettlementGateway(outboxRepository, new ObjectMapper(), publisher);
 
         when(eventMapper.toMessage(any())).thenReturn(Any.getDefaultInstance());
-        @SuppressWarnings("unchecked")
-        ListenableFuture<Object> future = (ListenableFuture<Object>) mock(ListenableFuture.class);
-        when(kafkaTemplate.send(anyString(), anyString(), any())).thenReturn(future);
+        SettableListenableFuture<SendResult<String, byte[]>> future = new SettableListenableFuture<>();
+        future.set(new SendResult<>(
+                new ProducerRecord<>(KafkaTopics.WALLET_EVENTS, "key", new byte[0]),
+                null
+        ));
+        when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(future);
     }
 
     @Test
@@ -90,7 +94,13 @@ class OutboxPublishingWalletSettlementGatewayTest {
         Map<String, Object> storedPayload = (Map<String, Object>) storedEnvelope.get("payload");
         assertThat(storedPayload.get("requestId")).isNotNull();
 
-        verify(kafkaTemplate).send(org.mockito.ArgumentMatchers.eq(KafkaTopics.WALLET_EVENTS), anyString(), any());
+        ArgumentCaptor<ProducerRecord<String, byte[]>> recordCaptor = ArgumentCaptor.forClass(ProducerRecord.class);
+        verify(kafkaTemplate).send(recordCaptor.capture());
+        ProducerRecord<String, byte[]> record = recordCaptor.getValue();
+        assertThat(record.topic()).isEqualTo(KafkaTopics.WALLET_EVENTS);
+        assertThat(record.key()).isEqualTo(payload.accountId());
+        assertThat(new String(record.headers().lastHeader("message-id").value())).isEqualTo(envelope.eventId());
+        assertThat(new String(record.headers().lastHeader("reason").value())).isEqualTo("SETTLEMENT_PAYOUT");
     }
 
     @Test
@@ -120,6 +130,6 @@ class OutboxPublishingWalletSettlementGatewayTest {
         gateway.requestRefund(envelope);
 
         verify(outboxRepository, never()).save(any());
-        verify(kafkaTemplate, never()).send(anyString(), anyString(), any());
-    }
+        verify(kafkaTemplate, never()).send(any(ProducerRecord.class));
+}
 }

@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package com.zero.wagering.v1;
+
+option java_package = "com.zero.wagering.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "com/zero/common/v1/common.proto";
+import "com/zero/common/v1/selection.proto";
+
+service WageringService {
+  // Place a bet initiated by an internal workflow (e.g., roll bet reinvestment).
+  rpc PlaceInternalBet(PlaceInternalBetRequest) returns (PlaceInternalBetResponse);
+
+  // Retrieve an adjudicated ticket with bet outcomes.
+  rpc GetTicket(GetTicketRequest) returns (GetTicketResponse);
+}
+
+message PlaceInternalBetRequest {
+  com.zero.common.v1.BetId bet = 1;
+  com.zero.selection.v1.PoolType bet_type = 2;
+  com.zero.selection.v1.BetSelectionMask selection = 3;
+  google.type.Money stake = 4;
+  com.zero.common.v1.Channel channel = 5;
+  google.protobuf.Timestamp created_at = 6;
+  string correlation_id = 7;
+  repeated com.zero.common.v1.Attribute attributes = 8;
+}
+
+message PlaceInternalBetResponse {
+  bool accepted = 1;
+  string status_reason = 2;
+}
+
+message GetTicketRequest {
+  string ticket_id = 1;
+}
+
+message GetTicketResponse {
+  // Serialized ticket document (refer to betTicket schema); typically JSON payload.
+  bytes ticket_document = 1;
+}

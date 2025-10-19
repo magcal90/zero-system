@@ -73,7 +73,7 @@ public final class PlaceBetDtoMapper {
         return new BetEntryCommand(
                 dto.betId(),
                 dto.poolId(),
-                dto.stakeFraction(),
+                dto.betUnit(),
                 dto.baseStake(),
                 dto.combinationsCount(),
                 dto.totalStake(),

@@ -10,10 +10,10 @@ import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
-import com.zero.grpc.events.bet.v1.BetPlaced;
-import com.zero.grpc.events.wallet.v1.WalletCredited;
-import com.zero.grpc.events.wallet.v1.WalletCreditRequested;
-import com.zero.grpc.events.wallet.v1.WalletRefundRequested;
+import com.zero.events.bet.v1.BetPlaced;
+import com.zero.events.wallet.v1.WalletCredited;
+import com.zero.events.wallet.v1.WalletCreditRequested;
+import com.zero.events.wallet.v1.WalletRefundRequested;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -65,7 +65,7 @@ class ProtobufEventMapperTest {
         assertEquals(12, stake.getUnits());
         assertEquals(340_000_000, stake.getNanos());
         assertEquals("HKD", stake.getCurrencyCode());
-        assertEquals(com.zero.grpc.selection.v1.PoolType.POOL_WIN, betPlaced.getSelection().getPoolType());
+        assertEquals(com.zero.selection.v1.PoolType.POOL_WIN, betPlaced.getSelection().getPoolType());
     }
 
     @Test

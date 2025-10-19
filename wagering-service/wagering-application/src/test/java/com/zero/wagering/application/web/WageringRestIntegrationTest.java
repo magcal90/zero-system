@@ -70,7 +70,7 @@ class WageringRestIntegrationTest {
                     {
                       "betId": "bet-rest-1",
                       "poolId": "WIN",
-                      "stakeFraction": 1,
+                      "betUnit": 1,
                       "baseStake": 10,
                       "combinationsCount": 1,
                       "totalStake": 10,

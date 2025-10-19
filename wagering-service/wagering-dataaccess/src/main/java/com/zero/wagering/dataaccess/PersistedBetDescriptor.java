@@ -14,7 +14,7 @@ class PersistedBetDescriptor {
 
     private String betId;
     private String poolId;
-    private BigDecimal stakeFraction;
+    private BigDecimal betUnit;
     private BigDecimal baseStake;
     private int combinationsCount;
     private BigDecimal totalStake;
@@ -25,14 +25,14 @@ class PersistedBetDescriptor {
 
     PersistedBetDescriptor(String betId,
                            String poolId,
-                           BigDecimal stakeFraction,
+                           BigDecimal betUnit,
                            BigDecimal baseStake,
                            int combinationsCount,
                            BigDecimal totalStake,
                            PersistedBetSelectionDescriptor selection) {
         this.betId = betId;
         this.poolId = poolId;
-        this.stakeFraction = stakeFraction;
+        this.betUnit = betUnit;
         this.baseStake = baseStake;
         this.combinationsCount = combinationsCount;
         this.totalStake = totalStake;
@@ -47,8 +47,8 @@ class PersistedBetDescriptor {
         return poolId;
     }
 
-    BigDecimal stakeFraction() {
-        return stakeFraction;
+    BigDecimal betUnit() {
+        return betUnit;
     }
 
     BigDecimal baseStake() {

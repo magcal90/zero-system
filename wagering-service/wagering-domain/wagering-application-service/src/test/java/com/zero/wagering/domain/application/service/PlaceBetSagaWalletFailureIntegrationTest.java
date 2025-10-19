@@ -6,6 +6,7 @@ import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
+import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
@@ -253,6 +254,7 @@ class PlaceBetSagaWalletFailureIntegrationTest {
         private final List<EventEnvelope<BetPlacementRequestedData>> betRequestedEvents = new ArrayList<>();
         private final List<EventEnvelope<WalletDebitRequestedData>> walletDebitRequestedEvents = new ArrayList<>();
         private final List<EventEnvelope<WalletRefundRequestedData>> walletRefundRequestedEvents = new ArrayList<>();
+        private final List<EventEnvelope<PoolRegistrationRequestedData>> poolRegistrationRequestedEvents = new ArrayList<>();
 
         @Override
         public void publishBetRequested(EventEnvelope<BetPlacementRequestedData> envelope) {
@@ -270,8 +272,18 @@ class PlaceBetSagaWalletFailureIntegrationTest {
         }
 
         @Override
+        public void publishPoolRegistrationRequested(EventEnvelope<PoolRegistrationRequestedData> envelope) {
+            poolRegistrationRequestedEvents.add(envelope);
+        }
+
+        @Override
         public void publishWalletRefundRequested(EventEnvelope<WalletRefundRequestedData> envelope) {
             walletRefundRequestedEvents.add(envelope);
+        }
+
+        @Override
+        public void publishTicketUpdated(EventEnvelope<com.zero.common.domain.events.ticket.TicketUpdatedData> envelope) {
+            // not used in failure scenarios
         }
     }
 

@@ -9,7 +9,7 @@ import java.util.Objects;
 public record BetEntryCommand(
         String betId,
         String poolId,
-        BigDecimal stakeFraction,
+        BigDecimal betUnit,
         BigDecimal baseStake,
         int combinationsCount,
         BigDecimal totalStake,
@@ -17,12 +17,12 @@ public record BetEntryCommand(
 
     public BetEntryCommand {
         Objects.requireNonNull(poolId, "poolId");
-        Objects.requireNonNull(stakeFraction, "stakeFraction");
+        Objects.requireNonNull(betUnit, "betUnit");
         Objects.requireNonNull(baseStake, "baseStake");
         Objects.requireNonNull(totalStake, "totalStake");
         Objects.requireNonNull(selection, "selection");
-        if (stakeFraction.signum() <= 0) {
-            throw new IllegalArgumentException("stakeFraction must be > 0");
+        if (betUnit.signum() <= 0) {
+            throw new IllegalArgumentException("betUnit must be > 0");
         }
         if (baseStake.signum() <= 0) {
             throw new IllegalArgumentException("baseStake must be > 0");

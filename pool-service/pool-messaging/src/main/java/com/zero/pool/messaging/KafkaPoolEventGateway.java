@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 /**
  * Publishes pool updates to Kafka.
  */
-@Component
+@Component("kafkaPoolEventGateway")
 public class KafkaPoolEventGateway implements PoolEventGateway {
 
     private final KafkaEventPublisher publisher;
@@ -34,7 +34,7 @@ public class KafkaPoolEventGateway implements PoolEventGateway {
 
     @Override
     public void publishBetRegistered(EventEnvelope<BetRegisteredData> envelope) {
-        publisher.publish(KafkaTopics.BET_REGISTERED_EVENTS, envelope);
+        publisher.publish(KafkaTopics.BET_EVENTS, envelope);
     }
 
     @Override
