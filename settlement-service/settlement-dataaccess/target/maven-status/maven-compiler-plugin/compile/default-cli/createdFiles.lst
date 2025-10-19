@@ -1,7 +1,0 @@
-com/zero/settlement/dataaccess/BetJpaRepository.class
-com/zero/settlement/dataaccess/SettlementSummaryJpaRepository.class
-com/zero/settlement/dataaccess/SettlementSummaryEntity.class
-com/zero/settlement/dataaccess/BetEntity.class
-com/zero/settlement/dataaccess/JpaSettlementRepository.class
-com/zero/settlement/dataaccess/BetSettlementJpaRepository.class
-com/zero/settlement/dataaccess/BetSettlementEntity.class

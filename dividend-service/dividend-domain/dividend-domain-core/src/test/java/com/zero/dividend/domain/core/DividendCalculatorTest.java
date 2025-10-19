@@ -1,5 +1,6 @@
 package com.zero.dividend.domain.core;
 
+import com.zero.common.domain.events.race.RaceRunnerResult;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -15,42 +16,48 @@ class DividendCalculatorTest {
 
     @Test
     void calculatesDividendWhenWinnersHaveStake() {
-        DividendDeclaration declaration = calculator.declare(
+        DividendCalculator.DividendContext context = new DividendCalculator.DividendContext(
                 "pool-1",
                 "race-1",
+                "WIN",
+                new BigDecimal("9200.00"),
                 new BigDecimal("9200.00"),
                 Map.of(
-                        1, new BigDecimal("3000"),
                         2, new BigDecimal("4000"),
-                        5, new BigDecimal("2200")
+                        5, new BigDecimal("5200")
                 ),
-                List.of(2, 5),
+                List.of(new RaceRunnerResult(1, "2", false)),
                 Instant.parse("2025-01-01T00:00:00Z"),
                 "v1",
                 "HKD"
         );
 
-        assertThat(declaration.dividends()).containsOnlyKeys(2, 5);
-        assertThat(declaration.dividends().get(2)).isEqualByComparingTo("1.50");
-        assertThat(declaration.dividends().get(5)).isEqualByComparingTo("1.50");
-        assertThat(declaration.roundingMode()).isEqualTo("NEAREST_TENTH");
+        DividendDeclaration declaration = calculator.declare(context);
+
+        assertThat(declaration.dividends()).containsOnlyKeys(2);
+        assertThat(declaration.dividends().get(2)).isEqualByComparingTo("2.30");
+        assertThat(declaration.carryForward()).isFalse();
     }
 
     @Test
-    void returnsEmptyDividendWhenNoWinningStake() {
-        DividendDeclaration declaration = calculator.declare(
+    void carriesForwardWhenNoWinningStake() {
+        DividendCalculator.DividendContext context = new DividendCalculator.DividendContext(
                 "pool-1",
                 "race-1",
+                "WIN",
                 new BigDecimal("1000"),
-                Map.of(
-                        1, new BigDecimal("500")
-                ),
-                List.of(2),
+                new BigDecimal("1000"),
+                Map.of(1, new BigDecimal("500")),
+                List.of(new RaceRunnerResult(1, "2", false)),
                 Instant.parse("2025-01-01T00:00:00Z"),
                 "v1",
                 "HKD"
         );
 
+        DividendDeclaration declaration = calculator.declare(context);
+
         assertThat(declaration.dividends()).isEmpty();
+        assertThat(declaration.carryForward()).isTrue();
+        assertThat(declaration.carryForwardAmount()).isEqualByComparingTo("1000");
     }
 }

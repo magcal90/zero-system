@@ -1,3 +1,14 @@
+com/zero/pool/application/odds/InMemoryPoolOddsProjectionWriter.class
+com/zero/pool/application/odds/RedisPoolOddsProjectionWriter.class
+com/zero/pool/application/web/PoolAdminController$CreatePoolRequest.class
+com/zero/pool/application/web/PoolAdminController.class
+com/zero/pool/application/web/PoolQueryController.class
 com/zero/pool/application/PoolApplicationConfiguration.class
+com/zero/pool/application/web/PoolQueryController$PoolDetailsResponse.class
 com/zero/pool/application/package-info.class
+com/zero/pool/application/web/PoolAdminController$UpdatePoolStatusRequest.class
+com/zero/pool/application/web/PoolQueryController$PoolEstimateResponse.class
+com/zero/pool/application/web/PoolSummaryResponse.class
+com/zero/pool/application/web/PoolAdminController$UpdateCommissionRequest.class
+com/zero/pool/application/odds/PoolRedisConfiguration.class
 com/zero/pool/application/PoolApplication.class

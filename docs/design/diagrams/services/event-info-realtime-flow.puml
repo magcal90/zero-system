@@ -1,0 +1,8 @@
+@startuml Event Info Real-time Flow
+actor User
+User -> EventInfoService: Subscribe via WebSocket/SSE
+EventInfoService -> EventService: Fetch race info snapshot
+EventInfoService -> Kafka: Consume RaceClosed, PoolTotalsUpdated, DividendDeclared
+EventInfoService -> Cache: Update projections
+EventInfoService -> User: Push updated race/pool/result data
+@enduml

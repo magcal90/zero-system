@@ -1,0 +1,60 @@
+@startuml ContextDiagram
+
+!include <C4/C4_Context>
+
+Person(customer, "Customer", "Places bets, views results")
+Person(operator, "Operator", "Manages compliance and settlement")
+System_Ext(turfClub, "Overseas Turf Club", "Provides race schedules and results")
+System_Ext(auth, "Corporate LDAP", "Authentication & identity")
+System_Ext(payment, "Payment Gateway", "Top-ups and withdrawals")
+System_Ext(reporting, "Reporting System", "Compliance and enterprise reporting")
+
+System_Boundary(zero, "Zero Project (Horse Race Betting System)") {
+  ' Core Services
+  System(saleTerminal, "Sale Terminal Service", "Handles customer terminals/web apps")
+  System(wagering, "Wagering Service", "Validates bets, runs saga with wallet & pools")
+  System(pool, "Bet Pool Service", "Groups bets, calculates odds")
+  System(event, "Event Service", "System of record for races & pools")
+  System(eventInfo, "Event Info Service", "Read-only race info, odds, results")
+  System(wallet, "Wallet Service", "Manages wallets, debits, credits")
+  System(settlement, "Settlement Service", "Computes dividends, settles bets")
+  System(account, "Account Sale Service", "Manages accounts and sales")
+
+  ' Event-driven Services
+  System(eventProc, "Event Processor", "Background event listener")
+  System(fileProc, "File Processing Service", "Race cards & results feeds (FTP/SFTP)")
+  System(notify, "Notification Service", "Email, SMS, push, webhooks")
+  System(webPub, "Web Publisher Service", "Publishes odds/results via WebSockets/APIs")
+  System(workflow, "Workflow Orchestrator", "Manages roll bets, multi-step workflows")
+  System(dataSync, "Data Sync Service", "Synchronizes data across departments")
+  System(logging, "Logging & Monitoring Service", "Observability and audit trail")
+
+  ' Event Broker
+  System_Ext(kafka, "Kafka", "Event broker")
+}
+
+' Relationships
+Rel(customer, saleTerminal, "Places bets, views confirmations")
+Rel(saleTerminal, wagering, "Submits bet requests")
+Rel(wagering, wallet, "Debits funds, credits winnings")
+Rel(wagering, pool, "Adds bets to pools")
+Rel(event, pool, "Provides race/pool status")
+Rel(eventInfo, customer, "Delivers race info, odds, results")
+Rel(settlement, wallet, "Credits winnings")
+Rel(settlement, reporting, "Sends settlement results for compliance")
+Rel(event, turfClub, "Imports race schedule/results")
+Rel(account, auth, "Authenticates users")
+Rel(wallet, payment, "Processes deposits/withdrawals")
+
+' Event-driven services linked to Kafka
+Rel(eventProc, kafka, "Consumes events")
+Rel(fileProc, kafka, "Publishes/consumes race files")
+Rel(notify, kafka, "Sends notifications")
+Rel(webPub, kafka, "Streams odds & results")
+Rel(workflow, kafka, "Coordinates roll bets")
+Rel(dataSync, kafka, "Syncs data")
+Rel(logging, kafka, "Captures logs & metrics")
+Rel(pool, kafka, "Publishes pool updates")
+Rel(settlement, kafka, "Publishes settlement events")
+
+@enduml

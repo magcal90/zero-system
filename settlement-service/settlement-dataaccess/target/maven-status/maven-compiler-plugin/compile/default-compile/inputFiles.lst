@@ -1,8 +1,0 @@
-/home/magcyh/projects/zero-system/settlement-service/settlement-dataaccess/src/main/java/com/zero/settlement/dataaccess/BetEntity.java
-/home/magcyh/projects/zero-system/settlement-service/settlement-dataaccess/src/main/java/com/zero/settlement/dataaccess/BetJpaRepository.java
-/home/magcyh/projects/zero-system/settlement-service/settlement-dataaccess/src/main/java/com/zero/settlement/dataaccess/BetSettlementEntity.java
-/home/magcyh/projects/zero-system/settlement-service/settlement-dataaccess/src/main/java/com/zero/settlement/dataaccess/BetSettlementJpaRepository.java
-/home/magcyh/projects/zero-system/settlement-service/settlement-dataaccess/src/main/java/com/zero/settlement/dataaccess/JpaSettlementRepository.java
-/home/magcyh/projects/zero-system/settlement-service/settlement-dataaccess/src/main/java/com/zero/settlement/dataaccess/SettlementSummaryEntity.java
-/home/magcyh/projects/zero-system/settlement-service/settlement-dataaccess/src/main/java/com/zero/settlement/dataaccess/SettlementSummaryJpaRepository.java
-/home/magcyh/projects/zero-system/settlement-service/settlement-dataaccess/src/main/java/com/zero/settlement/dataaccess/package-info.java

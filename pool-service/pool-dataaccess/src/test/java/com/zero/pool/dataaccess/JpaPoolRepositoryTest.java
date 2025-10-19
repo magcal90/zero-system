@@ -4,7 +4,8 @@ import com.zero.pool.domain.core.PoolLedger;
 import com.zero.pool.domain.core.PoolSnapshot;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureTestDatabase;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -14,11 +15,12 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @Import(JpaPoolRepository.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class JpaPoolRepositoryTest {
@@ -40,10 +42,14 @@ class JpaPoolRepositoryTest {
     @Autowired
     private JpaPoolRepository repository;
 
+    @SpringBootApplication
+    static class TestApplication {
+    }
+
     @Test
     void savesAndLoadsLedger() {
         PoolLedger ledger = PoolLedger.create("pool-1", "WIN");
-        ledger.recordStake("[1]", new BigDecimal("10.50"));
+        ledger.recordStake(1, new BigDecimal("10.50"), "HKD", Instant.parse("2025-01-01T00:00:00Z"));
 
         repository.save(ledger);
 
@@ -51,17 +57,17 @@ class JpaPoolRepositoryTest {
         PoolSnapshot snapshot = reloaded.snapshot();
 
         assertThat(snapshot.totalStake()).isEqualByComparingTo("10.50");
-        assertThat(snapshot.selectionTotals()).containsEntry("[1]", new BigDecimal("10.50"));
+        assertThat(snapshot.selectionTotals()).containsEntry(1, new BigDecimal("10.50"));
     }
 
     @Test
     void updatesExistingLedgerTotals() {
         PoolLedger ledger = PoolLedger.create("pool-2", "WIN");
-        ledger.recordStake("[7]", new BigDecimal("5.00"));
+        ledger.recordStake(7, new BigDecimal("5.00"), "HKD", Instant.parse("2025-01-01T00:00:00Z"));
         repository.save(ledger);
 
         PoolLedger existing = repository.findByPoolId("pool-2").orElseThrow();
-        existing.recordStake("[7]", new BigDecimal("1.50"));
+        existing.recordStake(7, new BigDecimal("1.50"), null, Instant.parse("2025-01-01T00:05:00Z"));
         repository.save(existing);
 
         PoolLedger updated = repository.findByPoolId("pool-2").orElseThrow();
@@ -69,6 +75,6 @@ class JpaPoolRepositoryTest {
 
         assertThat(snapshot.totalStake()).isEqualByComparingTo("6.50");
         assertThat(snapshot.selectionTotals())
-                .containsEntry("[7]", new BigDecimal("6.50"));
+                .containsEntry(7, new BigDecimal("6.50"));
     }
 }

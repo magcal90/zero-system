@@ -1,0 +1,129 @@
+@startuml
+' Explicitly declare as component diagram
+@startuml component
+title Zero Project – Data Ownership and Component Map
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam rectangleFontStyle bold
+skinparam rectangleFontSize 12
+skinparam arrowThickness 2
+
+'==========================================
+' Core Systems
+'==========================================
+
+package "Event Management" #LightYellow {
+  [Event Service] as Event
+  [Event Info Service] as EventInfo
+}
+
+package "Core Betting Services" #LightBlue {
+  [Pool Service] as Pool
+  [Dividend Service] as Dividend
+  [Settlement Service] as Settlement
+}
+
+package "Support Services" #LightGreen {
+  [Wallet Service] as Wallet
+}
+
+'==========================================
+' Data Stores (owned per service)
+'==========================================
+
+database "event_db" as event_db #LightYellow
+database "eventinfo_db" as eventinfo_db #LightYellow
+database "pool_db" as pool_db #LightBlue
+database "dividend_db" as dividend_db #LightBlue
+database "settlement_db" as settlement_db #LightBlue
+database "wallet_db" as wallet_db #LightGreen
+
+'==========================================
+' Ownership links
+'==========================================
+
+Event -[#DarkGray]-> event_db : owns race & pool definitions
+EventInfo -[#DarkGray]-> eventinfo_db : owns read-side views
+Pool -[#DarkGray]-> pool_db : owns bet records & pool snapshots
+Dividend -[#DarkGray]-> dividend_db : owns declared dividends
+Settlement -[#DarkGray]-> settlement_db : owns settlement results
+Wallet -[#DarkGray]-> wallet_db : owns wallet & transaction ledger
+
+'==========================================
+' Inter-service event-driven relationships
+'==========================================
+
+Event --> Pool : RaceClosed(poolId)\n→ locks pool totals
+Pool --> Dividend : PoolSnapshot(poolId, totals)\n(state=CLOSED)
+Event --> Dividend : RaceResultPublished(raceId, winners)
+Dividend --> Settlement : DividendDeclared(poolId, dividends)
+Settlement --> Wallet : Credit(accountId, payout)
+Settlement --> Pool : BetSettled(betId, payout)
+Pool --> EventInfo : PoolClosed / BetSettled
+Dividend --> EventInfo : DividendDeclared
+Settlement --> EventInfo : SettlementCompleted
+Event --> EventInfo : RaceLifecycleEvents
+
+'==========================================
+' Annotations / Legends
+'==========================================
+
+note right of Pool
+**Owns:**
+- bet_ledger
+- pool_snapshot
+**Publishes:**
+- PoolSnapshot
+- PoolClosed
+- BetSettled
+**Consumes:**
+- RaceClosed
+- SettlementCompleted
+end note
+
+note right of Dividend
+**Owns:**
+- dividend_record
+**Consumes:**
+- PoolSnapshot
+- RaceResultPublished
+**Publishes:**
+- DividendDeclared
+end note
+
+note right of Settlement
+**Owns:**
+- settlement_record
+**Consumes:**
+- DividendDeclared
+**Publishes:**
+- BetSettled
+- SettlementCompleted
+end note
+
+note right of Wallet
+**Owns:**
+- wallet
+- wallet_transaction
+**Consumes:**
+- Credit/Refund commands
+**Publishes:**
+- WalletCredited
+- WalletRefunded
+end note
+
+note right of EventInfo
+**Owns:**
+- eventinfo_projection
+**Consumes:**
+- PoolClosed
+- DividendDeclared
+- BetSettled
+- SettlementCompleted
+**Purpose:**
+Aggregated read model for UI + reports
+end note
+
+@enduml

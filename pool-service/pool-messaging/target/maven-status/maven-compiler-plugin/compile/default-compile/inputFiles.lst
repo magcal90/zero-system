@@ -1,3 +1,6 @@
 /home/magcyh/projects/zero-system/pool-service/pool-messaging/src/main/java/com/zero/pool/messaging/BetPlacedConsumer.java
+/home/magcyh/projects/zero-system/pool-service/pool-messaging/src/main/java/com/zero/pool/messaging/InMemoryPendingBetRepository.java
 /home/magcyh/projects/zero-system/pool-service/pool-messaging/src/main/java/com/zero/pool/messaging/KafkaPoolEventGateway.java
+/home/magcyh/projects/zero-system/pool-service/pool-messaging/src/main/java/com/zero/pool/messaging/RaceClosedConsumer.java
+/home/magcyh/projects/zero-system/pool-service/pool-messaging/src/main/java/com/zero/pool/messaging/WalletDebitedConsumer.java
 /home/magcyh/projects/zero-system/pool-service/pool-messaging/src/main/java/com/zero/pool/messaging/package-info.java

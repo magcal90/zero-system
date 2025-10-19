@@ -3,6 +3,7 @@
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/BetTypeRules.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/BetTypeSpec.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/LegSpec.java
+/home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/SelectionIndexResolver.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/SettlementSpec.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/WinningStrategy.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java
@@ -29,6 +30,7 @@
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/bets/BetCancelledData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/bets/BetPlacedData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/bets/BetPlacementRequestedData.java
+/home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/bets/BetRegisteredData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/bets/BetRejectedData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/bets/BetRejectedReason.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/bets/BetSettledData.java
@@ -43,9 +45,12 @@
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/race/RaceResultPublishedData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/race/RaceRunnerResult.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/settlement/SettlementCompletedData.java
+/home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/wallet/WalletCreditRequestedData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/wallet/WalletCreditedData.java
+/home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/wallet/WalletDebitFailedData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/wallet/WalletDebitRequestedData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/wallet/WalletDebitedData.java
+/home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/wallet/WalletRefundRequestedData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/events/wallet/WalletRefundedData.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/package-info.java
 /home/magcyh/projects/zero-system/common/common-domain/src/main/java/com/zero/common/domain/racing/ClubMeeting.java

@@ -1,2 +1,5 @@
+com/zero/wagering/messaging/WalletDebitFailedConsumer.class
 com/zero/wagering/messaging/package-info.class
 com/zero/wagering/messaging/KafkaWageringEventGateway.class
+com/zero/wagering/messaging/BetRejectedConsumer.class
+com/zero/wagering/messaging/WalletDebitAcknowledgedConsumer.class

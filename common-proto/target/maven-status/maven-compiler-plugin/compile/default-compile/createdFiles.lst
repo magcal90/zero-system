@@ -35,12 +35,15 @@ com/zero/grpc/events/bet/v1/BetPlacedOrBuilder.class
 com/zero/grpc/events/settlement/v1/SettlementCompletedOrBuilder.class
 com/zero/grpc/pool/v1/GetPoolStateRequest.class
 com/zero/grpc/wagering/v1/GetTicketResponse$1.class
+com/zero/grpc/events/wallet/v1/WalletCreditRequested$Builder.class
 com/zero/grpc/events/notification/v1/AdminAlertOuterClass.class
 com/zero/grpc/wagering/v1/PlaceInternalBetResponse$Builder.class
 com/zero/grpc/events/notification/v1/AdminAlertOrBuilder.class
 com/zero/grpc/events/wallet/v1/WalletRefunded.class
+com/zero/grpc/events/wallet/v1/WalletRefundRequested$Builder.class
 com/zero/grpc/events/notification/v1/UserAlertOrBuilder.class
 com/zero/grpc/wagering/v1/GetTicketResponse.class
+com/zero/grpc/events/wallet/v1/WalletCreditRequested.class
 com/zero/grpc/selection/v1/BetSelectionMask.class
 com/zero/grpc/events/wallet/v1/WalletDebited$1.class
 com/zero/grpc/events/dividend/v1/DividendDeclared$Builder.class
@@ -60,6 +63,7 @@ com/zero/grpc/events/settlement/v1/SettlementCompletedOuterClass.class
 com/zero/grpc/events/wallet/v1/WalletCreditedOrBuilder.class
 com/zero/grpc/settlement/v1/PublishAck$1.class
 com/zero/grpc/events/notification/v1/UserAlert$1.class
+com/zero/grpc/events/wallet/v1/WalletRefundRequested.class
 com/zero/grpc/wagering/v1/WageringServiceGrpc$2.class
 com/zero/grpc/pool/v1/PoolServiceGrpc$PoolServiceMethodDescriptorSupplier.class
 com/zero/grpc/pool/v1/GetPoolStateRequestOrBuilder.class
@@ -103,6 +107,7 @@ com/zero/grpc/events/pool/v1/PoolSnapshot.class
 com/zero/grpc/events/wallet/v1/WalletDebited.class
 com/zero/grpc/events/bet/v1/BetCancelled$1.class
 com/zero/grpc/settlement/v1/PublishAckOrBuilder.class
+com/zero/grpc/events/wallet/v1/WalletCreditRequestedOuterClass.class
 com/zero/grpc/common/v1/BetId$1.class
 com/zero/grpc/common/v1/BetIdOrBuilder.class
 com/zero/grpc/pool/v1/PoolServiceGrpc$PoolServiceFileDescriptorSupplier.class
@@ -110,6 +115,7 @@ com/zero/grpc/pool/v1/GetPoolStateRequest$Builder.class
 com/zero/grpc/events/bet/v1/BetCancelledOuterClass.class
 com/zero/grpc/events/pool/v1/PoolSnapshotOuterClass.class
 com/zero/grpc/wagering/v1/PlaceInternalBetRequest$1.class
+com/zero/grpc/events/wallet/v1/WalletCreditRequested$1.class
 com/zero/grpc/wallet/v1/CreditResponse.class
 com/zero/grpc/common/v1/Channel.class
 com/zero/grpc/settlement/v1/RollBetLegResult$Builder.class
@@ -151,6 +157,7 @@ com/zero/grpc/wagering/v1/PlaceInternalBetResponse.class
 com/zero/grpc/pool/v1/GetPoolStateResponse$1.class
 com/zero/grpc/pool/v1/PoolServiceGrpc$PoolServiceBaseDescriptorSupplier.class
 com/zero/grpc/wagering/v1/GetTicketRequest$1.class
+com/zero/grpc/events/wallet/v1/WalletRefundRequested$1.class
 com/zero/grpc/pool/v1/PoolServiceGrpc$PoolServiceImplBase.class
 com/zero/grpc/settlement/v1/SettlementServiceGrpc$2.class
 com/zero/grpc/settlement/v1/SettlementServiceGrpc$SettlementServiceFutureStub.class
@@ -162,10 +169,13 @@ com/zero/grpc/pool/v1/PlaceBetResponse.class
 com/zero/grpc/settlement/v1/SettlementServiceGrpc$SettlementServiceMethodDescriptorSupplier.class
 com/zero/grpc/wagering/v1/PlaceInternalBetResponse$1.class
 com/zero/grpc/common/v1/Attribute$1.class
+com/zero/grpc/events/wallet/v1/WalletRefundRequestedOuterClass.class
 com/zero/grpc/events/dividend/v1/DividendDeclared.class
+com/zero/grpc/events/wallet/v1/WalletRefundRequestedOrBuilder.class
 com/zero/grpc/events/dividend/v1/DividendDeclared$DividendsDefaultEntryHolder.class
 com/zero/grpc/events/settlement/v1/SettlementCompleted$Builder.class
 com/zero/grpc/pool/v1/PlaceBetResponse$Builder.class
+com/zero/grpc/events/wallet/v1/WalletCreditRequestedOrBuilder.class
 com/zero/grpc/wallet/v1/WalletServiceGrpc$AsyncService.class
 com/zero/grpc/wagering/v1/WageringServiceGrpc$WageringServiceMethodDescriptorSupplier.class
 com/zero/grpc/wallet/v1/WalletServiceGrpc$WalletServiceFutureStub.class

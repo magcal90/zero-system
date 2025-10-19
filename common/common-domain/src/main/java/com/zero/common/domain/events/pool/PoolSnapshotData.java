@@ -10,20 +10,24 @@ import java.util.Objects;
  */
 public record PoolSnapshotData(String poolId,
                                String raceId,
+                               String poolType,
                                BigDecimal grossTotal,
                                BigDecimal netTotal,
                                Map<Integer, BigDecimal> selectionTotals,
                                String state,
                                Instant snapshotAt,
                                Long totalBets,
-                               String currency) {
+                               String currency,
+                               BigDecimal commissionRate) {
 
     public PoolSnapshotData {
         Objects.requireNonNull(poolId, "poolId");
         Objects.requireNonNull(raceId, "raceId");
+        Objects.requireNonNull(poolType, "poolType");
         selectionTotals = selectionTotals == null ? Map.of() : Map.copyOf(selectionTotals);
         if (currency != null && currency.length() != 3) {
             throw new IllegalArgumentException("currency must be a 3-letter ISO code when provided");
         }
+        commissionRate = commissionRate == null ? BigDecimal.ZERO : commissionRate;
     }
 }

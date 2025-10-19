@@ -29,12 +29,23 @@ public final class SettlementCalculator {
             BigDecimal dividend = dividends.get(bet.selectionIndex());
             BetSettlementStatus status;
             BigDecimal payout;
+            BigDecimal refund;
 
-            if (dividend != null && dividend.signum() > 0) {
+            if (bet.selectionIndex() < 0) {
+                payout = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+                refund = bet.stake().setScale(2, RoundingMode.HALF_UP);
+                status = BetSettlementStatus.REFUNDED;
+            } else if (dividend != null && dividend.signum() > 0) {
                 payout = dividend.multiply(bet.stake()).setScale(2, RoundingMode.HALF_UP);
+                refund = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
                 status = BetSettlementStatus.WON;
+            } else if (dividend != null && dividend.signum() == 0) {
+                payout = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+                refund = bet.stake().setScale(2, RoundingMode.HALF_UP);
+                status = BetSettlementStatus.REFUNDED;
             } else {
                 payout = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+                refund = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
                 status = BetSettlementStatus.LOST;
             }
 
@@ -43,7 +54,7 @@ public final class SettlementCalculator {
                     bet.betId(),
                     status,
                     payout,
-                    BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY),
+                    refund,
                     settledAt
             ));
         }

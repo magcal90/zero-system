@@ -24,11 +24,29 @@ class PoolLedgerEntity {
     private BigDecimal totalStake;
 
     @Column(nullable = false)
+    private String status;
+
+    @Column(name = "selection_totals", columnDefinition = "TEXT")
+    @Convert(converter = SelectionTotalsConverter.class)
+    private Map<Integer, BigDecimal> selectionTotals;
+
+    @Column(name = "total_bets")
+    private Long totalBets;
+
+    @Column(name = "race_id")
+    private String raceId;
+
+    @Column(name = "currency", length = 3)
+    private String currency;
+
+    @Column(name = "commission_rate", precision = 5, scale = 4)
+    private BigDecimal commissionRate;
+
+    @Column(nullable = false)
     private Instant updatedAt;
 
-    @Convert(converter = SelectionTotalsConverter.class)
-    @Column(name = "selection_totals", columnDefinition = "TEXT")
-    private Map<String, BigDecimal> selectionTotals;
+    @Column(name = "locked_at")
+    private Instant lockedAt;
 
     protected PoolLedgerEntity() {
     }
@@ -36,13 +54,25 @@ class PoolLedgerEntity {
     PoolLedgerEntity(String poolId,
                      String poolType,
                      BigDecimal totalStake,
-                     Map<String, BigDecimal> selectionTotals,
-                     Instant updatedAt) {
+                     String status,
+                     Map<Integer, BigDecimal> selectionTotals,
+                     Long totalBets,
+                     String raceId,
+                     String currency,
+                     BigDecimal commissionRate,
+                     Instant updatedAt,
+                     Instant lockedAt) {
         this.poolId = poolId;
         this.poolType = poolType;
         this.totalStake = totalStake;
         this.selectionTotals = selectionTotals;
+        this.status = status;
+        this.totalBets = totalBets;
+        this.raceId = raceId;
+        this.currency = currency;
+        this.commissionRate = commissionRate;
         this.updatedAt = updatedAt;
+        this.lockedAt = lockedAt;
     }
 
     String getPoolId() {
@@ -57,11 +87,35 @@ class PoolLedgerEntity {
         return totalStake;
     }
 
-    Map<String, BigDecimal> getSelectionTotals() {
+    Map<Integer, BigDecimal> getSelectionTotals() {
         return selectionTotals;
     }
 
     Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    String getStatus() {
+        return status;
+    }
+
+    Long getTotalBets() {
+        return totalBets;
+    }
+
+    String getRaceId() {
+        return raceId;
+    }
+
+    String getCurrency() {
+        return currency;
+    }
+
+    BigDecimal getCommissionRate() {
+        return commissionRate;
+    }
+
+    Instant getLockedAt() {
+        return lockedAt;
     }
 }

@@ -1,2 +1,5 @@
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/BetRejectedConsumer.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/KafkaWageringEventGateway.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/WalletDebitAcknowledgedConsumer.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/WalletDebitFailedConsumer.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/package-info.java

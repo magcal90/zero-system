@@ -6,10 +6,12 @@ import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.wallet.domain.application.service.DebitWalletCommand;
+import com.zero.wallet.domain.application.service.WalletAccountMismatchException;
 import com.zero.wallet.domain.application.service.WalletApplicationService;
 import com.zero.wallet.domain.application.service.WalletEventGateway;
 import com.zero.wallet.domain.application.service.WalletOperationResult;
 import com.zero.wallet.domain.application.service.WalletRepository;
+import com.zero.wallet.domain.core.WalletInsufficientFundsException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +20,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 class WalletDebitRequestedConsumerTest {
 
@@ -60,9 +63,84 @@ class WalletDebitRequestedConsumerTest {
         assertThat(walletApplicationService.lastCommand.referenceId()).isEqualTo("bet-42");
     }
 
+    @Test
+    void swallowsInsufficientFundsErrors() {
+        walletApplicationService.throwInsufficientFunds = true;
+        WalletDebitRequestedData payload = new WalletDebitRequestedData(
+                "wallet-43",
+                "acct-43",
+                BigDecimal.valueOf(20),
+                "HKD",
+                "bet-43",
+                Instant.parse("2025-01-02T00:00:00Z")
+        );
+        EventEnvelope<WalletDebitRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.debit-requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-43",
+                "wagering-service",
+                payload
+        );
+
+        assertThatCode(() -> consumer.onMessage(envelope)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void swallowsAccountMismatchErrors() {
+        walletApplicationService.throwAccountMismatch = true;
+        WalletDebitRequestedData payload = new WalletDebitRequestedData(
+                "wallet-44",
+                "acct-44",
+                BigDecimal.valueOf(15),
+                "HKD",
+                "bet-44",
+                Instant.parse("2025-01-03T00:00:00Z")
+        );
+        EventEnvelope<WalletDebitRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.debit-requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-44",
+                "wagering-service",
+                payload
+        );
+
+        assertThatCode(() -> consumer.onMessage(envelope)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void swallowsCurrencyMismatchErrors() {
+        walletApplicationService.throwCurrencyMismatch = true;
+        WalletDebitRequestedData payload = new WalletDebitRequestedData(
+                "wallet-45",
+                "acct-45",
+                BigDecimal.valueOf(18),
+                "HKD",
+                "bet-45",
+                Instant.parse("2025-01-04T00:00:00Z")
+        );
+        EventEnvelope<WalletDebitRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.debit-requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-45",
+                "wagering-service",
+                payload
+        );
+
+        assertThatCode(() -> consumer.onMessage(envelope)).doesNotThrowAnyException();
+    }
+
     private static final class RecordingWalletApplicationService extends WalletApplicationService {
 
         private DebitWalletCommand lastCommand;
+        private boolean throwInsufficientFunds;
+        private boolean throwAccountMismatch;
+        private boolean throwCurrencyMismatch;
 
         private RecordingWalletApplicationService() {
             super(new NoopWalletRepository(), new NoopWalletEventGateway());
@@ -71,6 +149,15 @@ class WalletDebitRequestedConsumerTest {
         @Override
         public WalletOperationResult debit(DebitWalletCommand command) {
             this.lastCommand = command;
+            if (throwInsufficientFunds) {
+                throw new WalletInsufficientFundsException(command.walletId(), BigDecimal.ZERO, command.amount());
+            }
+            if (throwAccountMismatch) {
+                throw new WalletAccountMismatchException(command.walletId(), "expected", "actual");
+            }
+            if (throwCurrencyMismatch) {
+                throw new IllegalArgumentException("Currency mismatch");
+            }
             return new WalletOperationResult(command.walletId(), BigDecimal.ZERO, command.correlationId());
         }
     }
@@ -100,6 +187,10 @@ class WalletDebitRequestedConsumerTest {
 
         @Override
         public void publishWalletRefunded(EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundedData> envelope) {
+        }
+
+        @Override
+        public void publishWalletDebitFailed(EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitFailedData> envelope) {
         }
     }
 }

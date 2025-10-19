@@ -1,0 +1,39 @@
+@startuml Result Revision & Re-Settlement Sequence
+
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowThickness 1
+skinparam SequenceMessageAlign center
+
+actor Operator
+participant "Event Service" as ES
+queue "Kafka\n(race.result.amended)" as K_AMD
+participant "Settlement Service" as SS
+queue "Kafka\n(bet.resettled)" as K_RST
+participant "Wallet Service" as WAL
+participant "Event Info Service" as INF
+
+== Result Amendment ==
+Operator -> ES : Update official result
+ES -> ES : Validate + version increment
+ES -[#blue,dashed]-> K_AMD : publish RaceResultAmended(raceId, newResult)
+
+== Rollback & Re-Settlement ==
+SS -[#blue,dashed]-> K_AMD : consume RaceResultAmended
+SS -> SS : Void old settlement ledger (status=VOIDED)
+SS -> SS : Reset projection rows (status=ACCEPTED, payout=0)
+SS -> SS : Launch ReSettlementJob(raceId)
+
+activate SS
+SS -> SS : Reader/Processor/Writer (recompute payouts)
+SS -[#blue,dashed]-> K_RST : publish BetReSettled(betId, newPayout)
+deactivate SS
+
+== Wallet Adjustments ==
+WAL -[#blue,dashed]-> K_RST : consume BetReSettled
+WAL -> WAL : Apply compensating entries\n(reverse old credit + apply new payout)
+
+== Info Updates ==
+INF -[#blue,dashed]-> K_AMD : consume RaceResultAmended
+INF -[#blue,dashed]-> K_RST : consume BetReSettled
+@enduml

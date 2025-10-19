@@ -1,0 +1,229 @@
+package com.zero.pool.domain.application.service;
+
+import com.zero.common.domain.BetSelection;
+import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.SelectionFormat;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.bets.BetPlacedData;
+import com.zero.common.domain.events.bets.BetRegisteredData;
+import com.zero.common.domain.events.pool.PoolUpdatedData;
+import com.zero.common.domain.events.wallet.WalletDebitedData;
+import com.zero.pool.domain.core.PoolDefinition;
+import com.zero.pool.domain.core.PoolLedger;
+import com.zero.pool.domain.core.PoolStatus;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class PoolRegistrationCoordinatorTest {
+
+    private RecordingPoolRepository poolRepository;
+    private InMemoryPoolDefinitionRepository definitionRepository;
+    private RecordingPoolEventGateway eventGateway;
+    private InMemoryPendingRepository pendingRepository;
+    private InMemoryProjectionWriter projectionWriter;
+    private PoolRecordingService recordingService;
+    private PoolRegistrationCoordinator coordinator;
+
+    @BeforeEach
+    void setUp() {
+        poolRepository = new RecordingPoolRepository();
+        definitionRepository = new InMemoryPoolDefinitionRepository();
+        eventGateway = new RecordingPoolEventGateway();
+        pendingRepository = new InMemoryPendingRepository();
+        projectionWriter = new InMemoryProjectionWriter();
+        recordingService = new PoolRecordingService(poolRepository, eventGateway);
+        coordinator = new PoolRegistrationCoordinator(recordingService, eventGateway, definitionRepository, pendingRepository, projectionWriter);
+
+        PoolDefinition definition = PoolDefinition.create("pool-1", "race-1", BetPoolType.WIN, new BigDecimal("0.18"), new BigDecimal("1.00"), "HKD");
+        definition.activate();
+        definitionRepository.save(definition);
+        poolRepository.save(PoolLedger.create("pool-1", "WIN"));
+    }
+
+    @Test
+    void completesRegistrationAndPublishesEvents() {
+        BetSelection selection = new BetSelection(BetPoolType.WIN, SelectionFormat.SIMPLE, java.util.List.of(1L));
+        BetPlacedData betPlaced = new BetPlacedData(
+                "bet-1",
+                "bet-1",
+                "acct-1",
+                "pool-1",
+                selection,
+                new BigDecimal("10.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+        pendingRepository.save(betPlaced);
+
+        WalletDebitedData walletDebited = new WalletDebitedData("wallet-1", "acct-1", "txn-1", new BigDecimal("10.00"), new BigDecimal("90.00"), "HKD", "bet-1", Instant.parse("2025-01-01T00:00:01Z"));
+
+        coordinator.completeRegistration(betPlaced, walletDebited);
+
+        assertThat(eventGateway.lastBetRegistered).isNotNull();
+        BetRegisteredData payload = eventGateway.lastBetRegistered.payload();
+        assertThat(payload.betId()).isEqualTo("bet-1");
+        assertThat(payload.selectionTotal()).isEqualByComparingTo("10.00");
+        assertThat(projectionWriter.lastView).isNotNull();
+        assertThat(projectionWriter.lastView.estimatedDividends()).containsKey(1);
+        assertThat(pendingRepository.findByBetId("bet-1")).isEmpty();
+    }
+
+    @Test
+    void publishesRejectionWhenPoolInactive() {
+        definitionRepository.findByPoolId("pool-1").ifPresent(PoolDefinition::lock);
+
+        BetPlacedData betPlaced = minimalBetPlaced("bet-inactive");
+        pendingRepository.save(betPlaced);
+        WalletDebitedData walletDebited = walletDebited("bet-inactive", new BigDecimal("5.00"));
+
+        coordinator.completeRegistration(betPlaced, walletDebited);
+
+        assertThat(eventGateway.lastBetRejected).isNotNull();
+        assertThat(eventGateway.lastBetRejected.payload().reason()).isEqualTo(com.zero.common.domain.events.bets.BetRejectedReason.POOL_CLOSED);
+        assertThat(pendingRepository.findByBetId("bet-inactive")).isEmpty();
+    }
+
+    @Test
+    void publishesRejectionWhenStakeMismatch() {
+        BetPlacedData betPlaced = minimalBetPlaced("bet-mismatch");
+        pendingRepository.save(betPlaced);
+        WalletDebitedData walletDebited = walletDebited("bet-mismatch", new BigDecimal("100.00"));
+
+        coordinator.completeRegistration(betPlaced, walletDebited);
+
+        assertThat(eventGateway.lastBetRejected).isNotNull();
+        assertThat(eventGateway.lastBetRejected.payload().reason()).isEqualTo(com.zero.common.domain.events.bets.BetRejectedReason.SYSTEM_ERROR);
+    }
+
+    private static final class RecordingPoolRepository implements PoolRepository {
+
+        private final Map<String, PoolLedger> store = new HashMap<>();
+
+        @Override
+        public Optional<PoolLedger> findByPoolId(String poolId) {
+            return Optional.ofNullable(store.get(poolId));
+        }
+
+        @Override
+        public void save(PoolLedger ledger) {
+            store.put(ledger.snapshot().poolId(), ledger);
+        }
+    }
+
+    private static final class InMemoryPoolDefinitionRepository implements PoolDefinitionRepository {
+
+        private final Map<String, PoolDefinition> store = new HashMap<>();
+
+        @Override
+        public void save(PoolDefinition pool) {
+            store.put(pool.poolId(), pool);
+        }
+
+        @Override
+        public Optional<PoolDefinition> findByPoolId(String poolId) {
+            return Optional.ofNullable(store.get(poolId));
+        }
+    }
+
+    private static final class RecordingPoolEventGateway implements PoolEventGateway {
+
+        private EventEnvelope<com.zero.common.domain.events.pool.PoolUpdatedData> lastEnvelope;
+        private EventEnvelope<com.zero.common.domain.events.pool.PoolSnapshotData> lastSnapshot;
+        private EventEnvelope<BetRegisteredData> lastBetRegistered;
+        private EventEnvelope<com.zero.common.domain.events.bets.BetRejectedData> lastBetRejected;
+
+        @Override
+        public void publishPoolUpdated(EventEnvelope<PoolUpdatedData> envelope) {
+            this.lastEnvelope = envelope;
+        }
+
+        @Override
+        public void publishPoolSnapshot(EventEnvelope<com.zero.common.domain.events.pool.PoolSnapshotData> envelope) {
+            this.lastSnapshot = envelope;
+        }
+
+        @Override
+        public void publishBetRegistered(EventEnvelope<BetRegisteredData> envelope) {
+            this.lastBetRegistered = envelope;
+        }
+
+        @Override
+        public void publishBetRejected(EventEnvelope<com.zero.common.domain.events.bets.BetRejectedData> envelope) {
+            this.lastBetRejected = envelope;
+        }
+    }
+
+    private static final class InMemoryPendingRepository implements PendingBetRepository {
+
+        private final Map<String, BetPlacedData> store = new HashMap<>();
+
+        @Override
+        public void save(BetPlacedData betPlacedData) {
+            store.put(betPlacedData.betId(), betPlacedData);
+        }
+
+        @Override
+        public Optional<BetPlacedData> findByBetId(String betId) {
+            return Optional.ofNullable(store.get(betId));
+        }
+
+        @Override
+        public void delete(String betId) {
+            store.remove(betId);
+        }
+    }
+
+    private static final class InMemoryProjectionWriter implements PoolOddsProjectionWriter {
+
+        private PoolOddsView lastView;
+
+        @Override
+        public void write(PoolOddsView view) {
+            lastView = view;
+        }
+
+        @Override
+        public Optional<PoolOddsView> find(String poolId) {
+            return Optional.ofNullable(lastView).filter(view -> view.poolId().equals(poolId));
+        }
+    }
+
+    private BetPlacedData minimalBetPlaced(String betId) {
+        BetSelection selection = new BetSelection(BetPoolType.WIN, SelectionFormat.SIMPLE, java.util.List.of(1L));
+        return new BetPlacedData(
+                betId,
+                betId,
+                "acct-1",
+                "pool-1",
+                selection,
+                new BigDecimal("5.00"),
+                "HKD",
+                "ONLINE",
+                "PENDING",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+    }
+
+    private WalletDebitedData walletDebited(String betId, BigDecimal amount) {
+        return new WalletDebitedData(
+                "wallet-1",
+                "acct-1",
+                "txn-" + betId,
+                amount,
+                new BigDecimal("90.00"),
+                "HKD",
+                betId,
+                Instant.parse("2025-01-01T00:00:01Z")
+        );
+    }
+}

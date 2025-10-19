@@ -12,7 +12,7 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "bet_settlement")
-class BetSettlementEntity {
+public class BetSettlementEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -56,5 +56,37 @@ class BetSettlementEntity {
         this.refund = refund;
         this.settledAt = settledAt;
         this.currency = currency;
+    }
+
+    Long getId() {
+        return id;
+    }
+
+    public String getSettlementId() {
+        return settlementId;
+    }
+
+    public String getBetId() {
+        return betId;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public BigDecimal getPayout() {
+        return payout;
+    }
+
+    public BigDecimal getRefund() {
+        return refund;
+    }
+
+    public Instant getSettledAt() {
+        return settledAt;
+    }
+
+    public String getCurrency() {
+        return currency;
     }
 }

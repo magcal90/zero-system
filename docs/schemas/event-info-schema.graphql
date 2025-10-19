@@ -1,0 +1,23 @@
+type Query {
+  race(id: ID!): Race
+  pool(id: ID!): Pool
+}
+
+type Race {
+  id: ID!
+  name: String!
+  status: String!
+  pools: [Pool]
+  results: [Result]
+}
+
+type Pool {
+  id: ID!
+  type: String!
+  totalStakes: Float!
+}
+
+type Result {
+  position: Int!
+  horse: String!
+}

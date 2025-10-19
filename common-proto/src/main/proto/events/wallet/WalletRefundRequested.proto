@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package zero.events.wallet.v1;
+
+option java_package = "com.zero.grpc.events.wallet.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "events/common/EventMetadata.proto";
+
+message WalletRefundRequested {
+  zero.events.common.v1.EventMetadata metadata = 1;
+  string wallet_id = 2;
+  string account_id = 3;
+  google.type.Money amount = 4;
+  string reference_id = 5;
+  string reason_code = 6;
+  google.protobuf.Timestamp requested_at = 7;
+  string correlation_id = 8;
+  string request_id = 9;
+}

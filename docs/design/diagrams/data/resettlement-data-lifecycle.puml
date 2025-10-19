@@ -1,0 +1,40 @@
+@startuml Re-Settlement Data Lifecycle – Ledger & Wallet Adjustments
+
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam state {
+  FontStyle bold
+  BackgroundColor #F7FAFF
+  BorderColor #145DA0
+}
+
+[*] --> ProjectionReady : BetRegistered
+ProjectionReady --> Resulted : RaceResultPublished
+Resulted --> Settled : AllPoolsSettled
+Settled --> ResultRevised : RaceResultAmended
+ResultRevised --> ReSettled : ReSettlementCompleted
+ReSettled --> Archived : ArchiveComplete
+
+state "Tables" as DB {
+  state "bet_projection" as PROJ
+  state "settlement_ledger" as LEDG
+  state "wallet_transaction" as WAL
+
+  PROJ : status = ACCEPTED / SETTLED
+  LEDG : status = SETTLED / VOIDED / RESETTLED
+  WAL : txn_type = CREDIT / DEBIT / ADJUSTMENT
+}
+
+note right of ResultRevised
+- Previous ledger rows flagged VOIDED
+- Projection rows reset to ACCEPTED
+- Payout cleared to zero
+- Wallet adjustments pending
+end note
+
+note right of ReSettled
+- New ledger rows inserted (RESETTLED)
+- BetReSettled published for wallet
+- Both old VOIDED and new rows retained
+end note
+@enduml

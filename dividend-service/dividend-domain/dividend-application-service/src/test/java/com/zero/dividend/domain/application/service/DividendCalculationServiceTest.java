@@ -36,13 +36,15 @@ class DividendCalculationServiceTest {
         PoolSnapshotData snapshot = new PoolSnapshotData(
                 "pool-1",
                 "race-1",
+                "WIN",
                 new BigDecimal("10000"),
                 new BigDecimal("9200"),
                 Map.of(1, new BigDecimal("9200")),
                 "CLOSED",
                 Instant.parse("2025-01-01T00:00:00Z"),
                 100L,
-                "HKD"
+                "HKD",
+                new BigDecimal("0.18")
         );
         RaceResultPublishedData result = new RaceResultPublishedData(
                 "race-1",
@@ -57,6 +59,8 @@ class DividendCalculationServiceTest {
 
         assertThat(eventGateway.lastEnvelope).isNotNull();
         assertThat(eventGateway.lastEnvelope.payload().poolId()).isEqualTo("pool-1");
+        assertThat(eventGateway.lastEnvelope.payload().carryForward()).isFalse();
+        assertThat(eventGateway.lastEnvelope.payload().dividends()).isNotEmpty();
         assertThat(repository.declarations).hasSize(1);
     }
 
@@ -77,19 +81,90 @@ class DividendCalculationServiceTest {
         PoolSnapshotData snapshot = new PoolSnapshotData(
                 "pool-1",
                 "race-1",
+                "WIN",
                 new BigDecimal("10000"),
                 new BigDecimal("9200"),
                 Map.of(1, new BigDecimal("9200")),
                 "CLOSED",
                 Instant.parse("2025-01-01T00:00:00Z"),
                 100L,
-                "HKD"
+                "HKD",
+                new BigDecimal("0.18")
         );
 
         service.storeSnapshot(snapshot);
 
         assertThat(repository.pendingResult).isEmpty();
         assertThat(eventGateway.lastEnvelope).isNotNull();
+        assertThat(eventGateway.lastEnvelope.payload().carryForward()).isFalse();
+    }
+
+    @Test
+    void appliesDeadHeatAdjustmentForWinPool() {
+        PoolSnapshotData snapshot = new PoolSnapshotData(
+                "pool-win",
+                "race-win",
+                "WIN",
+                new BigDecimal("40000"),
+                new BigDecimal("34000"),
+                Map.of(1, new BigDecimal("750"), 2, new BigDecimal("750")),
+                "LOCKED",
+                Instant.parse("2025-01-01T00:00:00Z"),
+                200L,
+                "HKD",
+                new BigDecimal("0.15")
+        );
+        service.storeSnapshot(snapshot);
+
+        RaceResultPublishedData result = new RaceResultPublishedData(
+                "race-win",
+                List.of(
+                        new RaceRunnerResult(1, "1", true),
+                        new RaceRunnerResult(1, "2", true)
+                ),
+                List.of(),
+                Instant.parse("2025-01-01T00:05:00Z"),
+                "rules-v1"
+        );
+
+        service.handleRaceResult(result);
+
+        DividendDeclaredData payload = eventGateway.lastEnvelope.payload();
+        assertThat(payload.dividends()).containsEntry(1, new BigDecimal("11.30"));
+        assertThat(payload.dividends()).containsEntry(2, new BigDecimal("11.30"));
+    }
+
+    @Test
+    void carriesForwardWhenNoWinningUnitsBacked() {
+        PoolSnapshotData snapshot = new PoolSnapshotData(
+                "pool-carry",
+                "race-carry",
+                "WIN",
+                new BigDecimal("20000"),
+                new BigDecimal("17000"),
+                Map.of(),
+                "LOCKED",
+                Instant.parse("2025-01-01T00:00:00Z"),
+                50L,
+                "HKD",
+                new BigDecimal("0.15")
+        );
+        service.storeSnapshot(snapshot);
+
+        RaceResultPublishedData result = new RaceResultPublishedData(
+                "race-carry",
+                List.of(new RaceRunnerResult(1, "7", false)),
+                List.of(),
+                Instant.parse("2025-01-01T00:05:00Z"),
+                "rules-v1"
+        );
+
+        service.handleRaceResult(result);
+
+        DividendDeclaredData payload = eventGateway.lastEnvelope.payload();
+        assertThat(payload.dividends()).isEmpty();
+        assertThat(payload.carryForward()).isTrue();
+        assertThat(payload.carryForwardAmount()).isEqualByComparingTo("17000");
     }
 
     private static final class InMemoryDividendRepository implements DividendRepository {

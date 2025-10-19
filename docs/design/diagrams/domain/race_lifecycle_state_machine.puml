@@ -1,0 +1,46 @@
+@startuml Race Lifecycle State Machine
+
+[*] --> Scheduled : RaceCreated
+Scheduled --> Open : RaceOpened / PoolActivated
+Open --> Closed : RaceClosed / RaceJumped
+Closed --> Resulted : RaceResultPublished
+Resulted --> Settled : AllPoolsSettled
+Settled --> Archived : ArchiveComplete
+
+Scheduled --> Cancelled : RaceAbandoned
+Open --> Cancelled : RaceAbandoned
+Closed --> Cancelled : RaceVoidedBeforeResult
+
+note right of Scheduled
+  Race defined but not open for betting yet.
+  Pools may exist in Draft or Inactive state.
+end note
+
+note right of Open
+  Race accepting bets.
+  Pools are Active.
+  Race clock monitored for closure.
+end note
+
+note right of Closed
+  Race no longer accepts bets.
+  Pools locked and totals frozen.
+  Awaiting official results.
+end note
+
+note right of Resulted
+  Official results published.
+  Settlement Service computes dividends.
+end note
+
+note right of Settled
+  All bets settled.
+  Wallets credited or retail payouts complete.
+end note
+
+note right of Archived
+  Historical data archived.
+  No further operations allowed.
+end note
+
+@enduml

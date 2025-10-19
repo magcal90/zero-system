@@ -1,7 +1,0 @@
-/home/magcyh/projects/zero-system/wallet-service/wallet-application/src/main/java/com/zero/wallet/application/WalletApplication.java
-/home/magcyh/projects/zero-system/wallet-service/wallet-application/src/main/java/com/zero/wallet/application/package-info.java
-/home/magcyh/projects/zero-system/wallet-service/wallet-application/src/main/java/com/zero/wallet/application/web/WalletDetailsResponse.java
-/home/magcyh/projects/zero-system/wallet-service/wallet-application/src/main/java/com/zero/wallet/application/web/WalletExceptionHandler.java
-/home/magcyh/projects/zero-system/wallet-service/wallet-application/src/main/java/com/zero/wallet/application/web/WalletOperationRequest.java
-/home/magcyh/projects/zero-system/wallet-service/wallet-application/src/main/java/com/zero/wallet/application/web/WalletOperationResponse.java
-/home/magcyh/projects/zero-system/wallet-service/wallet-application/src/main/java/com/zero/wallet/application/web/WalletRestController.java

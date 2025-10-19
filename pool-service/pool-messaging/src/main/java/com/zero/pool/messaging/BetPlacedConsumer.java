@@ -6,7 +6,7 @@ import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
-import com.zero.pool.domain.application.service.PoolRecordingService;
+import com.zero.pool.domain.application.service.PendingBetRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -23,13 +23,13 @@ public class BetPlacedConsumer extends KafkaEventConsumer<BetPlacedData> {
     private static final String EVENT_TYPE_BET_PLACED = "betting.bet.placed.v1";
     private static final String SCHEMA_REFERENCE = "events/betting.bet.placed.v1.json";
 
-    private final PoolRecordingService recordingService;
+    private final PendingBetRepository pendingBetRepository;
 
-    public BetPlacedConsumer(PoolRecordingService recordingService,
+    public BetPlacedConsumer(PendingBetRepository pendingBetRepository,
                              EnvelopeValidator envelopeValidator,
                              PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
-        this.recordingService = recordingService;
+        this.pendingBetRepository = pendingBetRepository;
     }
 
     @KafkaListener(topics = KafkaTopics.BET_EVENTS, groupId = "pool-bet-placed")
@@ -43,6 +43,6 @@ public class BetPlacedConsumer extends KafkaEventConsumer<BetPlacedData> {
 
     @Override
     protected void handle(EventEnvelope<BetPlacedData> envelope) {
-        recordingService.record(envelope.payload());
+        pendingBetRepository.save(envelope.payload());
     }
 }

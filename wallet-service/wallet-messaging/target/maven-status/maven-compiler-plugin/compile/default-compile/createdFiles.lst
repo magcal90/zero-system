@@ -1,4 +1,0 @@
-com/zero/wallet/messaging/package-info.class
-com/zero/wallet/messaging/OutboxPublishingWalletEventGateway.class
-com/zero/wallet/messaging/KafkaWalletEventGateway.class
-com/zero/wallet/messaging/WalletDebitRequestedConsumer.class

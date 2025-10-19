@@ -1,0 +1,70 @@
+@startuml
+' Zero Project – Settlement Component / Context (C4-L3 style)
+
+
+skinparam shadowing false
+skinparam rectangle {
+BackgroundColor #FFFFFF
+BorderColor #333333
+RoundCorner 10
+}
+skinparam databaseBackgroundColor #FFFBEA
+skinparam databaseBorderColor #B8860B
+skinparam packageBorderColor #145DA0
+skinparam packageTitleBackgroundColor #E8F1FF
+
+
+title Settlement Architecture Context
+
+
+package "Messaging (Kafka)" #EAF7FF {
+queue "bet.registered" as K_REG
+queue "race.result" as K_RES
+queue "bet.settled" as K_SET
+}
+
+
+rectangle "Wagering Service" as WS
+rectangle "Bet Pool Service" as PS
+rectangle "Event Service" as ES
+rectangle "Settlement Service" as SS
+rectangle "Wallet Service" as WAL
+
+
+database "Pool DB" as DB_POOL
+
+
+database "Settlement DB\n• bet_projection\n• settlement_ledger\n• job_repo (Spring Batch)\n• reconciliation_audit" as DB_SETTLE
+
+
+rectangle "Archive / Data Lake\n(S3/Parquet or Warehouse)" as ARCH
+
+
+WS --> PS : PlaceBet()
+PS --> DB_POOL
+PS --> K_REG : Outbox→publish BetRegistered
+ES --> K_RES : publish RaceResultPublished
+
+
+SS ..> K_REG : consume
+SS ..> K_RES : consume
+SS --> DB_SETTLE : Projection upsert / Batch metadata
+SS --> K_SET : publish BetSettled
+
+
+WAL ..> K_SET : consume
+WAL --> WAL : Credit wallet (idempotent)
+
+
+SS --> ARCH : Export settled > 90d
+
+
+legend right
+== Ownership ==
+Pool DB: bets (truth)
+Settlement DB: projection + ledger
+Archive: long-term audit
+endlegend
+
+
+@enduml

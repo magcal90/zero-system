@@ -1,0 +1,83 @@
+@startuml Pool State Machine
+
+title Zero Project – Pool Service State Machine
+
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam state {
+  FontStyle bold
+  BackgroundColor #F4F9FF
+  BorderColor #145DA0
+}
+
+[*] --> Draft : PoolDefinitionCreated
+
+state Draft {
+  note right
+    Definition exists but pool
+    is not yet accepting bets.
+    Pool Service persists the
+    configuration only.
+  end note
+}
+
+Draft --> Active : PoolActivated / RaceOpened
+
+state Active {
+  note right
+    Pool accepting bets.
+    Wagering Service places bets via gRPC.
+    Kafka publishes bet.accepted events.
+  end note
+}
+
+Active --> Locked : RaceClosed / PoolLocked
+Active --> Cancelled : RaceAbandoned
+
+state Locked {
+  note right
+    Pool locked after race jump.
+    No further bet acceptance.
+    Totals frozen for settlement.
+  end note
+}
+
+Locked --> Resulted : DividendDeclared / RaceResultPublished
+
+state Resulted {
+  note right
+    Settlement Service computes
+    dividends based on results.
+  end note
+}
+
+Resulted --> Settled : AllBetsSettled
+
+state Settled {
+  note right
+    All bets settled and paid.
+    Pool ready for archival.
+  end note
+}
+
+Draft --> Cancelled : PoolVoided
+Active --> Cancelled : PoolVoided
+Locked --> Cancelled : PoolVoided
+
+state Cancelled {
+  note right
+    Pool abandoned or voided.
+    Refunds issued to bettors.
+  end note
+}
+
+Settled --> Archived : ArchiveComplete
+
+state Archived {
+  note right
+    Historical pool data archived.
+    Immutable and read-only.
+  end note
+}
+
+@enduml

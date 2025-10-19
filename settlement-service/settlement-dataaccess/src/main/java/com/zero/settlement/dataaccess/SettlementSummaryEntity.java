@@ -10,7 +10,7 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "settlement_summary")
-class SettlementSummaryEntity {
+public class SettlementSummaryEntity {
 
     @Id
     private String settlementId;
@@ -44,5 +44,29 @@ class SettlementSummaryEntity {
         this.totalBets = totalBets;
         this.completedAt = completedAt;
         this.currency = currency;
+    }
+
+    public String getSettlementId() {
+        return settlementId;
+    }
+
+    public String getPoolId() {
+        return poolId;
+    }
+
+    public BigDecimal getTotalPayout() {
+        return totalPayout;
+    }
+
+    public Long getTotalBets() {
+        return totalBets;
+    }
+
+    public Instant getCompletedAt() {
+        return completedAt;
+    }
+
+    public String getCurrency() {
+        return currency;
     }
 }

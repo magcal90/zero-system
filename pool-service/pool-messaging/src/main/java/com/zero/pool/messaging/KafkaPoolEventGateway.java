@@ -3,6 +3,9 @@ package com.zero.pool.messaging;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.bets.BetRegisteredData;
+import com.zero.common.domain.events.bets.BetRejectedData;
+import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.common.domain.events.pool.PoolUpdatedData;
 import com.zero.pool.domain.application.service.PoolEventGateway;
 import org.springframework.stereotype.Component;
@@ -22,5 +25,20 @@ public class KafkaPoolEventGateway implements PoolEventGateway {
     @Override
     public void publishPoolUpdated(EventEnvelope<PoolUpdatedData> envelope) {
         publisher.publish(KafkaTopics.POOL_EVENTS, envelope);
+    }
+
+    @Override
+    public void publishPoolSnapshot(EventEnvelope<PoolSnapshotData> envelope) {
+        publisher.publish(KafkaTopics.POOL_EVENTS, envelope);
+    }
+
+    @Override
+    public void publishBetRegistered(EventEnvelope<BetRegisteredData> envelope) {
+        publisher.publish(KafkaTopics.BET_REGISTERED_EVENTS, envelope);
+    }
+
+    @Override
+    public void publishBetRejected(EventEnvelope<BetRejectedData> envelope) {
+        publisher.publish(KafkaTopics.BET_EVENTS, envelope);
     }
 }

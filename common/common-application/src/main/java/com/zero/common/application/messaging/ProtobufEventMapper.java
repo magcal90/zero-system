@@ -28,8 +28,10 @@ import com.zero.common.domain.events.race.RaceResultPublishedData;
 import com.zero.common.domain.events.race.RaceRunnerResult;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
+import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
+import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import com.zero.grpc.common.v1.Attribute;
 import com.zero.grpc.common.v1.BetId;
 import com.zero.grpc.common.v1.Channel;
@@ -46,8 +48,10 @@ import com.zero.grpc.events.race.v1.RaceOpened;
 import com.zero.grpc.events.race.v1.RaceResultPublished;
 import com.zero.grpc.events.settlement.v1.SettlementCompleted;
 import com.zero.grpc.events.wallet.v1.WalletCredited;
+import com.zero.grpc.events.wallet.v1.WalletCreditRequested;
 import com.zero.grpc.events.wallet.v1.WalletDebited;
 import com.zero.grpc.events.wallet.v1.WalletRefunded;
+import com.zero.grpc.events.wallet.v1.WalletRefundRequested;
 import com.zero.grpc.selection.v1.BetSelectionMask;
 import com.zero.grpc.selection.v1.PoolType;
 
@@ -76,6 +80,12 @@ public class ProtobufEventMapper {
         }
         if (payload instanceof SettlementCompletedData settlementCompleted) {
             return toSettlementCompleted(envelope, settlementCompleted);
+        }
+        if (payload instanceof WalletCreditRequestedData walletCreditRequested) {
+            return toWalletCreditRequested(envelope, walletCreditRequested);
+        }
+        if (payload instanceof WalletRefundRequestedData walletRefundRequested) {
+            return toWalletRefundRequested(envelope, walletRefundRequested);
         }
         if (payload instanceof WalletDebitedData walletDebited) {
             return toWalletDebited(envelope, walletDebited);
@@ -205,6 +215,38 @@ public class ProtobufEventMapper {
         }
         maybeSet(builder::setStatus, data.status());
         maybeSet(builder::setCompletedAt, toTimestamp(data.completedAt()));
+
+        return builder.build();
+    }
+
+    private WalletCreditRequested toWalletCreditRequested(EventEnvelope<?> envelope, WalletCreditRequestedData data) {
+        WalletCreditRequested.Builder builder = WalletCreditRequested.newBuilder()
+                .setMetadata(toMetadata(envelope));
+
+        maybeSet(builder::setWalletId, data.walletId());
+        maybeSet(builder::setAccountId, data.accountId());
+        maybeSet(builder::setAmount, toMoney(data.amount(), data.currency()));
+        maybeSet(builder::setReferenceId, data.referenceId());
+        maybeSet(builder::setReasonCode, data.reason());
+        maybeSet(builder::setRequestedAt, toTimestamp(data.requestedAt()));
+        maybeSet(builder::setCorrelationId, data.correlationId());
+        maybeSet(builder::setRequestId, data.requestId());
+
+        return builder.build();
+    }
+
+    private WalletRefundRequested toWalletRefundRequested(EventEnvelope<?> envelope, WalletRefundRequestedData data) {
+        WalletRefundRequested.Builder builder = WalletRefundRequested.newBuilder()
+                .setMetadata(toMetadata(envelope));
+
+        maybeSet(builder::setWalletId, data.walletId());
+        maybeSet(builder::setAccountId, data.accountId());
+        maybeSet(builder::setAmount, toMoney(data.amount(), data.currency()));
+        maybeSet(builder::setReferenceId, data.referenceId());
+        maybeSet(builder::setReasonCode, data.reason());
+        maybeSet(builder::setRequestedAt, toTimestamp(data.requestedAt()));
+        maybeSet(builder::setCorrelationId, data.correlationId());
+        maybeSet(builder::setRequestId, data.requestId());
 
         return builder.build();
     }

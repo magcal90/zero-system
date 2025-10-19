@@ -39,6 +39,12 @@ class DividendDeclarationEntity {
     @Column(length = 3)
     private String currency;
 
+    @Column(name = "carry_forward_amount", precision = 19, scale = 2)
+    private BigDecimal carryForwardAmount;
+
+    @Column(name = "carry_forward")
+    private boolean carryForward;
+
     protected DividendDeclarationEntity() {
     }
 
@@ -48,7 +54,9 @@ class DividendDeclarationEntity {
                               Map<Integer, BigDecimal> dividends,
                               String ruleVersion,
                               String roundingMode,
-                              String currency) {
+                              String currency,
+                              BigDecimal carryForwardAmount,
+                              boolean carryForward) {
         this.poolId = poolId;
         this.raceId = raceId;
         this.declaredAt = declaredAt;
@@ -56,5 +64,15 @@ class DividendDeclarationEntity {
         this.ruleVersion = ruleVersion;
         this.roundingMode = roundingMode;
         this.currency = currency;
+        this.carryForwardAmount = carryForwardAmount;
+        this.carryForward = carryForward;
+    }
+
+    BigDecimal getCarryForwardAmount() {
+        return carryForwardAmount;
+    }
+
+    boolean isCarryForward() {
+        return carryForward;
     }
 }

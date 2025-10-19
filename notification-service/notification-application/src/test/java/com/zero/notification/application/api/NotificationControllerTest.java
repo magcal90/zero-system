@@ -1,0 +1,63 @@
+package com.zero.notification.application.api;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.notification.application.api.dto.ScheduleNotificationRequest;
+import com.zero.notification.application.service.NotificationService;
+import com.zero.notification.domain.model.Notification;
+import com.zero.notification.domain.model.NotificationChannel;
+import com.zero.notification.domain.model.NotificationStatus;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(controllers = NotificationController.class)
+class NotificationControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockBean
+    private NotificationService notificationService;
+
+    @Test
+    void schedulesNotification() throws Exception {
+        Notification notification = Notification.schedule(UUID.randomUUID(), NotificationChannel.EMAIL, "user@example.com", "Hello", Instant.now());
+        when(notificationService.scheduleNotification(any())).thenReturn(notification);
+
+        ScheduleNotificationRequest request = new ScheduleNotificationRequest(notification.workflowId(), NotificationChannel.EMAIL, "user@example.com", "Hello", Instant.now());
+
+        mockMvc.perform(post("/api/v1/notifications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.channel").value(NotificationChannel.EMAIL.name()));
+    }
+
+    @Test
+    void listsNotifications() throws Exception {
+        Notification notification = Notification.schedule(UUID.randomUUID(), NotificationChannel.EMAIL, "user@example.com", "Hello", Instant.now());
+        when(notificationService.listByStatus(any())).thenReturn(List.of(notification));
+
+        mockMvc.perform(get("/api/v1/notifications")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value(NotificationStatus.PENDING.name()));
+    }
+}

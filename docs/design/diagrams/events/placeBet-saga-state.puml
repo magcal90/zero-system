@@ -1,0 +1,8 @@
+@startuml PlaceBet Saga State Machine
+[*] --> INITIATED
+INITIATED --> WALLET_DEBITTING : BetPlaced
+WALLET_DEBITTING --> POOL_REGISTERING : WalletDebitCompleted
+POOL_REGISTERING --> COMPLETED : PoolAccepted
+POOL_REGISTERING --> COMPENSATING : PoolRejected
+COMPENSATING --> CANCELLED : WalletRefundCompleted
+@enduml

@@ -1,0 +1,63 @@
+# PROMPTS.yaml
+# Machine-readable prompt templates for AI tooling in the Zero Project
+
+version: 1.0
+lastUpdated: 2025-09-17
+
+principles:
+  specificationDriven: true
+  separationOfConcerns: true
+  traceability: true
+  idempotency: true
+
+prompts:
+  code:
+    description: "Generate service code from specs"
+    template: |
+      Generate <language> code for <service/use case> using:
+      - Rules: /docs/rules/bet-rules.yaml
+      - Events: /schemas/events/*.json
+      - Context: /docs/architecture/context.md
+      Ensure output follows /docs/CONVENTIONS.md.
+  tests:
+    description: "Generate tests based on rules and event schemas"
+    template: |
+      Generate <language> tests for <service/use case>.
+      Validate against:
+      - bet-rules.yaml (business logic)
+      - event-schema.md (event contracts)
+      Use test strategy from TEST-STRATEGY.md.
+  docs:
+    description: "Generate or update documentation"
+    template: |
+      Create/update documentation for <feature>.
+      Base on:
+      - ADRs in /docs/adr/
+      - Domain terms in DOMAIN-GLOSSARY.md
+      - Event schemas in /schemas/events/
+  diagrams:
+    description: "Generate PlantUML diagrams from workflows"
+    template: |
+      Generate PlantUML sequence/state/ER diagram for <workflow>.
+      Use:
+      - Sequence flows from placebet-seq.md / settle-seq.md
+      - State transitions from race-state.md
+      - Event flows from event-flow.md
+
+examples:
+  placeBet:
+    specs: ["/docs/rules/bet-rules.yaml", "/docs/sequences/placebet-seq.md"]
+    prompt: |
+      Generate Java Spring Boot controller and gRPC client for Place Bet.
+      REST: Terminal → Wagering
+      gRPC: Wagering → Wallet, Pool
+      Kafka: Publish BetPlaced on bet.events
+      Validate against event-schema.md
+  settlement:
+    specs: ["/docs/sequences/settle-seq.md", "/docs/rules/rounding-rules.yaml"]
+    prompt: |
+      Generate Settlement Service logic.
+      gRPC: Pool → Settlement (dividends)
+      gRPC: Wallet → Settlement (credits)
+      Kafka: Publish SettlementCompleted on settlement.events
+      Apply rounding rules from rounding-rules.yaml

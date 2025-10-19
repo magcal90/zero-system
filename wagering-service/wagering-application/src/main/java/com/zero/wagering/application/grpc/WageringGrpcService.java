@@ -61,10 +61,13 @@ public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImpl
             PlaceBetCommand command = mapCommand(request);
             PlaceBetResult result = placeBetApplicationService.placeBet(command);
 
-            boolean accepted = !result.acceptedBets().isEmpty();
+            boolean accepted = switch (result.status()) {
+                case ACCEPTED, PARTIALLY_ACCEPTED -> true;
+                default -> false;
+            };
             PlaceInternalBetResponse response = PlaceInternalBetResponse.newBuilder()
                     .setAccepted(accepted)
-                    .setStatusReason(accepted ? "" : "REJECTED")
+                    .setStatusReason(result.status().name())
                     .build();
 
             responseObserver.onNext(response);
