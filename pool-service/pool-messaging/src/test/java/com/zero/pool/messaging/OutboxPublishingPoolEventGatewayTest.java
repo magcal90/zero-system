@@ -9,24 +9,21 @@ import com.zero.common.domain.events.pool.PoolUpdatedData;
 import com.zero.infrastructure.outbox.OutboxMessageWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 
 class OutboxPublishingPoolEventGatewayTest {
 
-    private OutboxMessageWriter outboxWriter;
+    private RecordingOutboxWriter outboxWriter;
     private OutboxPublishingPoolEventGateway gateway;
 
     @BeforeEach
     void setUp() {
-        outboxWriter = mock(OutboxMessageWriter.class);
+        outboxWriter = new RecordingOutboxWriter();
         gateway = new OutboxPublishingPoolEventGateway(outboxWriter);
     }
 
@@ -61,8 +58,13 @@ class OutboxPublishingPoolEventGatewayTest {
                 "race-9",
                 "WIN",
                 BigDecimal.valueOf(25),
-                Map.of(),
-                Instant.parse("2025-01-02T00:00:00Z")
+                BigDecimal.valueOf(20),
+                Map.of(1, BigDecimal.valueOf(20)),
+                "LOCKED",
+                Instant.parse("2025-01-02T00:00:00Z"),
+                5L,
+                "HKD",
+                BigDecimal.valueOf(0.18)
         );
         EventEnvelope<PoolSnapshotData> envelope = new EventEnvelope<>(
                 "evt-2",
@@ -135,12 +137,25 @@ class OutboxPublishingPoolEventGatewayTest {
     }
 
     private void verifyPersisted(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
-        ArgumentCaptor<String> typeCaptor = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<String> idCaptor = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<EventEnvelope<?>> envelopeCaptor = ArgumentCaptor.forClass(EventEnvelope.class);
-        verify(outboxWriter).persist(typeCaptor.capture(), idCaptor.capture(), envelopeCaptor.capture());
-        assertThat(typeCaptor.getValue()).isEqualTo(aggregateType);
-        assertThat(idCaptor.getValue()).isEqualTo(aggregateId);
-        assertThat(envelopeCaptor.getValue()).isSameAs(envelope);
+        assertThat(outboxWriter.aggregateType).isEqualTo(aggregateType);
+        assertThat(outboxWriter.aggregateId).isEqualTo(aggregateId);
+        assertThat(outboxWriter.envelope).isSameAs(envelope);
+    }
+
+    private static final class RecordingOutboxWriter extends OutboxMessageWriter {
+        private String aggregateType;
+        private String aggregateId;
+        private EventEnvelope<?> envelope;
+
+        RecordingOutboxWriter() {
+            super(null, null);
+        }
+
+        @Override
+        public void persist(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
+            this.aggregateType = aggregateType;
+            this.aggregateId = aggregateId;
+            this.envelope = envelope;
+        }
     }
 }

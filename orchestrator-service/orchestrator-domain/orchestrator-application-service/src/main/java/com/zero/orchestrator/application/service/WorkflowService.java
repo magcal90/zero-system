@@ -38,7 +38,7 @@ public class WorkflowService {
         if (!workflow.betId().equals(command.betId())) {
             throw new WorkflowLifecycleException("Bet mismatch for workflow %s".formatted(command.workflowId()));
         }
-        workflow.recordLegSettled(command.legNumber(), command.occurredAt());
+        workflow.recordLegSettled(command.legNumber(), command.outcome(), command.finalLeg(), command.occurredAt());
         workflowRepository.save(workflow);
         dispatch(workflow.pullDomainEvents());
         return workflow;

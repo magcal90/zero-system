@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.google.protobuf.Message;
-import com.google.protobuf.StringValue;
 import com.google.protobuf.Timestamp;
 import com.google.type.Money;
 import com.zero.common.domain.BetSelection;
@@ -17,20 +16,30 @@ import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetCancelledData;
 import com.zero.common.domain.events.bets.BetPlacedData;
+import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.bets.BetSettlementStatus;
+import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.common.domain.events.notification.AdminAlertData;
 import com.zero.common.domain.events.notification.UserAlertData;
+import com.zero.common.domain.events.pool.PoolActivatedData;
+import com.zero.common.domain.events.pool.PoolCancelledData;
 import com.zero.common.domain.events.pool.PoolRegisterAcceptedData;
 import com.zero.common.domain.events.pool.PoolRegisterRejectedData;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.common.domain.events.pool.PoolTotalsUpdatedData;
+import com.zero.common.domain.events.race.RaceCancelledData;
 import com.zero.common.domain.events.race.RaceClosedData;
+import com.zero.common.domain.events.race.RaceCreatedData;
 import com.zero.common.domain.events.race.RaceOpenedData;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
 import com.zero.common.domain.events.race.RaceRunnerResult;
+import com.zero.common.domain.events.settlement.LegSettledData;
+import com.zero.common.domain.events.settlement.LegSettlementOutcome;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
+import com.zero.common.domain.events.ticket.TicketIssuedData;
+import com.zero.common.domain.events.ticket.TicketUpdatedData;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
@@ -41,16 +50,30 @@ import com.zero.common.v1.BetId;
 import com.zero.common.v1.Channel;
 import com.zero.events.bet.v1.BetCancelled;
 import com.zero.events.bet.v1.BetPlaced;
+import com.zero.events.bet.v1.BetRegistered;
 import com.zero.events.common.v1.EventMetadata;
 import com.zero.events.dividend.v1.DividendDeclared;
 import com.zero.events.notification.v1.AdminAlert;
 import com.zero.events.notification.v1.UserAlert;
 import com.zero.events.pool.v1.BetSettled;
+import com.zero.events.pool.v1.PoolActivated;
+import com.zero.events.pool.v1.PoolCancelled;
+import com.zero.events.pool.v1.PoolRegisterAccepted;
+import com.zero.events.pool.v1.PoolRegisterRejected;
+import com.zero.events.pool.v1.PoolRegisterRequested;
 import com.zero.events.pool.v1.PoolSnapshot;
+import com.zero.events.pool.v1.PoolTotalsUpdated;
+import com.zero.events.race.v1.RaceCancelled;
 import com.zero.events.race.v1.RaceClosed;
+import com.zero.events.race.v1.RaceCreated;
 import com.zero.events.race.v1.RaceOpened;
 import com.zero.events.race.v1.RaceResultPublished;
+import com.zero.events.settlement.v1.LegOutcome;
+import com.zero.events.settlement.v1.LegSettled;
 import com.zero.events.settlement.v1.SettlementCompleted;
+import com.zero.events.ticket.v1.TicketBet;
+import com.zero.events.ticket.v1.TicketIssued;
+import com.zero.events.ticket.v1.TicketUpdated;
 import com.zero.events.wallet.v1.WalletCredited;
 import com.zero.events.wallet.v1.WalletCreditRequested;
 import com.zero.events.wallet.v1.WalletDebited;
@@ -70,6 +93,12 @@ public class ProtobufEventMapper {
         if (payload instanceof BetPlacedData betPlaced) {
             return toBetPlaced(envelope, betPlaced);
         }
+        if (payload instanceof PoolRegistrationRequestedData poolRegisterRequested) {
+            return toPoolRegisterRequested(envelope, poolRegisterRequested);
+        }
+        if (payload instanceof BetRegisteredData betRegistered) {
+            return toBetRegistered(envelope, betRegistered);
+        }
         if (payload instanceof BetCancelledData betCancelled) {
             return toBetCancelled(envelope, betCancelled);
         }
@@ -80,16 +109,25 @@ public class ProtobufEventMapper {
             return toPoolSnapshot(envelope, poolSnapshot);
         }
         if (payload instanceof PoolRegisterAcceptedData poolRegisterAccepted) {
-            return toGenericJson(envelope, poolRegisterAccepted);
+            return toPoolRegisterAccepted(envelope, poolRegisterAccepted);
         }
         if (payload instanceof PoolRegisterRejectedData poolRegisterRejected) {
-            return toGenericJson(envelope, poolRegisterRejected);
+            return toPoolRegisterRejected(envelope, poolRegisterRejected);
         }
         if (payload instanceof PoolTotalsUpdatedData poolTotalsUpdated) {
-            return toGenericJson(envelope, poolTotalsUpdated);
+            return toPoolTotalsUpdated(envelope, poolTotalsUpdated);
+        }
+        if (payload instanceof PoolActivatedData poolActivated) {
+            return toPoolActivated(envelope, poolActivated);
+        }
+        if (payload instanceof PoolCancelledData poolCancelled) {
+            return toPoolCancelled(envelope, poolCancelled);
         }
         if (payload instanceof DividendDeclaredData dividendDeclared) {
             return toDividendDeclared(envelope, dividendDeclared);
+        }
+        if (payload instanceof LegSettledData legSettled) {
+            return toLegSettled(envelope, legSettled);
         }
         if (payload instanceof SettlementCompletedData settlementCompleted) {
             return toSettlementCompleted(envelope, settlementCompleted);
@@ -109,11 +147,23 @@ public class ProtobufEventMapper {
         if (payload instanceof WalletRefundedData walletRefunded) {
             return toWalletRefunded(envelope, walletRefunded);
         }
+        if (payload instanceof TicketIssuedData ticketIssued) {
+            return toTicketIssued(envelope, ticketIssued);
+        }
+        if (payload instanceof TicketUpdatedData ticketUpdated) {
+            return toTicketUpdated(envelope, ticketUpdated);
+        }
+        if (payload instanceof RaceCreatedData raceCreated) {
+            return toRaceCreated(envelope, raceCreated);
+        }
         if (payload instanceof RaceOpenedData raceOpened) {
             return toRaceOpened(envelope, raceOpened);
         }
         if (payload instanceof RaceClosedData raceClosed) {
             return toRaceClosed(envelope, raceClosed);
+        }
+        if (payload instanceof RaceCancelledData raceCancelled) {
+            return toRaceCancelled(envelope, raceCancelled);
         }
         if (payload instanceof RaceResultPublishedData raceResult) {
             return toRaceResultPublished(envelope, raceResult);
@@ -127,88 +177,138 @@ public class ProtobufEventMapper {
         throw new IllegalArgumentException("Unsupported payload type for protobuf mapping: " + payload.getClass().getName());
     }
 
-    private Message toGenericJson(EventEnvelope<?> envelope, Object payload) {
-        String json = toJsonString(payload);
-        return StringValue.newBuilder()
-                .setValue(json)
-                .build();
+    private PoolRegisterRequested toPoolRegisterRequested(EventEnvelope<?> envelope,
+                                                          PoolRegistrationRequestedData data) {
+        PoolRegisterRequested.Builder builder = PoolRegisterRequested.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setBet(toBetId(data.ticketId(), data.betId()))
+                .setTicketId(data.ticketId())
+                .setAccountId(data.accountId())
+                .setPoolId(data.poolId())
+                .setCombinationsCount(data.combinationsCount());
+
+        maybeSet(builder::setRaceId, data.raceId());
+        if (data.product() != null) {
+            builder.setProductType(data.product().name());
+        }
+        maybeSet(builder::setTotalStake, toMoney(data.totalStake(), data.currency()));
+        maybeSet(builder::setUnitPrice, toMoney(data.unitPrice(), data.currency()));
+        maybeSet(builder::setRequestedAt, toTimestamp(data.requestedAt()));
+        maybeSet(builder::setChannel, toChannel(data.channel()));
+        if (data.betUnit() != null) {
+            builder.setBetUnit(data.betUnit().stripTrailingZeros().toPlainString());
+        }
+        if (data.selections() != null) {
+            data.selections().stream()
+                    .map(this::toSelectionMask)
+                    .filter(Objects::nonNull)
+                    .forEach(builder::addSelections);
+        }
+        return builder.build();
     }
 
-    private String toJsonString(Object payload) {
-        if (payload == null) {
-            return "null";
-        }
-        // Simple JSON serialization tailored for record-like payloads
-        if (payload instanceof PoolRegisterAcceptedData accepted) {
-            StringBuilder builder = new StringBuilder();
-            builder.append('{')
-                    .append("\"betId\":\"").append(escape(accepted.betId())).append('\"')
-                    .append(",\"ticketId\":\"").append(escape(accepted.ticketId())).append('\"')
-                    .append(",\"poolId\":\"").append(escape(accepted.poolId())).append('\"')
-                    .append(",\"poolType\":\"").append(escape(accepted.poolType())).append('\"')
-                    .append(",\"accountId\":\"").append(escape(accepted.accountId())).append('\"')
-                    .append(",\"currency\":\"").append(escape(accepted.currency())).append('\"')
-                    .append(",\"totalStake\":").append(number(accepted.totalStake()))
-                    .append(",\"grossPool\":").append(number(accepted.grossPool()))
-                    .append(",\"netPool\":").append(number(accepted.netPool()))
-                    .append(",\"registeredAt\":\"").append(accepted.registeredAt()).append('\"')
-                    .append(",\"topSelections\":[");
-            for (int i = 0; i < accepted.topSelections().size(); i++) {
-                PoolRegisterAcceptedData.SelectionStake stake = accepted.topSelections().get(i);
-                builder.append('{')
-                        .append("\"selectionKey\":\"").append(escape(stake.selectionKey())).append('\"')
-                        .append(",\"totalStake\":").append(number(stake.totalStake()))
-                        .append('}');
-                if (i < accepted.topSelections().size() - 1) {
-                    builder.append(',');
-                }
+    private BetRegistered toBetRegistered(EventEnvelope<?> envelope,
+                                          BetRegisteredData data) {
+        BetRegistered.Builder builder = BetRegistered.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setBet(toBetId(data.ticketId(), data.betId()))
+                .setPoolId(data.poolId())
+                .setSelectionIndex(data.selectionIndex());
+
+        maybeSet(builder::setAccountId, data.accountId());
+        maybeSet(builder::setStakeAmount, toMoney(data.stake(), data.currency()));
+        maybeSet(builder::setPoolTotal, toMoney(data.poolTotal(), data.currency()));
+        maybeSet(builder::setSelectionTotal, toMoney(data.selectionTotal(), data.currency()));
+        maybeSet(builder::setRegisteredAt, toTimestamp(data.registeredAt()));
+
+        return builder.build();
+    }
+
+    private PoolRegisterAccepted toPoolRegisterAccepted(EventEnvelope<?> envelope,
+                                                        PoolRegisterAcceptedData data) {
+        PoolRegisterAccepted.Builder builder = PoolRegisterAccepted.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setBet(toBetId(data.ticketId(), data.betId()))
+                .setTicketId(data.ticketId())
+                .setPoolId(data.poolId())
+                .setPoolType(data.poolType())
+                .setSelectionIndex(data.selectionIndex());
+
+        maybeSet(builder::setAccountId, data.accountId());
+        maybeSet(builder::setTotalStake, toMoney(data.totalStake(), data.currency()));
+        maybeSet(builder::setGrossPool, toMoney(data.grossPool(), data.currency()));
+        maybeSet(builder::setNetPool, toMoney(data.netPool(), data.currency()));
+        maybeSet(builder::setRegisteredAt, toTimestamp(data.registeredAt()));
+
+        data.topSelections().stream()
+                .map(stake -> {
+                    PoolRegisterAccepted.SelectionStake.Builder stakeBuilder = PoolRegisterAccepted.SelectionStake.newBuilder()
+                            .setSelectionKey(stake.selectionKey());
+                    maybeSet(stakeBuilder::setTotalStake, toMoney(stake.totalStake(), data.currency()));
+                    return stakeBuilder.build();
+                })
+                .forEach(builder::addTopSelections);
+
+        return builder.build();
+    }
+
+    private PoolRegisterRejected toPoolRegisterRejected(EventEnvelope<?> envelope,
+                                                        PoolRegisterRejectedData data) {
+        PoolRegisterRejected.Builder builder = PoolRegisterRejected.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setBet(toBetId(data.ticketId(), data.betId()))
+                .setTicketId(data.ticketId())
+                .setPoolId(data.poolId());
+
+        maybeSet(builder::setReasonCode, data.reason());
+        maybeSet(builder::setDescription, data.description());
+        maybeSet(builder::setRejectedAt, toTimestamp(data.rejectedAt()));
+
+        return builder.build();
+    }
+
+    private PoolTotalsUpdated toPoolTotalsUpdated(EventEnvelope<?> envelope,
+                                                  PoolTotalsUpdatedData data) {
+        PoolTotalsUpdated.Builder builder = PoolTotalsUpdated.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setPoolId(data.poolId())
+                .setPoolType(data.poolType());
+
+        maybeSet(builder::setGrossPool, toMoney(data.grossPool(), data.currency()));
+        maybeSet(builder::setNetPool, toMoney(data.netPool(), data.currency()));
+        maybeSet(builder::setUpdatedAt, toTimestamp(data.updatedAt()));
+        data.selectionTotals().forEach((selectionKey, total) -> {
+            Money money = toMoney(total, data.currency());
+            if (money != null) {
+                builder.putSelectionTotals(selectionKey, money);
             }
-            builder.append(']').append('}');
-            return builder.toString();
-        }
-        if (payload instanceof PoolRegisterRejectedData rejected) {
-            return "{" +
-                    "\"betId\":\"" + escape(rejected.betId()) + "\"," +
-                    "\"ticketId\":\"" + escape(rejected.ticketId()) + "\"," +
-                    "\"poolId\":\"" + escape(rejected.poolId()) + "\"," +
-                    "\"reason\":\"" + escape(rejected.reason()) + "\"," +
-                    "\"description\":\"" + escape(rejected.description()) + "\"," +
-                    "\"rejectedAt\":\"" + rejected.rejectedAt() + "\"" +
-                    "}";
-        }
-        if (payload instanceof PoolTotalsUpdatedData totals) {
-            StringBuilder builder = new StringBuilder();
-            builder.append('{')
-                    .append("\"poolId\":\"").append(escape(totals.poolId())).append('\"')
-                    .append(",\"poolType\":\"").append(escape(totals.poolType())).append('\"')
-                    .append(",\"grossPool\":").append(number(totals.grossPool()))
-                    .append(",\"netPool\":").append(number(totals.netPool()))
-                    .append(",\"updatedAt\":\"").append(totals.updatedAt()).append('\"')
-                    .append(",\"selectionTotals\":{");
-            var iterator = totals.selectionTotals().entrySet().iterator();
-            while (iterator.hasNext()) {
-                var entry = iterator.next();
-                builder.append("\"").append(escape(entry.getKey())).append("\":")
-                        .append(number(entry.getValue()));
-                if (iterator.hasNext()) {
-                    builder.append(',');
-                }
-            }
-            builder.append('}').append('}');
-            return builder.toString();
-        }
-        return '\"' + escape(payload.toString()) + '\"';
+        });
+        return builder.build();
     }
 
-    private String escape(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    private PoolActivated toPoolActivated(EventEnvelope<?> envelope,
+                                          PoolActivatedData data) {
+        PoolActivated.Builder builder = PoolActivated.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setPoolId(data.poolId())
+                .setRaceId(data.raceId())
+                .setPoolCode(data.poolCode());
+
+        maybeSet(builder::setActivatedAt, toTimestamp(data.activatedAt()));
+        return builder.build();
     }
 
-    private String number(BigDecimal value) {
-        return value == null ? "null" : value.stripTrailingZeros().toPlainString();
+    private PoolCancelled toPoolCancelled(EventEnvelope<?> envelope,
+                                          PoolCancelledData data) {
+        PoolCancelled.Builder builder = PoolCancelled.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setPoolId(data.poolId())
+                .setRaceId(data.raceId())
+                .setPoolCode(data.poolCode());
+
+        maybeSet(builder::setReason, data.reason());
+        maybeSet(builder::setCancelledAt, toTimestamp(data.cancelledAt()));
+        return builder.build();
     }
 
     private BetPlaced toBetPlaced(EventEnvelope<?> envelope, BetPlacedData data) {
@@ -296,6 +396,26 @@ public class ProtobufEventMapper {
                 builder.putDividends(entry.getKey(), money);
             }
         }
+
+        return builder.build();
+    }
+
+    private LegSettled toLegSettled(EventEnvelope<?> envelope, LegSettledData data) {
+        LegSettled.Builder builder = LegSettled.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setWorkflowId(data.workflowId())
+                .setBet(toBetId(data.ticketId(), data.betId()))
+                .setLegNumber(data.legNumber())
+                .setOutcome(toLegOutcome(data.outcome()))
+                .setFinalLeg(data.finalLeg());
+
+        maybeSet(builder::setPoolId, data.poolId());
+        maybeSet(builder::setRaceId, data.raceId());
+        maybeSet(builder::setCarryForwardAmount, toMoney(data.carryForwardAmount(), data.currency()));
+        maybeSet(builder::setPayoutAmount, toMoney(data.payoutAmount(), data.currency()));
+        maybeSet(builder::setRefundAmount, toMoney(data.refundAmount(), data.currency()));
+        maybeSet(builder::setSettledAt, toTimestamp(data.settledAt()));
+        maybeSet(builder::setRemarks, data.remarks());
 
         return builder.build();
     }
@@ -395,6 +515,79 @@ public class ProtobufEventMapper {
         return builder.build();
     }
 
+    private TicketIssued toTicketIssued(EventEnvelope<?> envelope, TicketIssuedData data) {
+        TicketIssued.Builder builder = TicketIssued.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setTicketId(data.ticketId())
+                .setAccountId(data.accountId())
+                .setAcceptedCount(data.acceptedCount())
+                .setRejectedCount(data.rejectedCount());
+
+        maybeSet(builder::setChannel, toChannel(data.channel()));
+        if (data.currency() != null) {
+            builder.setCurrency(data.currency());
+        }
+        maybeSet(builder::setTotalStake, toMoney(data.totalStake(), data.currency()));
+        maybeSet(builder::setIssuedAt, toTimestamp(data.issuedAt()));
+
+        data.bets().stream()
+                .map(bet -> toTicketBet(bet, data.currency()))
+                .forEach(builder::addBets);
+
+        return builder.build();
+    }
+
+    private TicketBet toTicketBet(TicketIssuedData.TicketBet bet, String currency) {
+        TicketBet.Builder builder = TicketBet.newBuilder()
+                .setBetId(bet.betId())
+                .setPoolId(bet.poolId())
+                .setProduct(bet.product().name())
+                .setCombinationsCount(bet.combinationsCount());
+
+        if (bet.betUnit() != null) {
+            builder.setBetUnit(bet.betUnit().stripTrailingZeros().toPlainString());
+        }
+        maybeSet(builder::setBaseStake, toMoney(bet.baseStake(), currency));
+        maybeSet(builder::setTotalStake, toMoney(bet.totalStake(), currency));
+        maybeSet(builder::setAcceptedAt, toTimestamp(bet.acceptedAt()));
+        bet.selections().stream()
+                .map(this::toSelectionMask)
+                .filter(Objects::nonNull)
+                .forEach(builder::addSelections);
+        return builder.build();
+    }
+
+    private TicketUpdated toTicketUpdated(EventEnvelope<?> envelope, TicketUpdatedData data) {
+        TicketUpdated.Builder builder = TicketUpdated.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setTicketId(data.ticketId())
+                .setAccountId(data.accountId())
+                .setStatus(data.status());
+
+        maybeSet(builder::setRefundAmount, toMoney(data.refundAmount(), data.currency()));
+        if (data.currency() != null) {
+            builder.setCurrency(data.currency());
+        }
+        maybeSet(builder::setReasonCode, data.reasonCode());
+        maybeSet(builder::setUpdatedAt, toTimestamp(data.updatedAt()));
+        return builder.build();
+    }
+
+    private RaceCreated toRaceCreated(EventEnvelope<?> envelope, RaceCreatedData data) {
+        RaceCreated.Builder builder = RaceCreated.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setRaceId(data.raceId())
+                .setMeetingId(data.meetingId());
+
+        if (data.raceNumber() != null) {
+            builder.setRaceNumber(data.raceNumber());
+        }
+        maybeSet(builder::setScheduledStartTime, toTimestamp(data.scheduledStart()));
+        maybeSet(builder::setMeetingName, data.meetingName());
+        maybeSet(builder::setVenue, data.venue());
+        return builder.build();
+    }
+
     private RaceOpened toRaceOpened(EventEnvelope<?> envelope, RaceOpenedData data) {
         RaceOpened.Builder builder = RaceOpened.newBuilder()
                 .setMetadata(toMetadata(envelope))
@@ -420,6 +613,20 @@ public class ProtobufEventMapper {
         builder.addAllPoolIds(data.poolIds());
         maybeSet(builder::setClosedAt, toTimestamp(data.closedAt()));
 
+        return builder.build();
+    }
+
+    private RaceCancelled toRaceCancelled(EventEnvelope<?> envelope, RaceCancelledData data) {
+        RaceCancelled.Builder builder = RaceCancelled.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setRaceId(data.raceId())
+                .setMeetingId(data.meetingId());
+
+        if (data.raceNumber() != null) {
+            builder.setRaceNumber(data.raceNumber());
+        }
+        maybeSet(builder::setReason, data.reason());
+        maybeSet(builder::setCancelledAt, toTimestamp(data.cancelledAt()));
         return builder.build();
     }
 
@@ -495,8 +702,13 @@ public class ProtobufEventMapper {
             return Channel.CHANNEL_UNSPECIFIED;
         }
         String normalised = channel.trim().toUpperCase().replace('-', '_');
+        String resolved = switch (normalised) {
+            case "ONLINE" -> "ONLINE_APP";
+            case "RETAIL" -> "RETAIL_TERMINAL";
+            default -> normalised;
+        };
         try {
-            return Channel.valueOf(normalised);
+            return Channel.valueOf(resolved);
         } catch (IllegalArgumentException ex) {
             return Channel.CHANNEL_UNSPECIFIED;
         }
@@ -504,6 +716,18 @@ public class ProtobufEventMapper {
 
     private String toOutcome(BetSettlementStatus status) {
         return status != null ? status.name() : "";
+    }
+
+    private LegOutcome toLegOutcome(LegSettlementOutcome outcome) {
+        if (outcome == null) {
+            return LegOutcome.LEG_OUTCOME_UNSPECIFIED;
+        }
+        return switch (outcome) {
+            case WIN -> LegOutcome.LEG_OUTCOME_WIN;
+            case LOSS -> LegOutcome.LEG_OUTCOME_LOSS;
+            case REFUND -> LegOutcome.LEG_OUTCOME_REFUND;
+            case VOID -> LegOutcome.LEG_OUTCOME_VOID;
+        };
     }
 
     private Timestamp toTimestamp(Instant instant) {

@@ -62,7 +62,7 @@ class KafkaPoolRegistrationEventPublisher {
                 context.command().totalStake(),
                 gross,
                 net,
-                context.command().receivedAt(),
+                context.command().requestedAt(),
                 aggregate.topSelections(5).stream()
                         .map(stake -> new PoolRegisterAcceptedData.SelectionStake(stake.selectionKey(), stake.totalStake()))
                         .collect(Collectors.toList())
@@ -72,7 +72,7 @@ class KafkaPoolRegistrationEventPublisher {
                         UUID.randomUUID().toString(),
                         "pool.register.accepted.v1",
                         EVENT_VERSION,
-                        context.command().receivedAt(),
+                        context.command().requestedAt(),
                         EVENT_SOURCE,
                         accepted)
                 .correlationId(context.command().betId())
@@ -97,13 +97,13 @@ class KafkaPoolRegistrationEventPublisher {
                 gross,
                 result.selectionTotal() == null ? BigDecimal.ZERO : result.selectionTotal().setScale(2, RoundingMode.HALF_UP),
                 aggregate.currency(),
-                context.command().receivedAt()
+                context.command().requestedAt()
         );
         EventEnvelope<BetRegisteredData> registeredEnvelope = EventEnvelope.<BetRegisteredData>builder(
                         UUID.randomUUID().toString(),
                         "betting.bet.registered.v1",
                         EVENT_VERSION,
-                        context.command().receivedAt(),
+                        context.command().requestedAt(),
                         EVENT_SOURCE,
                         betRegistered)
                 .correlationId(context.command().betId())
@@ -127,6 +127,7 @@ class KafkaPoolRegistrationEventPublisher {
                                 (left, right) -> right,
                                 LinkedHashMap::new
                         )),
+                aggregate.currency(),
                 aggregate.updatedAt()
         );
 
@@ -147,7 +148,7 @@ class KafkaPoolRegistrationEventPublisher {
             totalsBuilder.addMetadata("currency", aggregate.currency());
         }
         EventEnvelope<PoolTotalsUpdatedData> totalsEnvelope = totalsBuilder.build();
-        publisher.publish(KafkaTopics.POOL_EVENTS, totalsEnvelope);
+        publisher.publish(KafkaTopics.POOL_TOTALS, totalsEnvelope);
     }
 
     void publishRejected(PoolRegistrationRequestedContext context,

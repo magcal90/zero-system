@@ -1,5 +1,6 @@
 package com.zero.orchestrator.application.service;
 
+import com.zero.common.domain.events.settlement.LegSettlementOutcome;
 import com.zero.orchestrator.application.port.in.command.LegSettledCommand;
 import com.zero.orchestrator.application.port.in.command.StartWorkflowCommand;
 import com.zero.orchestrator.application.port.out.WorkflowEventPublisher;
@@ -42,10 +43,10 @@ class WorkflowServiceTest {
         assertThat(publisher.events).isNotEmpty();
         publisher.events.clear();
 
-        service.recordLegSettled(new LegSettledCommand(workflowId, betId, 1, Instant.parse("2025-02-01T00:10:00Z")));
+        service.recordLegSettled(new LegSettledCommand(workflowId, betId, 1, LegSettlementOutcome.WIN, false, Instant.parse("2025-02-01T00:10:00Z")));
         assertThat(publisher.events).hasSize(1);
 
-        service.recordLegSettled(new LegSettledCommand(workflowId, betId, 2, Instant.parse("2025-02-01T00:20:00Z")));
+        service.recordLegSettled(new LegSettledCommand(workflowId, betId, 2, LegSettlementOutcome.WIN, true, Instant.parse("2025-02-01T00:20:00Z")));
         Workflow workflow = repository.store.get(workflowId);
         assertThat(workflow.status()).isEqualTo(WorkflowStatus.COMPLETED);
     }

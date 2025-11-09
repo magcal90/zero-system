@@ -11,7 +11,6 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.kafka.core.KafkaTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -19,7 +18,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 class PoolRegistrationConsumerTest {
 
@@ -54,7 +52,7 @@ class PoolRegistrationConsumerTest {
                 "event-1",
                 "pool.register.requested.v1",
                 "v1",
-                command.receivedAt(),
+                command.requestedAt(),
                 command.betId(),
                 "wagering-service",
                 command
@@ -67,7 +65,7 @@ class PoolRegistrationConsumerTest {
         assertEquals("pool.register.accepted.v1", publisher.eventTypes.get(0));
         assertEquals("bet.registered", publisher.publishedTopics.get(1));
         assertEquals("betting.bet.registered.v1", publisher.eventTypes.get(1));
-        assertEquals("pool.events", publisher.publishedTopics.get(2));
+        assertEquals("pool.totals", publisher.publishedTopics.get(2));
         assertEquals("pool.totals.updated.v1", publisher.eventTypes.get(2));
     }
 
@@ -78,7 +76,7 @@ class PoolRegistrationConsumerTest {
                 "event-1",
                 "pool.register.requested.v1",
                 "v1",
-                command.receivedAt(),
+                command.requestedAt(),
                 command.betId(),
                 "wagering-service",
                 command
@@ -122,7 +120,7 @@ class PoolRegistrationConsumerTest {
         private final java.util.List<String> eventTypes = new java.util.ArrayList<>();
 
         KafkaEventPublisherMock() {
-            super(mock(KafkaTemplate.class), null);
+            super(null, null);
         }
 
         @Override

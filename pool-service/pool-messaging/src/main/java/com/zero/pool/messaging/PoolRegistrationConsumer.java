@@ -48,7 +48,7 @@ class PoolRegistrationConsumer extends KafkaEventConsumer<PoolRegistrationReques
     @Override
     protected void handle(EventEnvelope<PoolRegistrationRequestedData> envelope) {
         PoolRegistrationRequestedData payload = envelope.payload();
-        Instant occurredAt = payload.receivedAt() != null ? payload.receivedAt() : Instant.now();
+        Instant occurredAt = payload.requestedAt() != null ? payload.requestedAt() : Instant.now();
         PoolRegistrationRequestedContext context = new PoolRegistrationRequestedContext(payload, occurredAt);
 
         PoolRegistrationStateStore.PoolUpdateResult result = stateStore.register(

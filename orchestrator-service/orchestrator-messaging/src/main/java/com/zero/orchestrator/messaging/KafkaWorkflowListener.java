@@ -2,6 +2,7 @@ package com.zero.orchestrator.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.domain.events.settlement.LegSettlementOutcome;
 import com.zero.orchestrator.application.port.in.command.FailWorkflowCommand;
 import com.zero.orchestrator.application.port.in.command.LegSettledCommand;
 import com.zero.orchestrator.application.port.in.command.StartWorkflowCommand;
@@ -69,6 +70,8 @@ public class KafkaWorkflowListener {
                 uuid(payload.get("workflowId")),
                 uuid(payload.get("betId")),
                 integer(payload.getOrDefault("legNumber", payload.getOrDefault("leg", 1))),
+                outcome(payload.get("outcome")),
+                bool(payload.get("finalLeg")),
                 occurredAt
         );
         workflowService.recordLegSettled(command);
@@ -105,5 +108,36 @@ public class KafkaWorkflowListener {
 
     private String string(Object value) {
         return value == null ? "" : value.toString();
+    }
+
+    private boolean bool(Object value) {
+        if (value instanceof Boolean bool) {
+            return bool;
+        }
+        if (value instanceof String str && !str.isBlank()) {
+            return Boolean.parseBoolean(str);
+        }
+        if (value instanceof Number number) {
+            return number.intValue() != 0;
+        }
+        return false;
+    }
+
+    private LegSettlementOutcome outcome(Object value) {
+        if (value instanceof LegSettlementOutcome outcome) {
+            return outcome;
+        }
+        if (value instanceof String str && !str.isBlank()) {
+            String normalised = str.trim().toUpperCase();
+            if (normalised.startsWith("LEG_OUTCOME_")) {
+                normalised = normalised.substring("LEG_OUTCOME_".length());
+            }
+            try {
+                return LegSettlementOutcome.valueOf(normalised);
+            } catch (IllegalArgumentException ignored) {
+                return LegSettlementOutcome.WIN;
+            }
+        }
+        return LegSettlementOutcome.WIN;
     }
 }

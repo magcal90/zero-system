@@ -8,6 +8,7 @@ import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
 import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
+import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.wagering.domain.application.service.BetPlacementSaga;
 import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.BetPlacementSagaStatus;
@@ -207,6 +208,10 @@ class WalletDebitAcknowledgedConsumerTest {
 
         @Override
         public void publishWalletRefundRequested(EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundRequestedData> envelope) {
+        }
+
+        @Override
+        public void publishTicketIssued(EventEnvelope<TicketIssuedData> envelope) {
         }
 
         @Override

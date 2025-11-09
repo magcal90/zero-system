@@ -13,6 +13,7 @@ import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
+import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.common.domain.events.ticket.TicketUpdatedData;
 import com.zero.wagering.domain.core.BetPlacementService;
 import com.zero.wagering.domain.core.DefaultBetPlacementService;
@@ -156,6 +157,7 @@ class PlaceBetApplicationServiceTest {
         assertEquals(TicketStatus.ACCEPTED, ticket.status());
         assertEquals(1, ticket.acceptedCount());
         assertEquals(1, eventGateway.ticketUpdatedEvents.size());
+        assertEquals(1, eventGateway.ticketIssuedEvents.size());
         TicketUpdatedData payload = eventGateway.ticketUpdatedEvents.get(0).payload();
         assertEquals(ticket.ticketId(), payload.ticketId());
         assertEquals("ACCEPTED", payload.status());
@@ -311,6 +313,7 @@ class PlaceBetApplicationServiceTest {
         private final List<EventEnvelope<PoolRegistrationRequestedData>> poolRegisterRequestedEvents = new ArrayList<>();
         private EventEnvelope<WalletDebitRequestedData> walletDebitRequested;
         private final List<EventEnvelope<WalletRefundRequestedData>> walletRefundRequestedEvents = new ArrayList<>();
+        private final List<EventEnvelope<TicketIssuedData>> ticketIssuedEvents = new ArrayList<>();
         private final List<EventEnvelope<TicketUpdatedData>> ticketUpdatedEvents = new ArrayList<>();
 
         @Override
@@ -336,6 +339,11 @@ class PlaceBetApplicationServiceTest {
         @Override
         public void publishWalletRefundRequested(EventEnvelope<WalletRefundRequestedData> envelope) {
             walletRefundRequestedEvents.add(envelope);
+        }
+
+        @Override
+        public void publishTicketIssued(EventEnvelope<TicketIssuedData> envelope) {
+            ticketIssuedEvents.add(envelope);
         }
 
         @Override

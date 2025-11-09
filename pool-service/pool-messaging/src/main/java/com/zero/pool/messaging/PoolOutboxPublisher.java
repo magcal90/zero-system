@@ -110,7 +110,7 @@ public class PoolOutboxPublisher {
                 text(root, "eventId"),
                 eventType,
                 text(root, "eventVersion"),
-                Instant.parse(text(root, "timestamp")),
+                Instant.parse(timestamp(root)),
                 text(root, "correlationId"),
                 text(root, "source"),
                 payload
@@ -142,5 +142,17 @@ public class PoolOutboxPublisher {
             throw new IllegalArgumentException("Missing field '%s' in outbox payload".formatted(fieldName));
         }
         return child.asText();
+    }
+
+    private String timestamp(JsonNode node) {
+        JsonNode primary = node.get("occurredAt");
+        if (primary != null && !primary.isNull()) {
+            return primary.asText();
+        }
+        JsonNode legacy = node.get("timestamp");
+        if (legacy != null && !legacy.isNull()) {
+            return legacy.asText();
+        }
+        throw new IllegalArgumentException("Missing field 'occurredAt' (or legacy 'timestamp') in outbox payload");
     }
 }

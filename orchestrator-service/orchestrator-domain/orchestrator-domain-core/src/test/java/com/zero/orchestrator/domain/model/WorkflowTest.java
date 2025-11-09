@@ -1,5 +1,6 @@
 package com.zero.orchestrator.domain.model;
 
+import com.zero.common.domain.events.settlement.LegSettlementOutcome;
 import com.zero.orchestrator.domain.event.RollBetContinuedEvent;
 import com.zero.orchestrator.domain.event.WorkflowCompletedEvent;
 import org.junit.jupiter.api.Test;
@@ -28,14 +29,28 @@ class WorkflowTest {
         Workflow workflow = Workflow.start(UUID.randomUUID(), UUID.randomUUID(), 2, Instant.now());
         workflow.pullDomainEvents(); // clear initial event
 
-        workflow.recordLegSettled(1, Instant.parse("2025-02-01T01:00:00Z"));
+        workflow.recordLegSettled(1, LegSettlementOutcome.WIN, false, Instant.parse("2025-02-01T01:00:00Z"));
         assertThat(workflow.status()).isEqualTo(WorkflowStatus.WAITING_NEXT_LEG);
         assertThat(workflow.pullDomainEvents())
                 .hasSize(1)
                 .first()
                 .isInstanceOf(RollBetContinuedEvent.class);
 
-        workflow.recordLegSettled(2, Instant.parse("2025-02-01T01:05:00Z"));
+        workflow.recordLegSettled(2, LegSettlementOutcome.WIN, true, Instant.parse("2025-02-01T01:05:00Z"));
+        assertThat(workflow.status()).isEqualTo(WorkflowStatus.COMPLETED);
+        assertThat(workflow.pullDomainEvents())
+                .hasSize(1)
+                .first()
+                .isInstanceOf(WorkflowCompletedEvent.class);
+    }
+
+    @Test
+    void lossOutcomeCompletesWorkflowEvenIfNotFinalLeg() {
+        Workflow workflow = Workflow.start(UUID.randomUUID(), UUID.randomUUID(), 4, Instant.parse("2025-02-01T00:00:00Z"));
+        workflow.pullDomainEvents();
+
+        workflow.recordLegSettled(1, LegSettlementOutcome.LOSS, false, Instant.parse("2025-02-01T00:10:00Z"));
+
         assertThat(workflow.status()).isEqualTo(WorkflowStatus.COMPLETED);
         assertThat(workflow.pullDomainEvents())
                 .hasSize(1)

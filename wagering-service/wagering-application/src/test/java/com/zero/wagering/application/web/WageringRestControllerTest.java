@@ -173,6 +173,11 @@ class WageringRestControllerTest {
         }
 
         @Override
+        public void publishTicketIssued(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.ticket.TicketIssuedData> envelope) {
+            // no-op for tests
+        }
+
+        @Override
         public void publishTicketUpdated(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.ticket.TicketUpdatedData> envelope) {
             // no-op for tests
         }

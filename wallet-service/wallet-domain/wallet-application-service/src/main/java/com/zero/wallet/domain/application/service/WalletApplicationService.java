@@ -255,7 +255,7 @@ public class WalletApplicationService {
                 referenceId,
                 reason
         );
-        EventEnvelope<WalletDebitFailedData> envelope = envelope("wallet.debit.failed", correlationId, payload);
+        EventEnvelope<WalletDebitFailedData> envelope = envelope("account.wallet.debit-failed.v1", correlationId, payload);
         eventGateway.publishWalletDebitFailed(envelope);
     }
 

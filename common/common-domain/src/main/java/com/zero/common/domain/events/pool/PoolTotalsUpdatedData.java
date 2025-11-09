@@ -13,6 +13,7 @@ public record PoolTotalsUpdatedData(String poolId,
                                     BigDecimal grossPool,
                                     BigDecimal netPool,
                                     Map<String, BigDecimal> selectionTotals,
+                                    String currency,
                                     Instant updatedAt) {
 
     public PoolTotalsUpdatedData {
@@ -21,6 +22,9 @@ public record PoolTotalsUpdatedData(String poolId,
         Objects.requireNonNull(grossPool, "grossPool");
         Objects.requireNonNull(netPool, "netPool");
         selectionTotals = selectionTotals == null ? Map.of() : Map.copyOf(selectionTotals);
+        if (currency != null && currency.length() != 3) {
+            throw new IllegalArgumentException("currency must be a 3-letter ISO code");
+        }
         Objects.requireNonNull(updatedAt, "updatedAt");
     }
 }

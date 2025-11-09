@@ -121,7 +121,7 @@ class OutboxPublishingWalletEventGatewayTest {
         );
         EventEnvelope<WalletDebitFailedData> envelope = new EventEnvelope<>(
                 "evt-4",
-                "wallet.debit.failed",
+                "account.wallet.debit-failed.v1",
                 "v1",
                 Instant.parse("2025-01-04T00:00:00Z"),
                 "corr-4",

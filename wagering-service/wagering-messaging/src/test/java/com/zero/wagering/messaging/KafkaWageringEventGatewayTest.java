@@ -10,6 +10,7 @@ import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
+import com.zero.common.domain.events.ticket.TicketIssuedData;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -143,6 +144,53 @@ class KafkaWageringEventGatewayTest {
         gateway.publishWalletRefundRequested(envelope);
 
         assertEquals(KafkaTopics.WALLET_EVENTS, publisher.topic);
+        assertEquals(envelope, publisher.envelope);
+    }
+
+    @Test
+    void forwardsTicketIssuedEnvelopeToTicketTopic() {
+        BetSelection selection = new BetSelection(
+                BetPoolType.WIN,
+                SelectionFormat.SIMPLE,
+                List.of(0x1L),
+                1,
+                Map.of()
+        );
+        TicketIssuedData.TicketBet bet = new TicketIssuedData.TicketBet(
+                "bet-1",
+                "pool-1",
+                BetPoolType.WIN,
+                BigDecimal.ONE,
+                BigDecimal.ONE,
+                1,
+                BigDecimal.ONE,
+                List.of(selection),
+                Instant.now()
+        );
+        TicketIssuedData payload = new TicketIssuedData(
+                "ticket-1",
+                "acct-1",
+                "ONLINE",
+                "HKD",
+                BigDecimal.ONE,
+                Instant.now(),
+                1,
+                0,
+                List.of(bet)
+        );
+        EventEnvelope<TicketIssuedData> envelope = new EventEnvelope<>(
+                "event-ticket",
+                "wagering.ticket-issued.v1",
+                "v1",
+                Instant.now(),
+                "corr-ticket",
+                "wagering-service",
+                payload
+        );
+
+        gateway.publishTicketIssued(envelope);
+
+        assertEquals(KafkaTopics.TICKET_EVENTS, publisher.topic);
         assertEquals(envelope, publisher.envelope);
     }
 

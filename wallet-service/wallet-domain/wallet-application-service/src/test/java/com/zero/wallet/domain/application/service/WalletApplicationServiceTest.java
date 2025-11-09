@@ -80,7 +80,7 @@ class WalletApplicationServiceTest {
         assertTrue(eventGateway.debitedEvents.isEmpty());
         assertEquals(1, eventGateway.debitFailedEvents.size());
         EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
-        assertEquals("wallet.debit.failed", failedEnvelope.eventType());
+        assertEquals("account.wallet.debit-failed.v1", failedEnvelope.eventType());
         assertEquals("INSUFFICIENT_FUNDS", failedEnvelope.payload().reason());
         assertEquals("bet-2", failedEnvelope.payload().referenceId());
     }
@@ -104,7 +104,7 @@ class WalletApplicationServiceTest {
         assertTrue(eventGateway.debitedEvents.isEmpty());
         assertEquals(1, eventGateway.debitFailedEvents.size());
         EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
-        assertEquals("wallet.debit.failed", failedEnvelope.eventType());
+        assertEquals("account.wallet.debit-failed.v1", failedEnvelope.eventType());
         assertEquals("ACCOUNT_MISMATCH", failedEnvelope.payload().reason());
     }
 
@@ -127,7 +127,7 @@ class WalletApplicationServiceTest {
         assertTrue(eventGateway.debitedEvents.isEmpty());
         assertEquals(1, eventGateway.debitFailedEvents.size());
         EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
-        assertEquals("wallet.debit.failed", failedEnvelope.eventType());
+        assertEquals("account.wallet.debit-failed.v1", failedEnvelope.eventType());
         assertEquals("CURRENCY_MISMATCH", failedEnvelope.payload().reason());
     }
 

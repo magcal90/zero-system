@@ -56,7 +56,7 @@ public class WalletOutboxPublisher {
         eventTypeMapping.put("account.wallet.debited.v1", WalletDebitedData.class);
         eventTypeMapping.put("account.wallet.credited.v1", WalletCreditedData.class);
         eventTypeMapping.put("account.wallet.refunded.v1", WalletRefundedData.class);
-        eventTypeMapping.put("wallet.debit.failed", WalletDebitFailedData.class);
+        eventTypeMapping.put("account.wallet.debit-failed.v1", WalletDebitFailedData.class);
     }
 
     @Scheduled(fixedDelayString = "${zero.wallet.outbox.poll-interval:PT5S}")
@@ -109,7 +109,7 @@ public class WalletOutboxPublisher {
                 text(root, "eventId"),
                 eventType,
                 text(root, "eventVersion"),
-                Instant.parse(text(root, "timestamp")),
+                Instant.parse(timestamp(root)),
                 text(root, "correlationId"),
                 text(root, "source"),
                 payload
@@ -140,6 +140,18 @@ public class WalletOutboxPublisher {
             throw new IllegalArgumentException("Missing field '%s' in outbox payload".formatted(fieldName));
         }
         return child.asText();
+    }
+
+    private String timestamp(JsonNode node) {
+        JsonNode occurredAt = node.get("occurredAt");
+        if (occurredAt != null && !occurredAt.isNull()) {
+            return occurredAt.asText();
+        }
+        JsonNode legacy = node.get("timestamp");
+        if (legacy != null && !legacy.isNull()) {
+            return legacy.asText();
+        }
+        throw new IllegalArgumentException("Missing field 'occurredAt' (or legacy 'timestamp') in outbox payload");
     }
 
     private byte[] safeBytes(String value) {

@@ -10,7 +10,9 @@ import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
+import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.common.domain.events.ticket.TicketUpdatedData;
+import com.zero.common.domain.bets.Bet;
 import com.zero.wagering.domain.core.BetDescriptor;
 import com.zero.wagering.domain.core.BetPlacementRequest;
 import com.zero.wagering.domain.core.BetPlacementService;
@@ -34,6 +36,7 @@ public class PlaceBetApplicationService {
     private static final String EVENT_TYPE_BET_PLACED = "betting.bet.placed.v1";
     private static final String EVENT_TYPE_POOL_REGISTER_REQUESTED = "pool.register.requested.v1";
     private static final String EVENT_TYPE_WALLET_DEBIT_REQUESTED = "account.wallet.debit-requested.v1";
+    private static final String EVENT_TYPE_TICKET_ISSUED = "wagering.ticket-issued.v1";
     private static final String EVENT_TYPE_TICKET_UPDATED = "wagering.ticket.updated.v1";
     private static final String EVENT_VERSION = "v1";
     private static final String EVENT_SOURCE = "wagering-service";
@@ -261,6 +264,9 @@ public class PlaceBetApplicationService {
                 payload
         );
         eventGateway.publishTicketUpdated(envelope);
+        if (!result.acceptedBets().isEmpty()) {
+            publishTicketIssued(ticket, result.acceptedBets(), saga.correlationId(), occurredAt);
+        }
     }
 
     public void handlePoolRegisterRejected(BetRejectedData betRejected, Instant occurredAt) {
@@ -485,7 +491,7 @@ public class PlaceBetApplicationService {
 
     private void publishBetPlaced(String ticketId,
                                   String correlationId,
-                                  com.zero.common.domain.bets.Bet bet,
+                                  Bet bet,
                                   Instant occurredAt,
                                   String channel,
                                   String currency) {
@@ -516,7 +522,7 @@ public class PlaceBetApplicationService {
     }
 
     private void publishPoolRegisterRequested(BetPlacementSaga saga,
-                                              com.zero.common.domain.bets.Bet bet,
+                                              Bet bet,
                                               Instant occurredAt) {
         PoolRegistrationRequestedData payload = new PoolRegistrationRequestedData(
                 saga.ticketId(),
@@ -546,6 +552,54 @@ public class PlaceBetApplicationService {
         );
 
         eventGateway.publishPoolRegistrationRequested(envelope);
+    }
+
+    private void publishTicketIssued(WageringTicket ticket,
+                                     List<Bet> acceptedBets,
+                                     String correlationId,
+                                     Instant occurredAt) {
+        BigDecimal totalStake = acceptedBets.stream()
+                .map(Bet::totalStake)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<TicketIssuedData.TicketBet> betDetails = acceptedBets.stream()
+                .map(this::toTicketBet)
+                .collect(Collectors.toList());
+
+        TicketIssuedData payload = new TicketIssuedData(
+                ticket.ticketId(),
+                ticket.accountId(),
+                ticket.channel(),
+                ticket.currency(),
+                totalStake,
+                occurredAt,
+                ticket.acceptedCount(),
+                ticket.rejectedCount(),
+                betDetails
+        );
+        EventEnvelope<TicketIssuedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                EVENT_TYPE_TICKET_ISSUED,
+                EVENT_VERSION,
+                occurredAt,
+                correlationId,
+                EVENT_SOURCE,
+                payload
+        );
+        eventGateway.publishTicketIssued(envelope);
+    }
+
+    private TicketIssuedData.TicketBet toTicketBet(Bet bet) {
+        return new TicketIssuedData.TicketBet(
+                bet.betId(),
+                bet.poolId(),
+                bet.selections().get(0).poolType(),
+                bet.betUnit(),
+                bet.baseStake(),
+                bet.combinationsCount(),
+                bet.totalStake(),
+                bet.selections(),
+                bet.createdAt()
+        );
     }
 
     private WageringTicket buildRejectedTicket(BetPlacementSaga saga,

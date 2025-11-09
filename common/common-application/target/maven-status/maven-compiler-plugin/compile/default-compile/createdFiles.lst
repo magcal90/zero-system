@@ -12,6 +12,7 @@ com/zero/common/application/grpc/GrpcClientConfiguration.class
 com/zero/common/application/kafka/KafkaProducerConfiguration.class
 com/zero/common/application/messaging/MessagingAutoConfiguration.class
 com/zero/common/application/schema/EnvelopeValidator.class
+com/zero/common/application/outbox/OutboxMessageDescriptor.class
 com/zero/common/application/messaging/KafkaEventConsumer.class
 com/zero/common/application/grpc/GrpcClientProperties$Endpoint.class
 com/zero/common/application/schema/SchemaRegistryResolver.class
