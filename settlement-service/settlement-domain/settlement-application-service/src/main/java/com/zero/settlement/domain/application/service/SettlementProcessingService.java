@@ -72,13 +72,14 @@ public class SettlementProcessingService {
     }
 
     public void recordRegisteredBet(BetRegisteredData betRegistered) {
+        BigDecimal stake = betRegistered.stake() != null ? betRegistered.stake() : BigDecimal.ZERO;
         SettlementBet bet = new SettlementBet(
                 betRegistered.betId(),
                 betRegistered.ticketId(),
                 betRegistered.accountId(),
                 betRegistered.poolId(),
                 betRegistered.selectionIndex(),
-                betRegistered.totalStake() == null ? BigDecimal.ZERO : betRegistered.totalStake(),
+                stake,
                 betRegistered.currency()
         );
         repository.saveBet(bet);

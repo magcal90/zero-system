@@ -36,19 +36,22 @@ public class KafkaEventInfoListener {
         this.raceProjectionService = raceProjectionService;
     }
 
-    @KafkaListener(topics = {
-            "race.created",
-            "race.opened",
-            "race.closed",
-            "race.result",
-            "race.abandoned",
-            "pool.totals",
-            "pool.activated",
-            "bet.settled",
-            "wallet.credit.completed",
-            "bet.registered",
-            "bet.events"
-    }, groupId = "event-info-service")
+    private static final String TOPIC_EVENT = "zero.event.evt.v1";
+    private static final String TOPIC_POOL = "zero.pool.evt.v1";
+    private static final String TOPIC_SETTLEMENT = "zero.settlement.evt.v1";
+    private static final String TOPIC_WALLET = "zero.wallet.evt.v1";
+    private static final String TOPIC_WAGERING = "zero.wagering.evt.v1";
+
+    @KafkaListener(
+            topics = {
+                    TOPIC_EVENT,
+                    TOPIC_POOL,
+                    TOPIC_SETTLEMENT,
+                    TOPIC_WALLET,
+                    TOPIC_WAGERING
+            },
+            groupId = "event-info-service"
+    )
     public void consume(@Payload String message, ConsumerRecord<String, String> record) {
         try {
             EventEnvelope envelope = objectMapper.readValue(message, EventEnvelope.class);

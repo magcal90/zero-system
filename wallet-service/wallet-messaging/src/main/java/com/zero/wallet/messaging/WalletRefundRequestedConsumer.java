@@ -38,7 +38,7 @@ public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefu
         this.deadLetterPublisher = deadLetterPublisher;
     }
 
-    @KafkaListener(topics = KafkaTopics.WALLET_EVENTS, groupId = "wallet-refund-requests")
+    @KafkaListener(topics = KafkaTopics.WALLET_COMMANDS, groupId = "wallet-refund-requests")
     public void onMessage(@Payload EventEnvelope<WalletRefundRequestedData> envelope) {
         if (!EVENT_TYPE.equals(envelope.eventType())) {
             LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());

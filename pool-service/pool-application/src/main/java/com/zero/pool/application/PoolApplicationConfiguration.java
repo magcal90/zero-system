@@ -10,8 +10,12 @@ import com.zero.pool.domain.application.service.PoolQueryService;
 import com.zero.pool.domain.application.service.PoolRecordingService;
 import com.zero.pool.domain.application.service.PoolRegistrationCoordinator;
 import com.zero.pool.domain.application.service.PoolRepository;
+import com.zero.pool.domain.application.service.PoolReconciliationService;
+import com.zero.pool.domain.application.service.PoolReconciliationViewRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
 
 @Configuration
 public class PoolApplicationConfiguration {
@@ -20,6 +24,11 @@ public class PoolApplicationConfiguration {
     PoolRecordingService poolRecordingService(PoolRepository poolRepository,
                                               PoolEventGateway poolEventGateway) {
         return new PoolRecordingService(poolRepository, poolEventGateway);
+    }
+
+    @Bean
+    Clock poolClock() {
+        return Clock.systemUTC();
     }
 
     @Bean
@@ -48,5 +57,10 @@ public class PoolApplicationConfiguration {
                                        PoolRepository poolRepository,
                                        PoolOddsProjectionWriter projectionWriter) {
         return new PoolQueryService(definitionRepository, poolRepository, projectionWriter);
+    }
+
+    @Bean
+    PoolReconciliationService poolReconciliationService(PoolReconciliationViewRepository viewRepository) {
+        return new PoolReconciliationService(viewRepository);
     }
 }

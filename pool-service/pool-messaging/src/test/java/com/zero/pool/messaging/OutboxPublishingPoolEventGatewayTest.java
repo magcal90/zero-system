@@ -107,7 +107,7 @@ class OutboxPublishingPoolEventGatewayTest {
 
         gateway.publishBetRegistered(envelope);
 
-        verifyPersisted(KafkaTopics.BET_EVENTS, "bet-1", envelope);
+        verifyPersisted(KafkaTopics.POOL_EVENTS, "bet-1", envelope);
     }
 
     @Test
@@ -133,7 +133,7 @@ class OutboxPublishingPoolEventGatewayTest {
 
         gateway.publishBetRejected(envelope);
 
-        verifyPersisted(KafkaTopics.BET_EVENTS, "bet-2", envelope);
+        verifyPersisted(KafkaTopics.POOL_EVENTS, "bet-2", envelope);
     }
 
     private void verifyPersisted(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {

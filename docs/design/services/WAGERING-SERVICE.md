@@ -27,7 +27,7 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
 ## 3) Responsibilities
 
 1. **Bet Validation**
-    - Race/pool open (from Event Service projection).
+    - Race/pool open sourced from the cached `PoolStateProjection`, a persisted view (`wagering_pool_state`) built from Pool/Event lifecycle Kafka topics.
     - Selection schema + size limits (e.g., WIN/PLACE optimized mask, exotics via mask list).
     - Stake min/max, channel/account checks, risk controls.
 2. **Bet Calculation**
@@ -168,6 +168,7 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
 
 - `ticket_view` (by ticketId/accountId)
 - `bet_view` (status timeline, reasons for rejection)
+- `pool_availability_view` (backed by `wagering_pool_state`, exposed via `/api/v1/wagering/pools/availability` and `/api/v1/wagering/pools/{poolId}/availability`)
 - **HTTP/GraphQL (read-only)**:
     - `GET /api/tickets/{ticketId}`
     - `GET /api/accounts/{accountId}/tickets?from&to&page&size`

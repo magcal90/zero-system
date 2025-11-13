@@ -10,6 +10,7 @@ import java.util.Optional;
 
 @Component("redisPoolOddsProjectionWriter")
 @ConditionalOnBean(RedisTemplate.class)
+@org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean(PoolOddsProjectionWriter.class)
 public class RedisPoolOddsProjectionWriter implements PoolOddsProjectionWriter {
 
     private final RedisTemplate<String, PoolOddsView> redisTemplate;

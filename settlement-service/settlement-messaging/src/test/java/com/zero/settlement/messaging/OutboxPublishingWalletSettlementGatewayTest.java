@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.Any;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.KafkaEventPublisher;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.dataaccess.outbox.OutboxMessageEntity;
 import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
@@ -34,6 +35,7 @@ class OutboxPublishingWalletSettlementGatewayTest {
     private OutboxMessageRepository outboxRepository;
     private KafkaTemplate<String, byte[]> kafkaTemplate;
     private ProtobufEventMapper eventMapper;
+    private ProtobufEnvelopeMapper envelopeMapper;
     private KafkaEventPublisher publisher;
     private OutboxPublishingWalletSettlementGateway gateway;
 
@@ -42,13 +44,14 @@ class OutboxPublishingWalletSettlementGatewayTest {
         outboxRepository = mock(OutboxMessageRepository.class);
         kafkaTemplate = mock(KafkaTemplate.class);
         eventMapper = mock(ProtobufEventMapper.class);
-        publisher = new KafkaEventPublisher(kafkaTemplate, eventMapper);
+        envelopeMapper = new ProtobufEnvelopeMapper(eventMapper);
+        publisher = new KafkaEventPublisher(kafkaTemplate, envelopeMapper);
         gateway = new OutboxPublishingWalletSettlementGateway(outboxRepository, new ObjectMapper(), publisher);
 
         when(eventMapper.toMessage(any())).thenReturn(Any.getDefaultInstance());
         SettableListenableFuture<SendResult<String, byte[]>> future = new SettableListenableFuture<>();
         future.set(new SendResult<>(
-                new ProducerRecord<>(KafkaTopics.WALLET_EVENTS, "key", new byte[0]),
+                new ProducerRecord<>(KafkaTopics.WALLET_COMMANDS, "key", new byte[0]),
                 null
         ));
         when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(future);
@@ -97,7 +100,7 @@ class OutboxPublishingWalletSettlementGatewayTest {
         ArgumentCaptor<ProducerRecord<String, byte[]>> recordCaptor = ArgumentCaptor.forClass(ProducerRecord.class);
         verify(kafkaTemplate).send(recordCaptor.capture());
         ProducerRecord<String, byte[]> record = recordCaptor.getValue();
-        assertThat(record.topic()).isEqualTo(KafkaTopics.WALLET_EVENTS);
+        assertThat(record.topic()).isEqualTo(KafkaTopics.WALLET_COMMANDS);
         assertThat(record.key()).isEqualTo(payload.accountId());
         assertThat(new String(record.headers().lastHeader("message-id").value())).isEqualTo(envelope.eventId());
         assertThat(new String(record.headers().lastHeader("reason").value())).isEqualTo("SETTLEMENT_PAYOUT");

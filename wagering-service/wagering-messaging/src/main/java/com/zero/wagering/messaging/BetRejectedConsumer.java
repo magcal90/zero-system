@@ -29,7 +29,7 @@ class BetRejectedConsumer extends KafkaEventConsumer<BetRejectedData> {
         this.placeBetApplicationService = placeBetApplicationService;
     }
 
-    @KafkaListener(topics = KafkaTopics.BET_EVENTS, groupId = "wagering-bet-rejected")
+    @KafkaListener(topics = KafkaTopics.POOL_EVENTS, groupId = "wagering-bet-rejected")
     public void onMessage(@Payload EventEnvelope<BetRejectedData> envelope) {
         if (!EVENT_TYPE.equals(envelope.eventType())) {
             LOGGER.debug("Ignoring bet event type {}", envelope.eventType());

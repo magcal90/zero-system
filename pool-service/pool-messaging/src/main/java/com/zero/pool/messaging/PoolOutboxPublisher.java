@@ -9,7 +9,10 @@ import com.zero.common.dataaccess.outbox.OutboxMessageStatus;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.bets.BetRejectedData;
+import com.zero.common.domain.events.pool.PoolRegisterAcceptedData;
+import com.zero.common.domain.events.pool.PoolRegisterRejectedData;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
+import com.zero.common.domain.events.pool.PoolTotalsUpdatedData;
 import com.zero.common.domain.events.pool.PoolUpdatedData;
 import com.zero.infrastructure.outbox.OutboxProperties;
 import com.google.protobuf.Message;
@@ -55,6 +58,9 @@ public class PoolOutboxPublisher {
         this.outboxProperties = outboxProperties;
         payloadTypeByEvent.put("pool.updated.v1", PoolUpdatedData.class);
         payloadTypeByEvent.put("pool.snapshot.v1", PoolSnapshotData.class);
+        payloadTypeByEvent.put("pool.register.accepted.v1", PoolRegisterAcceptedData.class);
+        payloadTypeByEvent.put("pool.register.rejected.v1", PoolRegisterRejectedData.class);
+        payloadTypeByEvent.put("pool.totals.updated.v1", PoolTotalsUpdatedData.class);
         payloadTypeByEvent.put("betting.bet.registered.v1", BetRegisteredData.class);
         payloadTypeByEvent.put("betting.bet.rejected.v1", BetRejectedData.class);
     }

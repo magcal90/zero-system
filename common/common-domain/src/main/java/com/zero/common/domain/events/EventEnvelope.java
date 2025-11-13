@@ -10,6 +10,12 @@ import java.util.Optional;
 /**
  * Canonical event envelope shared across every Kafka topic.
  */
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
 public final class EventEnvelope<T> {
 
     private final String eventId;
@@ -38,6 +44,32 @@ public final class EventEnvelope<T> {
                 .correlationId(correlationId)
                 .producedAt(timestamp)
                 .partitionKey(correlationId));
+    }
+
+    @JsonCreator
+    public EventEnvelope(@JsonProperty("eventId") String eventId,
+                         @JsonProperty("eventType") String eventType,
+                         @JsonProperty("eventVersion") String eventVersion,
+                         @JsonProperty("occurredAt") Instant occurredAt,
+                         @JsonProperty("source") String source,
+                         @JsonProperty("payload") T payload,
+                         @JsonProperty("correlationId") String correlationId,
+                         @JsonProperty("producedAt") Instant producedAt,
+                         @JsonProperty("partitionKey") String partitionKey,
+                         @JsonProperty("schemaRef") String schemaRef,
+                         @JsonProperty("schemaVersion") String schemaVersion,
+                         @JsonProperty("tenantId") String tenantId,
+                         @JsonProperty("causationId") String causationId,
+                         @JsonProperty("metadata") Map<String, String> metadata) {
+        this(builder(eventId, eventType, eventVersion, occurredAt, source, payload)
+                .correlationId(correlationId)
+                .producedAt(producedAt != null ? producedAt : occurredAt)
+                .partitionKey(partitionKey)
+                .schemaRef(schemaRef)
+                .schemaVersion(schemaVersion)
+                .tenantId(tenantId)
+                .causationId(causationId)
+                .metadata(metadata != null ? metadata : Collections.emptyMap()));
     }
 
     private EventEnvelope(Builder<T> builder) {
@@ -72,58 +104,72 @@ public final class EventEnvelope<T> {
         return eventId;
     }
 
+    @JsonProperty("eventType")
     public String eventType() {
         return eventType;
     }
 
+    @JsonProperty("eventVersion")
     public String eventVersion() {
         return eventVersion;
     }
 
+    @JsonIgnore
     public Instant timestamp() {
         return occurredAt;
     }
 
+    @JsonProperty("occurredAt")
     public Instant occurredAt() {
         return occurredAt;
     }
 
+    @JsonProperty("producedAt")
     public Instant producedAt() {
         return producedAt;
     }
 
+    @JsonProperty("correlationId")
     public String correlationId() {
         return correlationId;
     }
 
+    @JsonProperty("causationId")
     public Optional<String> causationId() {
         return Optional.ofNullable(causationId);
     }
 
+    @JsonProperty("tenantId")
     public Optional<String> tenantId() {
         return Optional.ofNullable(tenantId);
     }
 
+    @JsonProperty("partitionKey")
     public Optional<String> partitionKey() {
         return Optional.ofNullable(partitionKey);
     }
 
+    @JsonProperty("schemaRef")
     public Optional<String> schemaRef() {
         return Optional.ofNullable(schemaRef);
     }
 
+    @JsonProperty("schemaVersion")
     public Optional<String> schemaVersion() {
         return Optional.ofNullable(schemaVersion);
     }
 
+    @JsonProperty("source")
     public String source() {
         return source;
     }
 
+    @JsonProperty("payload")
     public T payload() {
         return payload;
     }
 
+    @JsonProperty("metadata")
     public Map<String, String> metadata() {
         return metadata;
     }

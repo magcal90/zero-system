@@ -34,7 +34,7 @@ public class RaceClosedConsumer extends KafkaEventConsumer<RaceClosedData> {
         this.lifecycleService = lifecycleService;
     }
 
-    @KafkaListener(topics = KafkaTopics.RACE_EVENTS, groupId = "pool-race-closed")
+    @KafkaListener(topics = KafkaTopics.EVENT_EVENTS, groupId = "pool-race-closed")
     public void onMessage(@Payload EventEnvelope<RaceClosedData> envelope) {
         if (!SUPPORTED_EVENT_TYPES.contains(envelope.eventType())) {
             LOGGER.debug("Ignoring race event {}", envelope.eventType());

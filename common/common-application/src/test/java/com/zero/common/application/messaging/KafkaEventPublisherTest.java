@@ -41,7 +41,8 @@ class KafkaEventPublisherTest {
                 return StringValue.of("payload");
             }
         };
-        publisher = new KafkaEventPublisher(kafkaTemplate, eventMapper);
+        ProtobufEnvelopeMapper envelopeMapper = new ProtobufEnvelopeMapper(eventMapper);
+        publisher = new KafkaEventPublisher(kafkaTemplate, envelopeMapper);
     }
 
     @Test

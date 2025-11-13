@@ -86,7 +86,7 @@ Always propose the next smallest, meaningful micro-commit (≤1 hour of coding) 
 
 ## 🧩 Module Entry Prompts
 
-### 🏇 WAGERING-SERVICE
+### 🏇 WAGERING-SERVICEprocee
 ```
 Continue coding the wagering-service based on docs/design/services/WAGERING-SERVICE.md.
 Follow the PlaceBet, Ticket, and RollBet sections. Implement the next missing class or test per design without asking me to choose.

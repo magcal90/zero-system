@@ -5,7 +5,10 @@ import com.zero.common.application.messaging.KafkaEventConsumer;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
+import com.zero.pool.domain.application.service.PendingBetRepository;
+import com.zero.pool.domain.application.service.PoolRegistrationCoordinator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -13,6 +16,7 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Kafka consumer handling pool registration commands.
@@ -24,19 +28,19 @@ class PoolRegistrationConsumer extends KafkaEventConsumer<PoolRegistrationReques
     private static final String EVENT_TYPE = "pool.register.requested.v1";
     private static final String SCHEMA_REFERENCE = "events/pool.register.requested.v1.json";
 
-    private final PoolRegistrationStateStore stateStore;
-    private final KafkaPoolRegistrationEventPublisher eventPublisher;
+    private final PendingBetRepository pendingBetRepository;
+    private final PoolRegistrationCoordinator coordinator;
 
-    PoolRegistrationConsumer(PoolRegistrationStateStore stateStore,
-                             KafkaPoolRegistrationEventPublisher eventPublisher,
+    PoolRegistrationConsumer(PendingBetRepository pendingBetRepository,
+                             PoolRegistrationCoordinator coordinator,
                              EnvelopeValidator envelopeValidator,
                              PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
-        this.stateStore = stateStore;
-        this.eventPublisher = eventPublisher;
+        this.pendingBetRepository = pendingBetRepository;
+        this.coordinator = coordinator;
     }
 
-    @KafkaListener(topics = KafkaTopics.POOL_EVENTS, groupId = "pool-register-requested")
+    @KafkaListener(topics = KafkaTopics.POOL_COMMANDS, groupId = "pool-register-requested")
     public void onMessage(@Payload EventEnvelope<PoolRegistrationRequestedData> envelope) {
         if (!EVENT_TYPE.equals(envelope.eventType())) {
             LOGGER.debug("Ignoring pool event type {}", envelope.eventType());
@@ -48,25 +52,30 @@ class PoolRegistrationConsumer extends KafkaEventConsumer<PoolRegistrationReques
     @Override
     protected void handle(EventEnvelope<PoolRegistrationRequestedData> envelope) {
         PoolRegistrationRequestedData payload = envelope.payload();
-        Instant occurredAt = payload.requestedAt() != null ? payload.requestedAt() : Instant.now();
-        PoolRegistrationRequestedContext context = new PoolRegistrationRequestedContext(payload, occurredAt);
+        BetPlacedData betPlaced = pendingBetRepository.findByBetId(payload.betId())
+                .orElseGet(() -> toBetPlaced(payload));
+        coordinator.completeRegistration(betPlaced);
+    }
 
-        PoolRegistrationStateStore.PoolUpdateResult result = stateStore.register(
-                payload.betId(),
-                payload.poolId(),
-                payload.product(),
-                payload.selections(),
-                payload.totalStake(),
-                payload.currency(),
-                occurredAt
+    private BetPlacedData toBetPlaced(PoolRegistrationRequestedData command) {
+        return new BetPlacedData(
+                command.ticketId(),
+                command.betId(),
+                command.accountId(),
+                command.poolId(),
+                firstSelection(command.selections()),
+                command.totalStake(),
+                command.currency(),
+                command.channel(),
+                "PENDING",
+                command.requestedAt()
         );
+    }
 
-        if (result.status() == PoolRegistrationStateStore.Status.ACCEPTED) {
-            eventPublisher.publishAccepted(context, result);
-        } else {
-            eventPublisher.publishRejected(context,
-                    result.reason() != null ? result.reason() : "REJECTED",
-                    result.description());
+    private com.zero.common.domain.BetSelection firstSelection(List<com.zero.common.domain.BetSelection> selections) {
+        if (selections == null || selections.isEmpty()) {
+            return null;
         }
+        return selections.get(0);
     }
 }

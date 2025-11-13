@@ -15,6 +15,7 @@ import com.zero.wagering.domain.application.service.BetPlacementSaga;
 import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.BetSelectionCommand;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
+import com.zero.wagering.domain.application.service.PoolAvailabilityService;
 import com.zero.wagering.domain.application.service.PlaceBetCommand;
 import com.zero.wagering.domain.application.service.PlaceBetResult;
 import com.zero.wagering.domain.application.service.TicketRepository;
@@ -138,7 +139,7 @@ class WalletRefundFlowIntegrationTest {
         assertThat(payload.currency()).isEqualTo(command.currency());
         assertThat(payload.reasonCode()).isEqualTo("POOL_CLOSED");
 
-        List<EventEnvelope<?>> walletEvents = recordingKafkaEventPublisher.topicEvents(KafkaTopics.WALLET_EVENTS);
+        List<EventEnvelope<?>> walletEvents = recordingKafkaEventPublisher.topicEvents(KafkaTopics.WALLET_COMMANDS);
         assertThat(walletEvents)
                 .anyMatch(envelope -> "account.wallet.refund-requested.v1".equals(envelope.eventType()));
     }
@@ -190,6 +191,12 @@ class WalletRefundFlowIntegrationTest {
         @Primary
         PayloadValidator testPayloadValidator() {
             return new NoopPayloadValidator();
+        }
+
+        @Bean
+        @Primary
+        PoolAvailabilityService poolAvailabilityService() {
+            return PoolAvailabilityService.alwaysOpen();
         }
     }
 

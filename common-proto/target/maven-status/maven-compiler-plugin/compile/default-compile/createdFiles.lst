@@ -5,6 +5,7 @@ com/zero/events/bet/v1/BetRegistered.class
 com/zero/events/wallet/v1/WalletDebitCompletedOrBuilder.class
 com/zero/settlement/v1/SettlementServiceGrpc$3.class
 com/zero/common/v1/Attribute$Builder.class
+com/zero/events/common/v1/EventEnvelope$1.class
 com/zero/settlement/v1/PublishAck$1.class
 com/zero/events/pool/v1/PoolActivatedOuterClass.class
 com/zero/events/pool/v1/PoolSnapshotOrBuilder.class
@@ -18,7 +19,9 @@ com/zero/events/ticket/v1/TicketUpdatedOrBuilder.class
 com/zero/selection/v1/BetSelectionMaskOrBuilder.class
 com/zero/events/ticket/v1/TicketUpdated$Builder.class
 com/zero/settlement/v1/SettlementServiceGrpc.class
+com/zero/wagering/v1/PlaceBetCommand$BetEntry$1.class
 com/zero/events/ticket/v1/TicketIssuedOuterClass.class
+com/zero/wagering/v1/PlaceBetCommandOuterClass.class
 com/zero/events/settlement/v1/LegSettled$1.class
 com/zero/events/pool/v1/PoolSnapshot$SelectionTotalsDefaultEntryHolder.class
 com/zero/events/wallet/v1/WalletCreditedOrBuilder.class
@@ -40,6 +43,7 @@ com/zero/events/race/v1/RaceRunnerResultOrBuilder.class
 com/zero/settlement/v1/RollBetLegResult$Builder.class
 com/zero/events/ticket/v1/TicketUpdatedOuterClass.class
 com/zero/events/common/v1/EventMetadata$1.class
+com/zero/events/wallet/v1/WalletDebitFailedOrBuilder.class
 com/zero/events/race/v1/RaceClosedOuterClass.class
 com/zero/events/pool/v1/PoolRegisterRequestedOuterClass.class
 com/zero/events/wallet/v1/WalletCreditRequested$Builder.class
@@ -75,7 +79,9 @@ com/zero/pool/v1/PoolServiceGrpc$3.class
 com/zero/wallet/v1/DebitResponse.class
 com/zero/events/ticket/v1/TicketBetOrBuilder.class
 com/zero/wallet/v1/CreditResponseOrBuilder.class
+com/zero/wagering/v1/PlaceBetCommand$1.class
 com/zero/events/pool/v1/BetSettledOuterClass.class
+com/zero/wagering/v1/PlaceBetCommand$BetEntryOrBuilder.class
 com/zero/events/dividend/v1/DividendDeclared.class
 com/zero/events/dividend/v1/DividendDeclaredOuterClass.class
 com/zero/events/ticket/v1/TicketIssuedOrBuilder.class
@@ -86,8 +92,11 @@ com/zero/wagering/v1/GetTicketRequestOrBuilder.class
 com/zero/pool/v1/PoolServiceGrpc.class
 com/zero/settlement/v1/SettlementServiceGrpc$SettlementServiceFutureStub.class
 com/zero/events/wallet/v1/WalletDebitRequestedOuterClass.class
+com/zero/events/common/v1/EventEnvelope$Builder.class
 com/zero/pool/v1/GetPoolStateResponseOrBuilder.class
+com/zero/wagering/v1/PlaceBetCommandOrBuilder.class
 com/zero/settlement/v1/PublishAck$Builder.class
+com/zero/events/common/v1/EventEnvelope.class
 com/zero/events/notification/v1/AdminAlertOrBuilder.class
 com/zero/wagering/v1/WageringServiceGrpc$1.class
 com/zero/events/pool/v1/PoolRegisterRequestedOrBuilder.class
@@ -168,6 +177,7 @@ com/zero/events/pool/v1/PoolSnapshot.class
 com/zero/pool/v1/PoolServiceGrpc$PoolServiceFileDescriptorSupplier.class
 com/zero/events/bet/v1/BetPlaced.class
 com/zero/events/race/v1/RaceRunnerResult$1.class
+com/zero/events/wallet/v1/WalletDebitFailed$Builder.class
 com/zero/wallet/v1/CreditResponse$Builder.class
 com/zero/events/bet/v1/BetRegisteredOuterClass.class
 com/zero/pool/v1/GetPoolStateRequest$Builder.class
@@ -182,6 +192,7 @@ com/zero/events/notification/v1/UserAlert.class
 com/zero/pool/v1/PlaceBetRequest$1.class
 com/zero/events/ticket/v1/TicketBet$Builder.class
 com/zero/settlement/v1/SettlementServiceGrpc$SettlementServiceBaseDescriptorSupplier.class
+com/zero/events/common/v1/EventEnvelopeOuterClass.class
 com/zero/events/pool/v1/PoolRegisterRejectedOrBuilder.class
 com/zero/events/notification/v1/UserAlert$1.class
 com/zero/events/race/v1/RaceCancelled$Builder.class
@@ -195,6 +206,7 @@ com/zero/events/bet/v1/BetCancelled.class
 com/zero/events/wallet/v1/WalletDebitCompletedOuterClass.class
 com/zero/events/race/v1/RaceOpenedOuterClass.class
 com/zero/events/pool/v1/PoolTotalsUpdatedOrBuilder.class
+com/zero/events/wallet/v1/WalletDebitFailed$1.class
 com/zero/wagering/v1/PlaceInternalBetResponse.class
 com/zero/events/wallet/v1/WalletCreditRequested$1.class
 com/zero/events/common/v1/EventMetadata$Builder.class
@@ -215,6 +227,7 @@ com/zero/events/settlement/v1/SettlementCompleted.class
 com/zero/events/dividend/v1/DividendDeclaredOrBuilder.class
 com/zero/settlement/v1/SettlementServiceGrpc$SettlementServiceMethodDescriptorSupplier.class
 com/zero/wagering/v1/PlaceInternalBetRequest$Builder.class
+com/zero/wagering/v1/PlaceBetCommand$BetEntry.class
 com/zero/events/wallet/v1/WalletCreditRequestedOrBuilder.class
 com/zero/events/pool/v1/PoolActivatedOrBuilder.class
 com/zero/wagering/v1/PlaceInternalBetResponseOrBuilder.class
@@ -232,7 +245,9 @@ com/zero/events/settlement/v1/LegOutcome$1.class
 com/zero/pool/v1/PlaceBetResponse$1.class
 com/zero/wallet/v1/WalletServiceGrpc$AsyncService.class
 com/zero/events/wallet/v1/WalletCreditRequested.class
+com/zero/wagering/v1/PlaceBetCommand$BetEntry$Builder.class
 com/zero/events/pool/v1/PoolTotalsUpdated$1.class
+com/zero/events/wallet/v1/WalletDebitFailedOuterClass.class
 com/zero/pool/v1/PoolServiceGrpc$PoolServiceStub.class
 com/zero/pool/v1/GetPoolStateResponse$Builder.class
 com/zero/wallet/v1/DebitRequest.class
@@ -249,6 +264,7 @@ com/zero/events/race/v1/RaceCancelledOuterClass.class
 com/zero/events/ticket/v1/TicketIssued$Builder.class
 com/zero/events/ticket/v1/TicketBet$1.class
 com/zero/pool/v1/PoolServiceGrpc$PoolServiceImplBase.class
+com/zero/events/common/v1/EventEnvelopeOrBuilder.class
 com/zero/events/race/v1/RaceCreatedOuterClass.class
 com/zero/wallet/v1/DebitRequest$Builder.class
 com/zero/events/wallet/v1/WalletRefundedOuterClass.class
@@ -286,10 +302,13 @@ com/zero/wagering/v1/PlaceInternalBetRequest.class
 com/zero/wallet/v1/CreditRequestOrBuilder.class
 com/zero/wagering/v1/WageringServiceGrpc.class
 com/zero/pool/v1/PlaceBetResponseOrBuilder.class
+com/zero/events/wallet/v1/WalletDebitFailed.class
 com/zero/settlement/v1/RollLegOutcome$1.class
 com/zero/events/bet/v1/BetPlacedOrBuilder.class
+com/zero/wagering/v1/PlaceBetCommand.class
 com/zero/events/race/v1/RaceClosed$Builder.class
 com/zero/wallet/v1/WalletServiceGrpc.class
+com/zero/wagering/v1/PlaceBetCommand$Builder.class
 com/zero/wallet/v1/CreditRequest.class
 com/zero/events/wallet/v1/WalletDebitRequested$1.class
 com/zero/settlement/v1/SettlementServiceGrpc$AsyncService.class

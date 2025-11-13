@@ -69,6 +69,7 @@ Two recommended concurrency models (design note §89):
 - `pool` (poolId, raceId, product, status, commissionRate, carryOver, createdAt, updatedAt)  
 - `pool_totals` (poolId, selectionKey, totalStake, lastUpdatedAt)  
 - `pool_snapshot` (poolId, json, version, createdAt) for audit/time-travel  
+- `pool_odds_projection` (poolId, raceId, gross/net, currency, dividends_json, expiresAt) feeds reconciliation/read APIs
 - Optional `pool_bet_entry` (poolId, betId, accountId, totalStake, receivedAt) if detailed audit needed  
 - **Outbox** table
 
@@ -102,6 +103,7 @@ Flyway migrations under `pool-service/pool-persistence`.
 ## 11) Read APIs (internal)
 - `GET /api/pools/{poolId}` → status, rules, current totals  
 - `GET /api/races/{raceId}/pools` → list + status  
+- `GET /api/pools/reconciliation/races/{raceId}` → persisted gross/net totals + estimated dividends for downstream reconciliation (stale flag when cache expired)  
 - SSE/GraphQL for ops console (optional; Event Info is public gateway)
 
 ## 12) Configuration
@@ -113,6 +115,8 @@ pool:
   carryOver:
     enabled: true
   cutoffSkewMs: 300               # pre-close guard
+  reconciliation:
+    ttl: PT1H                     # cache validity for odds snapshots exposed via reconciliation API
   outbox:
     maxAttempts: 10
 ```
@@ -130,7 +134,7 @@ pool:
 - Unit: acceptance rules, commission math, carry-over, mask hashing.  
 - Contract: `pool.register.*` and `pool.totals.updated.*` schema compatibility.  
 - Integration: high-TPS aggregation, cutover at close, DLQ on late messages.  
-- Performance: benchmark CHM vs QUEUE under burst load.
+- Performance: run the JMH harness in `pool-service/pool-load` to benchmark CHM vs QUEUE (e.g., `java -jar pool-load/target/pool-load-*-benchmarks.jar`).
 
 ## 16) Open Questions
 - Exact estimated dividend models for exotics (performance vs accuracy tradeoffs).  

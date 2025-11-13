@@ -5,8 +5,10 @@ com/zero/pool/application/web/PoolAdminController.class
 com/zero/pool/application/web/PoolQueryController.class
 com/zero/pool/application/PoolApplicationConfiguration.class
 com/zero/pool/application/web/PoolQueryController$PoolDetailsResponse.class
+com/zero/pool/application/web/PoolReconciliationController$PoolReconciliationResponse.class
 com/zero/pool/application/package-info.class
 com/zero/pool/application/web/PoolAdminController$UpdatePoolStatusRequest.class
+com/zero/pool/application/web/PoolReconciliationController.class
 com/zero/pool/application/web/PoolQueryController$PoolEstimateResponse.class
 com/zero/pool/application/web/PoolSummaryResponse.class
 com/zero/pool/application/web/PoolAdminController$UpdateCommissionRequest.class

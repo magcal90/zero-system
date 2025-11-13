@@ -2,7 +2,6 @@ package com.zero.notification.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zero.notification.application.config.NotificationChannelSettings;
 import com.zero.notification.application.port.in.command.ScheduleNotificationCommand;
 import com.zero.notification.application.service.NotificationService;
 import com.zero.notification.domain.model.NotificationChannel;

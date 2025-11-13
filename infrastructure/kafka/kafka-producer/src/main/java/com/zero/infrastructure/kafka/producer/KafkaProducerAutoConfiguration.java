@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.zero.common.application.messaging.KafkaEventPublisher;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.infrastructure.kafka.config.data.KafkaClusterProperties;
 import com.zero.infrastructure.kafka.config.data.KafkaClusterProperties.ProducerProperties;
@@ -72,10 +73,16 @@ public class KafkaProducerAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    public ProtobufEnvelopeMapper protobufEnvelopeMapper(ProtobufEventMapper eventMapper) {
+        return new ProtobufEnvelopeMapper(eventMapper);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "zero.kafka.producer", name = "enabled", havingValue = "true", matchIfMissing = true)
     public KafkaEventPublisher kafkaEventPublisher(KafkaTemplate<String, byte[]> kafkaTemplate,
-                                                   ProtobufEventMapper eventMapper) {
-        return new KafkaEventPublisher(kafkaTemplate, eventMapper);
+                                                   ProtobufEnvelopeMapper envelopeMapper) {
+        return new KafkaEventPublisher(kafkaTemplate, envelopeMapper);
     }
 
     private static long toMillis(Duration duration) {

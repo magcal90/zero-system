@@ -42,6 +42,8 @@ import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.common.domain.events.ticket.TicketUpdatedData;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
+import com.zero.common.domain.events.wallet.WalletDebitFailedData;
+import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
@@ -76,6 +78,8 @@ import com.zero.events.ticket.v1.TicketIssued;
 import com.zero.events.ticket.v1.TicketUpdated;
 import com.zero.events.wallet.v1.WalletCredited;
 import com.zero.events.wallet.v1.WalletCreditRequested;
+import com.zero.events.wallet.v1.WalletDebitFailed;
+import com.zero.events.wallet.v1.WalletDebitRequested;
 import com.zero.events.wallet.v1.WalletDebited;
 import com.zero.events.wallet.v1.WalletRefunded;
 import com.zero.events.wallet.v1.WalletRefundRequested;
@@ -132,6 +136,9 @@ public class ProtobufEventMapper {
         if (payload instanceof SettlementCompletedData settlementCompleted) {
             return toSettlementCompleted(envelope, settlementCompleted);
         }
+        if (payload instanceof WalletDebitRequestedData walletDebitRequested) {
+            return toWalletDebitRequested(envelope, walletDebitRequested);
+        }
         if (payload instanceof WalletCreditRequestedData walletCreditRequested) {
             return toWalletCreditRequested(envelope, walletCreditRequested);
         }
@@ -140,6 +147,9 @@ public class ProtobufEventMapper {
         }
         if (payload instanceof WalletDebitedData walletDebited) {
             return toWalletDebited(envelope, walletDebited);
+        }
+        if (payload instanceof WalletDebitFailedData walletDebitFailed) {
+            return toWalletDebitFailed(envelope, walletDebitFailed);
         }
         if (payload instanceof WalletCreditedData walletCredited) {
             return toWalletCredited(envelope, walletCredited);
@@ -436,6 +446,22 @@ public class ProtobufEventMapper {
         return builder.build();
     }
 
+    private WalletDebitRequested toWalletDebitRequested(EventEnvelope<?> envelope, WalletDebitRequestedData data) {
+        WalletDebitRequested.Builder builder = WalletDebitRequested.newBuilder()
+                .setMetadata(toMetadata(envelope));
+
+        maybeSet(builder::setWalletId, data.walletId());
+        maybeSet(builder::setAccountId, data.accountId());
+        maybeSet(builder::setAmount, toMoney(data.amount(), data.currency()));
+        maybeSet(builder::setReferenceId, data.referenceId());
+        maybeSet(builder::setReasonCode, data.reason());
+        maybeSet(builder::setRequestedAt, toTimestamp(data.requestedAt()));
+        maybeSet(builder::setCorrelationId, data.correlationId());
+        maybeSet(builder::setRequestId, data.requestId());
+
+        return builder.build();
+    }
+
     private WalletCreditRequested toWalletCreditRequested(EventEnvelope<?> envelope, WalletCreditRequestedData data) {
         WalletCreditRequested.Builder builder = WalletCreditRequested.newBuilder()
                 .setMetadata(toMetadata(envelope));
@@ -479,6 +505,18 @@ public class ProtobufEventMapper {
         maybeSet(builder::setBalanceAfter, toMoney(data.balanceAfter(), data.currency()));
         maybeSet(builder::setReferenceId, data.referenceId());
         maybeSet(builder::setOccurredAt, toTimestamp(data.debitedAt()));
+
+        return builder.build();
+    }
+
+    private WalletDebitFailed toWalletDebitFailed(EventEnvelope<?> envelope, WalletDebitFailedData data) {
+        WalletDebitFailed.Builder builder = WalletDebitFailed.newBuilder()
+                .setMetadata(toMetadata(envelope));
+
+        maybeSet(builder::setWalletId, data.walletId());
+        maybeSet(builder::setAmount, toMoney(data.amount(), null));
+        maybeSet(builder::setReferenceId, data.referenceId());
+        maybeSet(builder::setReason, data.reason());
 
         return builder.build();
     }

@@ -1,8 +1,14 @@
 com/zero/pool/dataaccess/JpaPoolRepository.class
+com/zero/pool/dataaccess/JpaPoolOddsProjectionWriter.class
 com/zero/pool/dataaccess/PoolLedgerEntity.class
 com/zero/pool/dataaccess/PoolDefinitionJpaRepository.class
 com/zero/pool/dataaccess/JpaPoolDefinitionRepository.class
 com/zero/pool/dataaccess/SelectionTotalsConverter.class
+com/zero/pool/dataaccess/PendingBetJpaRepository.class
+com/zero/pool/dataaccess/PoolOddsProjectionEntity.class
+com/zero/pool/dataaccess/PoolOddsProjectionJpaRepository.class
+com/zero/pool/dataaccess/PendingBetEntity.class
 com/zero/pool/dataaccess/package-info.class
 com/zero/pool/dataaccess/PoolLedgerJpaRepository.class
 com/zero/pool/dataaccess/PoolDefinitionEntity.class
+com/zero/pool/dataaccess/JpaPendingBetRepository.class

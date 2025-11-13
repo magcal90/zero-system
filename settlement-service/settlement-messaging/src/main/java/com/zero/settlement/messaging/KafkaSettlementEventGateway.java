@@ -20,7 +20,7 @@ public class KafkaSettlementEventGateway implements SettlementEventGateway {
 
     @Override
     public void publishBetSettled(EventEnvelope<BetSettledData> envelope) {
-        publisher.publish(KafkaTopics.BET_EVENTS, envelope);
+        publisher.publish(KafkaTopics.SETTLEMENT_EVENTS, envelope);
     }
 
     @Override

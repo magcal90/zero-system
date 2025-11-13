@@ -46,9 +46,15 @@ public class MessagingAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    public ProtobufEnvelopeMapper protobufEnvelopeMapper(ProtobufEventMapper eventMapper) {
+        return new ProtobufEnvelopeMapper(eventMapper);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     public KafkaEventPublisher kafkaEventPublisher(KafkaTemplate<String, byte[]> kafkaTemplate,
-                                                   ProtobufEventMapper eventMapper) {
-        return new KafkaEventPublisher(kafkaTemplate, eventMapper);
+                                                   ProtobufEnvelopeMapper envelopeMapper) {
+        return new KafkaEventPublisher(kafkaTemplate, envelopeMapper);
     }
 
     @Bean

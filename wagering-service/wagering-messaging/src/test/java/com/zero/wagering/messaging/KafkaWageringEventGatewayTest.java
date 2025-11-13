@@ -60,7 +60,7 @@ class KafkaWageringEventGatewayTest {
 
         gateway.publishBetPlaced(envelope);
 
-        assertEquals(KafkaTopics.BET_EVENTS, publisher.topic);
+        assertEquals(KafkaTopics.WAGERING_EVENTS, publisher.topic);
         assertEquals(envelope, publisher.envelope);
     }
 
@@ -85,7 +85,7 @@ class KafkaWageringEventGatewayTest {
 
         gateway.publishBetRequested(envelope);
 
-        assertEquals(KafkaTopics.BET_EVENTS, publisher.topic);
+        assertEquals(KafkaTopics.WAGERING_EVENTS, publisher.topic);
         assertEquals(envelope, publisher.envelope);
     }
 
@@ -114,7 +114,7 @@ class KafkaWageringEventGatewayTest {
 
         gateway.publishWalletDebitRequested(envelope);
 
-        assertEquals(KafkaTopics.WALLET_EVENTS, publisher.topic);
+        assertEquals(KafkaTopics.WALLET_COMMANDS, publisher.topic);
         assertEquals(envelope, publisher.envelope);
     }
 
@@ -143,7 +143,7 @@ class KafkaWageringEventGatewayTest {
 
         gateway.publishWalletRefundRequested(envelope);
 
-        assertEquals(KafkaTopics.WALLET_EVENTS, publisher.topic);
+        assertEquals(KafkaTopics.WALLET_COMMANDS, publisher.topic);
         assertEquals(envelope, publisher.envelope);
     }
 

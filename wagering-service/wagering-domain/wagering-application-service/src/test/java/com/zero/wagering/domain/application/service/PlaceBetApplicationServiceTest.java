@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -42,6 +43,8 @@ class PlaceBetApplicationServiceTest {
     private RecordingTicketRepository ticketRepository;
     private RecordingSagaRepository sagaRepository;
     private RecordingEventGateway eventGateway;
+    private StubPoolAvailabilityService poolAvailabilityService;
+    private IdempotencyRecordRepository idempotencyRecordRepository;
     private PlaceBetApplicationService service;
 
     @BeforeEach
@@ -49,13 +52,18 @@ class PlaceBetApplicationServiceTest {
         ticketRepository = new RecordingTicketRepository();
         sagaRepository = new RecordingSagaRepository();
         eventGateway = new RecordingEventGateway();
+        poolAvailabilityService = new StubPoolAvailabilityService();
+        idempotencyRecordRepository = new InMemoryIdempotencyRepository();
         BetPlacementService placementService = new DefaultBetPlacementService(Clock.fixed(NOW, ZoneOffset.UTC));
         service = new PlaceBetApplicationService(
                 placementService,
                 ticketRepository,
                 sagaRepository,
                 eventGateway,
-                Clock.fixed(NOW, ZoneOffset.UTC)
+                poolAvailabilityService,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                idempotencyRecordRepository,
+                Duration.ZERO
         );
     }
 
@@ -167,6 +175,14 @@ class PlaceBetApplicationServiceTest {
     }
 
     @Test
+    void placeBetFailsWhenPoolClosed() {
+        poolAvailabilityService.addStatus("pool-1", false);
+        PlaceBetCommand command = sampleCommand();
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> service.placeBet(command));
+    }
+
+    @Test
     void handlePoolRegisterRejectedRequestsRefundAndMarksTicketRejected() {
         PlaceBetCommand command = sampleCommand();
         PlaceBetResult pending = service.placeBet(command);
@@ -238,10 +254,10 @@ class PlaceBetApplicationServiceTest {
                 SelectionFormat.SIMPLE,
                 List.of(0x1L),
                 1,
-                null
+                Map.of()
         );
         BetEntryCommand entry = new BetEntryCommand(
-                null,
+                "bet-1",
                 "pool-1",
                 BigDecimal.ONE,
                 BigDecimal.valueOf(5),
@@ -250,11 +266,11 @@ class PlaceBetApplicationServiceTest {
                 selection
         );
         return new PlaceBetCommand(
-                null,
-                UUID.randomUUID().toString(),
-                null,
+                "ticket-1",
+                "request-" + UUID.randomUUID(),
+                "corr-1",
                 "acct-1",
-                "RETAIL_TERMINAL",
+                "ONLINE",
                 "HKD",
                 List.of(entry)
         );
@@ -349,6 +365,45 @@ class PlaceBetApplicationServiceTest {
         @Override
         public void publishTicketUpdated(EventEnvelope<TicketUpdatedData> envelope) {
             ticketUpdatedEvents.add(envelope);
+        }
+    }
+
+    private static final class StubPoolAvailabilityService implements PoolAvailabilityService {
+
+        private final Map<String, Boolean> states = new HashMap<>();
+
+        void addStatus(String poolId, boolean accepting) {
+            states.put(poolId, accepting);
+        }
+
+        @Override
+        public PoolAvailabilityStatus getAvailability(String poolId) {
+            boolean open = states.getOrDefault(poolId, true);
+            return new PoolAvailabilityStatus(poolId, null, open, null);
+        }
+    }
+
+    private static final class InMemoryIdempotencyRepository implements IdempotencyRecordRepository {
+
+        private final Map<String, IdempotencyRecord> records = new HashMap<>();
+
+        @Override
+        public boolean reserve(String requestId, String accountId, Instant expiresAt) {
+            return records.putIfAbsent(requestId, new IdempotencyRecord(requestId, accountId, null, null, expiresAt)) == null;
+        }
+
+        @Override
+        public Optional<IdempotencyRecord> find(String requestId, String accountId) {
+            IdempotencyRecord record = records.get(requestId);
+            if (record == null || !record.accountId().equals(accountId)) {
+                return Optional.empty();
+            }
+            return Optional.of(record);
+        }
+
+        @Override
+        public void update(String requestId, String accountId, String ticketId, TicketStatus status, Instant updatedAt) {
+            records.put(requestId, new IdempotencyRecord(requestId, accountId, ticketId, status, updatedAt));
         }
     }
 }

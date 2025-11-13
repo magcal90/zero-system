@@ -1,6 +1,5 @@
 package com.zero.pool.messaging;
 
-import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.application.schema.SchemaRegistryResolver;
@@ -8,72 +7,91 @@ import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
+import com.zero.pool.domain.application.service.PendingBetRepository;
+import com.zero.pool.domain.application.service.PoolRegistrationCoordinator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 class PoolRegistrationConsumerTest {
 
-    private KafkaEventPublisherMock publisher;
-    private KafkaPoolRegistrationEventPublisher eventPublisher;
+    private PendingBetRepository pendingBetRepository;
+    private PoolRegistrationCoordinator coordinator;
     private PoolRegistrationConsumer consumer;
 
     @BeforeEach
     void setUp() {
-        publisher = new KafkaEventPublisherMock();
-        eventPublisher = new KafkaPoolRegistrationEventPublisher(publisher);
-        PoolRegistrationStateStore store = new PoolRegistrationStateStore();
+        pendingBetRepository = mock(PendingBetRepository.class);
+        coordinator = mock(PoolRegistrationCoordinator.class);
         SchemaRegistryResolver resolver = new SchemaRegistryResolver();
         PayloadValidator payloadValidator = new PayloadValidator(resolver) {
             @Override
             public void validate(String schemaReference, Object payload) {
-                // no-op for unit test
+                // skip schema validation for unit test
             }
         };
         consumer = new PoolRegistrationConsumer(
-                store,
-                eventPublisher,
+                pendingBetRepository,
+                coordinator,
                 new EnvelopeValidator(),
                 payloadValidator
         );
     }
 
     @Test
-    void publishesAcceptedAndTotalsEvents() {
+    void invokesCoordinatorWithPendingBet() {
         PoolRegistrationRequestedData command = sampleCommand("bet-1");
-        EventEnvelope<PoolRegistrationRequestedData> envelope = new EventEnvelope<>(
-                "event-1",
-                "pool.register.requested.v1",
-                "v1",
-                command.requestedAt(),
+        BetPlacedData pending = new BetPlacedData(
+                command.ticketId(),
                 command.betId(),
-                "wagering-service",
-                command
+                command.accountId(),
+                command.poolId(),
+                command.selections().getFirst(),
+                command.totalStake(),
+                command.currency(),
+                command.channel(),
+                "PENDING",
+                command.requestedAt()
         );
+        when(pendingBetRepository.findByBetId("bet-1")).thenReturn(Optional.of(pending));
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelope(command));
 
-        assertEquals(3, publisher.publishedTopics.size());
-        assertEquals("pool.events", publisher.publishedTopics.get(0));
-        assertEquals("pool.register.accepted.v1", publisher.eventTypes.get(0));
-        assertEquals("bet.registered", publisher.publishedTopics.get(1));
-        assertEquals("betting.bet.registered.v1", publisher.eventTypes.get(1));
-        assertEquals("pool.totals", publisher.publishedTopics.get(2));
-        assertEquals("pool.totals.updated.v1", publisher.eventTypes.get(2));
+        verify(coordinator).completeRegistration(pending);
     }
 
     @Test
-    void publishesRejectedOnDuplicateBet() {
-        PoolRegistrationRequestedData command = sampleCommand("bet-dup");
-        EventEnvelope<PoolRegistrationRequestedData> envelope = new EventEnvelope<>(
-                "event-1",
+    void buildsBetPlacedWhenPendingMissing() {
+        PoolRegistrationRequestedData command = sampleCommand("bet-2");
+        when(pendingBetRepository.findByBetId("bet-2")).thenReturn(Optional.empty());
+
+        consumer.onMessage(envelope(command));
+
+        ArgumentCaptor<BetPlacedData> captor = ArgumentCaptor.forClass(BetPlacedData.class);
+        verify(coordinator).completeRegistration(captor.capture());
+        BetPlacedData captured = captor.getValue();
+        assertThat(captured.poolId()).isEqualTo(command.poolId());
+        assertThat(captured.selection().poolType()).isEqualTo(BetPoolType.WIN);
+        assertThat(captured.totalStake()).isEqualByComparingTo(command.totalStake());
+        verifyNoMoreInteractions(coordinator);
+    }
+
+    private EventEnvelope<PoolRegistrationRequestedData> envelope(PoolRegistrationRequestedData command) {
+        return new EventEnvelope<>(
+                "event-" + command.betId(),
                 "pool.register.requested.v1",
                 "v1",
                 command.requestedAt(),
@@ -81,11 +99,6 @@ class PoolRegistrationConsumerTest {
                 "wagering-service",
                 command
         );
-
-        consumer.onMessage(envelope);
-        consumer.onMessage(envelope);
-
-        assertTrue(publisher.eventTypes.contains("pool.register.rejected.v1"));
     }
 
     private PoolRegistrationRequestedData sampleCommand(String betId) {
@@ -112,21 +125,5 @@ class PoolRegistrationConsumerTest {
                 "HKD",
                 Instant.parse("2025-01-01T00:00:00Z")
         );
-    }
-
-    private static final class KafkaEventPublisherMock extends com.zero.common.application.messaging.KafkaEventPublisher {
-
-        private final java.util.List<String> publishedTopics = new java.util.ArrayList<>();
-        private final java.util.List<String> eventTypes = new java.util.ArrayList<>();
-
-        KafkaEventPublisherMock() {
-            super(null, null);
-        }
-
-        @Override
-        public <T> void publish(String topic, EventEnvelope<T> envelope) {
-            publishedTopics.add(topic);
-            eventTypes.add(envelope.eventType());
-        }
     }
 }

@@ -2,12 +2,16 @@ package com.zero.wagering.application;
 
 import com.zero.common.domain.BetTypeRegistry;
 import com.zero.common.domain.YamlBetTypeRegistry;
+import com.zero.wagering.domain.application.service.BetCombinationCalculator;
 import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
+import com.zero.wagering.domain.application.service.PoolAvailabilityService;
+import com.zero.wagering.domain.application.service.IdempotencyRecordRepository;
 import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.WageringEventGateway;
 import com.zero.wagering.domain.core.BetPlacementService;
 import com.zero.wagering.domain.core.DefaultBetPlacementService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -39,17 +43,28 @@ public class WageringApplicationConfiguration {
     }
 
     @Bean
+    public BetCombinationCalculator betCombinationCalculator() {
+        return new BetCombinationCalculator();
+    }
+
+    @Bean
     public PlaceBetApplicationService placeBetApplicationService(BetPlacementService betPlacementService,
                                                                  TicketRepository ticketRepository,
                                                                  BetPlacementSagaRepository sagaRepository,
                                                                  WageringEventGateway eventGateway,
-                                                                 Clock wageringClock) {
+                                                                 PoolAvailabilityService poolAvailabilityService,
+                                                                 IdempotencyRecordRepository idempotencyRecordRepository,
+                                                                 Clock wageringClock,
+                                                                 @Value("${wagering.idempotency.ttl:PT10M}") java.time.Duration idempotencyTtl) {
         return new PlaceBetApplicationService(
                 betPlacementService,
                 ticketRepository,
                 sagaRepository,
                 eventGateway,
-                wageringClock
+                poolAvailabilityService,
+                wageringClock,
+                idempotencyRecordRepository,
+                idempotencyTtl
         );
     }
 }

@@ -17,7 +17,7 @@ Use design docs and ADRs to infer what to implement next.
 **Quick reload**
 ```
 Re-read all docs to refresh understanding before continuing coding.
-
+Re-read all /docs and the code base to refresh understanding before continuing coding.
 run codex resume 019a3aa6-70aa-76f2-98a1-1dd342178ac2
 
 ```

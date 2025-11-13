@@ -1,8 +1,7 @@
 package com.zero.common.application.messaging;
 
-import com.google.protobuf.Message;
-import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.messaging.EventHeaders;
+import com.zero.events.common.v1.EventEnvelope;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.KafkaHeaders;
@@ -18,26 +17,26 @@ import java.util.Objects;
 public class KafkaEventPublisher {
 
     private final KafkaTemplate<String, byte[]> kafkaTemplate;
-    private final ProtobufEventMapper eventMapper;
+    private final ProtobufEnvelopeMapper envelopeMapper;
 
     public KafkaEventPublisher(KafkaTemplate<String, byte[]> kafkaTemplate,
-                               ProtobufEventMapper eventMapper) {
+                               ProtobufEnvelopeMapper envelopeMapper) {
         this.kafkaTemplate = kafkaTemplate;
-        this.eventMapper = eventMapper;
+        this.envelopeMapper = envelopeMapper;
     }
 
-    public <T> void publish(String topic, EventEnvelope<T> envelope) {
+    public <T> void publish(String topic, com.zero.common.domain.events.EventEnvelope<T> envelope) {
         publish(topic, envelope, Collections.emptyMap());
     }
 
     public <T> void publish(String topic,
-                            EventEnvelope<T> envelope,
+                            com.zero.common.domain.events.EventEnvelope<T> envelope,
                             Map<String, String> additionalHeaders) {
         Objects.requireNonNull(topic, "topic");
         Objects.requireNonNull(envelope, "envelope");
-        Message message = Objects.requireNonNull(
-                eventMapper.toMessage(envelope),
-                "Mapped protobuf message must not be null"
+        EventEnvelope message = Objects.requireNonNull(
+                envelopeMapper.toProto(envelope),
+                "Mapped protobuf envelope must not be null"
         );
 
         byte[] payload = message.toByteArray();

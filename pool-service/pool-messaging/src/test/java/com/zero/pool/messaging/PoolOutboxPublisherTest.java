@@ -79,20 +79,20 @@ class PoolOutboxPublisherTest {
         );
 
         OutboxMessageEntity entity = new OutboxMessageEntity();
-        entity.setAggregateType(KafkaTopics.BET_EVENTS);
+        entity.setAggregateType(KafkaTopics.POOL_EVENTS);
         entity.setAggregateId("pool-1");
         entity.setEventType(envelope.eventType());
         entity.setPayload(toJson(envelope));
 
         when(repository.findTop100ByStatusOrderByCreatedAtAsc(OutboxMessageStatus.NEW)).thenReturn(List.of(entity));
         CompletableFuture<SendResult<String, byte[]>> future = CompletableFuture.completedFuture(
-                new SendResult<>(new ProducerRecord<>(KafkaTopics.BET_EVENTS, envelope.eventId(), new byte[0]), null)
+                new SendResult<>(new ProducerRecord<>(KafkaTopics.POOL_EVENTS, envelope.eventId(), new byte[0]), null)
         );
-        when(kafkaTemplate.send(eq(KafkaTopics.BET_EVENTS), eq(envelope.eventId()), any(byte[].class))).thenReturn(future);
+        when(kafkaTemplate.send(eq(KafkaTopics.POOL_EVENTS), eq(envelope.eventId()), any(byte[].class))).thenReturn(future);
 
         publisher.publishPendingMessages();
 
-        verify(kafkaTemplate).send(eq(KafkaTopics.BET_EVENTS), eq(envelope.eventId()), any(byte[].class));
+        verify(kafkaTemplate).send(eq(KafkaTopics.POOL_EVENTS), eq(envelope.eventId()), any(byte[].class));
         verify(repository).updateStatus(eq(entity.getId()), eq(OutboxMessageStatus.PUBLISHED), any(Instant.class));
     }
 
@@ -146,20 +146,20 @@ class PoolOutboxPublisherTest {
         );
 
         OutboxMessageEntity entity = new OutboxMessageEntity();
-        entity.setAggregateType(KafkaTopics.BET_EVENTS);
+        entity.setAggregateType(KafkaTopics.POOL_EVENTS);
         entity.setAggregateId("bet-legacy");
         entity.setEventType(envelope.eventType());
         entity.setPayload(legacyJson(envelope));
 
         when(repository.findTop100ByStatusOrderByCreatedAtAsc(OutboxMessageStatus.NEW)).thenReturn(List.of(entity));
         CompletableFuture<SendResult<String, byte[]>> future = CompletableFuture.completedFuture(
-                new SendResult<>(new ProducerRecord<>(KafkaTopics.BET_EVENTS, envelope.eventId(), new byte[0]), null)
+                new SendResult<>(new ProducerRecord<>(KafkaTopics.POOL_EVENTS, envelope.eventId(), new byte[0]), null)
         );
-        when(kafkaTemplate.send(eq(KafkaTopics.BET_EVENTS), eq(envelope.eventId()), any(byte[].class))).thenReturn(future);
+        when(kafkaTemplate.send(eq(KafkaTopics.POOL_EVENTS), eq(envelope.eventId()), any(byte[].class))).thenReturn(future);
 
         publisher.publishPendingMessages();
 
-        verify(kafkaTemplate).send(eq(KafkaTopics.BET_EVENTS), eq(envelope.eventId()), any(byte[].class));
+        verify(kafkaTemplate).send(eq(KafkaTopics.POOL_EVENTS), eq(envelope.eventId()), any(byte[].class));
         verify(repository).updateStatus(eq(entity.getId()), eq(OutboxMessageStatus.PUBLISHED), any(Instant.class));
     }
 

@@ -7,9 +7,13 @@
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/messaging/KafkaEventConsumer.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/messaging/KafkaEventPublisher.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/messaging/MessagingAutoConfiguration.java
+/home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/messaging/ProtobufEnvelopeMapper.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/messaging/ProtobufEventMapper.java
+/home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/observability/ObservabilityAutoConfiguration.java
+/home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/observability/ObservabilityProperties.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/outbox/OutboxMessageDescriptor.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/package-info.java
+/home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/resilience/ResilienceAutoConfiguration.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/ContractViolationException.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/EnvelopeValidator.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/PayloadValidator.java

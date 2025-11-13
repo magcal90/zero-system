@@ -21,6 +21,7 @@ import com.zero.wagering.domain.core.DefaultBetPlacementService;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -44,24 +45,55 @@ public class PlaceBetApplicationService {
     private final TicketRepository ticketRepository;
     private final BetPlacementSagaRepository sagaRepository;
     private final WageringEventGateway eventGateway;
+    private final PoolAvailabilityService poolAvailabilityService;
+    private final IdempotencyRecordRepository idempotencyRepository;
     private final Clock clock;
+    private final Duration idempotencyTtl;
+
+    public PlaceBetApplicationService(BetPlacementService placementService,
+                                      TicketRepository ticketRepository,
+                                      BetPlacementSagaRepository sagaRepository,
+                                      WageringEventGateway eventGateway,
+                                      PoolAvailabilityService poolAvailabilityService,
+                                      Clock clock,
+                                      IdempotencyRecordRepository idempotencyRepository,
+                                      Duration idempotencyTtl) {
+        this.placementService = placementService;
+        this.ticketRepository = ticketRepository;
+        this.sagaRepository = sagaRepository;
+        this.eventGateway = eventGateway;
+        this.poolAvailabilityService = poolAvailabilityService;
+        this.idempotencyRepository = idempotencyRepository;
+        this.clock = clock;
+        this.idempotencyTtl = idempotencyTtl;
+    }
 
     public PlaceBetApplicationService(BetPlacementService placementService,
                                       TicketRepository ticketRepository,
                                       BetPlacementSagaRepository sagaRepository,
                                       WageringEventGateway eventGateway,
                                       Clock clock) {
-        this.placementService = placementService;
-        this.ticketRepository = ticketRepository;
-        this.sagaRepository = sagaRepository;
-        this.eventGateway = eventGateway;
-        this.clock = clock;
+        this(placementService,
+                ticketRepository,
+                sagaRepository,
+                eventGateway,
+                PoolAvailabilityService.alwaysOpen(),
+                clock,
+                NoopIdempotencyRecordRepository.INSTANCE,
+                Duration.ZERO);
     }
 
     public PlaceBetApplicationService(TicketRepository ticketRepository,
                                       BetPlacementSagaRepository sagaRepository,
                                       WageringEventGateway eventGateway) {
-        this(new DefaultBetPlacementService(), ticketRepository, sagaRepository, eventGateway, Clock.systemUTC());
+        this(new DefaultBetPlacementService(),
+                ticketRepository,
+                sagaRepository,
+                eventGateway,
+                PoolAvailabilityService.alwaysOpen(),
+                Clock.systemUTC(),
+                NoopIdempotencyRecordRepository.INSTANCE,
+                Duration.ZERO);
     }
 
     public PlaceBetResult placeBet(PlaceBetCommand command) {
@@ -73,14 +105,36 @@ public class PlaceBetApplicationService {
             return completedTicket.get();
         }
 
+        Optional<PlaceBetResult> idempotentResult = findResultFromIdempotency(requestId, command.accountId());
+        if (idempotentResult.isPresent()) {
+            return idempotentResult.get();
+        }
+
         Optional<PlaceBetResult> existingSaga = resumeSaga(requestId);
         if (existingSaga.isPresent()) {
             return existingSaga.get();
         }
 
+        ensurePoolsAcceptBets(command.bets());
+
+        Instant now = clock.instant();
+        boolean reserved = idempotencyRepository.reserve(requestId, command.accountId(), now.plus(idempotencyTtl));
+        if (!reserved) {
+            return findResultFromIdempotency(requestId, command.accountId())
+                    .or(() -> resumeSaga(requestId))
+                    .orElseGet(() -> new PlaceBetResult(
+                            command.ticketId(),
+                            requestId,
+                            now,
+                            TicketStatus.PENDING,
+                            0,
+                            0,
+                            List.of()
+                    ));
+        }
+
         String ticketId = command.ticketId() != null ? command.ticketId() : UUID.randomUUID().toString();
         String correlationId = resolveCorrelationId(command, ticketId, requestId);
-        Instant now = clock.instant();
         List<BetDescriptor> descriptors = mapDescriptors(command.bets());
         BigDecimal totalStake = descriptors.stream()
                 .map(BetDescriptor::totalStake)
@@ -109,7 +163,7 @@ public class PlaceBetApplicationService {
         publishWalletDebitRequested(saga, now);
         sagaRepository.save(saga.withStatus(BetPlacementSagaStatus.DEBIT_REQUESTED, now));
 
-        return new PlaceBetResult(
+        PlaceBetResult result = new PlaceBetResult(
                 ticketId,
                 correlationId,
                 now,
@@ -118,6 +172,19 @@ public class PlaceBetApplicationService {
                 0,
                 List.of()
         );
+
+        idempotencyRepository.update(requestId, command.accountId(), ticketId, TicketStatus.PENDING, now);
+
+        return result;
+    }
+
+    private void ensurePoolsAcceptBets(List<BetEntryCommand> betCommands) {
+        for (BetEntryCommand bet : betCommands) {
+            PoolAvailabilityStatus status = poolAvailabilityService.getAvailability(bet.poolId());
+            if (status != null && !status.acceptingBets()) {
+                throw new IllegalStateException("Pool %s is not accepting bets".formatted(bet.poolId()));
+            }
+        }
     }
 
     private Optional<PlaceBetResult> resumeSaga(String requestId) {
@@ -241,6 +308,7 @@ public class PlaceBetApplicationService {
                 result.acceptedBets()
         );
         ticketRepository.save(ticket);
+        idempotencyRepository.update(saga.requestId(), saga.accountId(), saga.ticketId(), status, occurredAt);
 
         BetPlacementSaga completed = saga.withStatus(BetPlacementSagaStatus.COMPLETED, occurredAt);
         sagaRepository.save(completed);
@@ -300,6 +368,7 @@ public class PlaceBetApplicationService {
                 occurredAt
         );
         ticketRepository.save(ticket);
+        idempotencyRepository.update(saga.requestId(), saga.accountId(), saga.ticketId(), TicketStatus.REJECTED, occurredAt);
     }
 
     public void finalizeAfterWalletRefund(BetPlacementSaga saga,
@@ -314,6 +383,7 @@ public class PlaceBetApplicationService {
                 occurredAt
         );
         ticketRepository.save(ticket);
+        idempotencyRepository.update(saga.requestId(), saga.accountId(), saga.ticketId(), TicketStatus.REJECTED, occurredAt);
 
         TicketUpdatedData payload = new TicketUpdatedData(
                 ticket.ticketId(),
@@ -637,5 +707,32 @@ public class PlaceBetApplicationService {
                 saga.betDescriptors().size(),
                 List.of()
         );
+    }
+
+    private Optional<PlaceBetResult> findResultFromIdempotency(String requestId, String accountId) {
+        return idempotencyRepository.find(requestId, accountId)
+                .flatMap(record -> record.ticketId() == null
+                        ? Optional.empty()
+                        : ticketRepository.findByTicketId(record.ticketId()).map(this::toResult));
+    }
+
+    private static final class NoopIdempotencyRecordRepository implements IdempotencyRecordRepository {
+
+        private static final NoopIdempotencyRecordRepository INSTANCE = new NoopIdempotencyRecordRepository();
+
+        @Override
+        public boolean reserve(String requestId, String accountId, Instant expiresAt) {
+            return true;
+        }
+
+        @Override
+        public Optional<IdempotencyRecord> find(String requestId, String accountId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public void update(String requestId, String accountId, String ticketId, TicketStatus status, Instant updatedAt) {
+            // no-op
+        }
     }
 }

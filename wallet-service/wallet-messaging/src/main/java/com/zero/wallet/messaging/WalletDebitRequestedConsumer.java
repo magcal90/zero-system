@@ -42,7 +42,7 @@ class WalletDebitRequestedConsumer extends KafkaEventConsumer<WalletDebitRequest
         this.deadLetterPublisher = deadLetterPublisher;
     }
 
-    @KafkaListener(topics = KafkaTopics.WALLET_EVENTS, groupId = "wallet-debit-requests")
+    @KafkaListener(topics = KafkaTopics.WALLET_COMMANDS, groupId = "wallet-debit-requests")
     public void onMessage(@Payload EventEnvelope<WalletDebitRequestedData> envelope) {
         if (!EVENT_TYPE.equals(envelope.eventType())) {
             LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());

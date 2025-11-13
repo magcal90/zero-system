@@ -90,7 +90,7 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
             );
             EventEnvelope<WalletCreditRequestedData> envelope = creditEnvelope(betSettled, data, payload, requestedAt);
             persist(envelope, aggregateId(payload.walletId(), payload.accountId(), payload.referenceId()));
-            publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
+            publisher.publish(KafkaTopics.WALLET_COMMANDS, envelope);
         } else {
             WalletRefundRequestedData payload = new WalletRefundRequestedData(
                     requestId,
@@ -105,7 +105,7 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
             );
             EventEnvelope<WalletRefundRequestedData> envelope = refundEnvelope(betSettled, data, payload, requestedAt);
             persist(envelope, aggregateId(payload.walletId(), payload.accountId(), payload.referenceId()));
-            publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
+            publisher.publish(KafkaTopics.WALLET_COMMANDS, envelope);
         }
     }
 

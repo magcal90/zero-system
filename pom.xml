@@ -36,6 +36,7 @@
         <junit.version>4.13.2</junit.version>
         <junit.jupiter.version>5.11.3</junit.jupiter.version>
         <junit.platform.version>1.12.2</junit.platform.version>
+        <asciidoctor.skip>false</asciidoctor.skip>
     </properties>
 
     <modules>
@@ -289,6 +290,7 @@
                         <configuration>
                             <backend>html</backend>
                             <doctype>book</doctype>
+                            <skip>${asciidoctor.skip}</skip>
                         </configuration>
                     </execution>
                 </executions>

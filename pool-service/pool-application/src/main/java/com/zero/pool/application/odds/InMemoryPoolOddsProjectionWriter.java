@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
-@ConditionalOnMissingBean(name = "redisPoolOddsProjectionWriter")
+@ConditionalOnMissingBean(PoolOddsProjectionWriter.class)
 public class InMemoryPoolOddsProjectionWriter implements PoolOddsProjectionWriter {
 
     private final Map<String, PoolOddsView> storage = new ConcurrentHashMap<>();

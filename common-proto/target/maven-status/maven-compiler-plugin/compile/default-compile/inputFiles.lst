@@ -13,6 +13,9 @@
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/bet/v1/BetRegistered.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/bet/v1/BetRegisteredOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/bet/v1/BetRegisteredOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/common/v1/EventEnvelope.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/common/v1/EventEnvelopeOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/common/v1/EventEnvelopeOuterClass.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/common/v1/EventMetadata.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/common/v1/EventMetadataOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/common/v1/EventMetadataOuterClass.java
@@ -90,6 +93,9 @@
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletDebitCompleted.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletDebitCompletedOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletDebitCompletedOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletDebitFailed.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletDebitFailedOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletDebitFailedOuterClass.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletDebitRequested.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletDebitRequestedOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletDebitRequestedOuterClass.java
@@ -128,6 +134,9 @@
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/wagering/v1/GetTicketRequestOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/wagering/v1/GetTicketResponse.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/wagering/v1/GetTicketResponseOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/wagering/v1/PlaceBetCommand.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/wagering/v1/PlaceBetCommandOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/wagering/v1/PlaceBetCommandOuterClass.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/wagering/v1/PlaceInternalBetRequest.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/wagering/v1/PlaceInternalBetRequestOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/wagering/v1/PlaceInternalBetResponse.java

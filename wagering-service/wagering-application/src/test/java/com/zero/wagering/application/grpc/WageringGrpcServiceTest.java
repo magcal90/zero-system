@@ -78,7 +78,7 @@ class WageringGrpcServiceTest {
         assertThat(ticketRepository.findByTicketId("ticket-grpc-1")).isEmpty();
 
         assertThat(recordingKafkaEventPublisher.topics())
-                .contains(KafkaTopics.BET_EVENTS, KafkaTopics.WALLET_EVENTS);
+                .contains(KafkaTopics.WAGERING_EVENTS, KafkaTopics.WALLET_COMMANDS);
         assertThat(recordingKafkaEventPublisher.envelopes())
                 .extracting(envelope -> envelope.eventType())
                 .contains("betting.bet.requested.v1", "account.wallet.debit-requested.v1");

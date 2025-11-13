@@ -31,7 +31,7 @@ class BetRegisteredConsumer extends KafkaEventConsumer<BetRegisteredData> {
         this.lifecycleHandler = lifecycleHandler;
     }
 
-    @KafkaListener(topics = KafkaTopics.BET_REGISTERED_EVENTS, groupId = "wallet-bet-registered")
+    @KafkaListener(topics = KafkaTopics.POOL_EVENTS, groupId = "wallet-bet-registered")
     public void onMessage(@Payload EventEnvelope<BetRegisteredData> envelope) {
         if (!EVENT_TYPE.equals(envelope.eventType())) {
             LOGGER.debug("Ignoring bet registered event type {}", envelope.eventType());

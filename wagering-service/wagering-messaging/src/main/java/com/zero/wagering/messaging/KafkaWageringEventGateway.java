@@ -27,27 +27,27 @@ public class KafkaWageringEventGateway implements WageringEventGateway {
 
     @Override
     public void publishBetRequested(EventEnvelope<BetPlacementRequestedData> envelope) {
-        publisher.publish(KafkaTopics.BET_EVENTS, envelope);
+        publisher.publish(KafkaTopics.WAGERING_EVENTS, envelope);
     }
 
     @Override
     public void publishBetPlaced(EventEnvelope<BetPlacedData> envelope) {
-        publisher.publish(KafkaTopics.BET_EVENTS, envelope);
+        publisher.publish(KafkaTopics.WAGERING_EVENTS, envelope);
     }
 
     @Override
     public void publishPoolRegistrationRequested(EventEnvelope<PoolRegistrationRequestedData> envelope) {
-        publisher.publish(KafkaTopics.POOL_EVENTS, envelope);
+        publisher.publish(KafkaTopics.POOL_COMMANDS, envelope);
     }
 
     @Override
     public void publishWalletDebitRequested(EventEnvelope<WalletDebitRequestedData> envelope) {
-        publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
+        publisher.publish(KafkaTopics.WALLET_COMMANDS, envelope);
     }
 
     @Override
     public void publishWalletRefundRequested(EventEnvelope<WalletRefundRequestedData> envelope) {
-        publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
+        publisher.publish(KafkaTopics.WALLET_COMMANDS, envelope);
     }
 
     @Override
