@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package com.zero.events.ticket.v1;
+
+option java_package = "com.zero.events.ticket.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+
+// Emitted whenever a ticket's status changes (accepted, rejected, refunded, etc.).
+message TicketUpdated {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  string ticket_id = 2;
+  string account_id = 3;
+  string status = 4;
+  google.type.Money refund_amount = 5;
+  string currency = 6;
+  string reason_code = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}

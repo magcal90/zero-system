@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:zero:schemas:events:account.wallet.debit-failed.v1",
+  "title": "WalletDebitFailed",
+  "type": "object",
+  "required": [
+    "eventType",
+    "eventId",
+    "occurredAt",
+    "producer",
+    "data"
+  ],
+  "properties": {
+    "eventType": {
+      "type": "string",
+      "const": "account.wallet.debit-failed.v1"
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "string"
+    },
+    "traceId": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "walletId",
+        "amount",
+        "referenceId",
+        "reason"
+      ],
+      "properties": {
+        "walletId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "referenceId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "INSUFFICIENT_FUNDS",
+            "FROZEN",
+            "SYSTEM"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

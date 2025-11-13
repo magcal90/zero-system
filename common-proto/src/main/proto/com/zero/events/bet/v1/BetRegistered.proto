@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package com.zero.events.bet.v1;
+
+option java_package = "com.zero.events.bet.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+import "com/zero/common/v1/common.proto";
+
+// Event emitted by Pool Service once a bet is accepted into a tote pool.
+message BetRegistered {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  com.zero.common.v1.BetId bet = 2;
+  string pool_id = 3;
+  string account_id = 4;
+  google.type.Money stake_amount = 5;
+  int32 selection_index = 6;
+  google.type.Money pool_total = 7;
+  google.type.Money selection_total = 8;
+  google.protobuf.Timestamp registered_at = 9;
+}
