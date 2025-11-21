@@ -1,0 +1,70 @@
+package com.zero.wagering.messaging;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
+import com.zero.wagering.messaging.command.PlaceBetCommandMessage;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+
+class PlaceBetCommandConsumerTest {
+
+    private PlaceBetApplicationService placeBetApplicationService;
+    private PlaceBetCommandConsumer consumer;
+    private ObjectMapper objectMapper;
+
+    @BeforeEach
+    void setUp() {
+        placeBetApplicationService = mock(PlaceBetApplicationService.class);
+        objectMapper = new ObjectMapper().findAndRegisterModules();
+        consumer = new PlaceBetCommandConsumer(objectMapper, placeBetApplicationService);
+    }
+
+    @Test
+    void consumesPlaceBetCommand() throws JsonProcessingException {
+        PlaceBetCommandMessage.BetSelectionMessage selection = new PlaceBetCommandMessage.BetSelectionMessage(
+                com.zero.common.domain.bets.BetPoolType.WIN,
+                com.zero.common.domain.bets.SelectionFormat.SIMPLE,
+                List.of(1L),
+                1,
+                Map.of()
+        );
+        PlaceBetCommandMessage payload = new PlaceBetCommandMessage(
+                "ticket-1",
+                "request-1",
+                "corr-1",
+                "acct-1",
+                "ONLINE",
+                "HKD",
+                List.of(new PlaceBetCommandMessage.BetEntryMessage(
+                        "bet-1",
+                        "pool-1",
+                        BigDecimal.ONE,
+                        BigDecimal.TEN,
+                        1,
+                        BigDecimal.TEN,
+                        selection
+                ))
+        );
+        com.zero.events.common.v1.EventEnvelope proto =
+                PlaceBetCommandConsumer.buildProtoEnvelope("event-1", payload, objectMapper);
+
+        consumer.onMessage(proto.toByteArray(), new ConsumerRecord<>("zero.wagering.cmd.v1", 0, 0L, null, proto.toByteArray()));
+
+        ArgumentCaptor<com.zero.wagering.domain.application.service.PlaceBetCommand> captor =
+                ArgumentCaptor.forClass(com.zero.wagering.domain.application.service.PlaceBetCommand.class);
+        verify(placeBetApplicationService).placeBet(captor.capture());
+        assertThat(captor.getValue().accountId()).isEqualTo("acct-1");
+        assertThat(captor.getValue().bets()).hasSize(1);
+    }
+}
