@@ -1,0 +1,100 @@
+package com.zero.dividend.messaging;
+
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
+import com.zero.common.application.schema.EnvelopeValidator;
+import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.application.schema.SchemaRegistryResolver;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.pool.PoolSnapshotData;
+import com.zero.dividend.domain.application.service.DividendCalculationService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Map;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+class PoolSnapshotConsumerTest {
+
+    private DividendCalculationService calculationService;
+    private PoolSnapshotConsumer consumer;
+    private ProtobufEnvelopeMapper envelopeMapper;
+
+    @BeforeEach
+    void setUp() {
+        calculationService = mock(DividendCalculationService.class);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        PayloadValidator payloadValidator = new PayloadValidator(new SchemaRegistryResolver()) {
+            @Override
+            public void validate(String schemaReference, Object payload) {
+                // no-op for unit test
+            }
+        };
+        consumer = new PoolSnapshotConsumer(calculationService, envelopeMapper, new EnvelopeValidator(), payloadValidator);
+    }
+
+    @Test
+    void delegatesSnapshotToCalculationService() {
+        PoolSnapshotData snapshot = new PoolSnapshotData(
+                "pool-123",
+                "race-123",
+                "WIN",
+                new BigDecimal("1000.00"),
+                new BigDecimal("900.00"),
+                Map.of(1, new BigDecimal("900.00")),
+                "CLOSED",
+                Instant.parse("2025-01-01T00:00:00Z"),
+                12L,
+                "HKD",
+                new BigDecimal("0.18")
+        );
+        EventEnvelope<PoolSnapshotData> envelope = new EventEnvelope<>(
+                "evt-1",
+                "pool.snapshot.v1",
+                "v1",
+                snapshot.snapshotAt(),
+                snapshot.poolId(),
+                "pool-service",
+                snapshot
+        );
+
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+
+        verify(calculationService).storeSnapshot(snapshot);
+    }
+
+    @Test
+    void ignoresUnsupportedEventTypes() {
+        PoolSnapshotData snapshot = new PoolSnapshotData(
+                "pool-234",
+                "race-234",
+                "WIN",
+                new BigDecimal("1000.00"),
+                new BigDecimal("900.00"),
+                Map.of(2, new BigDecimal("900.00")),
+                "CLOSED",
+                Instant.parse("2025-02-01T00:00:00Z"),
+                22L,
+                "HKD",
+                new BigDecimal("0.15")
+        );
+        EventEnvelope<PoolSnapshotData> envelope = new EventEnvelope<>(
+                "evt-2",
+                "pool.snapshot.unknown",
+                "v1",
+                snapshot.snapshotAt(),
+                snapshot.poolId(),
+                "pool-service",
+                snapshot
+        );
+
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+
+        verifyNoInteractions(calculationService);
+    }
+}

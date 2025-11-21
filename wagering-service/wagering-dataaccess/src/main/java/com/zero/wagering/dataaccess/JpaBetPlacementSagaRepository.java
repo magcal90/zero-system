@@ -100,7 +100,7 @@ class JpaBetPlacementSagaRepository implements BetPlacementSagaRepository {
         return new PersistedBetDescriptor(
                 descriptor.betId(),
                 descriptor.poolId(),
-                descriptor.stakeFraction(),
+                descriptor.betUnit(),
                 descriptor.baseStake(),
                 descriptor.combinationsCount(),
                 descriptor.totalStake(),
@@ -120,7 +120,7 @@ class JpaBetPlacementSagaRepository implements BetPlacementSagaRepository {
         return new BetDescriptor(
                 descriptor.betId(),
                 descriptor.poolId(),
-                descriptor.stakeFraction(),
+                descriptor.betUnit(),
                 descriptor.baseStake(),
                 descriptor.combinationsCount(),
                 descriptor.totalStake(),

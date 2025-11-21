@@ -73,6 +73,8 @@ class PoolRegistrationCoordinatorTest {
         BetRegisteredData payload = eventGateway.lastBetRegistered.payload();
         assertThat(payload.betId()).isEqualTo("bet-1");
         assertThat(payload.selectionTotal()).isEqualByComparingTo("10.00");
+        assertThat(eventGateway.lastRegisterAccepted).isNotNull();
+        assertThat(eventGateway.lastTotalsUpdated).isNotNull();
         assertThat(projectionWriter.lastView).isNotNull();
         assertThat(projectionWriter.lastView.estimatedDividends()).containsKey(1);
         assertThat(pendingRepository.findByBetId("bet-1")).isEmpty();
@@ -90,6 +92,7 @@ class PoolRegistrationCoordinatorTest {
 
         assertThat(eventGateway.lastBetRejected).isNotNull();
         assertThat(eventGateway.lastBetRejected.payload().reason()).isEqualTo(com.zero.common.domain.events.bets.BetRejectedReason.POOL_CLOSED);
+        assertThat(eventGateway.lastRegisterRejected).isNotNull();
         assertThat(pendingRepository.findByBetId("bet-inactive")).isEmpty();
     }
 
@@ -103,6 +106,7 @@ class PoolRegistrationCoordinatorTest {
 
         assertThat(eventGateway.lastBetRejected).isNotNull();
         assertThat(eventGateway.lastBetRejected.payload().reason()).isEqualTo(com.zero.common.domain.events.bets.BetRejectedReason.SYSTEM_ERROR);
+        assertThat(eventGateway.lastRegisterRejected).isNotNull();
     }
 
     private static final class RecordingPoolRepository implements PoolRepository {
@@ -141,6 +145,9 @@ class PoolRegistrationCoordinatorTest {
         private EventEnvelope<com.zero.common.domain.events.pool.PoolSnapshotData> lastSnapshot;
         private EventEnvelope<BetRegisteredData> lastBetRegistered;
         private EventEnvelope<com.zero.common.domain.events.bets.BetRejectedData> lastBetRejected;
+        private EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterAcceptedData> lastRegisterAccepted;
+        private EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterRejectedData> lastRegisterRejected;
+        private EventEnvelope<com.zero.common.domain.events.pool.PoolTotalsUpdatedData> lastTotalsUpdated;
 
         @Override
         public void publishPoolUpdated(EventEnvelope<PoolUpdatedData> envelope) {
@@ -160,6 +167,21 @@ class PoolRegistrationCoordinatorTest {
         @Override
         public void publishBetRejected(EventEnvelope<com.zero.common.domain.events.bets.BetRejectedData> envelope) {
             this.lastBetRejected = envelope;
+        }
+
+        @Override
+        public void publishPoolRegisterAccepted(EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterAcceptedData> envelope) {
+            this.lastRegisterAccepted = envelope;
+        }
+
+        @Override
+        public void publishPoolRegisterRejected(EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterRejectedData> envelope) {
+            this.lastRegisterRejected = envelope;
+        }
+
+        @Override
+        public void publishPoolTotalsUpdated(EventEnvelope<com.zero.common.domain.events.pool.PoolTotalsUpdatedData> envelope) {
+            this.lastTotalsUpdated = envelope;
         }
     }
 

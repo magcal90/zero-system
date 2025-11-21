@@ -3,28 +3,42 @@ package com.zero.wagering.application.web;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
-import com.zero.wagering.application.support.TestKafkaConfig;
 import com.zero.wagering.application.WageringApplication;
+import com.zero.wagering.application.support.TestKafkaConfig;
 import com.zero.wagering.application.support.TestKafkaConfig.RecordingKafkaEventPublisher;
+import com.zero.wagering.domain.application.service.PoolAvailabilitySnapshotRepository;
+import com.zero.wagering.domain.application.service.PoolAvailabilityService;
+import com.zero.wagering.domain.application.service.PoolAvailabilityStatus;
 import com.zero.wagering.domain.application.service.BetPlacementSaga;
 import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.BetPlacementSagaStatus;
 import com.zero.wagering.domain.application.service.TicketRepository;
+import com.zero.wagering.domain.application.service.TicketStatus;
+import com.zero.wagering.domain.application.service.WageringTicket;
+import com.zero.common.domain.BetSelection;
+import com.zero.common.domain.bets.Bet;
+import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.SelectionFormat;
+import com.zero.common.domain.bets.BetStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -32,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = WageringApplication.class)
 @AutoConfigureMockMvc(addFilters = false)
 @ActiveProfiles("test")
-@Import(TestKafkaConfig.class)
+@Import({TestKafkaConfig.class, WageringRestIntegrationTest.TestOverrides.class})
 @Transactional
 class WageringRestIntegrationTest {
 
@@ -50,6 +64,9 @@ class WageringRestIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private PoolAvailabilitySnapshotRepository poolAvailabilitySnapshotRepository;
 
     @BeforeEach
     void setUp() {
@@ -70,7 +87,7 @@ class WageringRestIntegrationTest {
                     {
                       "betId": "bet-rest-1",
                       "poolId": "WIN",
-                      "stakeFraction": 1,
+                      "betUnit": 1,
                       "baseStake": 10,
                       "combinationsCount": 1,
                       "totalStake": 10,
@@ -113,7 +130,100 @@ class WageringRestIntegrationTest {
         assertThat(saga.betDescriptors()).hasSize(1);
         assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.TEN);
 
-        assertThat(recordingKafkaEventPublisher.topics()).contains(KafkaTopics.BET_EVENTS, KafkaTopics.WALLET_EVENTS);
+        assertThat(recordingKafkaEventPublisher.topics()).contains(KafkaTopics.WAGERING_EVENTS, KafkaTopics.WALLET_COMMANDS);
         assertThat(recordingKafkaEventPublisher.envelopes()).isNotEmpty();
+    }
+
+    @Test
+    void getTicketReturnsStoredTicket() throws Exception {
+        WageringTicket ticket = sampleTicket("ticket-view", "request-view");
+        ticketRepository.save(ticket);
+
+        mockMvc.perform(get("/api/v1/wagering/tickets/{ticketId}", "ticket-view"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketId").value("ticket-view"))
+                .andExpect(jsonPath("$.acceptedCount").value(1));
+    }
+
+    @Test
+    void getTicketByRequestIdReturnsStoredTicket() throws Exception {
+        WageringTicket ticket = sampleTicket("ticket-req", "request-lookup");
+        ticketRepository.save(ticket);
+
+        mockMvc.perform(get("/api/v1/wagering/tickets")
+                        .param("requestId", "request-lookup"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketId").value("ticket-req"));
+    }
+
+    @Test
+    void getPoolAvailabilityReturnsSnapshot() throws Exception {
+        poolAvailabilitySnapshotRepository.save(PoolAvailabilityStatus.open(
+                "pool-rest-1",
+                "race-rest-1",
+                Instant.parse("2025-01-01T00:10:00Z")
+        ));
+
+        mockMvc.perform(get("/api/v1/wagering/pools/{poolId}/availability", "pool-rest-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.poolId").value("pool-rest-1"))
+                .andExpect(jsonPath("$.raceId").value("race-rest-1"))
+                .andExpect(jsonPath("$.accepting").value(true));
+    }
+
+    @Test
+    void listPoolAvailabilityReturnsAllSnapshots() throws Exception {
+        poolAvailabilitySnapshotRepository.saveAll(List.of(
+                PoolAvailabilityStatus.open("pool-rest-1", "race-rest-1", Instant.parse("2025-01-01T00:10:00Z")),
+                PoolAvailabilityStatus.closed("pool-rest-2", "race-rest-2", Instant.parse("2025-01-01T00:15:00Z"))
+        ));
+
+        mockMvc.perform(get("/api/v1/wagering/pools/availability"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].poolId").isNotEmpty())
+                .andExpect(jsonPath("$[1].accepting").value(false));
+    }
+
+    private WageringTicket sampleTicket(String ticketId, String requestId) {
+        BetSelection selection = new BetSelection(
+                BetPoolType.WIN,
+                SelectionFormat.SIMPLE,
+                List.of(1L),
+                1,
+                java.util.Map.of()
+        );
+        Bet bet = new Bet(
+                "bet-view",
+                "acct-rest-1",
+                "WIN",
+                List.of(selection),
+                BigDecimal.ONE,
+                BigDecimal.TEN,
+                1,
+                BigDecimal.TEN,
+                BetStatus.ACCEPTED,
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+        return new WageringTicket(
+                ticketId,
+                requestId,
+                "corr-rest",
+                "acct-rest-1",
+                "ONLINE_APP",
+                "HKD",
+                Instant.parse("2025-01-01T00:00:00Z"),
+                TicketStatus.ACCEPTED,
+                1,
+                0,
+                List.of(bet)
+        );
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class TestOverrides {
+        @Bean
+        PoolAvailabilityService poolAvailabilityService() {
+            return PoolAvailabilityService.alwaysOpen();
+        }
     }
 }

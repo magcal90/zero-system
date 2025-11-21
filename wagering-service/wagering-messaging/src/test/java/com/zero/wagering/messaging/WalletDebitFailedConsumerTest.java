@@ -5,6 +5,7 @@ import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
+import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.wagering.domain.application.service.BetPlacementSaga;
 import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.BetPlacementSagaStatus;
@@ -68,7 +69,7 @@ class WalletDebitFailedConsumerTest {
         );
         EventEnvelope<WalletDebitFailedData> envelope = new EventEnvelope<>(
                 "event-failed-1",
-                "wallet.debit.failed",
+                "account.wallet.debit-failed.v1",
                 "v1",
                 Instant.parse("2025-01-01T00:00:02Z"),
                 "corr-failed-1",
@@ -191,11 +192,23 @@ class WalletDebitFailedConsumerTest {
         }
 
         @Override
+        public void publishPoolRegistrationRequested(EventEnvelope<com.zero.common.domain.events.bets.PoolRegistrationRequestedData> envelope) {
+        }
+
+        @Override
         public void publishWalletDebitRequested(EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitRequestedData> envelope) {
         }
 
         @Override
         public void publishWalletRefundRequested(EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundRequestedData> envelope) {
+        }
+
+        @Override
+        public void publishTicketIssued(EventEnvelope<TicketIssuedData> envelope) {
+        }
+
+        @Override
+        public void publishTicketUpdated(EventEnvelope<com.zero.common.domain.events.ticket.TicketUpdatedData> envelope) {
         }
     }
 }

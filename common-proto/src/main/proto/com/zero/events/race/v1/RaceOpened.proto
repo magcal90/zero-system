@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package com.zero.events.race.v1;
+
+option java_package = "com.zero.events.race.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+
+message RaceOpened {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  string race_id = 2;
+  string meeting_id = 3;
+  uint32 race_number = 4;
+  repeated string pool_ids = 5;
+  google.protobuf.Timestamp scheduled_start = 6;
+  google.protobuf.Timestamp opened_at = 7;
+}

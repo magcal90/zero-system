@@ -1,36 +1,30 @@
 package com.zero.infrastructure.outbox;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import com.zero.common.dataaccess.outbox.OutboxMessageEntity;
 import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
+import com.zero.common.dataaccess.outbox.OutboxMessageStatus;
 import com.zero.common.domain.events.EventEnvelope;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
-@ExtendWith(MockitoExtension.class)
 class OutboxMessageWriterTest {
 
-    @Mock
-    private OutboxMessageRepository repository;
-
-    @Mock
-    private OutboxEventSerializer serializer;
-
-    private OutboxMessageWriter writer;
-
-    @BeforeEach
-    void setUp() {
-        writer = new OutboxMessageWriter(repository, serializer);
-    }
+    private final TestOutboxRepository repository = new TestOutboxRepository();
+    private final OutboxEventSerializer serializer = envelope -> "{\"eventId\":\"" + envelope.eventId() + "\"}";
+    private final OutboxMessageWriter writer = new OutboxMessageWriter(repository, serializer);
 
     @Test
     void persistsEnvelopeToRepository() {
@@ -43,14 +37,11 @@ class OutboxMessageWriterTest {
                 "test-service",
                 "payload"
         );
-        when(serializer.serialize(envelope)).thenReturn("{\"eventId\":\"event-123\"}");
 
         writer.persist("WAGER", "ticket-1", envelope);
 
-        ArgumentCaptor<OutboxMessageEntity> captor = ArgumentCaptor.forClass(OutboxMessageEntity.class);
-        verify(repository).save(captor.capture());
-
-        OutboxMessageEntity entity = captor.getValue();
+        OutboxMessageEntity entity = repository.getSaved();
+        assertThat(entity).isNotNull();
         assertThat(entity.getAggregateType()).isEqualTo("WAGER");
         assertThat(entity.getAggregateId()).isEqualTo("ticket-1");
         assertThat(entity.getEventType()).isEqualTo("betting.bet.requested.v1");

@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package com.zero.events.ticket.v1;
+
+option java_package = "com.zero.events.ticket.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+import "com/zero/common/v1/selection.proto";
+import "com/zero/common/v1/common.proto";
+
+// Emitted by Wagering Service when a ticket is successfully issued.
+message TicketIssued {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  string ticket_id = 2;
+  string account_id = 3;
+  com.zero.common.v1.Channel channel = 4;
+  string currency = 5;
+  google.type.Money total_stake = 6;
+  google.protobuf.Timestamp issued_at = 7;
+  int32 accepted_count = 8;
+  int32 rejected_count = 9;
+  repeated TicketBet bets = 10;
+}
+
+message TicketBet {
+  string bet_id = 1;
+  string pool_id = 2;
+  string product = 3;
+  string bet_unit = 4;
+  google.type.Money base_stake = 5;
+  int32 combinations_count = 6;
+  google.type.Money total_stake = 7;
+  repeated com.zero.selection.v1.BetSelectionMask selections = 8;
+  google.protobuf.Timestamp accepted_at = 9;
+}

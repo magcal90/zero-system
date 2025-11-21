@@ -80,7 +80,7 @@ class WalletApplicationServiceTest {
         assertTrue(eventGateway.debitedEvents.isEmpty());
         assertEquals(1, eventGateway.debitFailedEvents.size());
         EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
-        assertEquals("wallet.debit.failed", failedEnvelope.eventType());
+        assertEquals("account.wallet.debit-failed.v1", failedEnvelope.eventType());
         assertEquals("INSUFFICIENT_FUNDS", failedEnvelope.payload().reason());
         assertEquals("bet-2", failedEnvelope.payload().referenceId());
     }
@@ -104,7 +104,7 @@ class WalletApplicationServiceTest {
         assertTrue(eventGateway.debitedEvents.isEmpty());
         assertEquals(1, eventGateway.debitFailedEvents.size());
         EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
-        assertEquals("wallet.debit.failed", failedEnvelope.eventType());
+        assertEquals("account.wallet.debit-failed.v1", failedEnvelope.eventType());
         assertEquals("ACCOUNT_MISMATCH", failedEnvelope.payload().reason());
     }
 
@@ -127,8 +127,55 @@ class WalletApplicationServiceTest {
         assertTrue(eventGateway.debitedEvents.isEmpty());
         assertEquals(1, eventGateway.debitFailedEvents.size());
         EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
-        assertEquals("wallet.debit.failed", failedEnvelope.eventType());
+        assertEquals("account.wallet.debit-failed.v1", failedEnvelope.eventType());
         assertEquals("CURRENCY_MISMATCH", failedEnvelope.payload().reason());
+    }
+
+    @Test
+    void debitIsIdempotentForDuplicateReference() {
+        repository.save(Wallet.restore(WALLET_ID, ACCOUNT_ID, "HKD", BigDecimal.valueOf(50), List.of()));
+        DebitWalletCommand command = new DebitWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(20),
+                "bet-dup",
+                "BET_STAKE",
+                "HKD",
+                "corr-dup"
+        );
+
+        service.debit(command);
+        eventGateway.debitedEvents.clear();
+
+        WalletOperationResult duplicate = service.debit(command);
+
+        assertEquals(new BigDecimal("30.00"), duplicate.balance());
+        assertEquals(1, eventGateway.debitedEvents.size());
+        assertTrue(eventGateway.debitFailedEvents.isEmpty());
+    }
+
+    @Test
+    void refundIsIdempotentForDuplicateReference() {
+        Wallet wallet = Wallet.restore(WALLET_ID, ACCOUNT_ID, "HKD", BigDecimal.valueOf(10), List.of());
+        repository.save(wallet);
+
+        RefundWalletCommand command = new RefundWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(5),
+                "bet-refund",
+                "SETTLEMENT_REFUND",
+                "HKD",
+                "corr-refund"
+        );
+
+        service.refund(command);
+        eventGateway.refundedEvents.clear();
+
+        WalletOperationResult duplicate = service.refund(command);
+
+        assertEquals(new BigDecimal("15.00"), duplicate.balance());
+        assertEquals(1, eventGateway.refundedEvents.size());
     }
 
     private static final class InMemoryWalletRepository implements WalletRepository {
@@ -150,6 +197,7 @@ class WalletApplicationServiceTest {
 
         private final List<EventEnvelope<WalletDebitedData>> debitedEvents = new ArrayList<>();
         private final List<EventEnvelope<WalletDebitFailedData>> debitFailedEvents = new ArrayList<>();
+        private final List<EventEnvelope<WalletRefundedData>> refundedEvents = new ArrayList<>();
 
         @Override
         public void publishWalletDebited(EventEnvelope<WalletDebitedData> envelope) {
@@ -163,7 +211,7 @@ class WalletApplicationServiceTest {
 
         @Override
         public void publishWalletRefunded(EventEnvelope<WalletRefundedData> envelope) {
-            // not used in tests
+            refundedEvents.add(envelope);
         }
 
         @Override

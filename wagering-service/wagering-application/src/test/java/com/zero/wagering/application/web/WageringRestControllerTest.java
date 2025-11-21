@@ -144,6 +144,7 @@ class WageringRestControllerTest {
 
         private final List<com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.BetPlacementRequestedData>> betRequestedEvents = new ArrayList<>();
         private final List<com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.BetPlacedData>> betPlacedEvents = new ArrayList<>();
+        private com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.PoolRegistrationRequestedData> poolRegistrationRequested;
         private com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitRequestedData> walletDebitRequested;
 
         @Override
@@ -157,12 +158,27 @@ class WageringRestControllerTest {
         }
 
         @Override
+        public void publishPoolRegistrationRequested(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.PoolRegistrationRequestedData> envelope) {
+            poolRegistrationRequested = envelope;
+        }
+
+        @Override
         public void publishWalletDebitRequested(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitRequestedData> envelope) {
             walletDebitRequested = envelope;
         }
 
         @Override
         public void publishWalletRefundRequested(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundRequestedData> envelope) {
+            // no-op for tests
+        }
+
+        @Override
+        public void publishTicketIssued(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.ticket.TicketIssuedData> envelope) {
+            // no-op for tests
+        }
+
+        @Override
+        public void publishTicketUpdated(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.ticket.TicketUpdatedData> envelope) {
             // no-op for tests
         }
     }

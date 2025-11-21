@@ -36,7 +36,7 @@ class EventSchemaValidationTest {
         payload.put("betId", UUID.randomUUID().toString());
         payload.put("accountId", UUID.randomUUID().toString());
         payload.put("poolId", UUID.randomUUID().toString());
-        payload.put("unitStake", 10.0);
+        payload.put("unitPrice", 10.0);
         payload.put("numCombinations", 1);
         payload.put("totalStake", 10.0);
         payload.put("currency", "SGD");

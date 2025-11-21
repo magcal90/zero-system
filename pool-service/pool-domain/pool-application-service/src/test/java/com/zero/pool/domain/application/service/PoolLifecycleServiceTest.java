@@ -112,6 +112,22 @@ class PoolLifecycleServiceTest {
         @Override
         public void publishBetRegistered(EventEnvelope<BetRegisteredData> envelope) {
         }
+
+        @Override
+        public void publishBetRejected(EventEnvelope<com.zero.common.domain.events.bets.BetRejectedData> envelope) {
+        }
+
+        @Override
+        public void publishPoolRegisterAccepted(EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterAcceptedData> envelope) {
+        }
+
+        @Override
+        public void publishPoolRegisterRejected(EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterRejectedData> envelope) {
+        }
+
+        @Override
+        public void publishPoolTotalsUpdated(EventEnvelope<com.zero.common.domain.events.pool.PoolTotalsUpdatedData> envelope) {
+        }
     }
 
     private static final class InMemoryPoolDefinitionRepository implements PoolDefinitionRepository {

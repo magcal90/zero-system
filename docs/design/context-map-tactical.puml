@@ -1,0 +1,53 @@
+@startuml
+title Zero Project – Tactical Context Map
+skinparam rectangle {
+  BackgroundColor #ffffff
+  BorderColor #999999
+  RoundCorner 15
+}
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultTextAlignment center
+
+package "Event Context" as EVENT {
+  [Race] <<Aggregate>>
+  [Meeting] <<Entity>>
+  [Horse]
+  [Jockey]
+  [Trainer]
+}
+
+package "Wagering Context" as WAGERING {
+  [BetBatch] <<Aggregate>>
+  [Bet] <<Aggregate>>
+  [BetSelection] <<Entity>>
+  [Ticket] <<Aggregate>>
+}
+
+package "Pool Context" as POOL {
+  [BetPool] <<Aggregate>>
+  [PoolLeg]
+  [PoolTotal]
+  [PoolDividend]
+}
+
+package "Settlement Context" as SETTLEMENT {
+  [SettlementBatch] <<Aggregate>>
+  [SettledBet]
+  [SettlementResult]
+}
+
+package "Account & Wallet Context" as ACCOUNT {
+  [Account] <<Aggregate>>
+  [Wallet] <<Aggregate>>
+  [Transaction] <<Entity>>
+}
+
+EVENT -down-> WAGERING : validates race/pool
+WAGERING -right-> POOL : register bets
+POOL -right-> SETTLEMENT : send results
+SETTLEMENT -right-> ACCOUNT : credit winnings
+ACCOUNT -left-> WAGERING : debit wallet
+
+@enduml

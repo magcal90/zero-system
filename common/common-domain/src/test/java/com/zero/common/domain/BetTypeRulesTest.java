@@ -20,7 +20,7 @@ class BetTypeRulesTest {
                 List.of(new LegSpec("primary", 1, true, List.of("SINGLE"))),
                 new SettlementSpec("ORDERED_EQUALS_TOP_N", new BigDecimal("0.18"), List.of("first")),
                 Map.of(
-                        "unitStake", 5,
+                        "unitPrice", 5,
                         "minStarters", 4,
                         "nonStarterHandling", "refund",
                         "deadHeatHandling", "split_among_tied_winners",
@@ -32,7 +32,7 @@ class BetTypeRulesTest {
 
         BetTypeRules rules = BetTypeRules.from(spec);
 
-        assertEquals(0, rules.unitStake().orElseThrow().compareTo(new BigDecimal("5")));
+        assertEquals(0, rules.unitPrice().orElseThrow().compareTo(new BigDecimal("5")));
         assertEquals(4, rules.minStarters().orElseThrow());
         assertFalse(rules.minStartersPerLeg().isPresent());
         assertEquals("refund", rules.nonStarterHandling().orElseThrow());
@@ -53,7 +53,7 @@ class BetTypeRulesTest {
                         new LegSpec("leg-3", 1, false, List.of("BOX"))),
                 new SettlementSpec("SET_EQUALS_TOP_N", new BigDecimal("0.25"), List.of("topThreePerLeg")),
                 Map.of(
-                        "unitStake", 2,
+                        "unitPrice", 2,
                         "minStarters", Map.of("perLeg", 4),
                         "legCount", 3,
                         "nonStarterHandling", "substitute_favourite",
@@ -70,7 +70,7 @@ class BetTypeRulesTest {
 
         BetTypeRules rules = BetTypeRules.from(spec);
 
-        assertEquals(0, rules.unitStake().orElseThrow().compareTo(new BigDecimal("2")));
+        assertEquals(0, rules.unitPrice().orElseThrow().compareTo(new BigDecimal("2")));
         assertFalse(rules.minStarters().isPresent());
         assertEquals(4, rules.minStartersPerLeg().orElseThrow());
         assertEquals(3, rules.legCount().orElseThrow());
@@ -94,7 +94,7 @@ class BetTypeRulesTest {
                 List.of(new LegSpec("sequence", 1, true, List.of("SINGLE"))),
                 new SettlementSpec("ROLLED_WIN", new BigDecimal("0.25"), List.of("allLegsWin")),
                 Map.of(
-                        "unitStake", 5,
+                        "unitPrice", 5,
                         "legLimits", Map.of("min", 2, "max", 6),
                         "underlyingPools", List.of("WIN", "PLACE"),
                         "winningsRollForward", true,
@@ -106,7 +106,7 @@ class BetTypeRulesTest {
 
         BetTypeRules rules = BetTypeRules.from(spec);
 
-        assertEquals(0, rules.unitStake().orElseThrow().compareTo(new BigDecimal("5")));
+        assertEquals(0, rules.unitPrice().orElseThrow().compareTo(new BigDecimal("5")));
         BetTypeRules.RollRules rollRules = rules.rollRules().orElseThrow();
         assertEquals(2, rollRules.minLegs().orElseThrow());
         assertEquals(6, rollRules.maxLegs().orElseThrow());

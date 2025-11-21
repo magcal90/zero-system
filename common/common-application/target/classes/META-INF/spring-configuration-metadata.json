@@ -6,6 +6,11 @@
       "sourceType": "com.zero.common.application.grpc.GrpcClientProperties"
     },
     {
+      "name": "zero.observability",
+      "type": "com.zero.common.application.observability.ObservabilityProperties",
+      "sourceType": "com.zero.common.application.observability.ObservabilityProperties"
+    },
+    {
       "name": "zero.schema",
       "type": "com.zero.common.application.schema.SchemaRegistryProperties",
       "sourceType": "com.zero.common.application.schema.SchemaRegistryProperties"
@@ -22,6 +27,13 @@
       "name": "zero.grpc.endpoints",
       "type": "java.util.Map<java.lang.String,com.zero.common.application.grpc.GrpcClientProperties$Endpoint>",
       "sourceType": "com.zero.common.application.grpc.GrpcClientProperties"
+    },
+    {
+      "name": "zero.observability.service-name",
+      "type": "java.lang.String",
+      "description": "Default service tag applied to metrics when Spring application name is not present.",
+      "sourceType": "com.zero.common.application.observability.ObservabilityProperties",
+      "defaultValue": "zero-service"
     },
     {
       "name": "zero.schema.base-path",

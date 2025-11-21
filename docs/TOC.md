@@ -147,7 +147,7 @@ It helps future engineers:
 3.1.2 [CONTEXT-MAP.md](design/architecture/CONTEXT-MAP.md)  
 3.1.3 [Architecture diagrams](design/diagrams/architecture/)  
 3.2 DEA – Domain & Rules  
-3.2.1 [DOMAIN-GLOSSARY.md](design/domain/DOMAIN-GLOSSARY.md)  
+3.2.1 [DOMAIN-whGLOSSARY.md](design/domain/DOMAIN-GLOSSARY.md)  
 3.2.2 [Rules catalog](design/domain/rules/)  
 3.2.3 [Use case notes](design/domain/usecases/pool_lifecycle.md)  
 3.2.4 [Domain diagrams](design/diagrams/domain/)  

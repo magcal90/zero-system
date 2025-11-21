@@ -32,7 +32,7 @@ public class BetPlacedConsumer extends KafkaEventConsumer<BetPlacedData> {
         this.pendingBetRepository = pendingBetRepository;
     }
 
-    @KafkaListener(topics = KafkaTopics.BET_EVENTS, groupId = "pool-bet-placed")
+    @KafkaListener(topics = KafkaTopics.WAGERING_EVENTS, groupId = "pool-bet-placed")
     public void onMessage(@Payload EventEnvelope<BetPlacedData> envelope) {
         if (!EVENT_TYPE_BET_PLACED.equals(envelope.eventType())) {
             LOGGER.debug("Ignoring bet event {}", envelope.eventType());

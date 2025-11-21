@@ -21,8 +21,8 @@ import java.util.Optional;
 class WalletDebitFailedConsumer extends KafkaEventConsumer<WalletDebitFailedData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WalletDebitFailedConsumer.class);
-    private static final String EVENT_TYPE = "wallet.debit.failed";
-    private static final String SCHEMA_REFERENCE = "events/wallet.debit-failed.json";
+    private static final String EVENT_TYPE = "account.wallet.debit-failed.v1";
+    private static final String SCHEMA_REFERENCE = "events/account.wallet.debit-failed.v1.json";
 
     private final BetPlacementSagaRepository sagaRepository;
     private final PlaceBetApplicationService placeBetApplicationService;

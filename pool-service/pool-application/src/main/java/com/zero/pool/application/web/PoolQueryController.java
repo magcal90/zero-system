@@ -48,6 +48,7 @@ class PoolQueryController {
     record PoolEstimateResponse(String poolId,
                                 String raceId,
                                 String poolType,
+                                String currency,
                                 Map<Integer, String> estimatedDividends,
                                 String grossAmount,
                                 String netAmount) {
@@ -64,6 +65,7 @@ class PoolQueryController {
                     view.poolId(),
                     view.raceId(),
                     view.poolType(),
+                    view.currency(),
                     odds,
                     view.grossAmount().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(),
                     view.netAmount().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()

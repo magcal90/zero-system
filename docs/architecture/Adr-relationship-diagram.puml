@@ -1,0 +1,52 @@
+@startuml ADR_Relationships
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam dpi 150
+skinparam linetype ortho
+
+rectangle "Foundational Layer" as F {
+[ADR-000\nMicroservices & Events]
+[ADR-001\nEvents & Outbox]
+[ADR-004B\nDatabase per Service]
+[ADR-007\ngRPC Contracts]
+[ADR-010\nMessage Delivery Guarantees]
+}
+
+rectangle "Domain Layer" as D {
+[ADR-002\nIdempotency]
+[ADR-004\nRoll Bet Orchestration]
+[ADR-005\nRetail vs Online]
+[ADR-006\nBitmask Selections]
+[ADR-009\nPool Authoritative State]
+}
+
+rectangle "Interface Layer" as I {
+[ADR-011\nAPI Gateway]
+[ADR-013\nSecurity & Access Control]
+}
+
+rectangle "Operational Layer" as O {
+[ADR-012\nObservability]
+[ADR-014\nResilience & Error Handling]
+[ADR-015\nConfig & Deployment]
+}
+
+rectangle "Compliance Layer" as C {
+[ADR-016\nTesting & Certification]
+[ADR-017\nCompliance & Audit]
+}
+
+F -down-> D : Domain rules build on foundations
+D -down-> I : Interfaces expose domain capabilities
+I -down-> O : Operational concerns support interfaces
+O -down-> C : Compliance validates and audits all layers
+
+[ADR-001\nEvents & Outbox] --> [ADR-010\nMessage Delivery Guarantees]
+[ADR-004B\nDatabase per Service] --> [ADR-001\nEvents & Outbox]
+[ADR-004\nRoll Bet Orchestration] --> [ADR-014\nResilience & Error Handling]
+[ADR-011\nAPI Gateway] --> [ADR-013\nSecurity & Access Control]
+[ADR-012\nObservability] --> [ADR-017\nCompliance & Audit]
+[ADR-016\nTesting & Certification] --> [ADR-017\nCompliance & Audit]
+
+@enduml

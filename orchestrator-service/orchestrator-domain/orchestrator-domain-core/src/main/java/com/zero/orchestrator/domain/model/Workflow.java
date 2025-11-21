@@ -1,5 +1,6 @@
 package com.zero.orchestrator.domain.model;
 
+import com.zero.common.domain.events.settlement.LegSettlementOutcome;
 import com.zero.orchestrator.domain.event.RollBetContinuedEvent;
 import com.zero.orchestrator.domain.event.WorkflowCompletedEvent;
 import com.zero.orchestrator.domain.event.WorkflowDomainEvent;
@@ -88,7 +89,10 @@ public final class Workflow {
         return failureReason;
     }
 
-    public void recordLegSettled(int legNumber, Instant occurredAt) {
+    public void recordLegSettled(int legNumber,
+                                 LegSettlementOutcome outcome,
+                                 boolean finalLeg,
+                                 Instant occurredAt) {
         if (status == WorkflowStatus.COMPLETED || status == WorkflowStatus.FAILED) {
             throw new WorkflowLifecycleException("Workflow %s already finished".formatted(workflowId));
         }
@@ -98,15 +102,19 @@ public final class Workflow {
         if (legNumber > totalLegs) {
             throw new WorkflowLifecycleException("Leg number %d exceeds total legs %d".formatted(legNumber, totalLegs));
         }
+        Objects.requireNonNull(outcome, "outcome must not be null");
         currentLeg = legNumber;
         updatedAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
-        if (currentLeg < totalLegs) {
-            status = WorkflowStatus.WAITING_NEXT_LEG;
-            domainEvents.add(new RollBetContinuedEvent(UUID.randomUUID(), workflowId, betId, currentLeg + 1, occurredAt));
-        } else {
+        boolean shouldComplete = finalLeg
+                || outcome == LegSettlementOutcome.LOSS
+                || currentLeg >= totalLegs;
+        if (shouldComplete) {
             status = WorkflowStatus.COMPLETED;
             domainEvents.add(new WorkflowCompletedEvent(UUID.randomUUID(), workflowId, betId, occurredAt));
+            return;
         }
+        status = WorkflowStatus.WAITING_NEXT_LEG;
+        domainEvents.add(new RollBetContinuedEvent(UUID.randomUUID(), workflowId, betId, currentLeg + 1, occurredAt));
     }
 
     public void markFailed(String reason, Instant occurredAt) {

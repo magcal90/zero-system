@@ -29,7 +29,7 @@ properties:
   lineCount:
     type: integer
     minimum: 1
-    description: Number of combinations contributed by this selection before applying stake fractions.
+    description: Number of combinations contributed by this selection before applying bet units.
   sequenceIndex:
     type: integer
     minimum: 0

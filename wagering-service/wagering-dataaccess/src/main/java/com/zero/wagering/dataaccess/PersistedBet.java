@@ -14,7 +14,7 @@ public record PersistedBet(
         String betId,
         String accountId,
         String poolId,
-        BigDecimal stakeFraction,
+        BigDecimal betUnit,
         BigDecimal baseStake,
         int combinationsCount,
         BigDecimal totalStake,
@@ -31,7 +31,7 @@ public record PersistedBet(
             @JsonProperty("betId") String betId,
             @JsonProperty("accountId") String accountId,
             @JsonProperty("poolId") String poolId,
-            @JsonProperty("stakeFraction") BigDecimal stakeFraction,
+            @JsonProperty("betUnit") BigDecimal betUnit,
             @JsonProperty("baseStake") BigDecimal baseStake,
             @JsonProperty("combinationsCount") int combinationsCount,
             @JsonProperty("totalStake") BigDecimal totalStake,
@@ -45,7 +45,7 @@ public record PersistedBet(
         this.betId = betId;
         this.accountId = accountId;
         this.poolId = poolId;
-        this.stakeFraction = stakeFraction;
+        this.betUnit = betUnit;
         this.baseStake = baseStake;
         this.combinationsCount = combinationsCount;
         this.totalStake = totalStake;

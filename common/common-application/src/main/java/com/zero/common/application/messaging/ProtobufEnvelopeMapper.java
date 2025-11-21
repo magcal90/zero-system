@@ -1,0 +1,228 @@
+package com.zero.common.application.messaging;
+
+import com.google.protobuf.Any;
+import com.google.protobuf.Message;
+import com.google.protobuf.Timestamp;
+import com.google.type.Money;
+import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.common.domain.events.pool.PoolSnapshotData;
+import com.zero.common.domain.events.race.RaceResultPublishedData;
+import com.zero.common.domain.events.race.RaceRunnerResult;
+import com.zero.common.v1.Attribute;
+import com.zero.events.common.v1.EventEnvelope;
+import com.zero.events.common.v1.EventMetadata;
+import com.zero.events.dividend.v1.DividendDeclared;
+import com.zero.events.pool.v1.PoolSnapshot;
+import com.zero.events.race.v1.RaceResultPublished;
+import com.zero.events.race.v1.RaceRunnerResultOrBuilder;
+
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Maps domain {@link EventEnvelope} to the protobuf envelope and back.
+ * Currently supports the payload types used by dividend flows; extend as needed.
+ */
+public class ProtobufEnvelopeMapper {
+
+    private static final String ATTR_PRODUCED_AT = "producedAt";
+    private static final String ATTR_PARTITION_KEY = "partitionKey";
+    private static final String ATTR_SCHEMA_REF = "schemaRef";
+    private static final String ATTR_SCHEMA_VERSION = "schemaVersion";
+    private static final String ATTR_TENANT_ID = "tenantId";
+    private static final String ATTR_CAUSATION_ID = "causationId";
+
+    private final ProtobufEventMapper payloadMapper;
+
+    public ProtobufEnvelopeMapper(ProtobufEventMapper payloadMapper) {
+        this.payloadMapper = payloadMapper;
+    }
+
+    public EventEnvelope toProto(com.zero.common.domain.events.EventEnvelope<?> envelope) {
+        Objects.requireNonNull(envelope, "envelope");
+        Message payloadMessage = payloadMapper.toMessage(envelope);
+        EventMetadata metadata = toMetadata(envelope);
+        return EventEnvelope.newBuilder()
+                .setMetadata(metadata)
+                .setPayload(Any.pack(payloadMessage))
+                .build();
+    }
+
+    public <T> com.zero.common.domain.events.EventEnvelope<T> fromProto(EventEnvelope protoEnvelope, Class<T> targetType) {
+        Objects.requireNonNull(protoEnvelope, "protoEnvelope");
+        Objects.requireNonNull(targetType, "targetType");
+        Object domainPayload = unpackPayload(protoEnvelope, targetType);
+        @SuppressWarnings("unchecked")
+        T payload = (T) domainPayload;
+
+        EventMetadata metadata = protoEnvelope.getMetadata();
+        Map<String, String> attributes = toAttributesMap(metadata);
+
+        Instant occurredAt = fromTimestamp(metadata.getOccurredAt());
+        Instant producedAt = attributes.containsKey(ATTR_PRODUCED_AT)
+                ? Instant.parse(attributes.get(ATTR_PRODUCED_AT))
+                : occurredAt;
+
+        com.zero.common.domain.events.EventEnvelope.Builder<T> builder =
+                com.zero.common.domain.events.EventEnvelope.<T>builder(
+                                metadata.getEventId(),
+                                metadata.getEventType(),
+                                metadata.getEventVersion(),
+                                occurredAt,
+                                metadata.getSource(),
+                                payload)
+                        .correlationId(metadata.getCorrelationId())
+                        .producedAt(producedAt);
+
+        maybeSet(attributes.remove(ATTR_PARTITION_KEY), builder::partitionKey);
+        maybeSet(attributes.remove(ATTR_SCHEMA_REF), builder::schemaRef);
+        maybeSet(attributes.remove(ATTR_SCHEMA_VERSION), builder::schemaVersion);
+        maybeSet(attributes.remove(ATTR_TENANT_ID), builder::tenantId);
+        maybeSet(attributes.remove(ATTR_CAUSATION_ID), builder::causationId);
+
+        if (!attributes.isEmpty()) {
+            builder.metadata(attributes);
+        }
+
+        return builder.build();
+    }
+
+    private EventMetadata toMetadata(com.zero.common.domain.events.EventEnvelope<?> envelope) {
+        EventMetadata.Builder builder = EventMetadata.newBuilder()
+                .setEventId(envelope.eventId())
+                .setEventType(envelope.eventType())
+                .setEventVersion(envelope.eventVersion())
+                .setOccurredAt(toTimestamp(envelope.occurredAt()))
+                .setCorrelationId(envelope.correlationId())
+                .setSource(envelope.source());
+        addAttribute(builder, ATTR_PRODUCED_AT, envelope.producedAt().toString());
+        envelope.partitionKey().ifPresent(value -> addAttribute(builder, ATTR_PARTITION_KEY, value));
+        envelope.schemaRef().ifPresent(value -> addAttribute(builder, ATTR_SCHEMA_REF, value));
+        envelope.schemaVersion().ifPresent(value -> addAttribute(builder, ATTR_SCHEMA_VERSION, value));
+        envelope.tenantId().ifPresent(value -> addAttribute(builder, ATTR_TENANT_ID, value));
+        envelope.causationId().ifPresent(value -> addAttribute(builder, ATTR_CAUSATION_ID, value));
+        envelope.metadata().forEach((key, value) -> addAttribute(builder, key, value));
+        return builder.build();
+    }
+
+    private <T> Object unpackPayload(EventEnvelope protoEnvelope, Class<T> targetType) {
+        try {
+            if (targetType == PoolSnapshotData.class) {
+                PoolSnapshot message = protoEnvelope.getPayload().unpack(PoolSnapshot.class);
+                return fromPoolSnapshot(message);
+            }
+            if (targetType == RaceResultPublishedData.class) {
+                RaceResultPublished message = protoEnvelope.getPayload().unpack(RaceResultPublished.class);
+                return fromRaceResult(message);
+            }
+            if (targetType == DividendDeclaredData.class) {
+                DividendDeclared message = protoEnvelope.getPayload().unpack(DividendDeclared.class);
+                return fromDividendDeclared(message);
+            }
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Unable to unpack payload for " + targetType.getName(), ex);
+        }
+        throw new IllegalArgumentException("Unsupported payload type for unpacking: " + targetType.getName());
+    }
+
+    private PoolSnapshotData fromPoolSnapshot(PoolSnapshot proto) {
+        return new PoolSnapshotData(
+                proto.getPoolId(),
+                proto.getRaceId(),
+                "UNKNOWN",
+                fromMoney(proto.hasGrossTotal() ? proto.getGrossTotal() : null),
+                fromMoney(proto.hasNetTotal() ? proto.getNetTotal() : null),
+                proto.getSelectionTotalsMap()
+                        .entrySet()
+                        .stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                java.util.Map.Entry::getKey,
+                                e -> fromMoney(e.getValue())
+                        )),
+                proto.getState(),
+                fromTimestamp(proto.getSnapshotAt()),
+                proto.getTotalBets(),
+                null,
+                java.math.BigDecimal.ZERO
+        );
+    }
+
+    private RaceResultPublishedData fromRaceResult(RaceResultPublished proto) {
+        java.util.List<RaceRunnerResult> placings = proto.getPlacingsList().stream()
+                .map(this::fromRunnerResult)
+                .toList();
+        return new RaceResultPublishedData(
+                proto.getRaceId(),
+                placings,
+                proto.getScratchedRunnersList(),
+                fromTimestamp(proto.getPublishedAt()),
+                proto.getRuleVersion()
+        );
+    }
+
+    private DividendDeclaredData fromDividendDeclared(DividendDeclared proto) {
+        return new DividendDeclaredData(
+                proto.getPoolId(),
+                proto.getRaceId(),
+                fromTimestamp(proto.getDeclaredAt()),
+                proto.getDividendsMap().entrySet().stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                java.util.Map.Entry::getKey,
+                                e -> fromMoney(e.getValue())))
+                        ,
+                proto.getRuleVersion(),
+                proto.getRoundingMode(),
+                null,
+                java.math.BigDecimal.ZERO,
+                false
+        );
+    }
+
+    private RaceRunnerResult fromRunnerResult(RaceRunnerResultOrBuilder proto) {
+        return new RaceRunnerResult(
+                proto.getPosition(),
+                proto.getRunnerNumber(),
+                proto.getDeadHeat()
+        );
+    }
+
+    private Timestamp toTimestamp(Instant instant) {
+        return Timestamp.newBuilder()
+                .setSeconds(instant.getEpochSecond())
+                .setNanos(instant.getNano())
+                .build();
+    }
+
+    private Instant fromTimestamp(Timestamp ts) {
+        return Instant.ofEpochSecond(ts.getSeconds(), ts.getNanos());
+    }
+
+    private java.math.BigDecimal fromMoney(Money money) {
+        if (money == null) {
+            return java.math.BigDecimal.ZERO;
+        }
+        java.math.BigDecimal units = java.math.BigDecimal.valueOf(money.getUnits());
+        java.math.BigDecimal nanos = java.math.BigDecimal.valueOf(money.getNanos(), 9);
+        return units.add(nanos);
+    }
+
+    private void addAttribute(EventMetadata.Builder builder, String key, String value) {
+        if (key != null && value != null) {
+            builder.addAttributes(Attribute.newBuilder().setKey(key).setValue(value).build());
+        }
+    }
+
+    private Map<String, String> toAttributesMap(EventMetadata metadata) {
+        Map<String, String> attributes = new LinkedHashMap<>();
+        metadata.getAttributesList().forEach(attr -> attributes.put(attr.getKey(), attr.getValue()));
+        return attributes;
+    }
+
+    private void maybeSet(String value, java.util.function.Consumer<String> consumer) {
+        if (value != null) {
+            consumer.accept(value);
+        }
+    }
+}

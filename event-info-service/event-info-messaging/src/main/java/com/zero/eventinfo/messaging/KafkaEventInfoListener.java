@@ -36,17 +36,22 @@ public class KafkaEventInfoListener {
         this.raceProjectionService = raceProjectionService;
     }
 
-    @KafkaListener(topics = {
-            "race.created",
-            "race.opened",
-            "race.closed",
-            "race.result",
-            "race.abandoned",
-            "pool.totals",
-            "pool.activated",
-            "bet.settled",
-            "wallet.credit.completed"
-    }, groupId = "event-info-service")
+    private static final String TOPIC_EVENT = "zero.event.evt.v1";
+    private static final String TOPIC_POOL = "zero.pool.evt.v1";
+    private static final String TOPIC_SETTLEMENT = "zero.settlement.evt.v1";
+    private static final String TOPIC_WALLET = "zero.wallet.evt.v1";
+    private static final String TOPIC_WAGERING = "zero.wagering.evt.v1";
+
+    @KafkaListener(
+            topics = {
+                    TOPIC_EVENT,
+                    TOPIC_POOL,
+                    TOPIC_SETTLEMENT,
+                    TOPIC_WALLET,
+                    TOPIC_WAGERING
+            },
+            groupId = "event-info-service"
+    )
     public void consume(@Payload String message, ConsumerRecord<String, String> record) {
         try {
             EventEnvelope envelope = objectMapper.readValue(message, EventEnvelope.class);
@@ -74,6 +79,8 @@ public class KafkaEventInfoListener {
             case "pool.activated" -> raceProjectionService.onPoolTotalsUpdated(mapPoolActivated(envelope));
             case "pool.totals" -> raceProjectionService.onPoolTotalsUpdated(mapPoolTotals(envelope));
             case "bet.settled" -> raceProjectionService.onBetSettled(mapBetSettled(envelope));
+            case "betting.bet.registered.v1" -> log.debug("Bet registered event received for projection update: {}", envelope.payload());
+            case "betting.bet.rejected.v1" -> log.debug("Bet rejected event received for projection update: {}", envelope.payload());
             case "wallet.credit.completed" -> raceProjectionService.onWalletCredit(mapWalletCredit(envelope));
             default -> log.debug("Ignoring unsupported event type {}", type);
         }

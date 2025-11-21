@@ -15,7 +15,7 @@ betTypes:
   WIN:
     commissionRate: 0.18
     selectionMethods: [single]
-    unitStake: 5
+    unitPrice: 5
     minStarters: 4
     nonStarterHandling: refund
     deadHeatHandling: split_among_tied_winners
@@ -24,7 +24,7 @@ betTypes:
   PLACE:
     commissionRate: 0.18
     selectionMethods: [single]
-    unitStake: 5
+    unitPrice: 5
     minStarters: 4
     nonStarterHandling: refund
     deadHeatHandling: split_place_shares_per_appendix
@@ -33,7 +33,7 @@ betTypes:
   FORECAST:
     commissionRate: 0.25
     selectionMethods: [single, box]
-    unitStake: 2
+    unitPrice: 2
     minStarters: 4
     nonStarterHandling: refund_combination
     deadHeatHandling: expand_two_runner_combinations
@@ -42,7 +42,7 @@ betTypes:
   PLACE_FORECAST:
     commissionRate: 0.25
     selectionMethods: [single, box]
-    unitStake: 2
+    unitPrice: 2
     minStarters: 7
     nonStarterHandling: refund_combination
     deadHeatHandling: appendix_a5_fractions
@@ -50,7 +50,7 @@ betTypes:
   TIERCE:
     commissionRate: 0.25
     selectionMethods: [single, box, banker, double_banker]
-    unitStake: 2
+    unitPrice: 2
     minStarters: 4
     nonStarterHandling: refund_combination
     deadHeatHandling: expand_ordered_permutations
@@ -59,7 +59,7 @@ betTypes:
   TRIO:
     commissionRate: 0.25
     selectionMethods: [single, box, banker]
-    unitStake: 2
+    unitPrice: 2
     minStarters: 4
     nonStarterHandling: refund_combination
     deadHeatHandling: expand_three_runner_sets
@@ -68,7 +68,7 @@ betTypes:
   QUARTET:
     commissionRate: 0.25
     selectionMethods: [single, box, banker, double_banker]
-    unitStake: 2
+    unitPrice: 2
     minStarters: 4
     nonStarterHandling: refund_combination
     deadHeatHandling: expand_ordered_permutations
@@ -77,7 +77,7 @@ betTypes:
   QUADRO:
     commissionRate: 0.25
     selectionMethods: [single, box, banker]
-    unitStake: 2
+    unitPrice: 2
     minStarters: 6
     nonStarterHandling: refund_combination
     deadHeatHandling: expand_four_runner_sets
@@ -95,7 +95,7 @@ betTypes:
   TRIPLE_TRIO:
     commissionRate: 0.25
     selectionMethods: [single, box]
-    unitStake: 2
+    unitPrice: 2
     minStarters:
       perLeg: 4
     legCount: 3
@@ -117,7 +117,7 @@ betTypes:
   ROLL:
     commissionRate: 0.25
     selectionMethods: [single, system]
-    unitStake: 5
+    unitPrice: 5
     legLimits:
       min: 2
       max: 6

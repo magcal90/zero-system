@@ -47,7 +47,7 @@ public class PoolQueryService {
                 dividends.put(selection, net.divide(total, 4, RoundingMode.HALF_UP));
             }
         });
-        return new PoolOddsView(snapshot.poolId(), snapshot.raceId(), snapshot.poolType(), gross, net, dividends, snapshot.updatedAt());
+        return new PoolOddsView(snapshot.poolId(), snapshot.raceId(), snapshot.poolType(), gross, net, snapshot.currency(), dividends, snapshot.updatedAt());
     }
 
     public record PoolDetails(PoolDefinition definition, PoolOddsView odds) {

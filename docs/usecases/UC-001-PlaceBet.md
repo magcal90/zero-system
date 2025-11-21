@@ -33,7 +33,7 @@ This use case describes how a bettor submits a **bet slip** (one request contain
    - If validation fails, mark the bet `REJECTED` and record `statusReason`.
 
 4. **Reserve / Debit Funds**  
- For accepted bets, total stake is calculated (`stakeFraction × baseStake × combinationsCount`). Online channels request a wallet debit; retail channels simply reserve cash at the terminal.
+ For accepted bets, total stake is calculated (`betUnit × baseStake × combinationsCount`). Online channels request a wallet debit; retail channels simply reserve cash at the terminal.
 
 5. **Persist Ticket Outcome**  
    Once all bets are processed:

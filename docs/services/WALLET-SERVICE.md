@@ -40,7 +40,7 @@
 
 ## API Surface
 - **REST/GET** `/wallets/{walletId}` → balance, currency, status
-- **REST/GET** `/wallets/{walletId}/transactions?from=...&to=...` → paged history
+- **REST/GET** `/wallets/{walletId}/transactions?page=&size=` → paged history (default page=0,size=20,max size=100)
 - **Admin**: `/internal/health`, `/internal/metrics`
 
 > Note: All mutations are **event-driven** (Kafka commands). REST is read-only to preserve separation of concerns and audit trail integrity.

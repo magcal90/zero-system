@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package com.zero.events.pool.v1;
+
+option java_package = "com.zero.events.pool.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+import "com/zero/common/v1/common.proto";
+
+// Event emitted when the Pool Service rejects a registration request.
+message PoolRegisterRejected {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  com.zero.common.v1.BetId bet = 2;
+  string ticket_id = 3;
+  string pool_id = 4;
+  string reason_code = 5;
+  string description = 6;
+  google.protobuf.Timestamp rejected_at = 7;
+}

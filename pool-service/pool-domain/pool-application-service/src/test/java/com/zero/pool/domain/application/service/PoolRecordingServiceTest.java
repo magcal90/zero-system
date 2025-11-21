@@ -100,5 +100,22 @@ class PoolRecordingServiceTest {
         public void publishBetRegistered(EventEnvelope<com.zero.common.domain.events.bets.BetRegisteredData> envelope) {
             // not exercised in this test
         }
+
+        @Override
+        public void publishBetRejected(EventEnvelope<com.zero.common.domain.events.bets.BetRejectedData> envelope) {
+            // not exercised in this test
+        }
+
+        @Override
+        public void publishPoolRegisterAccepted(EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterAcceptedData> envelope) {
+        }
+
+        @Override
+        public void publishPoolRegisterRejected(EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterRejectedData> envelope) {
+        }
+
+        @Override
+        public void publishPoolTotalsUpdated(EventEnvelope<com.zero.common.domain.events.pool.PoolTotalsUpdatedData> envelope) {
+        }
     }
 }

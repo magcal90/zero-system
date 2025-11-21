@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package com.zero.events.pool.v1;
+
+option java_package = "com.zero.events.pool.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+import "com/zero/common/v1/common.proto";
+
+// Event produced by Pool Service once a bet registration succeeds.
+message PoolRegisterAccepted {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  com.zero.common.v1.BetId bet = 2;
+  string ticket_id = 3;
+  string pool_id = 4;
+  string pool_type = 5;
+  string account_id = 6;
+  google.type.Money total_stake = 7;
+  int32 selection_index = 8;
+  google.type.Money gross_pool = 9;
+  google.type.Money net_pool = 10;
+  google.protobuf.Timestamp registered_at = 11;
+  repeated SelectionStake top_selections = 12;
+
+  message SelectionStake {
+    string selection_key = 1;
+    google.type.Money total_stake = 2;
+  }
+}

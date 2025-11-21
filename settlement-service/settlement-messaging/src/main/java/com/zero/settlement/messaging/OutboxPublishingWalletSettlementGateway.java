@@ -31,6 +31,9 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
     private static final String SOURCE = "settlement-service";
     private static final String EVENT_TYPE_WALLET_CREDIT_REQUESTED = "account.wallet.credit.requested.v1";
     private static final String EVENT_TYPE_WALLET_REFUND_REQUESTED = "account.wallet.refund.requested.v1";
+    private static final String SCHEMA_BASE = "https://schemas.zero-project.io/";
+    private static final String SCHEMA_WALLET_CREDIT_REQUESTED = SCHEMA_BASE + "account.wallet.credit-requested.v1.json";
+    private static final String SCHEMA_WALLET_REFUND_REQUESTED = SCHEMA_BASE + "account.wallet.refund-requested.v1.json";
     private static final String REASON_PAYOUT = "SETTLEMENT_PAYOUT";
     private static final String REASON_REFUND = "SETTLEMENT_REFUND";
 
@@ -85,9 +88,9 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
                     requestedAt,
                     betSettled.eventId()
             );
-            EventEnvelope<WalletCreditRequestedData> envelope = creditEnvelope(data, payload, requestedAt);
+            EventEnvelope<WalletCreditRequestedData> envelope = creditEnvelope(betSettled, data, payload, requestedAt);
             persist(envelope, aggregateId(payload.walletId(), payload.accountId(), payload.referenceId()));
-            publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
+            publisher.publish(KafkaTopics.WALLET_COMMANDS, envelope);
         } else {
             WalletRefundRequestedData payload = new WalletRefundRequestedData(
                     requestId,
@@ -100,38 +103,58 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
                     requestedAt,
                     betSettled.eventId()
             );
-            EventEnvelope<WalletRefundRequestedData> envelope = refundEnvelope(data, payload, requestedAt);
+            EventEnvelope<WalletRefundRequestedData> envelope = refundEnvelope(betSettled, data, payload, requestedAt);
             persist(envelope, aggregateId(payload.walletId(), payload.accountId(), payload.referenceId()));
-            publisher.publish(KafkaTopics.WALLET_EVENTS, envelope);
+            publisher.publish(KafkaTopics.WALLET_COMMANDS, envelope);
         }
     }
 
-    private EventEnvelope<WalletCreditRequestedData> creditEnvelope(BetSettledData data,
+    private EventEnvelope<WalletCreditRequestedData> creditEnvelope(EventEnvelope<BetSettledData> betSettled,
+                                                                    BetSettledData data,
                                                                     WalletCreditRequestedData payload,
                                                                     Instant occurredAt) {
-        return new EventEnvelope<>(
-                UUID.randomUUID().toString(),
-                EVENT_TYPE_WALLET_CREDIT_REQUESTED,
-                "v1",
-                occurredAt,
-                data.betId(),
-                SOURCE,
-                payload
-        );
+        EventEnvelope.Builder<WalletCreditRequestedData> builder = EventEnvelope.<WalletCreditRequestedData>builder(
+                        UUID.randomUUID().toString(),
+                        EVENT_TYPE_WALLET_CREDIT_REQUESTED,
+                        "v1",
+                        occurredAt,
+                        SOURCE,
+                        payload)
+                .correlationId(data.betId())
+                .causationId(betSettled.eventId())
+                .partitionKey(determinePartitionKey(payload.walletId(), payload.accountId()))
+                .schemaRef(SCHEMA_WALLET_CREDIT_REQUESTED)
+                .schemaVersion("1")
+                .producedAt(Instant.now());
+        builder.addMetadata("reason", payload.reason());
+        if (payload.referenceId() != null) {
+            builder.addMetadata("referenceId", payload.referenceId());
+        }
+        return builder.build();
     }
 
-    private EventEnvelope<WalletRefundRequestedData> refundEnvelope(BetSettledData data,
+    private EventEnvelope<WalletRefundRequestedData> refundEnvelope(EventEnvelope<BetSettledData> betSettled,
+                                                                    BetSettledData data,
                                                                     WalletRefundRequestedData payload,
                                                                     Instant occurredAt) {
-        return new EventEnvelope<>(
-                UUID.randomUUID().toString(),
-                EVENT_TYPE_WALLET_REFUND_REQUESTED,
-                "v1",
-                occurredAt,
-                data.betId(),
-                SOURCE,
-                payload
-        );
+        EventEnvelope.Builder<WalletRefundRequestedData> builder = EventEnvelope.<WalletRefundRequestedData>builder(
+                        UUID.randomUUID().toString(),
+                        EVENT_TYPE_WALLET_REFUND_REQUESTED,
+                        "v1",
+                        occurredAt,
+                        SOURCE,
+                        payload)
+                .correlationId(data.betId())
+                .causationId(betSettled.eventId())
+                .partitionKey(determinePartitionKey(payload.walletId(), payload.accountId()))
+                .schemaRef(SCHEMA_WALLET_REFUND_REQUESTED)
+                .schemaVersion("1")
+                .producedAt(Instant.now());
+        builder.addMetadata("reason", payload.reason());
+        if (payload.referenceId() != null) {
+            builder.addMetadata("referenceId", payload.referenceId());
+        }
+        return builder.build();
     }
 
     private void persist(EventEnvelope<?> envelope, String aggregateId) {
@@ -150,6 +173,16 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
 
     private boolean hasAccount(BetSettledData data) {
         return data.accountId() != null && !data.accountId().isBlank();
+    }
+
+    private String determinePartitionKey(String walletId, String accountId) {
+        if (walletId != null && !walletId.isBlank()) {
+            return walletId;
+        }
+        if (accountId != null && !accountId.isBlank()) {
+            return accountId;
+        }
+        return null;
     }
 
     private String aggregateId(String walletId, String accountId, String referenceId) {

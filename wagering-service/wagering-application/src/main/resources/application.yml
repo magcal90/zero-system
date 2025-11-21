@@ -35,3 +35,14 @@ zero:
         name: ${KAFKA_TOPIC_WALLET_EVENTS:wallet.events}
   outbox:
     enabled: true
+  observability:
+    service-name: wagering-service
+wagering:
+  idempotency:
+    ttl: ${WAGERING_IDEMPOTENCY_TTL:PT10M}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

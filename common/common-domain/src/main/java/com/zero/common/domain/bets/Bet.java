@@ -16,7 +16,7 @@ public final class Bet {
     private final String accountId;
     private final String poolId;
     private final List<BetSelection> selections;
-    private final BigDecimal stakeFraction;
+    private final BigDecimal betUnit;
     private final BigDecimal baseStake;
     private final int combinationsCount;
     private final BigDecimal totalStake;
@@ -27,7 +27,7 @@ public final class Bet {
                String accountId,
                String poolId,
                List<BetSelection> selections,
-               BigDecimal stakeFraction,
+               BigDecimal betUnit,
                BigDecimal baseStake,
                int combinationsCount,
                BigDecimal totalStake,
@@ -40,7 +40,7 @@ public final class Bet {
         if (selections.isEmpty()) {
             throw new IllegalArgumentException("selections must contain at least one entry");
         }
-        this.stakeFraction = requirePositive(stakeFraction, "stakeFraction");
+        this.betUnit = requirePositive(betUnit, "betUnit");
         this.baseStake = requirePositive(baseStake, "baseStake");
         if (combinationsCount < 1) {
             throw new IllegalArgumentException("combinationsCount must be >= 1");
@@ -75,8 +75,8 @@ public final class Bet {
         return selections;
     }
 
-    public BigDecimal stakeFraction() {
-        return stakeFraction;
+    public BigDecimal betUnit() {
+        return betUnit;
     }
 
     public BigDecimal baseStake() {

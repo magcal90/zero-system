@@ -1,5 +1,14 @@
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/BetRegisteredConsumer.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/BetRejectedConsumer.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/KafkaWageringEventGateway.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/PlaceBetCommandConsumer.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/PoolActivatedEventConsumer.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/PoolCancelledEventConsumer.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/PoolStateProjection.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/RaceClosedEventConsumer.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/WalletDebitAcknowledgedConsumer.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/WalletDebitFailedConsumer.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/WalletRefundedConsumer.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/command/PlaceBetCommandMessage.java
+/home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/command/PlaceBetCommandMessageMapper.java
 /home/magcyh/projects/zero-system/wagering-service/wagering-messaging/src/main/java/com/zero/wagering/messaging/package-info.java

@@ -69,7 +69,7 @@ public class DefaultBetPlacementService implements BetPlacementService {
                     request.accountId(),
                     descriptor.poolId(),
                     List.of(selection),
-                    descriptor.stakeFraction(),
+                    descriptor.betUnit(),
                     descriptor.baseStake(),
                     descriptor.combinationsCount(),
                     descriptor.totalStake(),
@@ -118,14 +118,15 @@ public class DefaultBetPlacementService implements BetPlacementService {
             }
         }
 
-        if (rules.unitStake().isPresent()) {
-            BigDecimal unitStake = rules.unitStake().orElseThrow();
-            if (!isMultipleOf(descriptor.baseStake(), unitStake)) {
+        if (rules.unitPrice().isPresent()) {
+            BigDecimal unitPrice = rules.unitPrice().orElseThrow();
+            if (!isMultipleOf(descriptor.baseStake(), unitPrice)) {
                 return false;
             }
         }
 
         BigDecimal expectedTotal = descriptor.baseStake()
+                .multiply(descriptor.betUnit())
                 .multiply(BigDecimal.valueOf(descriptor.combinationsCount()));
         if (descriptor.totalStake().compareTo(expectedTotal) != 0) {
             return false;

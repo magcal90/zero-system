@@ -1,0 +1,75 @@
+package com.zero.pool.dataaccess;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.domain.events.bets.BetPlacedData;
+import com.zero.pool.domain.application.service.PendingBetRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Repository;
+
+import java.io.IOException;
+import java.time.Instant;
+import java.util.Optional;
+
+@Repository
+class JpaPendingBetRepository implements PendingBetRepository {
+
+    private static final Logger log = LoggerFactory.getLogger(JpaPendingBetRepository.class);
+
+    private final PendingBetJpaRepository jpaRepository;
+    private final ObjectMapper objectMapper;
+
+    JpaPendingBetRepository(PendingBetJpaRepository jpaRepository) {
+        this.jpaRepository = jpaRepository;
+        this.objectMapper = new ObjectMapper().findAndRegisterModules();
+    }
+
+    @Override
+    public void save(BetPlacedData betPlacedData) {
+        if (betPlacedData == null || betPlacedData.betId() == null) {
+            throw new IllegalArgumentException("betPlacedData missing betId");
+        }
+        String payload = writePayload(betPlacedData);
+        PendingBetEntity entity = new PendingBetEntity(
+                betPlacedData.betId(),
+                payload,
+                Instant.now()
+        );
+        jpaRepository.save(entity);
+    }
+
+    @Override
+    public Optional<BetPlacedData> findByBetId(String betId) {
+        if (betId == null || betId.isBlank()) {
+            return Optional.empty();
+        }
+        return jpaRepository.findById(betId)
+                .map(this::readPayload);
+    }
+
+    @Override
+    public void delete(String betId) {
+        if (betId == null || betId.isBlank()) {
+            return;
+        }
+        jpaRepository.deleteById(betId);
+    }
+
+    private String writePayload(BetPlacedData data) {
+        try {
+            return objectMapper.writeValueAsString(data);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Failed to serialize BetPlacedData %s".formatted(data.betId()), e);
+        }
+    }
+
+    private BetPlacedData readPayload(PendingBetEntity entity) {
+        try {
+            return objectMapper.readValue(entity.getPayload(), BetPlacedData.class);
+        } catch (IOException e) {
+            log.error("Failed to deserialize pending bet {}", entity.getBetId(), e);
+            throw new IllegalStateException("Failed to deserialize pending bet " + entity.getBetId(), e);
+        }
+    }
+}

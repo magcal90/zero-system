@@ -27,12 +27,16 @@
         <grpc.version>1.69.0</grpc.version>
         <spring-cloud.version>2025.0.0</spring-cloud.version>
         <spring-grpc.version>0.11.0</spring-grpc.version>
+        <spring-boot.repackage.skip>true</spring-boot.repackage.skip>
+        <surefire.argLine>--add-opens java.base/java.lang=ALL-UNNAMED -Djdk.attach.allowAttachSelf=true -XX:+EnableDynamicAgentLoading -XX:+StartAttachListener</surefire.argLine>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
-        <junit.version>5.12.2</junit.version>
+        <junit.version>4.13.2</junit.version>
+        <junit.jupiter.version>5.11.3</junit.jupiter.version>
         <junit.platform.version>1.12.2</junit.platform.version>
+        <asciidoctor.skip>false</asciidoctor.skip>
     </properties>
 
     <modules>
@@ -210,19 +214,19 @@
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>
-                <version>5.11.3</version>
+                <version>${junit.jupiter.version}</version>
                 <scope>test</scope>
             </dependency>
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter-api</artifactId>
-                <version>5.11.3</version>
+                <version>${junit.jupiter.version}</version>
                 <scope>test</scope>
             </dependency>
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter-engine</artifactId>
-                <version>5.11.3</version>
+                <version>${junit.jupiter.version}</version>
                 <scope>test</scope>
             </dependency>
         </dependencies>
@@ -251,6 +255,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
+                    <skip>${spring-boot.repackage.skip}</skip>
                     <image>
                         <runImage>paketobuildpacks/ubuntu-noble-run-base:latest</runImage>
                     </image>
@@ -260,6 +265,15 @@
                             <artifactId>lombok</artifactId>
                         </exclude>
                     </excludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.4</version>
+                <configuration>
+                    <argLine>${surefire.argLine}</argLine>
+                    <useModulePath>false</useModulePath>
                 </configuration>
             </plugin>
             <plugin>
@@ -276,6 +290,7 @@
                         <configuration>
                             <backend>html</backend>
                             <doctype>book</doctype>
+                            <skip>${asciidoctor.skip}</skip>
                         </configuration>
                     </execution>
                 </executions>

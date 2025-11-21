@@ -4,6 +4,7 @@ import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetSettledData;
+import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
 import com.zero.settlement.domain.core.BetSettlementOutcome;
@@ -68,6 +69,20 @@ public class SettlementProcessingService {
 
     public PlaceForecastDeadHeatTable deadHeatTable() {
         return deadHeatTable;
+    }
+
+    public void recordRegisteredBet(BetRegisteredData betRegistered) {
+        BigDecimal stake = betRegistered.stake() != null ? betRegistered.stake() : BigDecimal.ZERO;
+        SettlementBet bet = new SettlementBet(
+                betRegistered.betId(),
+                betRegistered.ticketId(),
+                betRegistered.accountId(),
+                betRegistered.poolId(),
+                betRegistered.selectionIndex(),
+                stake,
+                betRegistered.currency()
+        );
+        repository.saveBet(bet);
     }
 
     public void recordBet(BetPlacedData betPlaced) {

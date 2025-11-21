@@ -9,6 +9,7 @@ public record PoolOddsView(String poolId,
                            String poolType,
                            BigDecimal grossAmount,
                            BigDecimal netAmount,
+                           String currency,
                            Map<Integer, BigDecimal> estimatedDividends,
                            Instant updatedAt) {
 }
