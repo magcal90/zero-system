@@ -131,7 +131,7 @@ See the companion diagram [`race-lifecycle-state-machine.puml`](docs/design/diag
 
 ## References
 - [`race-lifecycle-state-machine.puml`](docs/design/diagrams/domain/race_lifecycle_state_machine.puml)
-- [`UC-002-CloseRace.md`](docs/usecases/UC-002-CloseRace.md)
+- [`UC-002-CloseRace.md`](docs/design/domain/usecases/UC-002-CloseRace.md)
 - [`event-schema.md`](docs/architecture/event-schema.md)
 - [`settlement-rules.md`](docs/rules/settlement-rules.md)
 - [`bet-rules.md`](docs/design/domain/rules/bet-rules.md)

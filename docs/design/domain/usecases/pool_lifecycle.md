@@ -131,7 +131,7 @@ Each Pool state transition emits domain events to inform dependent services such
 ## References
 - [`pool-state.puml`](docs/design/diagrams/data/pool-state.puml)
 - [`race_lifecycle.md`](docs/design/domain/race_lifecycle.md)
-- [`UC-002-CloseRace.md`](docs/usecases/UC-002-CloseRace.md)
+- [`UC-002-CloseRace.md`](docs/design/domain/usecases/UC-002-CloseRace.md)
 - [`event-schema.md`](docs/architecture/event-schema.md)
 - [`settlement-rules.md`](docs/design/domain/rules/settlement-rules.md)
 - [`bet-rules.md`](docs/design/domain/rules/bet-rules.md)

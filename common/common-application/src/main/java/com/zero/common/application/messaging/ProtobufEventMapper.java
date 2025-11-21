@@ -92,97 +92,49 @@ import com.zero.selection.v1.PoolType;
  */
 public class ProtobufEventMapper {
 
+    private final List<PayloadMapping<?>> payloadMappings;
+
+    public ProtobufEventMapper() {
+        this.payloadMappings = List.of(
+                mapping(BetPlacedData.class, this::toBetPlaced),
+                mapping(PoolRegistrationRequestedData.class, this::toPoolRegisterRequested),
+                mapping(BetRegisteredData.class, this::toBetRegistered),
+                mapping(BetCancelledData.class, this::toBetCancelled),
+                mapping(BetSettledData.class, this::toBetSettled),
+                mapping(PoolSnapshotData.class, this::toPoolSnapshot),
+                mapping(PoolRegisterAcceptedData.class, this::toPoolRegisterAccepted),
+                mapping(PoolRegisterRejectedData.class, this::toPoolRegisterRejected),
+                mapping(PoolTotalsUpdatedData.class, this::toPoolTotalsUpdated),
+                mapping(PoolActivatedData.class, this::toPoolActivated),
+                mapping(PoolCancelledData.class, this::toPoolCancelled),
+                mapping(DividendDeclaredData.class, this::toDividendDeclared),
+                mapping(LegSettledData.class, this::toLegSettled),
+                mapping(SettlementCompletedData.class, this::toSettlementCompleted),
+                mapping(WalletDebitRequestedData.class, this::toWalletDebitRequested),
+                mapping(WalletCreditRequestedData.class, this::toWalletCreditRequested),
+                mapping(WalletRefundRequestedData.class, this::toWalletRefundRequested),
+                mapping(WalletDebitedData.class, this::toWalletDebited),
+                mapping(WalletDebitFailedData.class, this::toWalletDebitFailed),
+                mapping(WalletCreditedData.class, this::toWalletCredited),
+                mapping(WalletRefundedData.class, this::toWalletRefunded),
+                mapping(TicketIssuedData.class, this::toTicketIssued),
+                mapping(TicketUpdatedData.class, this::toTicketUpdated),
+                mapping(RaceCreatedData.class, this::toRaceCreated),
+                mapping(RaceOpenedData.class, this::toRaceOpened),
+                mapping(RaceClosedData.class, this::toRaceClosed),
+                mapping(RaceCancelledData.class, this::toRaceCancelled),
+                mapping(RaceResultPublishedData.class, this::toRaceResultPublished),
+                mapping(UserAlertData.class, this::toUserAlert),
+                mapping(AdminAlertData.class, this::toAdminAlert)
+        );
+    }
+
     public Message toMessage(EventEnvelope<?> envelope) {
         Object payload = Objects.requireNonNull(envelope.payload(), "payload");
-        if (payload instanceof BetPlacedData betPlaced) {
-            return toBetPlaced(envelope, betPlaced);
-        }
-        if (payload instanceof PoolRegistrationRequestedData poolRegisterRequested) {
-            return toPoolRegisterRequested(envelope, poolRegisterRequested);
-        }
-        if (payload instanceof BetRegisteredData betRegistered) {
-            return toBetRegistered(envelope, betRegistered);
-        }
-        if (payload instanceof BetCancelledData betCancelled) {
-            return toBetCancelled(envelope, betCancelled);
-        }
-        if (payload instanceof BetSettledData betSettled) {
-            return toBetSettled(envelope, betSettled);
-        }
-        if (payload instanceof PoolSnapshotData poolSnapshot) {
-            return toPoolSnapshot(envelope, poolSnapshot);
-        }
-        if (payload instanceof PoolRegisterAcceptedData poolRegisterAccepted) {
-            return toPoolRegisterAccepted(envelope, poolRegisterAccepted);
-        }
-        if (payload instanceof PoolRegisterRejectedData poolRegisterRejected) {
-            return toPoolRegisterRejected(envelope, poolRegisterRejected);
-        }
-        if (payload instanceof PoolTotalsUpdatedData poolTotalsUpdated) {
-            return toPoolTotalsUpdated(envelope, poolTotalsUpdated);
-        }
-        if (payload instanceof PoolActivatedData poolActivated) {
-            return toPoolActivated(envelope, poolActivated);
-        }
-        if (payload instanceof PoolCancelledData poolCancelled) {
-            return toPoolCancelled(envelope, poolCancelled);
-        }
-        if (payload instanceof DividendDeclaredData dividendDeclared) {
-            return toDividendDeclared(envelope, dividendDeclared);
-        }
-        if (payload instanceof LegSettledData legSettled) {
-            return toLegSettled(envelope, legSettled);
-        }
-        if (payload instanceof SettlementCompletedData settlementCompleted) {
-            return toSettlementCompleted(envelope, settlementCompleted);
-        }
-        if (payload instanceof WalletDebitRequestedData walletDebitRequested) {
-            return toWalletDebitRequested(envelope, walletDebitRequested);
-        }
-        if (payload instanceof WalletCreditRequestedData walletCreditRequested) {
-            return toWalletCreditRequested(envelope, walletCreditRequested);
-        }
-        if (payload instanceof WalletRefundRequestedData walletRefundRequested) {
-            return toWalletRefundRequested(envelope, walletRefundRequested);
-        }
-        if (payload instanceof WalletDebitedData walletDebited) {
-            return toWalletDebited(envelope, walletDebited);
-        }
-        if (payload instanceof WalletDebitFailedData walletDebitFailed) {
-            return toWalletDebitFailed(envelope, walletDebitFailed);
-        }
-        if (payload instanceof WalletCreditedData walletCredited) {
-            return toWalletCredited(envelope, walletCredited);
-        }
-        if (payload instanceof WalletRefundedData walletRefunded) {
-            return toWalletRefunded(envelope, walletRefunded);
-        }
-        if (payload instanceof TicketIssuedData ticketIssued) {
-            return toTicketIssued(envelope, ticketIssued);
-        }
-        if (payload instanceof TicketUpdatedData ticketUpdated) {
-            return toTicketUpdated(envelope, ticketUpdated);
-        }
-        if (payload instanceof RaceCreatedData raceCreated) {
-            return toRaceCreated(envelope, raceCreated);
-        }
-        if (payload instanceof RaceOpenedData raceOpened) {
-            return toRaceOpened(envelope, raceOpened);
-        }
-        if (payload instanceof RaceClosedData raceClosed) {
-            return toRaceClosed(envelope, raceClosed);
-        }
-        if (payload instanceof RaceCancelledData raceCancelled) {
-            return toRaceCancelled(envelope, raceCancelled);
-        }
-        if (payload instanceof RaceResultPublishedData raceResult) {
-            return toRaceResultPublished(envelope, raceResult);
-        }
-        if (payload instanceof UserAlertData userAlert) {
-            return toUserAlert(envelope, userAlert);
-        }
-        if (payload instanceof AdminAlertData adminAlert) {
-            return toAdminAlert(envelope, adminAlert);
+        for (PayloadMapping<?> mapping : payloadMappings) {
+            if (mapping.supports(payload)) {
+                return mapping.map(envelope, payload);
+            }
         }
         throw new IllegalArgumentException("Unsupported payload type for protobuf mapping: " + payload.getClass().getName());
     }
@@ -710,6 +662,33 @@ public class ProtobufEventMapper {
         appendAttributes(builder::addAttributes, data.attributes());
 
         return builder.build();
+    }
+
+    private static <T> PayloadMapping<T> mapping(Class<T> type, PayloadMapper<T> mapper) {
+        return new PayloadMapping<>(type, mapper);
+    }
+
+    private static final class PayloadMapping<T> {
+        private final Class<T> type;
+        private final PayloadMapper<T> mapper;
+
+        private PayloadMapping(Class<T> type, PayloadMapper<T> mapper) {
+            this.type = type;
+            this.mapper = mapper;
+        }
+
+        private boolean supports(Object payload) {
+            return type.isInstance(payload);
+        }
+
+        private Message map(EventEnvelope<?> envelope, Object payload) {
+            return mapper.map(envelope, type.cast(payload));
+        }
+    }
+
+    @FunctionalInterface
+    private interface PayloadMapper<T> {
+        Message map(EventEnvelope<?> envelope, T payload);
     }
 
     private EventMetadata toMetadata(EventEnvelope<?> envelope) {

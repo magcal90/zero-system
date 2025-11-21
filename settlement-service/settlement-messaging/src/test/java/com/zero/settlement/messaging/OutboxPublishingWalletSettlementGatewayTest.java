@@ -16,12 +16,12 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.mockito.ArgumentCaptor;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
-import org.springframework.util.concurrent.SettableListenableFuture;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,11 +49,9 @@ class OutboxPublishingWalletSettlementGatewayTest {
         gateway = new OutboxPublishingWalletSettlementGateway(outboxRepository, new ObjectMapper(), publisher);
 
         when(eventMapper.toMessage(any())).thenReturn(Any.getDefaultInstance());
-        SettableListenableFuture<SendResult<String, byte[]>> future = new SettableListenableFuture<>();
-        future.set(new SendResult<>(
-                new ProducerRecord<>(KafkaTopics.WALLET_COMMANDS, "key", new byte[0]),
-                null
-        ));
+        CompletableFuture<SendResult<String, byte[]>> future = CompletableFuture.completedFuture(
+                new SendResult<>(new ProducerRecord<>(KafkaTopics.WALLET_COMMANDS, "key", new byte[0]), null)
+        );
         when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(future);
     }
 

@@ -6,6 +6,7 @@ import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
+import com.zero.common.domain.events.bets.BetCancelledData;
 import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
 import com.zero.pool.domain.application.service.PendingBetRepository;
 import com.zero.pool.domain.application.service.PoolRegistrationCoordinator;
@@ -77,5 +78,47 @@ class PoolRegistrationConsumer extends KafkaEventConsumer<PoolRegistrationReques
             return null;
         }
         return selections.get(0);
+    }
+}
+
+@Component
+class BetCancelledConsumer extends KafkaEventConsumer<BetCancelledData> {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BetCancelledConsumer.class);
+    private static final String EVENT_TYPE = "betting.bet.cancelled.v1";
+    private static final String SCHEMA_REFERENCE = "events/betting.bet.cancelled.v1.json";
+    private static final String TOPIC = "bet.cancelled";
+
+    private final PendingBetRepository pendingBetRepository;
+
+    BetCancelledConsumer(PendingBetRepository pendingBetRepository,
+                         EnvelopeValidator envelopeValidator,
+                         PayloadValidator payloadValidator) {
+        super(envelopeValidator, payloadValidator);
+        this.pendingBetRepository = pendingBetRepository;
+    }
+
+    @KafkaListener(topics = TOPIC, groupId = "pool-bet-cancelled")
+    public void onMessage(@Payload EventEnvelope<BetCancelledData> envelope) {
+        if (!EVENT_TYPE.equals(envelope.eventType())) {
+            LOGGER.debug("Ignoring bet cancellation event {}", envelope.eventType());
+            return;
+        }
+        consume(envelope, SCHEMA_REFERENCE);
+    }
+
+    @Override
+    protected void handle(EventEnvelope<BetCancelledData> envelope) {
+        BetCancelledData payload = envelope.payload();
+        String betId = payload.betId();
+        if (betId == null || betId.isBlank()) {
+            LOGGER.warn("Received BetCancelled event without betId");
+            return;
+        }
+        pendingBetRepository.findByBetId(betId)
+                .ifPresentOrElse(bet -> {
+                    pendingBetRepository.delete(betId);
+                    LOGGER.info("Cancelled pending bet {} for pool {}", betId, bet.poolId());
+                }, () -> LOGGER.debug("No pending bet found for cancellation {}", betId));
     }
 }

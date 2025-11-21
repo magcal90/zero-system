@@ -47,6 +47,9 @@ Selections can be structured in different ways:
 
 ## 4. Game Rules by Bet Type
 
+
+> **Reminder:** Every bet type obeys the same cost formula: `total stake = declared units × number of expanded combinations/permutations × unit value`. Boxed or banker bets therefore multiply the stake by the expansion count (e.g., a Tierce box on four runners yields 24 permutations, so a 5-unit wager costs 5 × 24 × $2 = $240).
+
 > Monetary amounts, minimum starters, and pool policies mirror **Singapore Pools Horse Race Betting Game Rules** (effective 3 Jun 2025).  
 > Bracketed starters share a starter number; bets are evaluated against the starter number, not the individual horse.
 
