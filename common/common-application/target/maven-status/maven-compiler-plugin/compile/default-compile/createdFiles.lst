@@ -4,6 +4,7 @@ com/zero/common/application/messaging/ProtobufEventMapper$1.class
 com/zero/common/application/package-info.class
 com/zero/common/application/messaging/KafkaEventPublisher.class
 com/zero/common/application/grpc/GrpcClientConfiguration.class
+com/zero/common/application/messaging/ProtobufEventMapper$PayloadMapping.class
 com/zero/common/application/outbox/OutboxMessageDescriptor.class
 com/zero/common/application/schema/SchemaRegistryResolver.class
 com/zero/common/application/grpc/GrpcChannelFactory.class
@@ -11,6 +12,7 @@ com/zero/common/application/kafka/KafkaTopics.class
 com/zero/common/application/schema/SchemaRegistryProperties.class
 META-INF/spring-configuration-metadata.json
 com/zero/common/application/messaging/ProtobufEventMapper.class
+com/zero/common/application/messaging/ProtobufEventMapper$PayloadMapper.class
 com/zero/common/application/messaging/MessagingAutoConfiguration$ContractViolationExceptionFactory.class
 com/zero/common/application/kafka/KafkaProducerConfiguration.class
 com/zero/common/application/messaging/MessagingAutoConfiguration.class

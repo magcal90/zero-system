@@ -85,9 +85,9 @@ Each stage emits domain events over Kafka to maintain **loose coupling**, **even
 ---
 
 ## References
-- [`UC-001-PlaceBet.md`](docs/usecases/UC-001-PlaceBet.md)
-- [`UC-002-CloseRace.md`](docs/usecases/UC-002-CloseRace.md)
-- [`UC-003-PublishRaceResult.md`](docs/usecases/UC-003-PublishResult.md)
-- [`UC-005-SettlePayouts.md`](docs/usecases/UC-005-SettlePayouts.md)
+- [`UC-001-PlaceBet.md`](docs/design/domain/usecases/UC-001-PlaceBet.md)
+- [`UC-002-CloseRace.md`](docs/design/domain/usecases/UC-002-CloseRace.md)
+- [`UC-003-PublishRaceResult.md`](docs/design/domain/usecases/UC-003-PublishResult.md)
+- [`UC-005-SettlePayouts.md`](docs/design/domain/usecases/UC-005-SettlePayouts.md)
 - [`UC-WorkflowOverview.puml`](docs/design/diagrams/events/workflow-orchestrator.puml)
 - [`EVENT-SCHEMA.md`](docs/architecture/event-schema.md)

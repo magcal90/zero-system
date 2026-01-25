@@ -7,7 +7,7 @@
   transaction history, and wire DLQ/backoff per docs/services/WALLET-SERVICE.md.”
 - [ ] wagering-service (~55%): compute combinations and stake math inside gRPC mapper instead of hard-coded defaults (docs/design/domain/rules/bet-rules.md:160, wagering-service/wagering-application/src/main/java/com/zero/wagering/
   application/grpc/WageringGrpcService.java:124); persist saga states through wallet refund/ticket emissions to fulfil reject flow (docs/design/events/sagas/placeBet-saga.md:1, wagering-service/wagering-domain/wagering-application-service/
-  src/main/java/com/zero/wagering/domain/application/service/PlaceBetApplicationService.java:205); extend integration tests across wallet/pool for debit-failed and refund paths (docs/usecases/UC-005-SettlePayouts-RejectFlow.md:1); align gRPC
+  src/main/java/com/zero/wagering/domain/application/service/PlaceBetApplicationService.java:205); extend integration tests across wallet/pool for debit-failed and refund paths (docs/design/domain/usecases/UC-005-SettlePayouts-RejectFlow.md:1); align gRPC
   metadata/auth with ADR-007 conventions (docs/adr/ADR-007-gRPC-Service-Contracts.md:12). Prompt: “Implement combination expansion and saga refund completion, then add integration tests for wallet failure paths.”
 - [ ] pool-service (~50%): publish BetRegistered/PoolTotalsUpdated via outbox before deleting pending bets (docs/design/events/flows/pool-event-flow.md:8, pool-service/pool-domain/pool-application-service/src/main/java/com/zero/pool/domain/
   application/service/PoolRegistrationCoordinator.java:33); add DLQ-aware Kafka consumers for wallet debits per resilience policy (docs/adr/ADR-014-resilience-and-error-handling-strategy.md:34, pool-service/pool-messaging/src/main/java/com/
@@ -16,7 +16,7 @@
   ADR-014.”
 - [ ] settlement-service (~30%): implement BetRegistered/RaceResult consumers and batch job to settle payouts (docs/design/services/SETTLEMENT-DESIGN.md:9, settlement-service/settlement-application/src/main/java/com/zero/settlement/
   application/query/SettlementQueryService.java:14); publish BetSettled and wallet credit commands via outbox (docs/design/services/SETTLEMENT-DESIGN.md:13, docs/adr/ADR-001-Events-And-Outbox.md:16); build reconciliation + reject-flow
-  orchestration endpoints (docs/usecases/UC-005-SettlePayouts-RejectFlow.md:1); add Flyway migrations for projection/ledger schemas (docs/design/services/SETTLEMENT-DESIGN.md:24). Prompt: “Add settlement ingestion and batch payouts, then
+  orchestration endpoints (docs/design/domain/usecases/UC-005-SettlePayouts-RejectFlow.md:1); add Flyway migrations for projection/ledger schemas (docs/design/services/SETTLEMENT-DESIGN.md:24). Prompt: “Add settlement ingestion and batch payouts, then
   expose reconciliation endpoints per SETTLEMENT-DESIGN.md.”
 - [ ] event-service (~60%): align topic names/payloads with lifecycle contract and register schemas (docs/design/events/flows/event-flow.md:8, event-service/event-messaging/src/main/java/com/zero/event/messaging/publisher/
   KafkaRaceEventPublisher.java:66); persist pool activation/cancellation metadata with proper migrations (docs/design/events/flows/event-flow.md:15, event-service/event-dataaccess/src/main/java/com/zero/event/dataaccess/race/adapter/

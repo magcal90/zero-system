@@ -1,0 +1,118 @@
+# Java-to-Spec Traceability Map
+Every Java tree below inherits its design contract from the accompanying specification set so that no class is implemented without an authoritative reference. Globs cover all nested `*.java` files under each module.
+
+1. `common/common-domain/src/**/*.java`
+   - Specs: `docs/design/domain/DOMAIN-GLOSSARY.md`, `docs/design/domain/rules/` (bet, settlement, rounding), ADR-006 Bitmask-Based Bet Selections.
+   - Notes: Domain primitives and value objects mirror DEA’s terminology and rule catalogs.
+
+2. `common/common-application/src/**/*.java`
+   - Specs: `docs/design/architecture/CONTEXT-MAP.md`, `docs/design/context-map-strategic.md`, ADR-000 Microservices with Event-Driven Architecture.
+   - Notes: Application services follow the layered architecture + bounded context responsibilities.
+
+3. `common/common-dataaccess/src/**/*.java`
+   - Specs: `docs/design/data/KAFKA-TOPICS-COMBINED.md`, `docs/design/data/kafka-topics-schema.md`, ADR-004b Database per Service.
+   - Notes: Persistence adapters implement shared data access constraints from DSA.
+
+4. `wagering-service/**/*.java`
+   - Specs: `docs/design/services/WAGERING-SERVICE.md`, `docs/design/events/flows/wagering-event-flow.md`, `docs/design/events/sagas/placeBet-saga.md`, `docs/design/events/sagas/placeBet-saga-state-table.md`, `docs/design/domain/rules/bet-rules.md`, `docs/schemas/bets/*.yaml`.
+   - Notes: Covers bet validation, PlaceBet saga orchestration, and Kafka contracts defined by SDA/EWA.
+
+5. `wallet-service/**/*.java`
+   - Specs: `docs/design/events/flows/wallet-event-flow.md`, `docs/schemas/accounts/wallet.yaml`, `docs/schemas/accounts/transaction.yaml`, `docs/design/domain/rules/rounding-rules.md`, ADR-013 Security and Access Control.
+   - Notes: Ledger APIs, debit/credit workflows, and wallet projections follow these specs.
+
+6. `pool-service/**/*.java`
+   - Specs: `docs/design/domain/usecases/pool_lifecycle.md`, `docs/design/events/flows/pool-event-flow.md`, `docs/design/domain/rules/bet-rules.md`, `docs/schemas/racing/*.yaml`.
+   - Notes: Pool lifecycle rules and tote aggregations derive from DEA + DSA assets.
+
+7. `settlement-service/**/*.java`
+   - Specs: `docs/design/services/SETTLEMENT-DESIGN.md`, `docs/design/events/flows/settlement-event-flow.md`, `docs/design/domain/rules/settlement-rules.md`, `docs/design/domain/rules/settlement-formulas.md`, `docs/schemas/settlement/*.yaml`.
+   - Notes: Settlement batches, wallet credit requests, and CQRS projections trace back to these specs.
+
+8. `dividend-service/**/*.java`
+   - Specs: `docs/design/services/SETTLEMENT-DESIGN.md`, `docs/design/events/flows/settlement-event-flow.md`, `docs/design/domain/rules/settlement-formulas.md`, ADR-003 Settlement Formula Standardization.
+   - Notes: Dividend calculators enforce the declared formulas and rounding guidance.
+
+9. `event-service/**/*.java`
+   - Specs: `docs/design/events/flows/event-flow.md`, `docs/design/domain/race-state.md`, `docs/design/domain/race_lifecycle.md`, `docs/schemas/racing/*.yaml`.
+   - Notes: Race/pool lifecycle publishers implement the state transitions documented by DEA/EWA.
+
+10. `event-info-service/**/*.java`
+    - Specs: `docs/design/events/flows/event-info-event-flow.md`, `docs/design/events/system-event-map.md`, `docs/design/data/KAFKA-TOPICS-COMBINED.md`.
+    - Notes: Read-model builders and GraphQL/SSE adapters follow the consumer responsibilities here.
+
+11. `notification-service/**/*.java`
+    - Specs: `docs/design/data/KAFKA-TOPICS-COMBINED.md`, `docs/design/events/system-event-map.md`, `docs/design/events/flows/orchestrator-event-flow.md`, ADR-012 Observability.
+    - Notes: Notification consumers/producers align to the topic catalog and orchestrator flow.
+
+12. `online-sale-service/**/*.java`
+    - Specs: `docs/design/context-map-strategic.md`, `docs/design/events/flows/uc_workflow_overview.md`, `docs/design/events/sagas/placeBet-saga.md`.
+    - Notes: Online intake logic mirrors the PlaceBet workflow and bounded-context rules.
+
+13. `sale-terminal-service/**/*.java`
+    - Specs: `docs/design/context-map-strategic.md`, `docs/design/events/flows/uc_workflow_overview.md`, `docs/design/events/sagas/placeBet-saga.md`.
+    - Notes: Retail terminal adapters share the same saga + workflow specifications.
+
+14. `orchestrator-service/**/*.java`
+    - Specs: `docs/design/events/flows/orchestrator-event-flow.md`, `docs/design/events/sagas/placeBet-saga-state-table.md`, ADR-004 Roll Bet Orchestration.
+    - Notes: Workflow engines, retries, and saga steps adhere to the orchestrator diagrams.
+
+15. `event-info-service/src/test/**/*.java` and `notification-service/src/test/**/*.java`
+    - Specs: `docs/design/qa/TEST-STRATEGY.md`, ADR-016 Testing and Certification Framework.
+    - Notes: Service-level tests implement the QA/contract expectations set by QTA.
+
+16. `infrastructure/outbox-framework/**/*.java`
+    - Specs: ADR-001 Events and Outbox Strategy, ADR-010 Message Delivery Guarantees, `docs/design/events/system-event-map.md`.
+    - Notes: Framework classes codify the transactional outbox and delivery semantics.
+
+17. `infrastructure/saga-framework/**/*.java`
+    - Specs: ADR-004 Roll Bet Orchestration, `docs/design/events/sagas/placeBet-saga.md`, `docs/design/events/sagas/placeBet-saga-state-table.md`.
+    - Notes: Saga utilities implement the shared choreography contract.
+
+18. `infrastructure/kafka/**/*.java`
+    - Specs: ADR-010 Message Delivery Guarantees, `docs/design/data/kafka-topics-schema.md`, `docs/design/data/KAFKA-TOPICS-COMBINED.md`.
+    - Notes: Kafka client configuration, serializers, and error handlers use the documented naming/partitioning rules.
+
+19. `infrastructure/logging-monitoring/**/*.java`
+    - Specs: ADR-012 Observability, ADR-017 Compliance and Audit Policy, `docs/design/shared/prompts/LOGGING-GUIDE.md` (if provided).
+    - Notes: Telemetry helpers comply with tracing/logging requirements.
+
+20. `infrastructure/data-sync/**/*.java`
+    - Specs: `docs/design/architecture/CONTEXT-MAP.md` (Event-Driven Services), `docs/design/events/system-event-map.md`.
+    - Notes: Data-sync jobs participate in the same asynchronous backbone defined by SAA/EWA.
+
+21. `infrastructure/file-processing/**/*.java`
+    - Specs: `docs/design/context-map-strategic.md` (Event-Driven Services), ADR-015 Configuration and Deployment Strategy, `docs/design/events/system-event-map.md`.
+    - Notes: File ingestion adheres to deployment + eventing conventions.
+
+22. `infrastructure/web-publisher/**/*.java`
+    - Specs: `docs/design/context-map-strategic.md`, `docs/design/events/flows/event-info-event-flow.md`.
+    - Notes: Web publishing adapters use the Event Info projections and workflow diagrams.
+
+23. `infrastructure/notification/**/*.java`
+    - Specs: `docs/design/data/KAFKA-TOPICS-COMBINED.md`, `docs/design/events/flows/orchestrator-event-flow.md`, ADR-012.
+    - Notes: Infrastructure-level notification helpers align with the same event contracts as the service runtime.
+
+24. `tests/**/*.java`
+    - Specs: `docs/design/qa/TEST-STRATEGY.md`, `IMPLEMENTATION-CHECKLIST.md` (QA section), ADR-016 Testing and Certification Framework.
+    - Notes: Shared test suites verify compliance with the documented QA approach.
+
+Keep this file updated whenever a new Java module is added or when its authoritative specs move.
+
+---
+
+## File-Level Examples
+- `wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/BetCalculator.java`
+  → `docs/design/services/WAGERING-SERVICE.md` §3.2 **Bet Expansion**
+- `wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/PlaceBetApplicationService.java`
+  → `docs/design/events/sagas/placeBet-saga.md` (entire saga narrative) + `placeBet-saga-state-table.md`
+- `wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/WageringOrchestrator.java`
+  → `docs/design/events/sagas/placeBet-saga.md` (steps 1–8) + `docs/design/events/flows/wagering-event-flow.md`
+- `wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/WageringEventGateway.java`
+  → `docs/design/events/flows/wagering-event-flow.md` (Kafka event chain) + `docs/schemas/bets/bet.yaml`
+- `wallet-service/wallet-messaging/src/main/java/com/zero/wallet/messaging/WalletDebitRequestedConsumer.java`
+  → `docs/design/services/WALLET-SERVICE.md` §5.2 **Kafka inbound** + `docs/design/events/flows/wallet-event-flow.md`
+- `wallet-service/wallet-application/src/main/java/com/zero/wallet/application/web/WalletRestController.java`
+  → `docs/design/services/WALLET-SERVICE.md` §4 **API Responsibilities**
+- `dividend-service/dividend-domain/dividend-application-service/src/main/java/com/zero/dividend/domain/application/service/DividendCalculationService.java`
+  → `docs/design/services/SETTLEMENT-DESIGN.md` (Dividend responsibilities) + `docs/design/domain/rules/settlement-formulas.md`
