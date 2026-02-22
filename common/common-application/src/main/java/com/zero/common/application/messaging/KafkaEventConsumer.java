@@ -12,14 +12,17 @@ public abstract class KafkaEventConsumer<T> {
     private final EnvelopeValidator envelopeValidator;
     private final PayloadValidator payloadValidator;
 
-    protected KafkaEventConsumer(EnvelopeValidator envelopeValidator, PayloadValidator payloadValidator) {
+    protected KafkaEventConsumer(
+            EnvelopeValidator envelopeValidator,
+            PayloadValidator payloadValidator) {
+
         this.envelopeValidator = envelopeValidator;
         this.payloadValidator = payloadValidator;
     }
 
-    public void consume(EventEnvelope<T> envelope, String schemaRef) {
+    public void consume(EventEnvelope<T> envelope) {
         envelopeValidator.validate(envelope);
-        payloadValidator.validate(schemaRef, envelope.payload());
+        payloadValidator.validate(envelope.payload());
         handle(envelope);
     }
 

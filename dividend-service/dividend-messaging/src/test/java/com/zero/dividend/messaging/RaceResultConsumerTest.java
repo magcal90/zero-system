@@ -4,7 +4,6 @@ import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
 import com.zero.common.domain.events.race.RaceRunnerResult;
@@ -29,13 +28,19 @@ class RaceResultConsumerTest {
     void setUp() {
         calculationService = mock(DividendCalculationService.class);
         envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
-        PayloadValidator payloadValidator = new PayloadValidator(new SchemaRegistryResolver()) {
+        PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
-            public void validate(String schemaReference, Object payload) {
+            public <T> void validate(T payload) {
                 // no-op for unit test
             }
         };
-        consumer = new RaceResultConsumer(calculationService, envelopeMapper, new EnvelopeValidator(), payloadValidator);
+        EnvelopeValidator envelopeValidator = new EnvelopeValidator() {
+            @Override
+            public void validate(EventEnvelope<?> envelope) {
+                // no-op for unit test
+            }
+        };
+        consumer = new RaceResultConsumer(calculationService, envelopeMapper, envelopeValidator, payloadValidator);
     }
 
     @Test

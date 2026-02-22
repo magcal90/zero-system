@@ -12,6 +12,7 @@ import com.zero.settlement.domain.core.PlaceForecastDeadHeatTable;
 import com.zero.settlement.domain.core.SettlementBet;
 import com.zero.settlement.domain.core.SettlementCalculator;
 import com.zero.settlement.domain.core.SettlementComputation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -100,6 +101,7 @@ public class SettlementProcessingService {
         repository.saveBet(bet);
     }
 
+    @Transactional
     public void settle(DividendDeclaredData dividend) {
         List<SettlementBet> bets = repository.findBetsByPoolId(dividend.poolId());
         Instant settledAt = Instant.now(clock);

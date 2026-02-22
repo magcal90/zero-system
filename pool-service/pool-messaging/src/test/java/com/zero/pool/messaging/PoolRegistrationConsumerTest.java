@@ -2,7 +2,6 @@ package com.zero.pool.messaging;
 
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
@@ -36,10 +35,9 @@ class PoolRegistrationConsumerTest {
     void setUp() {
         pendingBetRepository = mock(PendingBetRepository.class);
         coordinator = mock(PoolRegistrationCoordinator.class);
-        SchemaRegistryResolver resolver = new SchemaRegistryResolver();
-        PayloadValidator payloadValidator = new PayloadValidator(resolver) {
+        PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
-            public void validate(String schemaReference, Object payload) {
+            public <T> void validate(T payload) {
                 // skip schema validation for unit test
             }
         };

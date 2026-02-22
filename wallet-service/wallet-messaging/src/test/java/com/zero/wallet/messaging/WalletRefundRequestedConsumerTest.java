@@ -2,7 +2,6 @@ package com.zero.wallet.messaging;
 
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import com.zero.wallet.domain.application.service.RefundWalletCommand;
@@ -28,10 +27,9 @@ class WalletRefundRequestedConsumerTest {
     @BeforeEach
     void setUp() {
         walletApplicationService = new RecordingWalletApplicationService();
-        SchemaRegistryResolver resolver = new SchemaRegistryResolver();
-        PayloadValidator payloadValidator = new PayloadValidator(resolver) {
+        PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
-            public void validate(String schemaReference, Object payload) {
+            public <T> void validate(T payload) {
                 // skip schema validation in unit test
             }
         };

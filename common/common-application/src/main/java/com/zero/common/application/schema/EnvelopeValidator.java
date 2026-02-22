@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 public class EnvelopeValidator {
 
     private static final Pattern EVENT_TYPE_PATTERN =
-            Pattern.compile("^[a-z]+\\.[a-z]+\\.[a-z0-9\\-]+\\.v[0-9]+$");
+            Pattern.compile("^[a-z]+(?:\\.[a-z0-9\\-]+)+\\.v[0-9]+$");
     private static final Pattern VERSION_PATTERN = Pattern.compile("^v[0-9]+$");
 
     public void validate(EventEnvelope<?> envelope) {
@@ -25,7 +25,7 @@ public class EnvelopeValidator {
         requireNonBlank(envelope.correlationId(), "correlationId");
 
         if (!EVENT_TYPE_PATTERN.matcher(envelope.eventType()).matches()) {
-            throw new ContractViolationException("eventType must match {context}.{entity}.{event}.v# pattern");
+            throw new ContractViolationException("eventType must match dot-delimited segments ending with .v#");
         }
         if (!VERSION_PATTERN.matcher(envelope.eventVersion()).matches()) {
             throw new ContractViolationException("eventVersion must use 'v#' semantic");

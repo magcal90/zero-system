@@ -6,7 +6,9 @@ import com.zero.common.domain.BetTypeRegistry;
 import com.zero.common.domain.LegSpec;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.Bet;
+import com.zero.common.domain.bets.BetSelectionBitmapCodec;
 import com.zero.common.domain.bets.BetStatus;
+import com.zero.common.domain.bets.BetTypeDefinition;
 import com.zero.common.domain.YamlBetTypeRegistry;
 import com.zero.common.domain.bets.SelectionFormat;
 
@@ -29,6 +31,7 @@ import java.util.UUID;
 public class DefaultBetPlacementService implements BetPlacementService {
 
     private static final Map<BetPoolType, String> RULE_CODE_LOOKUP = createRuleCodeLookup();
+    private static final Map<BetPoolType, String> BET_TYPE_CODE_LOOKUP = createBetTypeCodeLookup();
     private static final Map<SelectionFormat, String> SELECTION_METHOD_CODES = createSelectionMethodCodes();
 
     private final BetTypeRegistry betTypeRegistry;
@@ -124,6 +127,9 @@ public class DefaultBetPlacementService implements BetPlacementService {
                 return false;
             }
         }
+        if (!isSelectionShapeValid(selection)) {
+            return false;
+        }
 
         BigDecimal expectedTotal = descriptor.baseStake()
                 .multiply(descriptor.betUnit())
@@ -143,9 +149,41 @@ public class DefaultBetPlacementService implements BetPlacementService {
         return remainder.compareTo(BigDecimal.ZERO) == 0;
     }
 
+    private static boolean isSelectionShapeValid(BetSelectionDescriptor selection) {
+        String typeCode = BET_TYPE_CODE_LOOKUP.get(selection.poolType());
+        if (typeCode == null) {
+            return false;
+        }
+        BetTypeDefinition type = BetTypeDefinition.fromCode(typeCode).orElse(null);
+        if (type == null) {
+            return false;
+        }
+        try {
+            BetSelectionBitmapCodec.verify(type, selection.selectionFormat(), selection.placeMasks());
+            return true;
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
+    }
+
     private static Map<BetPoolType, String> createRuleCodeLookup() {
         Map<BetPoolType, String> lookup = new EnumMap<>(BetPoolType.class);
         lookup.put(BetPoolType.ROLL_WIN, "ROLL");
+        return lookup;
+    }
+
+    private static Map<BetPoolType, String> createBetTypeCodeLookup() {
+        Map<BetPoolType, String> lookup = new EnumMap<>(BetPoolType.class);
+        lookup.put(BetPoolType.WIN, "WIN");
+        lookup.put(BetPoolType.PLACE, "PLA");
+        lookup.put(BetPoolType.FORECAST, "FCT");
+        lookup.put(BetPoolType.PLACE_FORECAST, "PFT");
+        lookup.put(BetPoolType.TIERCE, "TCE");
+        lookup.put(BetPoolType.TRIO, "TRI");
+        lookup.put(BetPoolType.QUADRO, "QDO");
+        lookup.put(BetPoolType.QUARTET, "QTT");
+        lookup.put(BetPoolType.TRIPLE_TRIO, "TTT");
+        lookup.put(BetPoolType.ROLL_WIN, "ROLL_WIN");
         return lookup;
     }
 

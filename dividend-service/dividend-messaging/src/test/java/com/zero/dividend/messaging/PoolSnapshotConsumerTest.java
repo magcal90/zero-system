@@ -4,7 +4,6 @@ import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.dividend.domain.application.service.DividendCalculationService;
@@ -15,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -29,13 +29,19 @@ class PoolSnapshotConsumerTest {
     void setUp() {
         calculationService = mock(DividendCalculationService.class);
         envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
-        PayloadValidator payloadValidator = new PayloadValidator(new SchemaRegistryResolver()) {
+        PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
-            public void validate(String schemaReference, Object payload) {
+            public <T> void validate(T payload) {
                 // no-op for unit test
             }
         };
-        consumer = new PoolSnapshotConsumer(calculationService, envelopeMapper, new EnvelopeValidator(), payloadValidator);
+        EnvelopeValidator envelopeValidator = new EnvelopeValidator() {
+            @Override
+            public void validate(EventEnvelope<?> envelope) {
+                // no-op for unit test
+            }
+        };
+        consumer = new PoolSnapshotConsumer(calculationService, envelopeMapper, envelopeValidator, payloadValidator);
     }
 
     @Test
@@ -65,7 +71,13 @@ class PoolSnapshotConsumerTest {
 
         consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
-        verify(calculationService).storeSnapshot(snapshot);
+        verify(calculationService).storeSnapshot(argThat(actual ->
+                "pool-123".equals(actual.poolId())
+                        && "race-123".equals(actual.raceId())
+                        && "CLOSED".equals(actual.state())
+                        && snapshot.snapshotAt().equals(actual.snapshotAt())
+                        && Long.valueOf(12L).equals(actual.totalBets())
+        ));
     }
 
     @Test

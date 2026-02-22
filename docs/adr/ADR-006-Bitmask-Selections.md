@@ -1,4 +1,4 @@
-# ADR-00X: Bitmask-based Bet Selections
+# ADR-006: Bitmask-based Bet Selections
 
 ## Status
 ✅ Accepted
@@ -36,8 +36,8 @@
 3. **Selection join table** → normalized but heavy on joins and storage.  
 
 ## References
-- [`betSelection.yaml`](../../schemas/bets/betSelection.yaml)  
-- [`event-schema.md`](../../architecture/event-schema.md)  
-- [`betTicket.yaml`](../../schemas/bets/betTicket.yaml)  
+- [`betSelection.yaml`](../schemas/bets/betSelection.yaml)  
+- [`event-schema.md`](../architecture/event-schema.md)  
+- [`betTicket.yaml`](../schemas/bets/betTicket.yaml)  
 - `SPEC-INDEX.md` (updated with new selection format)  
 - `SPEC-FLOW.md` (updated lifecycle description)

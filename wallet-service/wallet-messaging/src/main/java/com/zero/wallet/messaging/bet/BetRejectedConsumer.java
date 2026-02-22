@@ -20,7 +20,6 @@ class BetRejectedConsumer extends KafkaEventConsumer<BetRejectedData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BetRejectedConsumer.class);
     private static final String EVENT_TYPE = "betting.bet.rejected.v1";
-    private static final String SCHEMA_REFERENCE = "events/betting.bet.rejected.v1.json";
 
     private final WalletBetLifecycleHandler lifecycleHandler;
 
@@ -37,7 +36,7 @@ class BetRejectedConsumer extends KafkaEventConsumer<BetRejectedData> {
             LOGGER.debug("Ignoring bet event type {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override

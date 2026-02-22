@@ -28,7 +28,6 @@ class WalletDebitRequestedConsumer extends KafkaEventConsumer<WalletDebitRequest
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WalletDebitRequestedConsumer.class);
     private static final String EVENT_TYPE = "account.wallet.debit-requested.v1";
-    private static final String SCHEMA_REFERENCE = "events/account.wallet.debit-requested.v1.json";
 
     private final WalletApplicationService walletApplicationService;
     private final WalletCommandDeadLetterPublisher deadLetterPublisher;
@@ -48,7 +47,7 @@ class WalletDebitRequestedConsumer extends KafkaEventConsumer<WalletDebitRequest
             LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override

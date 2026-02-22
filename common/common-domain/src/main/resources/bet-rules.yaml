@@ -38,7 +38,7 @@ betTypes:
   TIERCE:
     displayName: "Tierce"
     commissionRate: 0.25
-    selectionMethods: [single, box, banker, double_banker]
+    selectionMethods: [single, box, banker, double_banker, system]
     unitPrice: 2
     minStarters: 4
     nonStarterHandling: refund_combination
@@ -47,7 +47,7 @@ betTypes:
   TRIO:
     displayName: "Trio"
     commissionRate: 0.25
-    selectionMethods: [single, box, banker]
+    selectionMethods: [single, box, banker, system]
     unitPrice: 2
     minStarters: 4
     nonStarterHandling: refund_combination
@@ -56,7 +56,7 @@ betTypes:
   QUARTET:
     displayName: "Quartet"
     commissionRate: 0.25
-    selectionMethods: [single, box, banker, double_banker]
+    selectionMethods: [single, box, banker, double_banker, system]
     unitPrice: 2
     minStarters: 4
     nonStarterHandling: refund_combination
@@ -65,7 +65,7 @@ betTypes:
   QUADRO:
     displayName: "Quadro"
     commissionRate: 0.25
-    selectionMethods: [single, box, banker]
+    selectionMethods: [single, box, banker, system]
     unitPrice: 2
     minStarters: 6
     nonStarterHandling: refund_combination
@@ -74,7 +74,7 @@ betTypes:
   TRIPLE_TRIO:
     displayName: "Triple Trio"
     commissionRate: 0.25
-    selectionMethods: [single, box]
+    selectionMethods: [single, box, banker, system]
     unitPrice: 2
     minStarters:
       perLeg: 4

@@ -20,15 +20,12 @@ class SchemaRegistryResolverTest {
     }
 
     @Test
-    void payloadValidatorRejectsBlankOrMissingPayload() {
+    void payloadValidatorAcceptsPayloadWithoutSchemaLookup() {
         SchemaRegistryResolver resolver = new SchemaRegistryResolver();
         resolver.setBasePath("/docs/schemas/");
-        PayloadValidator validator = new PayloadValidator(resolver);
+        PayloadValidator validator = new PayloadValidator();
 
-        validator.validate("events/example.schema.json", "{\"value\":\"ok\"}");
-
-        assertThatThrownBy(() -> validator.validate("events/example.schema.json", ""))
-                .isInstanceOf(ContractViolationException.class);
+        validator.validate("{\"value\":\"ok\"}");
     }
 
     @Test

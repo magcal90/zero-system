@@ -39,3 +39,8 @@ docker-down:
 
 docker-logs:
 	$(DOCKER_COMPOSE) logs -f
+
+.PHONY: openapi
+
+openapi:
+	python3 scripts/generate_openapi.py

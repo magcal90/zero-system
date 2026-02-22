@@ -3,7 +3,6 @@ package com.zero.wagering.application.support;
 import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -23,10 +22,9 @@ public class TestKafkaConfig {
 
     @Bean
     public PayloadValidator payloadValidator() {
-        SchemaRegistryResolver resolver = new SchemaRegistryResolver();
-        return new PayloadValidator(resolver) {
+        return new PayloadValidator() {
             @Override
-            public void validate(String schemaReference, Object payload) {
+            public <T> void validate(T payload) {
                 // Skip schema validation in tests
             }
         };

@@ -5,6 +5,7 @@ import com.zero.eventinfo.application.query.RaceQueryService;
 import com.zero.eventinfo.domain.model.RacePhase;
 import com.zero.eventinfo.domain.model.RaceView;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = RaceInfoController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class RaceInfoControllerTest {
 
     @Autowired

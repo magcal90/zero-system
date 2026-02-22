@@ -4,11 +4,13 @@ import com.zero.pool.domain.application.service.PoolOddsView;
 import com.zero.pool.domain.application.service.PoolReconciliationService;
 import com.zero.pool.domain.application.service.PoolReconciliationService.PoolReconciliationRecord;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -20,17 +22,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(PoolReconciliationController.class)
+@ExtendWith(MockitoExtension.class)
 class PoolReconciliationControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    @MockBean
+    @Mock
     private PoolReconciliationService poolReconciliationService;
+
+    @InjectMocks
+    private PoolReconciliationController controller;
 
     @Test
     void returnsReconciliationEntries() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
         PoolOddsView view = new PoolOddsView(
                 "pool-1",
                 "race-1",

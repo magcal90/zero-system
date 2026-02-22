@@ -6,7 +6,8 @@ import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
-import com.zero.infrastructure.outbox.OutboxMessageWriter;
+import com.zero.wallet.dataaccess.OutboxEventEntity;
+import com.zero.wallet.dataaccess.OutboxEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -16,16 +17,21 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class OutboxPublishingWalletEventGatewayTest {
 
-    private OutboxMessageWriter outboxWriter;
+    private OutboxEventRepository repository;
     private OutboxPublishingWalletEventGateway gateway;
 
     @BeforeEach
     void setUp() {
-        outboxWriter = mock(OutboxMessageWriter.class);
-        gateway = new OutboxPublishingWalletEventGateway(outboxWriter);
+        repository = mock(OutboxEventRepository.class);
+        com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        objectMapper.findAndRegisterModules();
+        gateway = new OutboxPublishingWalletEventGateway(repository, objectMapper);
+        when(repository.save(org.mockito.ArgumentMatchers.any(OutboxEventEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -52,7 +58,14 @@ class OutboxPublishingWalletEventGatewayTest {
 
         gateway.publishWalletDebited(envelope);
 
-        verify(outboxWriter).persist(KafkaTopics.WALLET_EVENTS, "wallet-1", envelope);
+        org.mockito.ArgumentCaptor<OutboxEventEntity> captor = org.mockito.ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(repository).save(captor.capture());
+        OutboxEventEntity saved = captor.getValue();
+        assertThat(saved.getTopic()).isEqualTo(KafkaTopics.WALLET_EVENTS);
+        assertThat(saved.getAggregateId()).isEqualTo("wallet-1");
+        assertThat(saved.getEventType()).isEqualTo("account.wallet.debited.v1");
+        assertThat(saved.getPayload()).contains("\"eventType\":\"account.wallet.debited.v1\"");
+        assertThat(saved.getCreatedAt()).isNotNull();
     }
 
     @Test
@@ -80,7 +93,9 @@ class OutboxPublishingWalletEventGatewayTest {
 
         gateway.publishWalletCredited(envelope);
 
-        verify(outboxWriter).persist(KafkaTopics.WALLET_EVENTS, "wallet-2", envelope);
+        org.mockito.ArgumentCaptor<OutboxEventEntity> captor = org.mockito.ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(repository).save(captor.capture());
+        assertThat(captor.getValue().getEventType()).isEqualTo("account.wallet.credited.v1");
     }
 
     @Test
@@ -108,7 +123,9 @@ class OutboxPublishingWalletEventGatewayTest {
 
         gateway.publishWalletRefunded(envelope);
 
-        verify(outboxWriter).persist(KafkaTopics.WALLET_EVENTS, "wallet-3", envelope);
+        org.mockito.ArgumentCaptor<OutboxEventEntity> captor = org.mockito.ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(repository).save(captor.capture());
+        assertThat(captor.getValue().getEventType()).isEqualTo("account.wallet.refunded.v1");
     }
 
     @Test
@@ -131,6 +148,11 @@ class OutboxPublishingWalletEventGatewayTest {
 
         gateway.publishWalletDebitFailed(envelope);
 
-        verify(outboxWriter).persist(KafkaTopics.WALLET_EVENTS, "wallet-4", envelope);
+        org.mockito.ArgumentCaptor<OutboxEventEntity> captor = org.mockito.ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(repository).save(captor.capture());
+        OutboxEventEntity saved = captor.getValue();
+        assertThat(saved.getAggregateId()).isEqualTo("wallet-4");
+        assertThat(saved.getEventType()).isEqualTo("account.wallet.debit-failed.v1");
+        assertThat(saved.getHeaders()).contains("\"correlationId\":\"corr-4\"");
     }
 }

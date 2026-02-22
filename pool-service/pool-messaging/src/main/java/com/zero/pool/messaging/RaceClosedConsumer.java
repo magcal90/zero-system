@@ -23,7 +23,6 @@ public class RaceClosedConsumer extends KafkaEventConsumer<RaceClosedData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RaceClosedConsumer.class);
     private static final Set<String> SUPPORTED_EVENT_TYPES = Set.of("race.closed", "event.race.closed.v1");
-    private static final String SCHEMA_REFERENCE = "events/race.closed.json";
 
     private final PoolLifecycleService lifecycleService;
 
@@ -40,7 +39,7 @@ public class RaceClosedConsumer extends KafkaEventConsumer<RaceClosedData> {
             LOGGER.debug("Ignoring race event {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override

@@ -21,7 +21,6 @@ public class BetPlacedConsumer extends KafkaEventConsumer<BetPlacedData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BetPlacedConsumer.class);
     private static final String EVENT_TYPE_BET_PLACED = "betting.bet.placed.v1";
-    private static final String SCHEMA_REFERENCE = "events/betting.bet.placed.v1.json";
 
     private final PendingBetRepository pendingBetRepository;
 
@@ -38,7 +37,7 @@ public class BetPlacedConsumer extends KafkaEventConsumer<BetPlacedData> {
             LOGGER.debug("Ignoring bet event {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override

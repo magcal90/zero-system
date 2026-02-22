@@ -14,6 +14,8 @@ META-INF/spring-configuration-metadata.json
 com/zero/common/application/messaging/ProtobufEventMapper.class
 com/zero/common/application/messaging/ProtobufEventMapper$PayloadMapper.class
 com/zero/common/application/messaging/MessagingAutoConfiguration$ContractViolationExceptionFactory.class
+com/zero/common/application/schema/DefaultPayloadValidator.class
+com/zero/common/application/schema/MessageValidator.class
 com/zero/common/application/kafka/KafkaProducerConfiguration.class
 com/zero/common/application/messaging/MessagingAutoConfiguration.class
 com/zero/common/application/messaging/ProtobufEnvelopeMapper.class

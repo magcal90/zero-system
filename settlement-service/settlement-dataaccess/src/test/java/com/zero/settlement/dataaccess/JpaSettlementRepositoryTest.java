@@ -6,7 +6,8 @@ import com.zero.common.domain.events.bets.BetSettlementStatus;
 import com.zero.settlement.domain.application.service.SettlementRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureTestDatabase;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -22,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @Import(JpaSettlementRepository.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class JpaSettlementRepositoryTest {
@@ -43,6 +44,10 @@ class JpaSettlementRepositoryTest {
 
     @Autowired
     private SettlementRepository repository;
+
+    @SpringBootApplication
+    static class TestApplication {
+    }
 
     @Test
     void savesAndSettlesBets() {

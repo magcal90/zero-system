@@ -30,7 +30,7 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>common-dataaccess</artifactId>
+            <artifactId>settlement-dataaccess</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>

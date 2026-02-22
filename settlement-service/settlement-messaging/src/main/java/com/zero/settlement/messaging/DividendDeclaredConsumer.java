@@ -18,7 +18,6 @@ public class DividendDeclaredConsumer extends KafkaEventConsumer<DividendDeclare
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DividendDeclaredConsumer.class);
     private static final String EVENT_TYPE = "betting.dividend.declared.v1";
-    private static final String SCHEMA_REFERENCE = "events/betting.dividend.declared.v1.json";
 
     private final SettlementProcessingService processingService;
 
@@ -35,7 +34,7 @@ public class DividendDeclaredConsumer extends KafkaEventConsumer<DividendDeclare
             LOGGER.debug("Ignoring dividend event {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override

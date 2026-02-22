@@ -4,9 +4,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PayloadValidatorTest {
 
@@ -14,23 +16,32 @@ class PayloadValidatorTest {
 
     @BeforeEach
     void setUp() {
-        SchemaRegistryResolver resolver = new SchemaRegistryResolver();
-        resolver.setBasePath("/schemas/");
-        validator = new PayloadValidator(resolver);
+        validator = new PayloadValidator();
     }
 
     @Test
-    void validatesPayloadWhenSchemaExists() {
-        assertDoesNotThrow(() -> validator.validate("test.schema.json", Map.of("id", "123")));
+    void acceptsPayloadWhenNoMessageValidatorRegistered() {
+        assertDoesNotThrow(() -> validator.validate(Map.of("id", "123")));
     }
 
     @Test
     void throwsWhenPayloadMissing() {
-        assertThrows(ContractViolationException.class, () -> validator.validate("test.schema.json", null));
+        assertThrows(ContractViolationException.class, () -> validator.validate(null));
     }
 
     @Test
-    void throwsWhenSchemaMissing() {
-        assertThrows(ContractViolationException.class, () -> validator.validate("unknown.schema.json", Map.of()));
+    void dispatchesToTypeSpecificMessageValidator() {
+        AtomicBoolean invoked = new AtomicBoolean(false);
+        PayloadValidator semanticValidator = new PayloadValidator(Map.of(
+                DemoPayload.class,
+                (MessageValidator<DemoPayload>) payload -> invoked.set(true)
+        ));
+
+        semanticValidator.validate(new DemoPayload("ok"));
+
+        assertTrue(invoked.get());
+    }
+
+    private record DemoPayload(String id) {
     }
 }

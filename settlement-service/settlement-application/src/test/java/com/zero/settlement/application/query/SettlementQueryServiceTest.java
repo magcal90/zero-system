@@ -41,8 +41,8 @@ class SettlementQueryServiceTest {
         when(betEntity.getSettledAt()).thenReturn(completedAt);
         when(betEntity.getCurrency()).thenReturn("HKD");
 
-        when(summaryRepository.findTopByPoolIdOrderByCompletedAtDesc("pool-9"))).thenReturn(Optional.of(summary));
-        when(betSettlementRepository.findBySettlementIdOrderBySettledAtAsc("sett-1"))).thenReturn(List.of(betEntity));
+        when(summaryRepository.findTopByPoolIdOrderByCompletedAtDesc("pool-9")).thenReturn(Optional.of(summary));
+        when(betSettlementRepository.findBySettlementIdOrderBySettledAtAsc("sett-1")).thenReturn(List.of(betEntity));
 
         SettlementView view = service.getByPoolId("pool-9");
 
@@ -58,7 +58,7 @@ class SettlementQueryServiceTest {
 
     @Test
     void throwsWhenSummaryMissing() {
-        when(summaryRepository.findById("missing"))).thenReturn(Optional.empty());
+        when(summaryRepository.findById("missing")).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.getBySettlementId("missing"))
                 .isInstanceOf(SettlementNotFoundException.class);
     }

@@ -40,13 +40,39 @@ class DefaultBetPlacementServiceTest {
         assertEquals(0, result.acceptedBets().size());
     }
 
+    @Test
+    void acceptsTierceSystemSelection() throws IOException {
+        DefaultBetPlacementService service = new DefaultBetPlacementService(createRegistry(), FIXED_CLOCK);
+        BetPlacementRequest request = requestWithStake(
+                BetPoolType.TIERCE,
+                SelectionFormat.SYSTEM,
+                List.of(0x3L, 0xCL, 0x30L),
+                BigDecimal.valueOf(2),
+                1,
+                BigDecimal.valueOf(2)
+        );
+
+        BetPlacementResult result = service.placeTicket(request);
+
+        assertEquals(1, result.acceptedBets().size());
+    }
+
     private static BetPlacementRequest requestWithStake(BigDecimal baseStake,
                                                         int combinations,
                                                         BigDecimal totalStake) {
+        return requestWithStake(BetPoolType.WIN, SelectionFormat.SIMPLE, List.of(0x1L), baseStake, combinations, totalStake);
+    }
+
+    private static BetPlacementRequest requestWithStake(BetPoolType poolType,
+                                                        SelectionFormat format,
+                                                        List<Long> masks,
+                                                        BigDecimal baseStake,
+                                                        int combinations,
+                                                        BigDecimal totalStake) {
         BetSelectionDescriptor selection = new BetSelectionDescriptor(
-                BetPoolType.WIN,
-                SelectionFormat.SIMPLE,
-                List.of(0x1L),
+                poolType,
+                format,
+                masks,
                 1,
                 Map.of()
         );
