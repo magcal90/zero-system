@@ -35,9 +35,6 @@ public record BetSelection(BetPoolType poolType,
             if (mask == null) {
                 throw new IllegalArgumentException("placeMasks must not contain null entries");
             }
-            if (mask < 0) {
-                throw new IllegalArgumentException("placeMasks must be unsigned 64-bit values");
-            }
         });
         if (lineCount != null && lineCount < 1) {
             throw new IllegalArgumentException("lineCount must be >= 1 when provided");

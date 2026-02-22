@@ -75,9 +75,12 @@ class PoolRegistrationConsumer extends KafkaEventConsumer<PoolRegistrationReques
 
     private com.zero.common.domain.BetSelection firstSelection(List<com.zero.common.domain.BetSelection> selections) {
         if (selections == null || selections.isEmpty()) {
-            return null;
+            throw new IllegalArgumentException("Pool registration command must contain at least one selection");
         }
-        return selections.get(0);
+        if (selections.size() > 1) {
+            throw new IllegalArgumentException("Pool registration fallback supports exactly one selection");
+        }
+        return selections.getFirst();
     }
 }
 

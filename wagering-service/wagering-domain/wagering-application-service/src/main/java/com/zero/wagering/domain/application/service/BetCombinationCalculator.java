@@ -86,7 +86,7 @@ public class BetCombinationCalculator {
                 horses.add(bit + 1);
             }
             bit++;
-            remaining >>= 1;
+            remaining >>>= 1;
         }
         return horses;
     }

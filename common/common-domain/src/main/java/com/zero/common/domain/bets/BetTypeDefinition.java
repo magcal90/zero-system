@@ -18,7 +18,7 @@ public enum BetTypeDefinition {
     TRI("TRI", StorageKind.UNION_MASK, 0, 3, 0, 0, EnumSet.of(SelectionFormat.SIMPLE, SelectionFormat.BOX, SelectionFormat.BANKER, SelectionFormat.SYSTEM)),
     QDO("QDO", StorageKind.UNION_MASK, 0, 4, 0, 0, EnumSet.of(SelectionFormat.SIMPLE, SelectionFormat.BOX, SelectionFormat.BANKER, SelectionFormat.DOUBLE_BANKER, SelectionFormat.SYSTEM)),
     QTT("QTT", StorageKind.POSITION_MASKS, 4, 0, 0, 0, EnumSet.of(SelectionFormat.SIMPLE, SelectionFormat.BOX, SelectionFormat.BANKER, SelectionFormat.DOUBLE_BANKER, SelectionFormat.SYSTEM)),
-    ROLL_WIN("ROLL_WIN", StorageKind.MULTI_LEG_UNION_MASK, 0, 1, 0, 1, EnumSet.of(SelectionFormat.SIMPLE)),
+    ROLL_WIN("ROLL_WIN", StorageKind.MULTI_LEG_UNION_MASK, 0, 1, 0, 1, EnumSet.of(SelectionFormat.SIMPLE, SelectionFormat.SYSTEM)),
     TTT("TTT", StorageKind.MULTI_LEG_UNION_MASK, 0, 0, 3, 3, EnumSet.of(SelectionFormat.SIMPLE, SelectionFormat.BOX, SelectionFormat.BANKER, SelectionFormat.SYSTEM));
 
     private final String code;
