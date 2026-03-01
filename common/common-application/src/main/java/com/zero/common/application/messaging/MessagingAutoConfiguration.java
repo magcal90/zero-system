@@ -1,12 +1,10 @@
 package com.zero.common.application.messaging;
 
 import com.zero.common.application.schema.ContractViolationException;
+import com.zero.common.application.schema.DefaultPayloadValidator;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.schema.SchemaRegistryProperties;
-import com.zero.common.application.schema.SchemaRegistryResolver;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -15,7 +13,6 @@ import org.springframework.kafka.core.KafkaTemplate;
  * Auto-configuration for messaging utilities shared across services.
  */
 @Configuration
-@EnableConfigurationProperties(SchemaRegistryProperties.class)
 public class MessagingAutoConfiguration {
 
     @Bean
@@ -26,16 +23,8 @@ public class MessagingAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public SchemaRegistryResolver schemaRegistryResolver(SchemaRegistryProperties properties) {
-        SchemaRegistryResolver resolver = new SchemaRegistryResolver();
-        resolver.setBasePath(properties.getBasePath().toString());
-        return resolver;
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public PayloadValidator payloadValidator(SchemaRegistryResolver resolver) {
-        return new PayloadValidator(resolver);
+    public PayloadValidator payloadValidator() {
+        return new DefaultPayloadValidator();
     }
 
     @Bean

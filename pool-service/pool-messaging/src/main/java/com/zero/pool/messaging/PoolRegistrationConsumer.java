@@ -27,7 +27,6 @@ class PoolRegistrationConsumer extends KafkaEventConsumer<PoolRegistrationReques
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PoolRegistrationConsumer.class);
     private static final String EVENT_TYPE = "pool.register.requested.v1";
-    private static final String SCHEMA_REFERENCE = "events/pool.register.requested.v1.json";
 
     private final PendingBetRepository pendingBetRepository;
     private final PoolRegistrationCoordinator coordinator;
@@ -47,7 +46,7 @@ class PoolRegistrationConsumer extends KafkaEventConsumer<PoolRegistrationReques
             LOGGER.debug("Ignoring pool event type {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override
@@ -89,7 +88,6 @@ class BetCancelledConsumer extends KafkaEventConsumer<BetCancelledData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BetCancelledConsumer.class);
     private static final String EVENT_TYPE = "betting.bet.cancelled.v1";
-    private static final String SCHEMA_REFERENCE = "events/betting.bet.cancelled.v1.json";
     private static final String TOPIC = "bet.cancelled";
 
     private final PendingBetRepository pendingBetRepository;
@@ -107,7 +105,7 @@ class BetCancelledConsumer extends KafkaEventConsumer<BetCancelledData> {
             LOGGER.debug("Ignoring bet cancellation event {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override

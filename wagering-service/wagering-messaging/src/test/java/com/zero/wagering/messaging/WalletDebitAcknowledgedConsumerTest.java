@@ -2,7 +2,6 @@ package com.zero.wagering.messaging;
 
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.bets.BetPlacedData;
@@ -44,14 +43,13 @@ class WalletDebitAcknowledgedConsumerTest {
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
-        SchemaRegistryResolver resolver = new SchemaRegistryResolver();
         consumer = new WalletDebitAcknowledgedConsumer(
                 sagaRepository,
                 applicationService,
                 new EnvelopeValidator(),
-                new PayloadValidator(resolver) {
+                new PayloadValidator() {
                     @Override
-                    public void validate(String schemaReference, Object payload) {
+                    public <T> void validate(T payload) {
                         // no-op for unit test
                     }
                 }

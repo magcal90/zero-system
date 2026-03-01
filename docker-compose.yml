@@ -1,6 +1,16 @@
 services:
   postgres:
     image: postgres:16-alpine
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_slot_wal_keep_size=1GB
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -44,6 +54,34 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
+
+  connect:
+    image: debezium/connect:2.7.3.Final
+    environment:
+      - BOOTSTRAP_SERVERS=kafka:9092
+      - GROUP_ID=zero-connect-cluster
+      - CONFIG_STORAGE_TOPIC=zero.connect.configs
+      - OFFSET_STORAGE_TOPIC=zero.connect.offsets
+      - STATUS_STORAGE_TOPIC=zero.connect.statuses
+      - CONFIG_STORAGE_REPLICATION_FACTOR=1
+      - OFFSET_STORAGE_REPLICATION_FACTOR=1
+      - STATUS_STORAGE_REPLICATION_FACTOR=1
+      - KEY_CONVERTER=org.apache.kafka.connect.storage.StringConverter
+      - VALUE_CONVERTER=org.apache.kafka.connect.json.JsonConverter
+      - VALUE_CONVERTER_SCHEMAS_ENABLE=false
+      - REST_ADVERTISED_HOST_NAME=connect
+    ports:
+      - "8083:8083"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/connectors >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
 
   wagering-service:
     build:
@@ -111,7 +149,7 @@ services:
       kafka:
         condition: service_healthy
     ports:
-      - "8083:8080"
+      - "8086:8080"
 
   settlement-service:
     build:
@@ -144,9 +182,14 @@ services:
         SERVICE_NAME: wallet-service
         SERVICE_PORT: 8080
     environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/wallet_service
+      - SPRING_DATASOURCE_USERNAME=wallet_service
+      - SPRING_DATASOURCE_PASSWORD=wallet_service
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - SPRING_PROFILES_ACTIVE=container
     depends_on:
+      postgres:
+        condition: service_healthy
       kafka:
         condition: service_healthy
     ports:

@@ -2,7 +2,6 @@ package com.zero.wallet.messaging.bet;
 
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.schema.SchemaRegistryResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRejectedData;
 import com.zero.common.domain.events.bets.BetRejectedReason;
@@ -22,10 +21,9 @@ class BetRejectedConsumerTest {
     @BeforeEach
     void setUp() {
         handler = mock(WalletBetLifecycleHandler.class);
-        SchemaRegistryResolver resolver = new SchemaRegistryResolver();
-        PayloadValidator payloadValidator = new PayloadValidator(resolver) {
+        PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
-            public void validate(String schemaReference, Object payload) {
+            public <T> void validate(T payload) {
             }
         };
         consumer = new BetRejectedConsumer(handler, new EnvelopeValidator(), payloadValidator);

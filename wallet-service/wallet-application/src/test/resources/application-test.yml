@@ -8,3 +8,11 @@ spring:
     hibernate:
       ddl-auto: create-drop
     database-platform: org.hibernate.dialect.H2Dialect
+  kafka:
+    listener:
+      auto-startup: false
+  cloud:
+    bus:
+      enabled: false
+    discovery:
+      enabled: false

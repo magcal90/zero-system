@@ -10,6 +10,7 @@ import com.zero.wallet.domain.core.WalletDuplicateReferenceException;
 import com.zero.wallet.domain.core.WalletInsufficientFundsException;
 import com.zero.wallet.domain.core.WalletTransaction;
 import com.zero.wallet.domain.core.WalletTransactionType;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ public class WalletApplicationService {
     private final WalletEventGateway eventGateway;
     private final WalletMetricsRecorder metrics;
 
+    @Autowired
     public WalletApplicationService(WalletRepository walletRepository,
                                     WalletEventGateway eventGateway) {
         this(walletRepository, eventGateway, WalletMetricsRecorder.NOOP);

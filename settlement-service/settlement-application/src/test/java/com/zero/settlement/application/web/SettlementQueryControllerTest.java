@@ -4,11 +4,13 @@ import com.zero.settlement.application.query.SettlementBetView;
 import com.zero.settlement.application.query.SettlementQueryService;
 import com.zero.settlement.application.query.SettlementView;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -19,17 +21,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(SettlementQueryController.class)
+@ExtendWith(MockitoExtension.class)
 class SettlementQueryControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    @MockBean
+    @Mock
     private SettlementQueryService queryService;
+
+    @InjectMocks
+    private SettlementQueryController controller;
 
     @Test
     void returnsSettlementByPool() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
         SettlementBetView betView = new SettlementBetView(
                 "bet-100",
                 "WON",
@@ -57,4 +60,3 @@ class SettlementQueryControllerTest {
                 .andExpect(jsonPath("$.bets[0].betId").value("bet-100"));
     }
 }
-

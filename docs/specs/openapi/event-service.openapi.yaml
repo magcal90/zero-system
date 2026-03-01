@@ -1,0 +1,148 @@
+openapi: 3.1.0
+info:
+  title: Zero System Event Service API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/v1/races:
+    post:
+      tags: [Race]
+      operationId: createRace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: Race created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResponse'
+  /api/v1/races/{raceId}:
+    get:
+      tags: [Race]
+      operationId: getRace
+      parameters:
+        - in: path
+          name: raceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Race details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResponse'
+  /api/v1/races/{raceId}/open:
+    post:
+      tags: [Race]
+      operationId: openRace
+      parameters:
+        - in: path
+          name: raceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Race opened
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResponse'
+  /api/v1/races/{raceId}/close:
+    post:
+      tags: [Race]
+      operationId: closeRace
+      parameters:
+        - in: path
+          name: raceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Race closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResponse'
+  /api/v1/races/{raceId}/result:
+    post:
+      tags: [Race]
+      operationId: publishRaceResult
+      parameters:
+        - in: path
+          name: raceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Race result published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResponse'
+  /api/v1/races/{raceId}/cancel:
+    post:
+      tags: [Race]
+      operationId: cancelRace
+      parameters:
+        - in: path
+          name: raceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Race cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResponse'
+components:
+  schemas:
+    RaceResponse:
+      type: object
+      additionalProperties: true

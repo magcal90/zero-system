@@ -3,13 +3,12 @@ package com.zero.settlement.messaging;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
-import com.zero.common.application.messaging.KafkaEventPublisher;
-import com.zero.common.dataaccess.outbox.OutboxMessageEntity;
-import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
+import com.zero.settlement.dataaccess.OutboxEventEntity;
+import com.zero.settlement.dataaccess.OutboxEventRepository;
 import com.zero.settlement.domain.application.service.WalletSettlementGateway;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -37,16 +38,13 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
     private static final String REASON_PAYOUT = "SETTLEMENT_PAYOUT";
     private static final String REASON_REFUND = "SETTLEMENT_REFUND";
 
-    private final OutboxMessageRepository outboxRepository;
+    private final OutboxEventRepository outboxRepository;
     private final ObjectMapper objectMapper;
-    private final KafkaEventPublisher publisher;
 
-    OutboxPublishingWalletSettlementGateway(OutboxMessageRepository outboxRepository,
-                                            ObjectMapper objectMapper,
-                                            KafkaEventPublisher publisher) {
+    OutboxPublishingWalletSettlementGateway(OutboxEventRepository outboxRepository,
+                                            ObjectMapper objectMapper) {
         this.outboxRepository = outboxRepository;
         this.objectMapper = objectMapper;
-        this.publisher = publisher;
     }
 
     @Override
@@ -90,7 +88,6 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
             );
             EventEnvelope<WalletCreditRequestedData> envelope = creditEnvelope(betSettled, data, payload, requestedAt);
             persist(envelope, aggregateId(payload.walletId(), payload.accountId(), payload.referenceId()));
-            publisher.publish(KafkaTopics.WALLET_COMMANDS, envelope);
         } else {
             WalletRefundRequestedData payload = new WalletRefundRequestedData(
                     requestId,
@@ -105,7 +102,6 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
             );
             EventEnvelope<WalletRefundRequestedData> envelope = refundEnvelope(betSettled, data, payload, requestedAt);
             persist(envelope, aggregateId(payload.walletId(), payload.accountId(), payload.referenceId()));
-            publisher.publish(KafkaTopics.WALLET_COMMANDS, envelope);
         }
     }
 
@@ -159,11 +155,14 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
 
     private void persist(EventEnvelope<?> envelope, String aggregateId) {
         try {
-            OutboxMessageEntity entity = new OutboxMessageEntity();
+            OutboxEventEntity entity = new OutboxEventEntity();
             entity.setAggregateType(AGGREGATE_TYPE);
             entity.setAggregateId(aggregateId);
             entity.setEventType(envelope.eventType());
+            entity.setTopic(KafkaTopics.WALLET_COMMANDS);
             entity.setPayload(objectMapper.writeValueAsString(envelope));
+            entity.setHeaders(objectMapper.writeValueAsString(headers(envelope)));
+            entity.setCreatedAt(resolveCreatedAt(envelope));
             outboxRepository.save(entity);
         } catch (JsonProcessingException ex) {
             LOGGER.error("Failed to serialise wallet instruction {}", envelope.eventType(), ex);
@@ -193,5 +192,24 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
             return accountId;
         }
         return referenceId != null && !referenceId.isBlank() ? referenceId : UUID.randomUUID().toString();
+    }
+
+    private Instant resolveCreatedAt(EventEnvelope<?> envelope) {
+        return envelope.producedAt() != null ? envelope.producedAt() : envelope.occurredAt();
+    }
+
+    private Map<String, Object> headers(EventEnvelope<?> envelope) {
+        Map<String, Object> headers = new LinkedHashMap<>();
+        headers.put("eventId", envelope.eventId());
+        headers.put("correlationId", envelope.correlationId());
+        headers.put("causationId", envelope.causationId().orElse(null));
+        headers.put("tenantId", envelope.tenantId().orElse(null));
+        headers.put("partitionKey", envelope.partitionKey().orElse(null));
+        headers.put("schemaRef", envelope.schemaRef().orElse(null));
+        headers.put("schemaVersion", envelope.schemaVersion().orElse(null));
+        if (!envelope.metadata().isEmpty()) {
+            headers.put("metadata", envelope.metadata());
+        }
+        return headers;
     }
 }

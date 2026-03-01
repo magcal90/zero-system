@@ -21,7 +21,6 @@ public class RaceResultConsumer extends KafkaEventConsumer<RaceResultPublishedDa
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RaceResultConsumer.class);
     private static final Set<String> SUPPORTED_EVENT_TYPES = Set.of("RaceResultPublished", "race.result.published.v1");
-    private static final String SCHEMA_REFERENCE = "events/race.result-published.json";
 
     private final DividendCalculationService calculationService;
     private final ProtobufEnvelopeMapper envelopeMapper;
@@ -44,7 +43,7 @@ public class RaceResultConsumer extends KafkaEventConsumer<RaceResultPublishedDa
                 LOGGER.debug("Ignoring race event {}", envelope.eventType());
                 return;
             }
-            consume(envelope, SCHEMA_REFERENCE);
+            consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize race result event", ex);
         }

@@ -9,6 +9,6 @@
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>file-processsing</artifactId>
+    <artifactId>file-processing</artifactId>
     <packaging>jar</packaging>
 </project>

@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: Zero System Orchestrator API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/v1/workflows:
+    post:
+      tags: [Orchestrator]
+      operationId: startWorkflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: Workflow started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResponse'
+    get:
+      tags: [Orchestrator]
+      operationId: listWorkflows
+      parameters:
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Workflow list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkflowResponse'
+  /api/v1/workflows/{workflowId}:
+    get:
+      tags: [Orchestrator]
+      operationId: getWorkflow
+      parameters:
+        - in: path
+          name: workflowId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Workflow details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResponse'
+  /api/v1/workflows/{workflowId}/legs:
+    post:
+      tags: [Orchestrator]
+      operationId: recordLegSettled
+      parameters:
+        - in: path
+          name: workflowId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Workflow updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResponse'
+  /api/v1/workflows/{workflowId}/fail:
+    post:
+      tags: [Orchestrator]
+      operationId: failWorkflow
+      parameters:
+        - in: path
+          name: workflowId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Workflow failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResponse'
+components:
+  schemas:
+    WorkflowResponse:
+      type: object
+      additionalProperties: true

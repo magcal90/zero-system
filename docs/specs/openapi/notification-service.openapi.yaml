@@ -1,0 +1,108 @@
+openapi: 3.1.0
+info:
+  title: Zero System Notification API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/v1/notifications:
+    post:
+      tags: [Notification]
+      operationId: scheduleNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: Notification scheduled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+    get:
+      tags: [Notification]
+      operationId: listNotifications
+      parameters:
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            default: PENDING
+      responses:
+        '200':
+          description: Notification list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationResponse'
+  /api/v1/notifications/{notificationId}:
+    get:
+      tags: [Notification]
+      operationId: getNotification
+      parameters:
+        - in: path
+          name: notificationId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Notification details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+  /api/v1/notifications/{notificationId}/delivered:
+    post:
+      tags: [Notification]
+      operationId: markNotificationDelivered
+      parameters:
+        - in: path
+          name: notificationId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Notification updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+  /api/v1/notifications/{notificationId}/failed:
+    post:
+      tags: [Notification]
+      operationId: markNotificationFailed
+      parameters:
+        - in: path
+          name: notificationId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: reason
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Notification updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+components:
+  schemas:
+    NotificationResponse:
+      type: object
+      additionalProperties: true

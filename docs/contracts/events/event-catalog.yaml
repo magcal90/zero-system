@@ -1,0 +1,74 @@
+version: 1
+lastUpdated: 2026-02-22
+envelopeSchema: ../../schemas/events/event-envelope.json
+contracts:
+  - topic: event.race.opened.v1
+    producer: event-service
+    consumers: [pool-service, dividend-service, event-info-service, notification-service]
+    schema: ../../schemas/events/event.race.opened.v1.json
+    status: active
+  - topic: betting.bet.placed.v1
+    producer: wagering-service
+    consumers: [pool-service, event-info-service]
+    schema: ../../schemas/events/betting.bet.placed.v1.json
+    status: active
+  - topic: betting.bet.registered.v1
+    producer: pool-service
+    consumers: [settlement-service, event-info-service]
+    schema: ../../schemas/events/betting.bet.registered.v1.json
+    status: active
+  - topic: pool.snapshot.v1
+    producer: pool-service
+    consumers: [dividend-service, settlement-service]
+    schema: ../../schemas/events/pool.snapshot.v1.json
+    status: active
+  - topic: betting.dividend.declared.v1
+    producer: dividend-service
+    consumers: [settlement-service, event-info-service]
+    schema: ../../schemas/events/betting.dividend.declared.v1.json
+    status: active
+  - topic: settlement.completed
+    producer: settlement-service
+    consumers: [wallet-service, event-info-service]
+    schema: ../../schemas/events/settlement.completed.json
+    status: active
+  - topic: account.wallet.debit-requested.v1
+    producer: wagering-service
+    consumers: [wallet-service]
+    schema: ../../schemas/events/account.wallet.debit-requested.v1.json
+    status: active
+  - topic: account.wallet.debited.v1
+    producer: wallet-service
+    consumers: [wagering-service, pool-service]
+    schema: ../../schemas/events/account.wallet.debited.v1.json
+    status: active
+  - topic: account.wallet.debit-failed.v1
+    producer: wallet-service
+    consumers: [wagering-service, orchestrator-service]
+    schema: ../../schemas/events/account.wallet.debit-failed.v1.json
+    status: active
+  - topic: account.wallet.credit-requested.v1
+    producer: settlement-service
+    consumers: [wallet-service]
+    schema: ../../schemas/events/account.wallet.credit-requested.v1.json
+    status: active
+  - topic: account.wallet.refund-requested.v1
+    producer: wagering-service
+    consumers: [wallet-service]
+    schema: ../../schemas/events/account.wallet.refund-requested.v1.json
+    status: active
+  - topic: roll-bet.placed
+    producer: wagering-service
+    consumers: [orchestrator-service]
+    schema: ../../schemas/events/roll-bet.placed.json
+    status: active
+  - topic: roll-bet.continued
+    producer: orchestrator-service
+    consumers: [wagering-service, notification-service]
+    schema: ../../schemas/events/roll-bet.continued.json
+    status: active
+  - topic: roll-bet.completed
+    producer: orchestrator-service
+    consumers: [notification-service, event-info-service]
+    schema: ../../schemas/events/roll-bet.completed.json
+    status: active

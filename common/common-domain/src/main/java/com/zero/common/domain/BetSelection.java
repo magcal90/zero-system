@@ -35,6 +35,8 @@ public record BetSelection(BetPoolType poolType,
             if (mask == null) {
                 throw new IllegalArgumentException("placeMasks must not contain null entries");
             }
+            // Keep signed long values as-is: bit 63 (runner 64) is represented by Long.MIN_VALUE.
+            // The mask is interpreted as an unsigned 64-bit bitmap by downstream logic.
         });
         if (lineCount != null && lineCount < 1) {
             throw new IllegalArgumentException("lineCount must be >= 1 when provided");

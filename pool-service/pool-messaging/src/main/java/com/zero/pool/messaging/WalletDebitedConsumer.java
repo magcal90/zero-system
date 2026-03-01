@@ -19,7 +19,6 @@ class WalletDebitedConsumer extends KafkaEventConsumer<WalletDebitedData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WalletDebitedConsumer.class);
     private static final String EVENT_TYPE = "account.wallet.debited.v1";
-    private static final String SCHEMA_REFERENCE = "events/account.wallet.debited.v1.json";
 
     private final PendingBetRepository pendingBetRepository;
     private final PoolRegistrationCoordinator coordinator;
@@ -39,7 +38,7 @@ class WalletDebitedConsumer extends KafkaEventConsumer<WalletDebitedData> {
             LOGGER.debug("Ignoring wallet event {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override

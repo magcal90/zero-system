@@ -24,7 +24,6 @@ public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefu
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WalletRefundRequestedConsumer.class);
     private static final String EVENT_TYPE = "account.wallet.refund.requested.v1";
-    private static final String SCHEMA_REFERENCE = "events/account.wallet.refund-requested.v1.json";
 
     private final WalletApplicationService walletApplicationService;
     private final WalletCommandDeadLetterPublisher deadLetterPublisher;
@@ -44,7 +43,7 @@ public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefu
             LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override

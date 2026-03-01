@@ -1,12 +1,13 @@
 package com.zero.settlement.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zero.common.dataaccess.outbox.OutboxMessageEntity;
-import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
+import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.bets.BetSettlementStatus;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
+import com.zero.settlement.dataaccess.OutboxEventEntity;
+import com.zero.settlement.dataaccess.OutboxEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -23,20 +24,20 @@ import static org.mockito.Mockito.when;
 
 class OutboxPublishingSettlementEventGatewayTest {
 
-    private OutboxMessageRepository outboxRepository;
-    private KafkaSettlementEventGateway delegate;
+    private OutboxEventRepository outboxRepository;
     private OutboxPublishingSettlementEventGateway gateway;
 
     @BeforeEach
     void setup() {
-        outboxRepository = mock(OutboxMessageRepository.class);
-        delegate = mock(KafkaSettlementEventGateway.class);
-        gateway = new OutboxPublishingSettlementEventGateway(outboxRepository, new ObjectMapper(), delegate);
+        outboxRepository = mock(OutboxEventRepository.class);
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.findAndRegisterModules();
+        gateway = new OutboxPublishingSettlementEventGateway(outboxRepository, objectMapper);
         when(outboxRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
-    void persistsAndDelegatesBetSettled() {
+    void persistsBetSettledOutboxEvent() {
         BetSettledData payload = new BetSettledData(
                 "bet-11",
                 "ticket-11",
@@ -61,17 +62,19 @@ class OutboxPublishingSettlementEventGatewayTest {
 
         gateway.publishBetSettled(envelope);
 
-        ArgumentCaptor<OutboxMessageEntity> captor = ArgumentCaptor.forClass(OutboxMessageEntity.class);
+        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
         verify(outboxRepository).save(captor.capture());
-        OutboxMessageEntity entity = captor.getValue();
+        OutboxEventEntity entity = captor.getValue();
         assertThat(entity.getAggregateType()).isEqualTo("SETTLEMENT");
         assertThat(entity.getAggregateId()).isEqualTo("bet-11");
         assertThat(entity.getEventType()).isEqualTo("betting.bet.settled.v1");
-        verify(delegate).publishBetSettled(envelope);
+        assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
+        assertThat(entity.getPayload()).contains("\"eventType\":\"betting.bet.settled.v1\"");
+        assertThat(entity.getCreatedAt()).isNotNull();
     }
 
     @Test
-    void persistsAndDelegatesSettlementCompleted() {
+    void persistsSettlementCompletedOutboxEvent() {
         SettlementCompletedData payload = new SettlementCompletedData(
                 "settlement-22",
                 "pool-22",
@@ -93,12 +96,13 @@ class OutboxPublishingSettlementEventGatewayTest {
 
         gateway.publishSettlementCompleted(envelope);
 
-        ArgumentCaptor<OutboxMessageEntity> captor = ArgumentCaptor.forClass(OutboxMessageEntity.class);
+        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
         verify(outboxRepository).save(captor.capture());
-        OutboxMessageEntity entity = captor.getValue();
+        OutboxEventEntity entity = captor.getValue();
         assertThat(entity.getAggregateId()).isEqualTo("settlement-22");
         assertThat(entity.getEventType()).isEqualTo("betting.settlement.completed.v1");
-        verify(delegate).publishSettlementCompleted(envelope);
+        assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
+        assertThat(entity.getPayload()).contains("\"eventType\":\"betting.settlement.completed.v1\"");
+        assertThat(entity.getCreatedAt()).isNotNull();
     }
 }
-

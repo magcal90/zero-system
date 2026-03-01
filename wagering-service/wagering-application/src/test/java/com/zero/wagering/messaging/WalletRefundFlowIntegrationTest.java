@@ -233,7 +233,7 @@ class WalletRefundFlowIntegrationTest {
         }
 
         @Override
-        public void validate(String schemaReference, Object payload) {
+        public <T> void validate(T payload) {
             // schema validation skipped in integration tests
         }
     }

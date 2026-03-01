@@ -15,7 +15,9 @@
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/package-info.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/resilience/ResilienceAutoConfiguration.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/ContractViolationException.java
+/home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/DefaultPayloadValidator.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/EnvelopeValidator.java
+/home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/MessageValidator.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/PayloadValidator.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/SchemaRegistryProperties.java
 /home/magcyh/projects/zero-system/common/common-application/src/main/java/com/zero/common/application/schema/SchemaRegistryResolver.java

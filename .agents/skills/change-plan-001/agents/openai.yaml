@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deterministic Change Plan"
+  short_description: "Run structured multi-file refactors safely"
+  default_prompt: "Use $change-plan-001 to execute this cross-module refactor with a strict, ordered change plan."

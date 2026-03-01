@@ -21,7 +21,6 @@ public class PoolSnapshotConsumer extends KafkaEventConsumer<PoolSnapshotData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PoolSnapshotConsumer.class);
     private static final Set<String> SUPPORTED_EVENT_TYPES = Set.of("PoolSnapshot", "pool.snapshot.v1");
-    private static final String SCHEMA_REFERENCE = "events/pool.snapshot.v1.json";
 
     private final DividendCalculationService calculationService;
     private final ProtobufEnvelopeMapper envelopeMapper;
@@ -44,7 +43,7 @@ public class PoolSnapshotConsumer extends KafkaEventConsumer<PoolSnapshotData> {
                 LOGGER.debug("Ignoring pool event {}", envelope.eventType());
                 return;
             }
-            consume(envelope, SCHEMA_REFERENCE);
+            consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize pool snapshot event", ex);
         }

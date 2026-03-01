@@ -11,7 +11,8 @@ import java.util.Objects;
 /**
  * DTO describing a bet selection received from the northbound API.
  */
-public record BetSelectionCommand(
+public record
+BetSelectionCommand(
         BetPoolType poolType,
         SelectionFormat selectionFormat,
         List<Long> placeMasks,

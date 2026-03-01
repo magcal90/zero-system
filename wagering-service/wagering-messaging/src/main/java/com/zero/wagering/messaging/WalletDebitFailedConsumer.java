@@ -22,7 +22,6 @@ class WalletDebitFailedConsumer extends KafkaEventConsumer<WalletDebitFailedData
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WalletDebitFailedConsumer.class);
     private static final String EVENT_TYPE = "account.wallet.debit-failed.v1";
-    private static final String SCHEMA_REFERENCE = "events/account.wallet.debit-failed.v1.json";
 
     private final BetPlacementSagaRepository sagaRepository;
     private final PlaceBetApplicationService placeBetApplicationService;
@@ -42,7 +41,7 @@ class WalletDebitFailedConsumer extends KafkaEventConsumer<WalletDebitFailedData
             LOGGER.debug("Ignoring wallet failure event type {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override

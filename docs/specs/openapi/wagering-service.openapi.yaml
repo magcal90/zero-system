@@ -1,0 +1,107 @@
+openapi: 3.1.0
+info:
+  title: Zero System Wagering API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/v1/wagering/tickets:
+    post:
+      tags: [Wagering]
+      operationId: placeBet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceBetRequest'
+      responses:
+        '201':
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceBetResponse'
+    get:
+      tags: [Wagering]
+      operationId: getTicketByRequestId
+      parameters:
+        - in: query
+          name: requestId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ticket found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketView'
+        '404':
+          description: Ticket not found
+  /api/v1/wagering/tickets/{ticketId}:
+    get:
+      tags: [Wagering]
+      operationId: getTicket
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ticket found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketView'
+        '404':
+          description: Ticket not found
+  /api/v1/wagering/pools/{poolId}/availability:
+    get:
+      tags: [Wagering]
+      operationId: getPoolAvailability
+      parameters:
+        - in: path
+          name: poolId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pool availability found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolAvailability'
+        '404':
+          description: Pool not found
+  /api/v1/wagering/pools/availability:
+    get:
+      tags: [Wagering]
+      operationId: listPoolAvailability
+      responses:
+        '200':
+          description: Pool availability list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PoolAvailability'
+components:
+  schemas:
+    PlaceBetRequest:
+      type: object
+      additionalProperties: true
+    PlaceBetResponse:
+      type: object
+      additionalProperties: true
+    TicketView:
+      type: object
+      additionalProperties: true
+    PoolAvailability:
+      type: object
+      additionalProperties: true

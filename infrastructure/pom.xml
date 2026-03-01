@@ -22,4 +22,47 @@
         <module>data-sync</module>
         <module>logging-monitoring</module>
     </modules>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>ban-service-dependencies-in-infrastructure</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <searchTransitive>true</searchTransitive>
+                                    <message>
+                                        Infrastructure modules must not depend on business service modules.
+                                    </message>
+                                    <excludes>
+                                        <exclude>com.zero:wagering-*</exclude>
+                                        <exclude>com.zero:pool-*</exclude>
+                                        <exclude>com.zero:dividend-*</exclude>
+                                        <exclude>com.zero:settlement-*</exclude>
+                                        <exclude>com.zero:wallet-*</exclude>
+                                        <exclude>com.zero:event-*</exclude>
+                                        <exclude>com.zero:event-info-*</exclude>
+                                        <exclude>com.zero:orchestrator-*</exclude>
+                                        <exclude>com.zero:notification-*</exclude>
+                                        <exclude>com.zero:sale-terminal-*</exclude>
+                                        <exclude>com.zero:online-sale-*</exclude>
+                                    </excludes>
+                                </bannedDependencies>
+                            </rules>
+                            <fail>true</fail>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

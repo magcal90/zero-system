@@ -4,6 +4,7 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.settlement.domain.application.service.model.DeclareDividendCommand;
 import com.zero.settlement.domain.application.service.model.DividendRecord;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -36,6 +37,7 @@ public class DividendDeclarationService {
         this(dividendRepository, eventGateway, Clock.systemUTC());
     }
 
+    @Transactional
     public void declare(DeclareDividendCommand command) {
         Objects.requireNonNull(command, "command must not be null");
         Instant declaredAt = command.declaredAt() != null ? command.declaredAt() : clock.instant();

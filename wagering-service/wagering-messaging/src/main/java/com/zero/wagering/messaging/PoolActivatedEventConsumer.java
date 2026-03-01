@@ -20,7 +20,6 @@ class PoolActivatedEventConsumer extends KafkaEventConsumer<PoolActivatedData> {
 
     private static final Logger log = LoggerFactory.getLogger(PoolActivatedEventConsumer.class);
     private static final String EVENT_TYPE = "pool.activated.v1";
-    private static final String SCHEMA_REFERENCE = "events/pool.activated.v1.json";
 
     private final PoolStateProjection projection;
 
@@ -37,7 +36,7 @@ class PoolActivatedEventConsumer extends KafkaEventConsumer<PoolActivatedData> {
             log.debug("Ignoring pool event {}", envelope.eventType());
             return;
         }
-        consume(envelope, SCHEMA_REFERENCE);
+        consume(envelope);
     }
 
     @Override
