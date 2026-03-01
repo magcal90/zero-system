@@ -1,0 +1,46 @@
+openapi: 3.1.0
+info:
+  title: Zero System Settlement API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/v1/settlements/pools/{poolId}:
+    get:
+      tags: [Settlement]
+      operationId: getLatestSettlementByPool
+      parameters:
+        - in: path
+          name: poolId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Settlement for pool
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementView'
+  /api/v1/settlements/{settlementId}:
+    get:
+      tags: [Settlement]
+      operationId: getSettlementById
+      parameters:
+        - in: path
+          name: settlementId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Settlement details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementView'
+components:
+  schemas:
+    SettlementView:
+      type: object
+      additionalProperties: true

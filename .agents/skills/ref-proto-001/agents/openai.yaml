@@ -1,0 +1,4 @@
+interface:
+  display_name: "Protobuf Validation Refactor"
+  short_description: "Refactor schemaRef validation to typed payloads"
+  default_prompt: "Use $ref-proto-001 to remove schemaRef-driven consumer validation and migrate to payload-type validation."

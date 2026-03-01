@@ -1,0 +1,173 @@
+openapi: 3.1.0
+info:
+  title: Zero System Pool API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/v1/pools:
+    post:
+      tags: [Pool]
+      operationId: createPool
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePoolRequest'
+      responses:
+        '201':
+          description: Pool created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolSummary'
+  /api/v1/pools/{poolId}:
+    get:
+      tags: [Pool]
+      operationId: getPool
+      parameters:
+        - in: path
+          name: poolId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pool detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolDetails'
+  /api/v1/pools/{poolId}/estimate:
+    get:
+      tags: [Pool]
+      operationId: getPoolEstimate
+      parameters:
+        - in: path
+          name: poolId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pool estimate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolEstimate'
+        '204':
+          description: Estimate not available
+  /api/v1/pools/{poolId}/status:
+    patch:
+      tags: [Pool]
+      operationId: updatePoolStatus
+      parameters:
+        - in: path
+          name: poolId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePoolStatusRequest'
+      responses:
+        '200':
+          description: Pool status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolSummary'
+  /api/v1/pools/{poolId}/commission:
+    patch:
+      tags: [Pool]
+      operationId: updatePoolCommission
+      parameters:
+        - in: path
+          name: poolId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCommissionRequest'
+      responses:
+        '200':
+          description: Pool commission updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolSummary'
+  /api/v1/pools/reconciliation/races/{raceId}:
+    get:
+      tags: [Pool]
+      operationId: reconcileRacePools
+      parameters:
+        - in: path
+          name: raceId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reconciliation rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PoolReconciliation'
+        '204':
+          description: No reconciliation data
+components:
+  schemas:
+    CreatePoolRequest:
+      type: object
+      required: [poolId, raceId, poolType, commissionRate, minimumStake, currency]
+      properties:
+        poolId:
+          type: string
+        raceId:
+          type: string
+        poolType:
+          type: string
+        commissionRate:
+          type: number
+        minimumStake:
+          type: number
+        currency:
+          type: string
+    UpdatePoolStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+    UpdateCommissionRequest:
+      type: object
+      required: [commissionRate]
+      properties:
+        commissionRate:
+          type: number
+    PoolSummary:
+      type: object
+      additionalProperties: true
+    PoolEstimate:
+      type: object
+      additionalProperties: true
+    PoolDetails:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/PoolSummary'
+        estimate:
+          $ref: '#/components/schemas/PoolEstimate'
+    PoolReconciliation:
+      type: object
+      additionalProperties: true

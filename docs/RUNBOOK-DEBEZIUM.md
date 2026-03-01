@@ -1,0 +1,106 @@
+# Debezium CDC Outbox Runbook (wallet-service)
+
+## Scope
+This runbook configures local Debezium CDC for `wallet-service` outbox publishing from PostgreSQL to Kafka.
+
+- Source table: `public.outbox_event`
+- Connector: Kafka Connect + Debezium Postgres connector
+- SMT: Debezium Outbox Event Router
+- Event encoding: JSON payload from outbox `payload` column
+- Non-goal: protobuf-over-Kafka for CDC (gRPC/protobuf remains for service-to-service RPC)
+
+## Prerequisites
+- Docker + Docker Compose plugin
+- `curl`
+- `python3` (used by connector scripts)
+
+## 1) Start stack
+```bash
+docker compose up -d
+```
+
+Important for existing local volumes:
+- The Postgres init SQL runs only on first database initialization.
+- If your existing `zero-postgres-data` volume predates wallet DB creation, recreate once:
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+## 2) Wait for Kafka Connect
+```bash
+curl -fsS http://localhost:8083/connectors
+```
+Expected: `[]` or a JSON connector list.
+
+## 3) Register wallet outbox connector
+```bash
+./infra/debezium/scripts/register-wallet-connector.sh
+```
+
+Idempotent behavior:
+- Creates connector if missing.
+- Updates connector if it already exists.
+
+## 4) Verify connector is RUNNING
+```bash
+./infra/debezium/scripts/status-wallet-connector.sh
+```
+Expected fields include connector/task states as `RUNNING`.
+
+## 5) Verify events reach Kafka
+
+Option A: trigger wallet operation through existing service flow that writes to `outbox_event`.
+
+Option B: insert a test outbox row directly:
+```bash
+docker compose exec -T postgres psql -U wallet_service -d wallet_service -c "
+INSERT INTO public.outbox_event (
+  id, aggregate_type, aggregate_id, event_type, topic, payload, headers, created_at
+) VALUES (
+  '11111111-1111-1111-1111-111111111111',
+  'wallet',
+  'wallet-local-1',
+  'account.wallet.debited.v1',
+  'zero.wallet.evt.v1',
+  '{\"eventType\":\"account.wallet.debited.v1\",\"walletId\":\"wallet-local-1\",\"amount\":15.50}',
+  '{\"correlationId\":\"manual-corr-1\"}',
+  NOW()
+);"
+```
+
+Consume the routed topic from Kafka:
+```bash
+docker compose exec -T kafka kafka-console-consumer.sh \
+  --bootstrap-server kafka:9092 \
+  --topic zero.wallet.evt.v1 \
+  --from-beginning \
+  --max-messages 1
+```
+
+Expected output (example):
+```json
+{"eventType":"account.wallet.debited.v1","walletId":"wallet-local-1","amount":15.50}
+```
+
+## 6) Connector management scripts
+```bash
+./infra/debezium/scripts/register-wallet-connector.sh
+./infra/debezium/scripts/update-wallet-connector.sh
+./infra/debezium/scripts/status-wallet-connector.sh
+./infra/debezium/scripts/delete-wallet-connector.sh
+```
+
+Optional override:
+```bash
+CONNECT_URL=http://localhost:8083 ./infra/debezium/scripts/status-wallet-connector.sh
+```
+
+## Notes and assumptions
+- Postgres logical decoding is enabled via container command flags:
+  - `wal_level=logical`
+  - `max_replication_slots=10`
+  - `max_wal_senders=10`
+- Connector currently uses local superuser credentials (`postgres/postgres`) for replication in dev.
+- Connector captures only `public.outbox_event` using `table.include.list`.
+- Final Kafka topic is taken directly from outbox `topic` column via SMT `route.by.field=topic`.

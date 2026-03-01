@@ -1,0 +1,4 @@
+interface:
+  display_name: "Architecture Guard"
+  short_description: "Enforce Maven and ArchUnit boundaries"
+  default_prompt: "Use $arch-guard-001 to add or tighten Maven Enforcer and ArchUnit boundary rules for this change."
