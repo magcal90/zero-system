@@ -1,0 +1,31 @@
+name: docs-ci
+
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'tools/verify-docs.sh'
+      - '.github/workflows/docs-ci.yml'
+      - 'pom.xml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'docs/**'
+      - 'tools/verify-docs.sh'
+      - '.github/workflows/docs-ci.yml'
+      - 'pom.xml'
+
+jobs:
+  verify-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run docs verifier
+        run: tools/verify-docs.sh

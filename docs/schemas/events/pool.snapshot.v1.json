@@ -56,5 +56,10 @@
     "commissionRate": {
       "type": "number"
     }
-  }
+  },
+  "schema": "pool-snapshot",
+  "version": 1,
+  "x-eventName": "pool-snapshot",
+  "x-schemaVersion": 1,
+  "$id": "https://schemas.zero-project.io/events/pool.snapshot.v1.json"
 }

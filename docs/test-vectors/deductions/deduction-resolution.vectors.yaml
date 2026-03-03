@@ -1,0 +1,85 @@
+cases:
+  - name: "Override wins over meeting schedule"
+    input:
+      meetingId: "MEET-2026-03-15-KRANJI"
+      productId: "HORSE_RACING"
+      betType: "WIN"
+      poolCloseTime: "2026-03-15T13:00:00+08:00"
+      available:
+        overrides:
+          - overrideId: "DO-2026-03-WIN-PROMO"
+            status: "ACTIVE"
+            meetingId: "MEET-2026-03-15-KRANJI"
+            productId: "HORSE_RACING"
+            betType: "WIN"
+            effectiveWindow:
+              start: "2026-03-15T12:00:00+08:00"
+              end:   "2026-03-15T18:00:00+08:00"
+            applyOrder: "TAKEOUT_INCLUSIVE"
+            commissionRate: "0.15"
+        schedules:
+          - scheduleId: "DS-2026-03-KRANJI-HR"
+            scheduleVersion: 3
+            status: "ACTIVE"
+            meetingId: "MEET-2026-03-15-KRANJI"
+            productId: "HORSE_RACING"
+            effectiveFrom: "2026-03-15T00:00:00+08:00"
+            rules:
+              - betType: "WIN"
+                applyOrder: "TAKEOUT_INCLUSIVE"
+                commissionRate: "0.17"
+    expected:
+      appliedDeductionRef:
+        scheduleId: "DS-2026-03-KRANJI-HR"
+        scheduleVersion: 3
+        overrideId: "DO-2026-03-WIN-PROMO"
+      resolvedRule:
+        applyOrder: "TAKEOUT_INCLUSIVE"
+        commissionRate: "0.15"
+
+  - name: "Meeting schedule wins over product default"
+    input:
+      meetingId: "MEET-2026-03-15-KRANJI"
+      productId: "HORSE_RACING"
+      betType: "QTT"
+      poolCloseTime: "2026-03-15T13:00:00+08:00"
+      available:
+        overrides: []
+        schedules:
+          - scheduleId: "DS-2026-03-KRANJI-HR"
+            scheduleVersion: 3
+            status: "ACTIVE"
+            meetingId: "MEET-2026-03-15-KRANJI"
+            productId: "HORSE_RACING"
+            effectiveFrom: "2026-03-15T00:00:00+08:00"
+            rules:
+              - betType: "QTT"
+                applyOrder: "TAKEOUT_INCLUSIVE"
+                commissionRate: "0.25"
+          - scheduleId: "DS-HR-DEFAULT"
+            scheduleVersion: 7
+            status: "ACTIVE"
+            productId: "HORSE_RACING"
+            effectiveFrom: "2026-01-01T00:00:00+08:00"
+            rules:
+              - betType: "QTT"
+                applyOrder: "TAKEOUT_INCLUSIVE"
+                commissionRate: "0.26"
+    expected:
+      appliedDeductionRef:
+        scheduleId: "DS-2026-03-KRANJI-HR"
+        scheduleVersion: 3
+      resolvedRule:
+        commissionRate: "0.25"
+
+  - name: "Fail fast when nothing matches"
+    input:
+      meetingId: "MEET-X"
+      productId: "HORSE_RACING"
+      betType: "WIN"
+      poolCloseTime: "2026-03-15T13:00:00+08:00"
+      available:
+        overrides: []
+        schedules: []
+    expected:
+      error: "CONFIG_NOT_FOUND"

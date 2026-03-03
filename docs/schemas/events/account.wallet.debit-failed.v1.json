@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:zero:schemas:events:account.wallet.debit-failed.v1",
+  "$id": "https://schemas.zero-project.io/events/account.wallet.debit-failed.v1.json",
   "title": "WalletDebitFailed",
   "type": "object",
   "required": [
@@ -60,5 +60,9 @@
       "additionalProperties": false
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "schema": "wallet-debit-failed",
+  "version": 1,
+  "x-eventName": "wallet-debit-failed",
+  "x-schemaVersion": 1
 }

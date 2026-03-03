@@ -45,5 +45,10 @@
       "type": "string",
       "format": "date-time"
     }
-  }
+  },
+  "schema": "bet-registered",
+  "version": 1,
+  "x-eventName": "bet-registered",
+  "x-schemaVersion": 1,
+  "$id": "https://schemas.zero-project.io/events/betting.bet.registered.v1.json"
 }

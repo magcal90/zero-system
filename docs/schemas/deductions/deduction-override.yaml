@@ -1,0 +1,42 @@
+schema: DeductionOverride
+version: 1
+description: >
+  Time-windowed override (promo/exception) that supersedes schedules for a specific
+  meeting + product + bet type.
+
+fields:
+  overrideId: { type: string, required: true, example: "DO-2026-03-WIN-PROMO" }
+  status: { type: enum, required: true, values: [DRAFT, ACTIVE, RETIRED] }
+
+  meetingId: { type: string, required: true, example: "MEET-2026-03-15-KRANJI" }
+  productId: { type: string, required: true, example: "HORSE_RACING" }
+  betType:   { type: string, required: true, example: "WIN" }
+
+  effectiveWindow:
+    type: object
+    required: true
+    fields:
+      start: { type: datetime, required: true, example: "2026-03-15T12:00:00+08:00" }
+      end:   { type: datetime, required: true, example: "2026-03-15T18:00:00+08:00" }
+
+  applyOrder:
+    type: enum
+    required: true
+    values: [TAKEOUT_INCLUSIVE, COMMISSION_THEN_TAX, TAX_THEN_COMMISSION]
+
+  commissionRate: { type: decimal, required: true, example: "0.15" }
+  taxRate:        { type: decimal, required: false, example: "0.00" }
+  levyRate:       { type: decimal, required: false, example: "0.00" }
+
+  reasonCode:
+    type: enum
+    required: true
+    values: [PROMO, EXCEPTION, REGULATORY, OTHER]
+
+  approvedBy: { type: string, required: false }
+  notes:      { type: string, required: false }
+
+constraints:
+  - "effectiveWindow.start < effectiveWindow.end"
+  - "No overlapping ACTIVE overrides for same (meetingId, productId, betType)"
+  - "Rates must be >= 0 and < 1"

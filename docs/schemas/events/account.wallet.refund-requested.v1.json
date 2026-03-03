@@ -58,5 +58,9 @@
       "type": "string",
       "description": "Correlation identifier for saga/workflow tracing."
     }
-  }
+  },
+  "schema": "wallet-refund-requested",
+  "version": 1,
+  "x-eventName": "wallet-refund-requested",
+  "x-schemaVersion": 1
 }

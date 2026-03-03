@@ -1,0 +1,23 @@
+baselineMarkdownRoots:
+  - docs/README.md
+  - docs/TOC.md
+  - docs/GOVERNANCE.md
+  - docs/TRACEABILITY.md
+  - docs/TODO-SDD.md
+  - docs/adr
+  - docs/contracts/events
+  - docs/design/domain/usecases
+  - docs/design/domain/rules
+  - docs/rules/horse-race
+  - docs/services
+
+strictMarkdownRoots:
+  - docs
+
+canonicalArtifacts:
+  SPEC-FLOW: docs/SPEC-FLOW.md
+  EVENT-CATALOG: docs/contracts/events/event-catalog.yaml
+  ADR-INDEX: docs/adr/ADR-index.md
+
+todoBaselineCount: 3
+strictBrokenLinkBaselineCount: 22

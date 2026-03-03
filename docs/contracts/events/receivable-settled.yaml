@@ -1,0 +1,12 @@
+schema: ReceivableSettled
+version: 1
+description: >
+  Emitted when a receivable reaches zero and is considered settled.
+
+fields:
+  eventId:    { type: string, required: true }
+  occurredAt: { type: datetime, required: true }
+
+  receivableId: { type: string, required: true }
+  walletId:     { type: string, required: true }
+  settledAt:    { type: datetime, required: true }

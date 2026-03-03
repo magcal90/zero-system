@@ -1,0 +1,34 @@
+schema: RaceResultCorrected
+version: 1
+description: >
+  Emitted when official race result is corrected (order change, dead heat revision, etc).
+  Carries a new resultVersion and full corrected result payload.
+
+fields:
+  eventId:    { type: string, required: true }
+  occurredAt: { type: datetime, required: true }
+
+  raceId:     { type: string, required: true }
+  meetingId:  { type: string, required: true }
+
+  resultVersion: { type: integer, required: true, description: "Monotonic per race" }
+
+  correctedReason:
+    type: enum
+    required: true
+    values: [ORDER_CHANGE, DEAD_HEAT_REVISION, NON_STARTER_RULING, OTHER]
+
+  result:
+    type: object
+    required: true
+    fields:
+      placings: { type: array, required: true, items: "Placing" }
+
+types:
+  Placing:
+    fields:
+      position: { type: integer, required: true }
+      runners:  { type: array, required: true, items: string, description: "runner numbers; allow multiple for dead heat" }
+
+notes:
+  - "Settlement recomputes dividends for all pools of this race based on latest resultVersion."

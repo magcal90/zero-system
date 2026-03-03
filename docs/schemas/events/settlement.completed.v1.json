@@ -1,0 +1,54 @@
+{
+  "$id": "https://schemas.zero-project.io/events/settlement.completed.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SettlementCompletedPayload",
+  "type": "object",
+  "required": [
+    "raceId",
+    "poolType",
+    "dividendTable",
+    "status"
+  ],
+  "properties": {
+    "raceId": {
+      "type": "string"
+    },
+    "poolType": {
+      "type": "string"
+    },
+    "dividendTable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "selection",
+          "dividend"
+        ],
+        "properties": {
+          "selection": {
+            "type": "string"
+          },
+          "dividend": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "payoutsProcessed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "SUCCESS",
+        "FAILURE"
+      ]
+    }
+  },
+  "schema": "settlement-completed",
+  "version": 1,
+  "x-eventName": "settlement-completed",
+  "x-schemaVersion": 1
+}

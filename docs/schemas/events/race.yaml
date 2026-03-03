@@ -1,0 +1,6 @@
+# Non-canonical compatibility stub
+# Canonical race event schemas are versioned JSON files in this folder.
+canonical:
+  - event.race.opened.v1.json
+  - race.closed.json
+  - race.result-published.json

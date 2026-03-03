@@ -56,5 +56,9 @@
       "format": "date-time",
       "description": "Timestamp captured by the ledger for when the debit committed."
     }
-  }
+  },
+  "schema": "wallet-debited",
+  "version": 1,
+  "x-eventName": "wallet-debited",
+  "x-schemaVersion": 1
 }

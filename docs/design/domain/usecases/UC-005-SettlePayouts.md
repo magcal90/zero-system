@@ -60,9 +60,9 @@ This use case describes how the **Settlement Service** performs the final payout
 ---
 
 ## References
-- [`settlement.yaml`](../../schemas/events/settlement.yaml)
-- [`wallet.yaml`](../../schemas/accounts/wallet.yaml)
-- [`EVENT-SCHEMA.md`](../../architecture/event-schema.md)
-- [`UC-004-SettleBets.md`](../USECASES/UC-004-SettleBets.md)
-- [`UC-WorkflowOverview.md`](../USECASES/UC-WorkflowOverview.md)
-- [`settle-payouts-sequence.puml`](../DIAGRAMS/settle-payouts-sequence.puml)
+- [`settlement.yaml`](../../../schemas/events/settlement.yaml)
+- [`wallet.yaml`](../../../schemas/accounts/wallet.yaml)
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md)
+- [`UC-004-SettleBets.md`](./UC-004-ComputeDividends.md)
+- [`UC-WorkflowOverview.md`](../../events/flows/uc_workflow_overview.md)
+- [`settle-payouts-sequence.puml`](../../diagrams/services/settle-payouts-sequence.puml)

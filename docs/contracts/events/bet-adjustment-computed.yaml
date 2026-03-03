@@ -1,0 +1,30 @@
+schema: BetAdjustmentComputed
+version: 1
+description: >
+  Emitted by Settlement when a dividend version changes and per-bet payout deltas are computed.
+
+fields:
+  eventId:    { type: string, required: true }
+  occurredAt: { type: datetime, required: true }
+
+  betId:      { type: string, required: true }
+  ticketId:   { type: string, required: false }
+  accountId:  { type: string, required: false }
+
+  raceId:     { type: string, required: true }
+  poolId:     { type: string, required: true }
+
+  fromDividendVersion: { type: integer, required: true }
+  toDividendVersion:   { type: integer, required: true }
+
+  oldPayout: { type: money, required: true }
+  newPayout: { type: money, required: true }
+  delta:     { type: money, required: true }
+
+  reason:
+    type: enum
+    required: true
+    values: [RESULT_RECTIFIED, OTHER]
+
+idempotency:
+  key: "betId+poolId+fromDividendVersion+toDividendVersion"

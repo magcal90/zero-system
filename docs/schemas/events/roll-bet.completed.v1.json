@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:zero:schemas:events:roll-bet.completed",
+  "$id": "https://schemas.zero-project.io/events/roll-bet.completed.v1.json",
   "title": "RollBetCompleted",
   "type": "object",
   "required": [
@@ -54,5 +54,9 @@
       "additionalProperties": false
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "schema": "roll-bet-completed",
+  "version": 1,
+  "x-eventName": "roll-bet-completed",
+  "x-schemaVersion": 1
 }

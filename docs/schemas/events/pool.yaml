@@ -1,0 +1,5 @@
+# Non-canonical compatibility stub
+# Canonical pool event schemas are versioned JSON files in this folder.
+canonical:
+  - pool.snapshot.v1.json
+  - pool.updated.json

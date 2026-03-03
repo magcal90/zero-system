@@ -3,6 +3,10 @@
 
 This document unifies **topic registry + ACL guidance** and **schema governance** into one source of truth.
 
+> Non-canonical: this file is descriptive only. Canonical event governance is
+> [`docs/contracts/events/EVENT-GOVERNANCE.md`](../../contracts/events/EVENT-GOVERNANCE.md)
+> and catalog is [`docs/contracts/events/event-catalog.yaml`](../../contracts/events/event-catalog.yaml).
+
 - **Naming convention:** `zero.<service>.<type>.<vN>` where `<type>` ∈ { `cmd`, `evt`, `pub` }.
 - **Headers (standardized):**
   ```yaml

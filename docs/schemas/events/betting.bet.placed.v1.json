@@ -1,4 +1,4 @@
-﻿{
+{
   "$id": "https://schemas.zero-project.io/events/betting.bet.placed.v1.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "BetPlacedPayload",
@@ -22,7 +22,8 @@
     "accountId": {
       "type": "string",
       "format": "uuid",
-      "description": "Account placing the bet."
+      "description": "Account placing the bet.",
+
     },
     "poolId": {
       "type": "string",
@@ -53,5 +54,9 @@
       "pattern": "^[A-Z]{3}$",
       "description": "ISO 4217 currency code."
     }
-  }
+  },
+  "schema": "bet-placed",
+  "version": 1,
+  "x-eventName": "bet-placed",
+  "x-schemaVersion": 1
 }

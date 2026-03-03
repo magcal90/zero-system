@@ -9,7 +9,6 @@ This index summarizes architecture decision records under `docs/adr/`.
 | 002 | Idempotency for PlaceBet API | Accepted |
 | 003 | Settlement Formula Standardization | Proposed |
 | 004 | Roll Bet Orchestration | Accepted |
-| 004b | Database per Service Pattern | Accepted |
 | 005 | Retail vs Online Wagering Split | Accepted |
 | 006 | Bitmask-based Bet Selections | Accepted |
 | 007 | gRPC Service Contracts for Internal Calls | Accepted |
@@ -23,6 +22,9 @@ This index summarizes architecture decision records under `docs/adr/`.
 | 015 | Configuration and Deployment Strategy | Accepted |
 | 016 | Testing and Certification Framework | Accepted |
 | 017 | Compliance and Audit Policy | Accepted |
+| 018 | CDC Outbox Standard | Proposed |
+| 019 | Deductions Are Meeting/Product Configurable with Version Pinning | Proposed |
+| 020 | Rectification Recovery Policy Uses Receivables (Option B) | Accepted |
 
 ## Notes
 - ADR files are append-only historical records.

@@ -1,4 +1,4 @@
-﻿{
+{
   "$id": "https://schemas.zero-project.io/events/event.race.opened.v1.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "RaceOpenedPayload",
@@ -43,5 +43,9 @@
       "minItems": 1,
       "uniqueItems": true
     }
-  }
+  },
+  "schema": "race-opened",
+  "version": 1,
+  "x-eventName": "race-opened",
+  "x-schemaVersion": 1
 }

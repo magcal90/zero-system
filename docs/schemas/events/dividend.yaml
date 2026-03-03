@@ -1,0 +1,5 @@
+# Non-canonical compatibility stub
+# Canonical dividend event schemas are versioned JSON files in this folder.
+canonical:
+  - betting.dividend.declared.v1.json
+  - dividend.declared.json
