@@ -27,7 +27,7 @@ fi
 CODEX_MODEL="${CODEX_MODEL:-gpt-5-codex}"
 CODEX_SANDBOX="${CODEX_SANDBOX:-workspace-write}"
 CODEX_APPROVAL="${CODEX_APPROVAL:-never}"
-BRANCH_NAME="${BRANCH_NAME:-docs/spec-governance-stabilization}"
+BRANCH_NAME="${BRANCH_NAME:-docs/spec-governance-stabilization2}"
 
 cd "$REPO_DIR"
 
