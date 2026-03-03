@@ -1,0 +1,5 @@
+# Non-canonical compatibility stub
+# Canonical settlement event schemas are versioned JSON files in this folder.
+canonical:
+  - settlement.completed.json
+  - bet.settled.json

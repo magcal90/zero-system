@@ -65,10 +65,10 @@ This use case describes how the system manages the cancellation or abandonment o
 ---
 
 ## References
-- [`race.yaml`](../../schemas/events/race.yaml)
-- [`pool.yaml`](../../schemas/events/pool.yaml)
-- [`EVENT-SCHEMA.md`](../../architecture/event-schema.md)
-- [`RACE-LIFECYCLE.md`](../RULES/race-lifecycle.md)
-- [`POOL-LIFECYCLE.md`](../RULES/pool-lifecycle.md)
-- [`UC-WorkflowOverview.md`](../USECASES/UC-WorkflowOverview.md)
-- [`handle-race-cancellation-sequence.puml`](../DIAGRAMS/handle-race-cancellation-sequence.puml)
+- [`race.yaml`](../../../schemas/events/race.yaml)
+- [`pool.yaml`](../../../schemas/events/pool.yaml)
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md)
+- [`RACE-LIFECYCLE.md`](../race_lifecycle.md)
+- [`POOL-LIFECYCLE.md`](./pool_lifecycle.md)
+- [`UC-WorkflowOverview.md`](../../events/flows/uc_workflow_overview.md)
+- [`handle-race-cancellation-sequence.puml`](../../diagrams/services/handle-race-cancellation-sequence.puml)

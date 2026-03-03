@@ -58,5 +58,9 @@
       "type": "string",
       "description": "Correlation identifier for saga/workflow tracing."
     }
-  }
+  },
+  "schema": "wallet-credit-requested",
+  "version": 1,
+  "x-eventName": "wallet-credit-requested",
+  "x-schemaVersion": 1
 }

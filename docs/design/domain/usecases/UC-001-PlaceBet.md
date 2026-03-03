@@ -21,7 +21,7 @@ This use case describes how a bettor submits a **bet slip** (one request contain
 
 ## Main Flow
 1. **Submit Bet Slip**  
-   Bettor submits a JSON payload that conforms to `BetSlip` in [`betTicket.yaml`](../../schemas/bets/betTicket.yaml). The slip is a stack of bet entries, each containing selections, stakes, and channel metadata.
+   Bettor submits a JSON payload that conforms to `BetSlip` in [`betTicket.yaml`](../../../schemas/bets/betTicket.yaml). The slip is a stack of bet entries, each containing selections, stakes, and channel metadata.
 
 2. **Initial Ticket Record**  
    Wagering Service creates a provisional ticket with status `PENDING`, generates `ticketId`, and records the channel, account, and submitted timestamp.
@@ -66,9 +66,9 @@ This use case describes how a bettor submits a **bet slip** (one request contain
 ---
 
 ## References
-- [`betTicket.yaml`](../../schemas/bets/betTicket.yaml) – Request/response schema.
-- [`bet.yaml`](../../schemas/bets/bet.yaml), [`betSelection.yaml`](../../schemas/bets/betSelection.yaml) – Bet and selection structures.
-- [`channelCodes.yaml`](../../schemas/bets/channelCodes.yaml) – Canonical channel enumeration.
-- [`BET-RULES.md`](../RULES/bet-rules.md) – Pool-specific validation rules.
-- [`EVENT-SCHEMA.md`](../../architecture/event-schema.md) – Event payloads emitted for bet lifecycle changes.
-- [`roll-bet-reinvestment.puml`](../DIAGRAMS/roll-bet-reinvestment.puml) – Sequence diagram illustrating reinvestment across legs.
+- [`betTicket.yaml`](../../../schemas/bets/betTicket.yaml) – Request/response schema.
+- [`bet.yaml`](../../../schemas/bets/bet.yaml), [`betSelection.yaml`](../../../schemas/bets/betSelection.yaml) – Bet and selection structures.
+- [`channelCodes.yaml`](../../../schemas/bets/channelCodes.yaml) – Canonical channel enumeration.
+- [`BET-RULES.md`](../rules/bet-rules.md) – Pool-specific validation rules.
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md) – Event payloads emitted for bet lifecycle changes.
+- [`roll-bet-reinvestment.puml`](../../diagrams/events/roll-bet-reinvestment.puml) – Sequence diagram illustrating reinvestment across legs.

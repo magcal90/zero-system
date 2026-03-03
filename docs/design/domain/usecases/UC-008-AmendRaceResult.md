@@ -68,10 +68,10 @@ This use case describes how the system manages an **amendment of official race r
 ---
 
 ## References
-- [`race.yaml`](../../schemas/events/race.yaml)
-- [`dividend.yaml`](../../schemas/events/dividend.yaml)
-- [`EVENT-SCHEMA.md`](../../architecture/event-schema.md)
-- [`UC-005-SettlePayouts.md`](../USECASES/UC-005-SettlePayouts.md)
-- [`RACE-LIFECYCLE.md`](../RULES/race-lifecycle.md)
-- [`POOL-LIFECYCLE.md`](../RULES/pool-lifecycle.md)
-- [`amend-race-result-sequence.puml`](../DIAGRAMS/amend-race-result-sequence.puml)
+- [`race.yaml`](../../../schemas/events/race.yaml)
+- [`dividend.yaml`](../../../schemas/events/dividend.yaml)
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md)
+- [`UC-005-SettlePayouts.md`](./UC-005-SettlePayouts.md)
+- [`RACE-LIFECYCLE.md`](../race_lifecycle.md)
+- [`POOL-LIFECYCLE.md`](./pool_lifecycle.md)
+- [`amend-race-result-sequence.puml`](../../diagrams/services/amend-race-result-sequence.puml)

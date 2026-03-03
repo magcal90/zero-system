@@ -105,8 +105,8 @@ CREATE TABLE outbox_events (
 ```
 
 ## 5. References
-- [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) – overall system design.
-- [CLOUD-NATIVE.md](docs/design/architecture/CLOUD-NATIVE.md) – deployment and scaling.
-- [bet-rules.yaml](docs/design/domain/rules/bet-rules.yaml) – rules snapshots linked to bets.
-- [event-schema.md](docs/architecture/event-schema.md) – event contracts.  
-- [infrastructure.md](docs/design/shared/infrastructure.md) for standard auto-config integration.
+- [ARCHITECTURE.md](../../architecture/ARCHITECTURE.md) – overall system design.
+- [CLOUD-NATIVE.md](../architecture/CLOUD-NATIVE.md) – deployment and scaling.
+- [bet-rules.yaml](../domain/rules/bet-rules.yaml) – rules snapshots linked to bets.
+- [event-schema.md](../../architecture/event-schema.md) – event contracts.  
+- [infrastructure.md](../shared/infrastructure.md) for standard auto-config integration.

@@ -2,6 +2,7 @@
 
 ## Purpose
 This folder defines the contract catalog for integration events used between services.
+Canonical policy is defined in [EVENT-GOVERNANCE.md](EVENT-GOVERNANCE.md).
 
 ## Contract Model
 Each event contract entry should include:
@@ -14,6 +15,7 @@ Each event contract entry should include:
 
 ## Current Files
 - `event-catalog.yaml` - canonical event contract index.
+- `EVENT-GOVERNANCE.md` - naming, envelope, and versioning rules.
 
 ## Change Rules
 - Any new Kafka topic or payload change must update this catalog.

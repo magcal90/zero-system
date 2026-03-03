@@ -7,8 +7,9 @@ It contains architecture records, design docs, API specs, event contracts, and s
 ## Navigation
 - [AGENTS.md](../AGENTS.md) - Roles, ownership, collaboration flow
 - [README_AI.md](../README_AI.md) - AI documentation workflow
-- [SKILL.md](../SKILL.md) - Documentation stewardship skill
 - [TOC.md](TOC.md) - Documentation map
+- [GOVERNANCE.md](GOVERNANCE.md) - Canonical source-of-truth and change process
+- [TRACEABILITY.md](TRACEABILITY.md) - Required SDD trace chain
 - [PROMPTS.md](PROMPTS.md) - Prompt templates
 - [TASKS.md](TASKS.md) - Recurring tasks
 - [docs/adr/](adr/) - Architecture decision records

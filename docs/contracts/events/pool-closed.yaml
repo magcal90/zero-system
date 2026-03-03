@@ -1,0 +1,40 @@
+schema: PoolClosed
+version: 2
+description: >
+  Emitted when a pool closes. Includes economic facts pinned for settlement:
+  gross pool, deductions applied, net pool, and applied deduction reference.
+
+fields:
+  eventId:     { type: string, required: true }
+  occurredAt:  { type: datetime, required: true }
+
+  poolId:      { type: string, required: true }
+  raceId:      { type: string, required: true }
+  meetingId:   { type: string, required: true }
+  productId:   { type: string, required: true }
+  betType:     { type: string, required: true }
+  closeTime:   { type: datetime, required: true }
+
+  grossPool:   { type: money, required: true }
+
+  appliedDeduction:
+    type: object
+    required: true
+    fields:
+      scheduleId:      { type: string, required: true }
+      scheduleVersion: { type: integer, required: true }
+      overrideId:      { type: string, required: false }
+
+  deductionBreakdown:
+    type: object
+    required: true
+    fields:
+      commissionAmount: { type: money, required: true }
+      taxAmount:        { type: money, required: false }
+      levyAmount:       { type: money, required: false }
+      otherAmount:      { type: money, required: false }
+
+  netPool:     { type: money, required: true }
+
+notes:
+  - "Settlement must not recompute netPool; consume it as economic fact."

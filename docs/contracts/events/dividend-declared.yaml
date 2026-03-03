@@ -1,0 +1,35 @@
+schema: DividendDeclared
+version: 2
+description: >
+  Declares dividend for a pool. Versioned declarations allow recalculation on rectification.
+
+fields:
+  eventId:    { type: string, required: true }
+  occurredAt: { type: datetime, required: true }
+
+  raceId:     { type: string, required: true }
+  poolId:     { type: string, required: true }
+  meetingId:  { type: string, required: true }
+  productId:  { type: string, required: true }
+  betType:    { type: string, required: true }
+
+  resultVersion:   { type: integer, required: true }
+  dividendVersion: { type: integer, required: true, description: "Monotonic per (raceId,poolId)" }
+
+  netPool: { type: money, required: true }
+
+  appliedDeduction:
+    type: object
+    required: true
+    fields:
+      scheduleId:      { type: string, required: true }
+      scheduleVersion: { type: integer, required: true }
+      overrideId:      { type: string, required: false }
+
+  declaredDividendPerUnit: { type: money, required: true }
+  rounding: { type: string, required: true, example: "FLOOR_TO_1_DOLLAR" }
+
+  status:
+    type: enum
+    required: true
+    values: [DECLARED, SUPERSEDED]

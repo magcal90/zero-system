@@ -73,11 +73,11 @@ This use case describes how the **Settlement Service** processes declared divide
 ---
 
 ## References
-- [`dividend.yaml`](../../schemas/events/dividend.yaml) – Declared dividend schema.
-- [`bet.yaml`](../../schemas/bets/bet.yaml) – Bet structure for settlement processing.
-- [`EVENT-SCHEMA.md`](../../architecture/event-schema.md) – Event definitions for settlement lifecycle.
-- [`BET-RULES.md`](../RULES/bet-rules.md) – Defines payout rounding and refund conditions.
-- [`POOL-LIFECYCLE.md`](../RULES/pool-lifecycle.md) – Pool state transitions leading to settlement.
-- [`RACE-LIFECYCLE.md`](../RULES/race-lifecycle.md) – Race transition from Resulted → Settled.
-- [`settle-bets-sequence.puml`](../DIAGRAMS/settle-bets-sequence.puml) – Sequence diagram showing inter-service settlement flow.
+- [`dividend.yaml`](../../../schemas/events/dividend.yaml) – Declared dividend schema.
+- [`bet.yaml`](../../../schemas/bets/bet.yaml) – Bet structure for settlement processing.
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md) – Event definitions for settlement lifecycle.
+- [`BET-RULES.md`](../rules/bet-rules.md) – Defines payout rounding and refund conditions.
+- [`POOL-LIFECYCLE.md`](./pool_lifecycle.md) – Pool state transitions leading to settlement.
+- [`RACE-LIFECYCLE.md`](../race_lifecycle.md) – Race transition from Resulted → Settled.
+- [`settle-bets-sequence.puml`](../../diagrams/services/settle_bets_sequence.puml) – Sequence diagram showing inter-service settlement flow.
 

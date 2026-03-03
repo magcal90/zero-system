@@ -19,9 +19,28 @@ This document defines the supported bet types and selection rules in the Zero Pr
 - **TRIPLE TRIO** – Select the top three finishers (any order) in three nominated legs.
 - **ROLL** – Chain of WIN (and, where enabled, PLACE) bets across up to six legs with stake rollover.
 
-**Pending documentation**
+## 1.1 Coverage Status
 
-- **Evens & Odds**, **Double**, **Double Forecast**, **Double Trio**, **Six Up**, **All Up**
+All A1-A16 bet types are documented in `docs/rules/horse-race/10-bet-types/`.
+
+| Rulebook Appendix | Bet Type | Detail Doc |
+|---|---|---|
+| A1 | WIN | [`a1-win-betting.md`](../../../rules/horse-race/10-bet-types/a1-win-betting.md) |
+| A2 | PLACE | [`a2-place-betting.md`](../../../rules/horse-race/10-bet-types/a2-place-betting.md) |
+| A3 | EVENS & ODDS | [`a3-evens-and-odds-betting.md`](../../../rules/horse-race/10-bet-types/a3-evens-and-odds-betting.md) |
+| A4 | FORECAST | [`a4-forecast-betting.md`](../../../rules/horse-race/10-bet-types/a4-forecast-betting.md) |
+| A5 | PLACE FORECAST | [`a5-place-forecast-betting.md`](../../../rules/horse-race/10-bet-types/a5-place-forecast-betting.md) |
+| A6 | TIERCE | [`a6-tierce-betting.md`](../../../rules/horse-race/10-bet-types/a6-tierce-betting.md) |
+| A7 | TRIO | [`a7-trio-betting.md`](../../../rules/horse-race/10-bet-types/a7-trio-betting.md) |
+| A8 | QUARTET | [`a8-quartet-betting.md`](../../../rules/horse-race/10-bet-types/a8-quartet-betting.md) |
+| A9 | QUADRO | [`a9-quadro-betting.md`](../../../rules/horse-race/10-bet-types/a9-quadro-betting.md) |
+| A10 | DOUBLE | [`a10-double-betting.md`](../../../rules/horse-race/10-bet-types/a10-double-betting.md) |
+| A11 | DOUBLE FORECAST | [`a11-double-forecast-betting.md`](../../../rules/horse-race/10-bet-types/a11-double-forecast-betting.md) |
+| A12 | DOUBLE TRIO | [`a12-double-trio-betting.md`](../../../rules/horse-race/10-bet-types/a12-double-trio-betting.md) |
+| A13 | TRIPLE TRIO | [`a13-triple-trio-betting.md`](../../../rules/horse-race/10-bet-types/a13-triple-trio-betting.md) |
+| A14 | SIX UP | [`a14-six-up-betting.md`](../../../rules/horse-race/10-bet-types/a14-six-up-betting.md) |
+| A15 | ALL UP | [`a15-all-up-betting.md`](../../../rules/horse-race/10-bet-types/a15-all-up-betting.md) |
+| A16 | ROLL | [`a16-roll-betting.md`](../../../rules/horse-race/10-bet-types/a16-roll-betting.md) |
 
 ---
 

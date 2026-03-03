@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:zero:schemas:events:roll-bet.placed",
+  "$id": "https://schemas.zero-project.io/events/roll-bet.placed.v1.json",
   "title": "RollBetPlaced",
   "type": "object",
   "required": [
@@ -84,5 +84,9 @@
       "additionalProperties": false
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "schema": "roll-bet-placed",
+  "version": 1,
+  "x-eventName": "roll-bet-placed",
+  "x-schemaVersion": 1
 }

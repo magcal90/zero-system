@@ -1,4 +1,4 @@
-﻿{
+{
   "$id": "https://schemas.zero-project.io/events/betting.dividend.declared.v1.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DividendDeclaredPayload",
@@ -73,5 +73,9 @@
       "format": "date-time",
       "description": "Timestamp when the dividend was declared."
     }
-  }
+  },
+  "schema": "dividend-declared",
+  "version": 1,
+  "x-eventName": "dividend-declared",
+  "x-schemaVersion": 1
 }

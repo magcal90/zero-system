@@ -1,0 +1,4 @@
+# Non-canonical compatibility stub
+# Canonical Event Info contract is maintained in OpenAPI.
+canonical:
+  - ../../specs/openapi/event-info-service.openapi.yaml
