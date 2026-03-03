@@ -5,7 +5,7 @@ This folder remains for documentation purposes—consult the module for the late
 use this README for architectural guidance.
 
 ## Versioning & Packages
-- Each contract uses a versioned package (`zero.<service>.v1`).
+- Each contract uses a versioned package under `com.zero.*.v1` (for example `com.zero.events.wallet.v1`, `com.zero.services.v1`).
 - Shared types are defined in `common.proto` and `selection.proto` within the module.
 - Imports leverage Google well-known types (`google.protobuf.Timestamp`, `google.type.Money`).
 

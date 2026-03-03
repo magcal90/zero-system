@@ -68,9 +68,9 @@ This use case describes how retail terminals, web clients, and mobile applicatio
 ---
 
 ## References
-- [`event-info.yaml`](../../schemas/events/event-info.yaml)
-- [`EVENT-SCHEMA.md`](../../architecture/event-schema.md)
-- [`RACE-LIFECYCLE.md`](../RULES/race-lifecycle.md)
-- [`POOL-LIFECYCLE.md`](../RULES/pool-lifecycle.md)
-- [`UC-WorkflowOverview.md`](../USECASES/UC-WorkflowOverview.md)
-- [`query-event-info-sequence.puml`](../DIAGRAMS/query-event-info-sequence.puml)
+- [`event-info.yaml`](../../../schemas/events/event-info.yaml)
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md)
+- [`RACE-LIFECYCLE.md`](../race_lifecycle.md)
+- [`POOL-LIFECYCLE.md`](./pool_lifecycle.md)
+- [`UC-WorkflowOverview.md`](../../events/flows/uc_workflow_overview.md)
+- [`query-event-info-sequence.puml`](../../diagrams/services/query-event-info-sequence.puml)

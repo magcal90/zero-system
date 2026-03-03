@@ -7,7 +7,7 @@ This document describes the full lifecycle of a **Race** within the Event Servic
 ## Overview
 A Race transitions through several well-defined states from creation to archival. The Event Service acts as the system of record and publishes domain events (`RaceCreated`, `RaceOpened`, `RaceClosed`, `RaceResultPublished`, etc.) to notify other microservices (Wagering, Bet Pool, Settlement, and Event Info) of state changes.
 
-See the companion diagram [`race-lifecycle-state-machine.puml`](docs/design/diagrams/domain/race_lifecycle_state_machine.puml) for a visual representation.
+See the companion diagram [`race-lifecycle-state-machine.puml`](../diagrams/domain/race_lifecycle_state_machine.puml) for a visual representation.
 
 ---
 
@@ -130,9 +130,9 @@ See the companion diagram [`race-lifecycle-state-machine.puml`](docs/design/diag
 ---
 
 ## References
-- [`race-lifecycle-state-machine.puml`](docs/design/diagrams/domain/race_lifecycle_state_machine.puml)
-- [`UC-002-CloseRace.md`](docs/design/domain/usecases/UC-002-CloseRace.md)
-- [`event-schema.md`](docs/architecture/event-schema.md)
-- [`settlement-rules.md`](docs/rules/settlement-rules.md)
-- [`bet-rules.md`](docs/design/domain/rules/bet-rules.md)
-- [`pool-state.puml`](docs/design/diagrams/data/pool-state.puml)
+- [`race-lifecycle-state-machine.puml`](../diagrams/domain/race_lifecycle_state_machine.puml)
+- [`UC-002-CloseRace.md`](./usecases/UC-002-CloseRace.md)
+- [`event-schema.md`](../../architecture/event-schema.md)
+- [`settlement-rules.md`](./rules/settlement-rules.md)
+- [`bet-rules.md`](./rules/bet-rules.md)
+- [`pool-state.puml`](../diagrams/data/pool-state.puml)

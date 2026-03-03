@@ -28,6 +28,17 @@
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/notification/v1/UserAlert.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/notification/v1/UserAlertOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/notification/v1/UserAlertOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetCompleted.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetCompletedOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetCompletedOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetContinued.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetContinuedOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetContinuedOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetFinalStatus.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetPlaced.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetPlacedOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetPlacedOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/orchestrator/v1/RollBetStrategy.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/pool/v1/BetSettled.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/pool/v1/BetSettledOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/pool/v1/BetSettledOuterClass.java
@@ -64,6 +75,9 @@
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceOpened.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceOpenedOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceOpenedOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceResultCorrected.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceResultCorrectedOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceResultCorrectedOuterClass.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceResultPublished.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceResultPublishedOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceResultPublishedOuterClass.java

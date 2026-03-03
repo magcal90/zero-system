@@ -3,9 +3,10 @@
 ## 1. Collaboration
 1. [AGENTS.md](../AGENTS.md)
 2. [README_AI.md](../README_AI.md)
-3. [SKILL.md](../SKILL.md)
-4. [PROMPTS.md](PROMPTS.md)
-5. [TASKS.md](TASKS.md)
+3. [GOVERNANCE.md](GOVERNANCE.md)
+4. [TRACEABILITY.md](TRACEABILITY.md)
+5. [PROMPTS.md](PROMPTS.md)
+6. [TASKS.md](TASKS.md)
 
 ## 2. Architecture and Decisions
 1. [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md)
@@ -39,10 +40,11 @@
 9. [specs/openapi/orchestrator-service.openapi.yaml](specs/openapi/orchestrator-service.openapi.yaml)
 10. [specs/openapi/settlement-service.openapi.yaml](specs/openapi/settlement-service.openapi.yaml)
 11. [contracts/events/README.md](contracts/events/README.md)
-12. [contracts/events/event-catalog.yaml](contracts/events/event-catalog.yaml)
-13. [schemas/SCHEMAS.md](schemas/SCHEMAS.md)
-14. [schemas/events/](schemas/events/)
-15. [schemas/grpc/README.md](schemas/grpc/README.md)
+12. [contracts/events/EVENT-GOVERNANCE.md](contracts/events/EVENT-GOVERNANCE.md)
+13. [contracts/events/event-catalog.yaml](contracts/events/event-catalog.yaml)
+14. [schemas/SCHEMAS.md](schemas/SCHEMAS.md)
+15. [schemas/events/](schemas/events/)
+16. [schemas/grpc/README.md](schemas/grpc/README.md)
 
 ## 5. Services, Tests, and Deployment
 1. [services/](services/)

@@ -1,0 +1,6 @@
+# Non-canonical compatibility stub
+# Canonical settlement event contracts are protobuf files in common-proto.
+canonical:
+  - ../../../common-proto/src/main/proto/com/zero/events/settlement/v1/SettlementCompleted.proto
+  - ../../../common-proto/src/main/proto/com/zero/events/settlement/v1/LegSettled.proto
+  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/BetSettled.proto

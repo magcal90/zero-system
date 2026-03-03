@@ -1,0 +1,67 @@
+schema: DeductionSchedule
+version: 1
+description: >
+  Versioned deduction schedule scoped by product and optionally meeting.
+  Defines commission/tax/levy rates and application order per bet type.
+
+fields:
+  scheduleId: { type: string, required: true, example: "DS-2026-03-KRANJI-HR" }
+  scheduleVersion: { type: integer, required: true, example: 3 }
+  status: { type: enum, required: true, values: [DRAFT, ACTIVE, RETIRED] }
+
+  productId:
+    type: string
+    required: false
+    description: "If absent, schedule is global default."
+    example: "HORSE_RACING"
+
+  meetingId:
+    type: string
+    required: false
+    description: "If present, schedule applies only to that meeting."
+    example: "MEET-2026-03-15-KRANJI"
+
+  currency: { type: string, required: true, example: "SGD" }
+
+  effectiveFrom: { type: datetime, required: true, example: "2026-03-15T00:00:00+08:00" }
+  effectiveTo:   { type: datetime, required: false }
+
+  rules:
+    type: array
+    required: true
+    items: DeductionRule
+
+types:
+  DeductionRule:
+    description: "Per bet type (pool type) deduction rule."
+    fields:
+      betType: { type: string, required: true, example: "WIN" }
+
+      applyOrder:
+        type: enum
+        required: true
+        values: [TAKEOUT_INCLUSIVE, COMMISSION_THEN_TAX, TAX_THEN_COMMISSION]
+
+      commissionRate:
+        type: decimal
+        required: true
+        description: "Decimal string in [0,1). If TAKEOUT_INCLUSIVE, interpret as takeoutRate."
+        example: "0.17"
+
+      taxRate:  { type: decimal, required: false, example: "0.00" }
+      levyRate: { type: decimal, required: false, example: "0.00" }
+
+      rounding:
+        type: object
+        required: false
+        description: "Optional rounding for deduction amount computation. Default: no rounding until reporting."
+        fields:
+          mode: { type: enum, required: true, values: [NONE, FLOOR, HALF_UP] }
+          unit: { type: decimal, required: true, example: "0.01" }
+
+      notes: { type: string, required: false }
+
+constraints:
+  - "effectiveFrom < effectiveTo (if effectiveTo present)"
+  - "No overlapping ACTIVE schedules for same scope (productId, meetingId) and betType"
+  - "Rates must be >= 0 and < 1"

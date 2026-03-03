@@ -1,0 +1,32 @@
+schema: ReceivableCreated
+version: 1
+description: >
+  Emitted by Wallet Service when a receivable is created to recover an overpayment
+  due to settlement rectification.
+
+fields:
+  eventId:    { type: string, required: true }
+  occurredAt: { type: datetime, required: true }
+
+  receivableId: { type: string, required: true }
+  accountId:    { type: string, required: true }
+  walletId:     { type: string, required: true }
+
+  amount:   { type: money, required: true, description: "Positive amount owed by customer" }
+  currency: { type: string, required: true }
+
+  source:
+    type: object
+    required: true
+    fields:
+      betId: { type: string, required: true }
+      raceId: { type: string, required: true }
+      poolId: { type: string, required: true }
+      fromDividendVersion: { type: integer, required: true }
+      toDividendVersion:   { type: integer, required: true }
+      adjustmentEventId:   { type: string, required: true }
+
+  status: { type: enum, required: true, values: [ACTIVE] }
+
+idempotency:
+  key: "walletId+betId+poolId+fromDividendVersion+toDividendVersion"

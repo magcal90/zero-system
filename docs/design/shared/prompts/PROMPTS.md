@@ -19,9 +19,11 @@ It ensures that specifications (`.md`, `.yaml`, `.json`) drive the design, and g
 ```
 Generate <language> code for <service/use case> using:
 - Rules: /docs/rules/bet-rules.yaml
-- Events: /schemas/events/*.json
-- Context: /docs/architecture/context.md
-Ensure output follows /docs/CONVENTIONS.md.
+- Events: /common-proto/src/main/proto/com/zero/events/**/*.proto
+- Event catalog: /docs/contracts/events/event-catalog.yaml
+- Governance: /docs/contracts/events/EVENT-GOVERNANCE.md
+- Context: /docs/design/architecture/CONTEXT-MAP.md
+Ensure output follows /docs/GOVERNANCE.md.
 ```
 
 ### b) Generate Tests
@@ -29,7 +31,7 @@ Ensure output follows /docs/CONVENTIONS.md.
 Generate <language> tests for <service/use case>.
 Validate against:
 - bet-rules.yaml (business logic)
-- event-schema.md (event contracts)
+- event-catalog.yaml + protobuf contracts (event contracts)
 Use test strategy from TEST-STRATEGY.md.
 ```
 
@@ -39,7 +41,7 @@ Create/update documentation for <feature>.
 Base on:
 - ADRs in /docs/adr/
 - Domain terms in DOMAIN-GLOSSARY.md
-- Event schemas in /schemas/events/
+- Event contracts in /common-proto/src/main/proto/com/zero/events/
 ```
 
 ### d) Generate Diagrams
@@ -62,8 +64,8 @@ Use:
   Generate Java Spring Boot controller and gRPC client for Place Bet.
   REST: Terminal → Wagering
   gRPC: Wagering → Wallet, Pool
-  Kafka: Publish BetPlaced on bet.events
-  Validate against event-schema.md
+  Kafka: Publish BetPlaced on zero.wagering.evt.v1
+  Validate against event-catalog.yaml + protobuf
   ```
 
 ### Settlement Workflow
@@ -73,7 +75,7 @@ Use:
   Generate Settlement Service logic.
   gRPC: Pool → Settlement (dividends)
   gRPC: Wallet → Settlement (credits)
-  Kafka: Publish SettlementCompleted on settlement.events
+  Kafka: Publish SettlementCompleted on zero.settlement.evt.v1
   Apply rounding rules from rounding-rules.yaml
   ```
 
@@ -89,8 +91,9 @@ Use:
 
 ## 5. References
 - [bet-rules.yaml](../rules/bet-rules.yaml) – betting parameters  
-- [event-schema.md](../architecture/event-schema.md) – event payloads  
-- [CONVENTIONS.md](CONVENTIONS.md) – naming/style rules  
+- [EVENT-GOVERNANCE.md](../../../contracts/events/EVENT-GOVERNANCE.md) – event governance
+- [event-catalog.yaml](../../../contracts/events/event-catalog.yaml) – active contracts
+- [GOVERNANCE.md](../../../GOVERNANCE.md) – documentation governance
 - [TEST-STRATEGY.md](TEST-STRATEGY.md) – testing guidance  
 - [ADRs](../adr/) – decision history  
 

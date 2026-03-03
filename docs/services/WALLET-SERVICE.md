@@ -17,21 +17,20 @@
 ## Topics & Messages
 
 ### Commands (consumed by Wallet)
-- **`WalletDebitRequested`** — request to debit funds for a bet
-- **`WalletCreditRequested`** — request to credit payout/dividend
-- **`WalletRefundRequested`** — refund from rejected bet / compensation
+- **`WalletDebitRequested`** — request to debit funds for a bet (`zero.wagering.cmd.v1`)
+- **`WalletCreditRequested`** — request to credit payout/dividend (`zero.settlement.cmd.v1`)
+- **`WalletRefundRequested`** — refund from rejected bet / compensation (`zero.wagering.cmd.v1`)
 
 ### Events (produced by Wallet)
 - **`WalletDebited`**
-- **`WalletCreditCompleted`**
-- **`WalletRefundCompleted`**
-- **`WalletTransactionFailed`** (non-retryable or max retries exceeded)
+- **`WalletDebitFailed`** (non-retryable or max retries exceeded)
+- Active integration contracts are governed by `docs/contracts/events/event-catalog.yaml`.
 
 **Partitioning:**
 - Key = `walletId` to ensure ordering per wallet.
 - Replication: 3; Min ISR: 2.
 
-**Schemas (Protobuf)** — see `schemas/wallet.proto` in this bundle.
+**Schemas (Protobuf)** — see `common-proto/src/main/proto/com/zero/events/wallet/v1/*.proto`.
 
 ## Delivery Guarantees
 - **At-least-once** consumption with **idempotent command handling** (exactly-once semantics per wallet via `IdempotencyKey`).  
@@ -39,15 +38,15 @@
 - **Idempotency rule:** `(walletId, idempotencyKey)` is unique. Duplicate commands are no-ops.
 
 ## API Surface
-- **REST/GET** `/wallets/{walletId}` → balance, currency, status
-- **REST/GET** `/wallets/{walletId}/transactions?page=&size=` → paged history (default page=0,size=20,max size=100)
+- **REST/GET** `/api/v1/wallets/{walletId}` → balance, currency, status
+- **REST/GET** `/api/v1/wallets/{walletId}/transactions?page=&size=` → paged history (default page=0,size=20,max size=100)
 - **Admin**: `/internal/health`, `/internal/metrics`
 
 > Note: All mutations are **event-driven** (Kafka commands). REST is read-only to preserve separation of concerns and audit trail integrity.
 
 ## Failure & Retry
 - Command consumer retry with **exponential backoff** (up to 6 attempts: 1s, 2s, 4s, 8s, 16s, 32s).
-- On permanent failure → publish `WalletTransactionFailed` and route the command to **DLQ topic** `wallet.cmd.dlq` with headers:
+- On permanent failure → publish `WalletDebitFailed` and route the command to **DLQ topic** `<source-topic>.dlq` (for example `zero.wagering.cmd.v1.dlq`) with headers:
   - `x-retries`, `x-error`, `x-idempotency-key`.
 - Outbox relay retries indefinitely (no data loss), with alert after 5 minutes of lag.
 

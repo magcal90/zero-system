@@ -6,7 +6,7 @@ info:
 servers:
 - url: /
 paths:
-  /api/v1/races:
+  /api/v1/event-info/races:
     get:
       tags:
       - EventInfo
@@ -40,6 +40,26 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/RaceViewResponse'
+  /api/v1/event-info/races/{raceId}:
+    get:
+      tags:
+      - EventInfo
+      operationId: getRaceInfo
+      parameters:
+      - in: path
+        name: raceId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Race details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceViewResponse'
+  /api/v1/races:
     post:
       tags:
       - Race
@@ -61,8 +81,8 @@ paths:
   /api/v1/races/{raceId}:
     get:
       tags:
-      - EventInfo
-      operationId: getRaceInfo
+      - Race
+      operationId: getRace
       parameters:
       - in: path
         name: raceId
@@ -76,7 +96,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RaceViewResponse'
+                $ref: '#/components/schemas/RaceResponse'
   /api/v1/races/{raceId}/open:
     post:
       tags:

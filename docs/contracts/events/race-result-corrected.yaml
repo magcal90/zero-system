@@ -1,0 +1,11 @@
+schema: RaceResultCorrected
+version: 1
+status: planned
+description: >
+  Legacy documentation stub. Canonical payload contract is protobuf and event-catalog entry.
+
+canonical:
+  eventName: race-result-corrected
+  protoPath: ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceResultCorrected.proto
+  protoMessage: com.zero.events.race.v1.RaceResultCorrected
+  catalog: docs/contracts/events/event-catalog.yaml

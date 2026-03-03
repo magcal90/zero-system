@@ -82,7 +82,7 @@ Adopt a platform-wide observability standard comprising **OpenTelemetry (OTel)**
 * **SLOs** (initial targets)
 
     * PlaceBet end-to-end **p95 < 250ms** (retail), **< 400ms** (online).
-    * Settlement publish-to-credit **p95 < 2s** after `RaceResultPublished`.
+    * Settlement publish-to-credit **p95 < 2s** after official result publication event (for example `RaceResultPublished` when active/cataloged).
     * Gateway 5xx rate **< 0.1%** rolling 5 min.
 * **Alerting**
 

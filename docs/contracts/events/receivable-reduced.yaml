@@ -1,0 +1,21 @@
+schema: ReceivableReduced
+version: 1
+description: >
+  Emitted when an incoming credit is allocated to reduce an active receivable.
+
+fields:
+  eventId:    { type: string, required: true }
+  occurredAt: { type: datetime, required: true }
+
+  receivableId: { type: string, required: true }
+  walletId:     { type: string, required: true }
+
+  appliedAmount: { type: money, required: true }
+  remainingAmount: { type: money, required: true }
+
+  allocationSource:
+    type: object
+    required: true
+    fields:
+      transactionId: { type: string, required: true }
+      type: { type: enum, required: true, values: [WINNING_CREDIT, TOPUP, ADJUSTMENT_CREDIT, OTHER] }

@@ -96,3 +96,5 @@ sequenceDiagram
 3. Add or revise ADR when architectural behavior changes.
 4. Keep topic naming and versioning aligned with ADR-010.
 5. Run documentation lint/check scripts before merge when available.
+
+

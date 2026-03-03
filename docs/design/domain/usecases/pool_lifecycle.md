@@ -7,7 +7,7 @@ This document describes the full lifecycle of a **Betting Pool** in the Event an
 ## Overview
 A Pool represents the collection of bets placed on a particular outcome type (e.g., WIN, PLACE, FORECAST) within a race. The Pool Service manages its lifecycle, ensuring the pool is opened, locked, and settled in accordance with the race status and tote rules.
 
-Each Pool state transition emits domain events to inform dependent services such as Wagering, Settlement, and Event Info. The lifecycle follows the state machine diagram in [`pool-state.puml`](docs/design/diagrams/data/pool-state.puml).
+Each Pool state transition emits domain events to inform dependent services such as Wagering, Settlement, and Event Info. The lifecycle follows the state machine diagram in [`pool-state.puml`](../../diagrams/data/pool-state.puml).
 
 ---
 
@@ -129,9 +129,9 @@ Each Pool state transition emits domain events to inform dependent services such
 ---
 
 ## References
-- [`pool-state.puml`](docs/design/diagrams/data/pool-state.puml)
-- [`race_lifecycle.md`](docs/design/domain/race_lifecycle.md)
-- [`UC-002-CloseRace.md`](docs/design/domain/usecases/UC-002-CloseRace.md)
-- [`event-schema.md`](docs/architecture/event-schema.md)
-- [`settlement-rules.md`](docs/design/domain/rules/settlement-rules.md)
-- [`bet-rules.md`](docs/design/domain/rules/bet-rules.md)
+- [`pool-state.puml`](../../diagrams/data/pool-state.puml)
+- [`race_lifecycle.md`](../race_lifecycle.md)
+- [`UC-002-CloseRace.md`](./UC-002-CloseRace.md)
+- [`event-schema.md`](../../../architecture/event-schema.md)
+- [`settlement-rules.md`](../rules/settlement-rules.md)
+- [`bet-rules.md`](../rules/bet-rules.md)

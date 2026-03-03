@@ -2,7 +2,7 @@
 
 This document summarizes the **end-to-end wagering workflow** across all four primary use cases — from bet placement to final settlement — providing a holistic view of how Zero Project's event-driven architecture coordinates between services.
 
-Refer to [`UC-WorkflowOverview.puml`](docs/design/diagrams/events/UC-WorkflowOverview.puml) for the complete sequence diagram.
+Refer to [`UC-WorkflowOverview.puml`](../../diagrams/events/UC-WorkflowOverview.puml) for the complete sequence diagram.
 
 ---
 
@@ -85,9 +85,9 @@ Each stage emits domain events over Kafka to maintain **loose coupling**, **even
 ---
 
 ## References
-- [`UC-001-PlaceBet.md`](docs/design/domain/usecases/UC-001-PlaceBet.md)
-- [`UC-002-CloseRace.md`](docs/design/domain/usecases/UC-002-CloseRace.md)
-- [`UC-003-PublishRaceResult.md`](docs/design/domain/usecases/UC-003-PublishResult.md)
-- [`UC-005-SettlePayouts.md`](docs/design/domain/usecases/UC-005-SettlePayouts.md)
-- [`UC-WorkflowOverview.puml`](docs/design/diagrams/events/workflow-orchestrator.puml)
-- [`EVENT-SCHEMA.md`](docs/architecture/event-schema.md)
+- [`UC-001-PlaceBet.md`](../../domain/usecases/UC-001-PlaceBet.md)
+- [`UC-002-CloseRace.md`](../../domain/usecases/UC-002-CloseRace.md)
+- [`UC-003-PublishRaceResult.md`](../../domain/usecases/UC-003-PublishResult.md)
+- [`UC-005-SettlePayouts.md`](../../domain/usecases/UC-005-SettlePayouts.md)
+- [`UC-WorkflowOverview.puml`](../../diagrams/events/workflow-orchestrator.puml)
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md)

@@ -2,11 +2,13 @@
 
 ## Topics & DLQs
 For each topic, create `.dlq`:
-- wagering.bet-commands → wagering.bet-commands.dlq
-- wallet.events → wallet.events.dlq
-- pool.events → pool.events.dlq
-- settlement.events → settlement.events.dlq
-- event-lifecycle.events → event-lifecycle.events.dlq
+- zero.wagering.cmd.v1 → zero.wagering.cmd.v1.dlq
+- zero.wallet.evt.v1 → zero.wallet.evt.v1.dlq
+- zero.pool.evt.v1 → zero.pool.evt.v1.dlq
+- zero.settlement.evt.v1 → zero.settlement.evt.v1.dlq
+- zero.event.evt.v1 → zero.event.evt.v1.dlq
+
+Use `docs/contracts/events/event-catalog.yaml` as the source of active topics.
 
 ## Retention
 Primary: 7d, DLQ: 30d. Consider compaction where keys are idempotent.

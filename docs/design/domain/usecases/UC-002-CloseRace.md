@@ -66,9 +66,9 @@ This use case describes how a **race** is transitioned from an **OPEN** to **CLO
 ---
 
 ## References
-- [`race.yaml`](../../schemas/events/race.yaml) – Race schema and lifecycle states.  
-- [`pool.yaml`](../../schemas/events/pool.yaml) – Pool structure and locking rules.  
-- [`EVENT-SCHEMA.md`](../../architecture/event-schema.md) – Definition of `event.race.closed` payload.  
-- [`RACE-LIFECYCLE.md`](../RULES/race-lifecycle.md) – Lifecycle transitions and state machine.  
+- [`race.yaml`](../../../schemas/events/race.yaml) – Race schema and lifecycle states.  
+- [`pool.yaml`](../../../schemas/events/pool.yaml) – Pool structure and locking rules.  
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md) – Definition of `event.race.closed` payload.  
+- [`RACE-LIFECYCLE.md`](../race_lifecycle.md) – Lifecycle transitions and state machine.  
 - [`UC-001-PlaceBet.md`](./UC-001-PlaceBet.md) – Related upstream use case where race/pool state validation occurs.  
-- [`close-race-sequence.puml`](../DIAGRAMS/close-race-sequence.puml) – Sequence diagram showing inter-service flow.
+- [`close-race-sequence.puml`](../../diagrams/services/close_race_sequence.puml) – Sequence diagram showing inter-service flow.

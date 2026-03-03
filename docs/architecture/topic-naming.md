@@ -1,9 +1,13 @@
-| Topic                | Publisher           | Key Payloads                                    | Consumers                                                                 |
-| -------------------- | ------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
-| `race.events`        | Event Service       | `RaceOpened`, `RaceClosed`, `RaceResultPublished` | Pool Service, Dividend Service, Event Info Service, Notification Service, Observability |
-| `bet.events`         | Wagering Service    | `BetPlaced`, `BetCancelled`                     | Pool Service, Event Info Service, Logging                                 |
-| `pool.events`        | Pool Service        | `PoolSnapshot`, `BetSettled`, `PoolLocked`      | Dividend Service, Settlement Service, Event Info Service, Notification Service |
-| `dividend.events`    | Dividend Service    | `DividendDeclared`                              | Settlement Service, Event Info Service, Logging                           |
-| `settlement.events`  | Settlement Service  | `SettlementCompleted`                           | Wallet Service, Pool Service, Event Info Service, Logging                 |
-| `wallet.events`      | Wallet Service      | `WalletDebited`, `WalletCredited`, `WalletRefunded` | Wagering Service, Settlement Service, Event Info Service, Logging        |
-| `notification.events`| Notification Service| `UserAlert`, `AdminAlert`                       | Event Info Service, Monitoring, Audit                                     |
+Canonical topic reference. Active and planned contracts are governed by `docs/contracts/events/event-catalog.yaml` using the naming rule in `docs/contracts/events/EVENT-GOVERNANCE.md`.
+
+| Topic | Service | Type | Contract Examples |
+| --- | --- | --- | --- |
+| `zero.event.evt.v1` | `event` | `evt` | `race-opened` (active), `race-result-corrected` (planned) |
+| `zero.wagering.evt.v1` | `wagering` | `evt` | `bet-placed`, `roll-bet-placed` |
+| `zero.wagering.cmd.v1` | `wagering` | `cmd` | `wallet-debit-requested`, `wallet-refund-requested` |
+| `zero.pool.evt.v1` | `pool` | `evt` | `bet-registered`, `pool-snapshot` |
+| `zero.dividend.evt.v1` | `dividend` | `evt` | `dividend-declared` |
+| `zero.settlement.evt.v1` | `settlement` | `evt` | `settlement-completed` |
+| `zero.settlement.cmd.v1` | `settlement` | `cmd` | `wallet-credit-requested` |
+| `zero.wallet.evt.v1` | `wallet` | `evt` | `wallet-debited`, `wallet-debit-failed`, `wallet-credited` (planned), `wallet-refunded` (planned) |
+| `zero.orchestrator.evt.v1` | `orchestrator` | `evt` | `roll-bet-continued`, `roll-bet-completed` |

@@ -1,3 +1,5 @@
+Non-canonical legacy reference: this design context map is descriptive and may include historical event/topic examples. Active API/event contracts are defined by `docs/specs/openapi/` and `docs/contracts/events/event-catalog.yaml` under `docs/contracts/events/EVENT-GOVERNANCE.md`.
+
 # Context Map
 
 This document describes the **Bounded Contexts** and their relationships in the Zero Project Horse Racing System.  
@@ -11,7 +13,7 @@ It follows Domain-Driven Design (DDD) principles to identify boundaries, respons
 - **Services**: Wagering, Bet Pool, Settlement
 - **Responsibility**: Manage bet placement, pool aggregation, odds, and settlement.
 - **Core Entities**: Bet, Pool, Dividend, Settlement
-- **Interfaces**: REST (Sale Terminal → Wagering), gRPC (Wagering → Pool/Wallet), Kafka events (`bet.events`, `pool.events`, `settlement.events`).
+- **Interfaces**: REST (Sale Terminal → Wagering), gRPC (Wagering → Pool/Wallet), Kafka events (for example `zero.wagering.evt.v1`, `zero.pool.evt.v1`, `zero.settlement.evt.v1`).
 
 ### Account Context
 - **Services**: Account Sale, Wallet

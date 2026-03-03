@@ -68,10 +68,10 @@ This use case describes how the **official race results** are published by the *
 ---
 
 ## References
-- [`race.yaml`](../../schemas/events/race.yaml) – Race schema with results structure.  
-- [`pool.yaml`](../../schemas/events/pool.yaml) – Pool schema and dividend attributes.  
-- [`EVENT-SCHEMA.md`](../../architecture/event-schema.md) – Definition of `event.race.result.published` and `dividend.declared`.  
-- [`RACE-LIFECYCLE.md`](../RULES/race-lifecycle.md) – Race lifecycle and transition from `Closed` → `Resulted`.  
-- [`POOL-LIFECYCLE.md`](../RULES/pool-lifecycle.md) – Pool lifecycle and dividend declaration.  
-- [`UC-002-CloseRace.md`](../USECASES/UC-002-CloseRace.md) – Upstream use case leading to race closure.  
-- [`publish-race-result-sequence.puml`](../DIAGRAMS/publish-race-result-sequence.puml) – Sequence diagram showing inter-service flow.
+- [`race.yaml`](../../../schemas/events/race.yaml) – Race schema with results structure.  
+- [`pool.yaml`](../../../schemas/events/pool.yaml) – Pool schema and dividend attributes.  
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md) – Definition of `event.race.result.published` and `dividend.declared`.  
+- [`RACE-LIFECYCLE.md`](../race_lifecycle.md) – Race lifecycle and transition from `Closed` → `Resulted`.  
+- [`POOL-LIFECYCLE.md`](./pool_lifecycle.md) – Pool lifecycle and dividend declaration.  
+- [`UC-002-CloseRace.md`](./UC-002-CloseRace.md) – Upstream use case leading to race closure.  
+- [`publish-race-result-sequence.puml`](../../diagrams/services/publish_race_result_sequence.puml) – Sequence diagram showing inter-service flow.

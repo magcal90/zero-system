@@ -7,7 +7,8 @@ Each ADR captures one significant architectural or cross-cutting decision.
 ## File Naming
 - Pattern: `ADR-XXX-<short-title>.md`
 - Example: `ADR-010-Message-Delivery-Guarantees.md`
-- Variants are allowed only when intentionally related, e.g. `ADR-004b-*`.
+- Live ADR filenames must match `ADR-###-*.md`.
+- Drafts and variants must be stored under `docs/adr/drafts/`.
 
 ## Minimum ADR Sections
 1. Title (`# ADR-XXX: ...`)

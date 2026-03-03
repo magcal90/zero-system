@@ -6,7 +6,7 @@ Accepted
 ## Context
 - Sales channels (retail terminals, online apps, operator consoles) require REST APIs for browser/mobile compatibility.
 - Core domain services (Wagering, Wallet, Pool, Settlement, Dividend) cooperate within a latency-sensitive workflow where synchronous validation is required (e.g., wallet debit before bet acceptance).
-- Existing protobuf schemas under `docs/schemas/grpc` enumerate strongly typed service interfaces that must remain the single source of truth for generated clients and servers.
+- Existing protobuf schemas are maintained under `common-proto/src/main/proto` as the single source of truth for generated clients and servers.
 - The team also relies on Kafka to publish immutable domain events; we must avoid duplicating business rules between synchronous and asynchronous paths.
 
 ## Decision
@@ -17,7 +17,7 @@ Accepted
   - Wagering ↔ Pool (pool validation, internal bet placement)
   - Settlement ↔ Wallet/Pool (payout confirmation)
   - Dividend ↔ Pool (approximate dividend queries)
-- **Event-driven collaboration** remains on Kafka for lifecycle notifications (`race.events`, `bet.events`, `pool.events`, `dividend.events`, `settlement.events`, `wallet.events`, roll bet orchestration, etc.).
+- **Event-driven collaboration** remains on Kafka for lifecycle notifications using the governed typed topic convention (`zero.<service>.<type>.v<schemaVersion>`), for example `zero.event.evt.v1`, `zero.pool.evt.v1`, `zero.settlement.evt.v1`, `zero.wagering.cmd.v1`. Active contracts are those listed in `docs/contracts/events/event-catalog.yaml`.
 - Every gRPC request/response carries the standard metadata envelope (correlation id, channel, ticket id where applicable) so downstream logging and audits have consistent identifiers.
 
 ## Consequences
@@ -28,5 +28,5 @@ Accepted
 
 ## References
 - `docs/architecture/ARCHITECTURE.md` — Communication patterns section.
-- `docs/schemas/grpc/*.proto` — Canonical contract definitions.
+- `common-proto/src/main/proto` — Canonical contract definitions.
 - `docs/design/diagrams/events/roll-bet-reinvestment.puml` — Example mixed sync/async flow.

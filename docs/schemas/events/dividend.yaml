@@ -1,0 +1,4 @@
+# Non-canonical compatibility stub
+# Canonical dividend event contracts are protobuf files in common-proto.
+canonical:
+  - ../../../common-proto/src/main/proto/com/zero/events/dividend/v1/DividendDeclared.proto

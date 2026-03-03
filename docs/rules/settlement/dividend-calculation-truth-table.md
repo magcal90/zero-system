@@ -1,0 +1,214 @@
+# Dividend Calculation Truth Table
+
+Zero Project -- Settlement Service
+
+This document defines the authoritative dividend calculation logic for
+the Zero system, including normal settlement, dead heat, unbacked pools,
+insufficient finishers, jackpot handling, rounding rules, and
+rectification (recalculation).
+
+------------------------------------------------------------------------
+
+## 1. Core Economic Assumptions
+
+-   **Pool Service** computes and publishes:
+    -   grossPool
+    -   deductionBreakdown
+    -   netPool
+    -   appliedDeductionRef
+-   **Settlement Service**:
+    -   Consumes netPool as economic fact
+    -   Applies result logic
+    -   Declares dividend
+    -   Handles rectification via versioning
+-   **Rounding Rule (MVP)**:
+    -   Dividend per unit: truncate to nearest \$1
+    -   Payout: truncate to nearest \$1
+
+All internal calculations must use high precision decimal (BigDecimal
+scale ≥ 8).
+
+------------------------------------------------------------------------
+
+## 2. Standard Dividend Formula
+
+DividendPerUnit = Floor( NetPool / TotalWinningUnits ) Payout = Floor(
+StakeUnits × DividendPerUnit )
+
+Where:
+
+-   NetPool = PoolClosed.netPool
+-   TotalWinningUnits = sum of all winning combinations
+-   Floor = truncate toward zero to nearest \$1
+
+------------------------------------------------------------------------
+
+## 3. Primary Scenario Matrix
+
+  ----------------------------------------------------------------------------------
+Case   Winning      Dead Heat Insufficient         Unbacked   Jackpot   Outcome
+Units                  Finishers
+  ------ ------------ --------- -------------------- ---------- --------- ----------
+A1     \>0          No        No                   No         No        Standard
+dividend
+
+A2     \>0          Yes       No                   No         No        Dead heat
+split
+before
+division
+
+A3     0            No        No                   Yes        Yes       Carry
+NetPool
+
+A4     N/A          N/A       Yes                  N/A        N/A       Refund
+(per bet
+type rule)
+
+A5     \>0          Yes       Yes                  No         No        Apply
+finisher
+rule first
+
+A6     \>0          No        No                   No         Tiered    Split pool
+by tier
+first
+  ----------------------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+## 4. Dead Heat Handling
+
+Dead heat must be applied before rounding.
+
+If N runners tie for a placing that determines dividend:
+
+EffectiveNetPool = NetPool / N DividendPerUnit = Floor( EffectiveNetPool
+/ WinningUnits )
+
+Notes:
+
+-   For WIN pool: tie for 1st → divide pool by number tied.
+-   For PLA: split only affected placing portion.
+-   For FCT/TCE/QTT: permutation-based split required.
+-   Order-sensitive pools require combinatorial recalculation.
+
+------------------------------------------------------------------------
+
+## 5. Unbacked Winner
+
+If:
+
+TotalWinningUnits = 0
+
+Then:
+
+-   Dividend = NONE
+-   CarryForwardAmount = NetPool
+
+Important:
+
+-   Do NOT reapply commission next race.
+-   Carry forward NET amount only.
+
+------------------------------------------------------------------------
+
+## 6. Insufficient Finishers
+
+Occurs when finishers \< required positions.
+
+Bet Type   Required Finishers   If Not Met
+  ---------- -------------------- ------------
+WIN        1                    Refund
+FCT        2                    Refund
+TCE/TRO    3                    Refund
+QTT        4                    Refund
+
+Some multi-leg bets may substitute favourite instead of refund. Policy
+must be explicit per bet type.
+
+------------------------------------------------------------------------
+
+## 7. Jackpot Logic
+
+If unbacked:
+
+CarryForward = NetPool
+
+If partially unbacked tiered pool:
+
+1.  Allocate winning tier portion.
+2.  Carry unallocated tier portion.
+
+Jackpot carry-forward must not re-trigger commission deduction.
+
+------------------------------------------------------------------------
+
+## 8. Rounding Order (Critical)
+
+Correct sequence:
+
+GrossPool\
+→ Deduction (commission/tax)\
+→ NetPool\
+→ DeadHeatSplit\
+→ Divide by WinningUnits\
+→ Floor dividend\
+→ Multiply by stake\
+→ Floor payout
+
+Never round before dead heat split.
+
+------------------------------------------------------------------------
+
+## 9. Rectification (Recalculation on Correction)
+
+When RaceResultCorrected is received:
+
+1.  Recompute dividends using same NetPool.
+2.  Increment dividendVersion.
+3.  Compare payouts per bet.
+
+Delta = payout(new) − payout(old)
+
+If delta \> 0: → Additional payout
+
+If delta \< 0: → Create Receivable (Recovery Policy Option B) → Block
+withdrawals until recovered
+
+Dividends are versioned and never overwritten.
+
+------------------------------------------------------------------------
+
+## 10. Settlement State Lifecycle (Simplified)
+
+OPEN\
+→ CLOSED (PoolClosed received)\
+→ RESULTED (ResultVersion 1)\
+→ DIVIDEND_DECLARED (DividendVersion 1)\
+→ RESULT_CORRECTED\
+→ DIVIDEND_DECLARED (DividendVersion 2)\
+→ ADJUSTMENTS_APPLIED
+
+------------------------------------------------------------------------
+
+## 11. Audit Requirements
+
+Every DividendDeclared must reference:
+
+-   raceId
+-   poolId
+-   resultVersion
+-   dividendVersion
+-   appliedDeductionRef
+-   rounding policy
+
+Every adjustment must reference:
+
+-   fromDividendVersion
+-   toDividendVersion
+-   betId
+
+All historical versions remain immutable.
+
+------------------------------------------------------------------------
+
+End of document.

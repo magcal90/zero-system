@@ -31,10 +31,10 @@ Adopt a **single API Gateway** as the system edge for all external clients and U
 ### Routing Model (initial)
 
 * `/api/v1/wagering/**` → **OnlineWageringService** (REST boundary → gRPC inside).
-* `/api/v1/wallet/**` → **Wallet Service** (balance, statements).
-* `/api/v1/event/**` → **Event Service** (meetings, races, runners; read-only for UIs).
-* `/api/v1/event-info/**` → **Event Info Service** (read-optimised projections; GraphQL/SSE endpoints exposed as `/graphql` & `/sse`).
-* `/api/v1/settlement/**` → **Settlement Service** (operator-only; guarded by admin scopes).
+* `/api/v1/wallets/**` → **Wallet Service** (balance, statements).
+* `/api/v1/races/**` → **Event Service** (write/admin + selected read operations per OpenAPI).
+* `/api/v1/event-info/races/**` → **Event Info Service** (read-optimised projections per OpenAPI).
+* `/api/v1/settlements/**` → **Settlement Service** (operator-only; guarded by admin scopes).
 * `/api/v1/retail/**` → **RetailWageringService** (retail adapters; restricted networks/scopes).
 
 > Versioning: use **URI versioning** (`/api/v1/...`) with **semantic versioning** in OpenAPI. Breaking changes land in new prefixes (e.g., `/api/v2`).
@@ -69,9 +69,8 @@ Adopt a **single API Gateway** as the system edge for all external clients and U
 
 * **Event Info**:
 
-    * **GraphQL** for rich queries.
-    * **SSE/WebSocket** channels proxied by the gateway for live odds/results/dividends.
-    * Response throttling/de-duplication at source to control fan-out.
+    * GraphQL/SSE/WebSocket are planned capabilities and are not active canonical contracts in current OpenAPI.
+    * Response throttling/de-duplication at source to control fan-out when real-time interfaces are enabled.
 * **CDN** in front of public read-only endpoints for caching (results/history pages) with short TTLs; no caching for authenticated endpoints.
 
 ### Configuration & Ops

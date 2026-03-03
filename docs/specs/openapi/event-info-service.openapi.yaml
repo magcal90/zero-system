@@ -5,7 +5,7 @@ info:
 servers:
   - url: /
 paths:
-  /api/v1/races:
+  /api/v1/event-info/races:
     get:
       tags: [EventInfo]
       operationId: listRaces
@@ -38,7 +38,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/RaceViewResponse'
-  /api/v1/races/{raceId}:
+  /api/v1/event-info/races/{raceId}:
     get:
       tags: [EventInfo]
       operationId: getRaceInfo

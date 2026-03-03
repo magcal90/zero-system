@@ -13,17 +13,17 @@ The **Settlement Service** applies official **race results** and **dividends** t
 - **Determinism**: dividend calculators are **versioned**; exact formula + parameters stored with each declaration.
 
 ## 3) Inputs
-- `race.result.published.v1` (official placings, dead heats, voids) from Event Service or operator.  
-- `pool.totals.updated.v1` final snapshot from Pool Service at/after close.  
+- Active catalog inputs:
+  - `bet-registered` (`com.zero.events.bet.v1.BetRegistered`) via `zero.pool.evt.v1`
+  - `pool-snapshot` (`com.zero.events.pool.v1.PoolSnapshot`) via `zero.pool.evt.v1`
+  - `dividend-declared` (`com.zero.events.dividend.v1.DividendDeclared`) via `zero.dividend.evt.v1`
 - Optional commingling adjustments (future).
 
 ## 4) Outputs
-- `dividend.declared.v1` (per pool)  
-- `settlement.pool.started.v1` / `settlement.pool.completed.v1`  
-- `bet.settled.v1` (per bet, per pool)  
-- `wallet.credit.requested.v1` (online accounts)  
-- `rollbet.leg.settled.v1` (for Orchestrator, if multi-leg)  
-- `race.result.corrected.v1` and `dividend.corrected.v1` (rectifications)
+- Active catalog outputs:
+  - `settlement-completed` (`com.zero.events.settlement.v1.SettlementCompleted`) via `zero.settlement.evt.v1`
+  - `wallet-credit-requested` (`com.zero.events.wallet.v1.WalletCreditRequested`) via `zero.settlement.cmd.v1`
+- Additional domain events in this document are design intents and are not active unless added to `event-catalog.yaml`.
 
 ## 5) Resulting (Dividend Calculation)
 - Inputs: **Net Pool**, **stakes distribution**, **official result**, **commission**, **carry-over**, **jurisdiction rules**.  
@@ -34,7 +34,7 @@ The **Settlement Service** applies official **race results** and **dividends** t
   - `dividendPerUnit` (Money) **rounded down** (truncate) (§72)  
   - `declaredAt`, `basis` (snapshots hashes/ids)
 
-`dividend.declared.v1` payload excerpt:
+`DividendDeclared` payload excerpt:
 ```json
 {
   "poolId":"pool-789",
@@ -48,17 +48,16 @@ The **Settlement Service** applies official **race results** and **dividends** t
 ```
 
 ## 6) Settlement Engine
-- Consumes `dividend.declared.v1` → fetches all **accepted bets** from Wagering projection / Bet Pool mapping.  
+- Consumes `DividendDeclared` → fetches all **accepted bets** from Wagering projection / Bet Pool mapping.  
 - For each bet:
   - **WIN**: `mask == winningMask` → payout = `unitPrice * dividendPerUnit` (truncate).  
   - **PLACE**: `(mask & placeMask) != 0` → payout as per rule version (truncate).  
   - **Exotics**: evaluate combinations per product rules (BANKER/DOUBLE_BANKER/SYSTEM accounted during expansion).  
-- Emits `bet.settled.v1` with outcome (`WIN`, `LOSE`, `REFUND`, `VOID`).  
-- For online accounts: emit `wallet.credit.requested.v1` (batched for efficiency).  
-- For roll bets: emit `rollbet.leg.settled.v1` (amount/refund) to Workflow Orchestrator.
+- For online accounts: emit `WalletCreditRequested` (batched for efficiency) on `zero.settlement.cmd.v1`.  
+- Additional per-bet or roll-bet settlement events are non-canonical until added to `event-catalog.yaml`.
 
 ## 7) Rectification & Re-Settlement
-- If `race.result.corrected.v1` occurs: mark prior settlement batch **SUPERSEDED**, compute **delta payouts**, and emit `wallet.adjustment.requested.v1` (+/-).  
+- If a corrected result/dividend occurs: mark prior settlement batch **SUPERSEDED**, compute **delta payouts**, and process compensations via governed contracts.
 - Maintain **immutable audit trail**; never delete events—use versioned corrections.
 
 ## 8) Persistence
@@ -71,22 +70,18 @@ The **Settlement Service** applies official **race results** and **dividends** t
 ## 9) Topics & Contracts
 
 ### Consumed
-- `race.result.published.v1`
-- `pool.totals.updated.v1` (finalized)  
-- `wagering.ticket-issued.v1` (for building projection mapping ticket→bets→pool)  
-- `wagering.bet-rejected.v1` (exclude from settlement)  
+- `zero.pool.evt.v1` (`BetRegistered`, `PoolSnapshot`)
+- `zero.dividend.evt.v1` (`DividendDeclared`)
 
 ### Produced
-- `dividend.declared.v1`  
-- `bet.settled.v1`  
-- `settlement.pool.completed.v1`  
-- `wallet.credit.requested.v1` / `wallet.adjustment.requested.v1`  
-- `race.result.corrected.v1` / `dividend.corrected.v1` (when invoked via rectification command)
+- `zero.settlement.evt.v1` (`SettlementCompleted`)
+- `zero.settlement.cmd.v1` (`WalletCreditRequested`)
+- Any additional produced events must first be registered in `docs/contracts/events/event-catalog.yaml`.
 
 ## 10) Read APIs (internal)
-- `GET /api/dividends/{poolId}`  
-- `GET /api/settlements/{poolId}`  
-- `GET /api/tickets/{ticketId}/settlement`
+- `GET /api/v1/settlements/pools/{poolId}`
+- `GET /api/v1/settlements/{settlementId}`
+- Canonical REST surface is `docs/specs/openapi/settlement-service.openapi.yaml`.
 
 Public-facing read access is served by Event Info Service aggregating these projections.
 
@@ -96,8 +91,7 @@ settlement:
   rounding: TRUNCATE
   batchSize: 5000
   wallet:
-    creditTopic: wallet.credit.requested.v1
-    adjustmentTopic: wallet.adjustment.requested.v1
+    creditTopic: zero.settlement.cmd.v1
   outbox:
     maxAttempts: 10
   rectification:
@@ -115,7 +109,7 @@ settlement:
 
 ## 14) Testing Strategy
 - **Unit**: dividend calculators per product & dead-heat rules; mask evaluation; rounding; refunds.  
-- **Contract**: event schemas (`dividend.declared.*`, `bet.settled.*`, `wallet.credit.requested.*`).  
+- **Contract**: protobuf contracts listed in `docs/contracts/events/event-catalog.yaml`.
 - **Integration**: full pipeline with Wagering+Pool sims; rectification flows.  
 - **Performance**: batch settlement under load; credit batching efficacy.
 

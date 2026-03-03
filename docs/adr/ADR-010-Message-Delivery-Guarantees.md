@@ -26,7 +26,7 @@ Zero Project microservices rely on Kafka for async commands and events across Wa
 
 ### Topic Naming
 - `zero.<service>.<type>.<vN>` where:
-    - `<service>`: `wallet|wagering|pool|settlement|eventinfo|notification|orchestrator|fileproc|webpub`
+    - `<service>`: `wallet|wagering|pool|settlement|event|eventinfo|dividend|notification|orchestrator|fileproc|webpub|audit`
     - `<type>`: `cmd|evt|pub` (command, event, public-broadcast)
     - `<vN>`: `v1`, `v2`, ...
 - Examples: `zero.wallet.cmd.v1`, `zero.wallet.evt.v1`, `zero.notification.evt.v1`
