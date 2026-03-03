@@ -66,10 +66,10 @@ run_codex_step() {
   # -C sets working directory, -s sandbox policy, -a approvals policy, -m model override.
   # --output-last-message writes assistant summary to file for auditing.
   codex exec \
-    -C "$REPO_DIR" \
-    -s "$CODEX_SANDBOX" \
-    -a "$CODEX_APPROVAL" \
-    -m "$CODEX_MODEL" \
+    --cd "$REPO_DIR" \
+    --sandbox "$CODEX_SANDBOX" \
+    --ask-for-approval "$CODEX_APPROVAL" \
+    --model "$CODEX_MODEL" \
     --output-last-message "$out_file" \
     "$prompt"
 
