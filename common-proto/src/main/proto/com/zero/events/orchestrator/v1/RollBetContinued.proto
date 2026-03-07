@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package com.zero.events.orchestrator.v1;
+
+option java_package = "com.zero.events.orchestrator.v1";
+option java_multiple_files = true;
+
+import "google/type/money.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+
+// Emitted when a roll bet continues from one leg to the next.
+message RollBetContinued {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  string roll_bet_id = 2;
+  uint32 from_leg = 3;
+  uint32 to_leg = 4;
+  google.type.Money stake = 5;
+}

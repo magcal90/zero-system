@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package com.zero.events.orchestrator.v1;
+
+option java_package = "com.zero.events.orchestrator.v1";
+option java_multiple_files = true;
+
+import "google/type/money.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+
+// Emitted when a roll bet workflow reaches a terminal outcome.
+message RollBetCompleted {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  string roll_bet_id = 2;
+  RollBetFinalStatus status = 3;
+  google.type.Money final_payout = 4;
+}
+
+enum RollBetFinalStatus {
+  ROLL_BET_FINAL_STATUS_UNSPECIFIED = 0;
+  ROLL_BET_FINAL_STATUS_WON = 1;
+  ROLL_BET_FINAL_STATUS_LOST = 2;
+}
