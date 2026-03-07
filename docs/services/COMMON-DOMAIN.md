@@ -4,12 +4,12 @@
 > Zero Project · Shared Domain & Contracts · Clean/Hexagonal · DDD · Kafka · Outbox · CQRS
 
 ## 1) Purpose & Scope
-`common-domain` centralizes **shared models**, **value objects**, **enumerations**, **errors**, and **cross-service contracts** (proto/JSON schemas) used by Wagering, Pool, Settlement, Wallet, Event, and Event Info services. It ensures type safety, schema stability, and reuse across services.
+`common-domain` centralizes **shared models**, **value objects**, **enumerations**, **errors**, and **cross-service contracts** (protobuf schemas) used by Wagering, Pool, Settlement, Wallet, Event, and Event Info services. It ensures type safety, schema stability, and reuse across services.
 
 This module provides:
 - **Domain primitives**: Money, Currency, Stake, Percent, Mask, RunnerId, PoolId, RaceId, TicketId, AccountId.
 - **Enums**: Channel, ProductType, SelectionType, BetStatus, PoolStatus, RaceStatus, Currency.
-- **Events/Commands** (proto/JSON reference): PlaceBet, PoolRegister, DividendDeclared, RaceResultPublished, WalletDebit*, WalletCredit*.
+- **Events/Commands** (protobuf contracts): canonical messages defined in `common-proto` and activated via `docs/contracts/events/event-catalog.yaml`.
 - **Errors**: standardized error codes (e.g., `ERR_POOL_CLOSED`, `ERR_WALLET_INSUFFICIENT_FUNDS`).
 
 ## 2) Architecture & Packaging
@@ -54,16 +54,16 @@ All Kafka commands/events share a common **envelope** and headers:
 ```
 Kafka headers: `traceId`, `schemaVersion`, `messageType`, `messageName`, `messageGroup` (e.g., `wagering`, `pool`, `settlement`).
 
-## 6) Protobuf / JSON Schemas
-Authoritative source of truth is **Protobuf** in `common-proto`. JSON examples in docs are illustrative; actual services serialize using Protobuf over Kafka (or JSON with schema registry if preferred).
+## 6) Protobuf Schemas
+Authoritative source of truth is **Protobuf** in `common-proto`. Integration contracts are active only when listed in `docs/contracts/events/event-catalog.yaml`.
 
 Key messages (abbrev):
 - `PlaceBetRequest`, `BetCalculated`  
 - `WalletDebitRequested`, `WalletDebitCompleted`, `WalletDebitFailed`  
-- `PoolRegisterRequested`, `PoolRegisterAccepted`, `PoolRegisterRejected`  
+- `PoolRegisterRequested`, `PoolRegisterAccepted`, `PoolRegisterRejected` (planned unless cataloged)  
 - `TicketIssued`, `BetRejected`, `WalletRefundRequested`  
-- `RaceOpened`, `RaceClosed`, `HorseScratched`, `RaceResultPublished`  
-- `DividendDeclared`, `PoolTotalsUpdated`
+- Active examples include `RaceOpened`; additional race lifecycle/result events are planned unless cataloged in `docs/contracts/events/event-catalog.yaml`.  
+- `DividendDeclared`, `PoolSnapshot` (active); `PoolTotalsUpdated` (planned unless cataloged)
 
 ## 7) Error Model
 Standard error payload:

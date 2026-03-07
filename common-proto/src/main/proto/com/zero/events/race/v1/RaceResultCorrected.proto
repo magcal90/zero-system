@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package com.zero.events.race.v1;
+
+option java_package = "com.zero.events.race.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+import "com/zero/events/race/v1/RaceResultPublished.proto";
+
+message RaceResultCorrected {
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  string race_id = 2;
+  uint32 previous_result_version = 3;
+  uint32 corrected_result_version = 4;
+  repeated RaceRunnerResult placings = 5;
+  repeated string scratched_runners = 6;
+  google.protobuf.Timestamp corrected_at = 7;
+  string correction_reason = 8;
+  string rule_version = 9;
+}

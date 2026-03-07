@@ -1,34 +1,11 @@
 schema: RaceResultCorrected
 version: 1
+status: planned
 description: >
-  Emitted when official race result is corrected (order change, dead heat revision, etc).
-  Carries a new resultVersion and full corrected result payload.
+  Legacy documentation stub. Canonical payload contract is protobuf and event-catalog entry.
 
-fields:
-  eventId:    { type: string, required: true }
-  occurredAt: { type: datetime, required: true }
-
-  raceId:     { type: string, required: true }
-  meetingId:  { type: string, required: true }
-
-  resultVersion: { type: integer, required: true, description: "Monotonic per race" }
-
-  correctedReason:
-    type: enum
-    required: true
-    values: [ORDER_CHANGE, DEAD_HEAT_REVISION, NON_STARTER_RULING, OTHER]
-
-  result:
-    type: object
-    required: true
-    fields:
-      placings: { type: array, required: true, items: "Placing" }
-
-types:
-  Placing:
-    fields:
-      position: { type: integer, required: true }
-      runners:  { type: array, required: true, items: string, description: "runner numbers; allow multiple for dead heat" }
-
-notes:
-  - "Settlement recomputes dividends for all pools of this race based on latest resultVersion."
+canonical:
+  eventName: race-result-corrected
+  protoPath: ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceResultCorrected.proto
+  protoMessage: com.zero.events.race.v1.RaceResultCorrected
+  catalog: docs/contracts/events/event-catalog.yaml

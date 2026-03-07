@@ -11,12 +11,12 @@
 ## Key Workflows
 
 ### 1) Roll Bet Orchestration
-- **Triggers:** `LegSettled` (from Settlement)
+- **Triggers:** `RollBetPlaced` (from Wagering, per active event catalog)
 - **Logic:**
   - If leg WON → compute carry-forward stake → emit `PlaceBetRequested` for next leg via Wagering.
-  - If leg LOST → mark `MultiLegBetCompleted`.
+  - If leg LOST → mark `RollBetCompleted`.
   - If VOID/REFUND → compute new stake rules → continue or end based on product rules.
-- **Topics:** `LegSettled`, `RollBetContinued`, `MultiLegBetCompleted`
+- **Topics:** `RollBetPlaced`, `RollBetContinued`, `RollBetCompleted`
 - **State Key:** `multiLegBetId`
 
 ### 2) File Processing / SFTP

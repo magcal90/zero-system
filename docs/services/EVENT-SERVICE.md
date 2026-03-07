@@ -29,36 +29,20 @@ It publishes lifecycle events consumed by Wagering, Pool, Settlement, Sale Termi
 ## 5) Topics & Contracts
 
 ### Produced Events
-- `race.opened.v1` / `race.closed.v1` / `race.abandoned.v1`  
-- `pool.opened.v1` / `pool.closed.v1` / `pool.abandoned.v1`  
-- `horse.scratched.v1`  
-- `race.result.published.v1` / `race.result.corrected.v1`
-
-**race.result.published.v1 (payload excerpt)**
-```json
-{
-  "raceId":"race-456",
-  "meetingId":"meet-123",
-  "placings":[{"pos":1,"mask":"0x10"},{"pos":2,"mask":"0x8"},{"pos":3,"mask":"0x20"}],
-  "deadHeats":[{"pos":2,"count":2}],
-  "declaredAt":"2025-10-31T10:00:00Z"
-}
-```
+- Active catalog contract: `race-opened` on `zero.event.evt.v1` (`com.zero.events.race.v1.RaceOpened`).
+- Additional lifecycle events must be added to `docs/contracts/events/event-catalog.yaml` before they are treated as active contracts.
 
 ### Consumed (optional)
-- `calendar.sync.requested.v1` (file feeds / operator UI); responses via produced events.
+- No optional consumed integration topic is currently active unless registered in `docs/contracts/events/event-catalog.yaml`.
 
 ## 6) Admin APIs
-- `POST /api/meetings` / `GET /api/meetings/{id}`  
-- `POST /api/races` / `PATCH /api/races/{id}/open|close|abandon`  
-- `POST /api/races/{id}/result` (publish/correct)  
-- `POST /api/races/{id}/scratch` (runnerId + reason)  
-- `POST /api/pools` / `PATCH /api/pools/{id}/open|close|abandon`
+- Canonical REST contract: `docs/specs/openapi/event-service.openapi.yaml`
+- Current active endpoints are under `/api/v1/races` and `/api/v1/races/{raceId}/*`.
 
 ## 7) Validation & Policies
 - Enforce legal **open/close** windows; prevent reopen after **JUMPED/CLOSED** unless correction path.  
 - Scratches before/after close follow jurisdiction policy (impacts settlement via reduction/refund later).  
-- Result corrections generate `race.result.corrected.v1` and versioned `result` rows.
+- Result corrections create a new internal `result` version; `race-result-corrected` is cataloged as `planned` and must not be treated as an active contract until its status is `active` in `docs/contracts/events/event-catalog.yaml`.
 
 ## 8) Persistence & Outbox
 - Transactional outbox for event publication.  
@@ -69,9 +53,7 @@ It publishes lifecycle events consumed by Wagering, Pool, Settlement, Sale Termi
 event:
   publish:
     topics:
-      raceOpened: race.opened.v1
-      raceClosed: race.closed.v1
-      raceResult: race.result.published.v1
+      eventStream: zero.event.evt.v1
   timezoneDefault: "Asia/Singapore"
   outbox:
     maxAttempts: 10

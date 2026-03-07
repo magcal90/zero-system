@@ -17,19 +17,18 @@ This spec captures the **standalone** split from Settlement (per ADR §85 future
 - Validate inputs and compute **dividend per unit** for each product in a pool.  
 - Handle **dead heats**, **non-runners**, **void pools**, **insufficient finishers**.  
 - Manage **carry-over** and **commission** treatments by jurisdiction.  
-- Publish `dividend.declared.*` and support **corrections** with supersession semantics.
+- Publish `DividendDeclared` and support corrections with supersession semantics.
 
 ## 4) Inputs
-- `race.result.published.v1` (official results, status flags).  
-- `pool.totals.finalized.v1` (immutable snapshot from Pool Service at close).  
-- `pool.config.changed.v1` (commission/carry-over rules updates).
+- Active upstream contracts are defined in `docs/contracts/events/event-catalog.yaml`.
+- This service currently depends on pool/race lifecycle data and publishes canonical dividend events.
 
 ## 5) Outputs
-- `dividend.declared.v1` (per pool, per product).  
-- `dividend.corrected.v1` (supersedes previous declaration).  
-- `dividend.failed.v1` (rare; operator action required).
+- Active catalog output:
+  - `dividend-declared` (`com.zero.events.dividend.v1.DividendDeclared`) on `zero.dividend.evt.v1`
+- Additional outputs (for example corrections/failures) are design intents and must be added to `event-catalog.yaml` before becoming active contracts.
 
-### `dividend.declared.v1` (payload excerpt)
+### `DividendDeclared` (payload excerpt)
 ```json
 {
   "poolId":"pool-789",
@@ -84,12 +83,12 @@ dividend:
 
 ## 12) Testing Strategy
 - Unit: calculators per product, dead-heat scenarios, rounding.  
-- Contract: schema for `dividend.declared.v1`.  
+- Contract: protobuf contract `com.zero.events.dividend.v1.DividendDeclared`.
 - Integration: result+pool inputs → declared event; correction flow.  
 - Performance: mass pools on big race days (partition by `poolId`).
 
 ## 13) Failure & Compensation
-- If inputs inconsistent (e.g., result void, pool abandoned) → publish `dividend.failed.v1` and await operator intervention.  
+- If inputs inconsistent (e.g., result void, pool abandoned) → fail processing and escalate via operator runbook; publish only cataloged contracts.
 - Re-run safe due to idempotent basis hashing.
 
 ## 14) Open Questions

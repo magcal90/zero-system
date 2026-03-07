@@ -8,7 +8,8 @@ Your domain model must treat the Appendix as authoritative product logic.
 
 ### Event Service (system of record)
 - `Meeting`, `Race`, `Runner` (including bracket group and scratch/non-starter status)
-- publishes lifecycle events: `RaceOpened`, `RaceClosed`, `RunnerScratched`, `NonStarterDeclared`, `RaceResultPublished`, `RaceVoided`
+- active lifecycle contract: `RaceOpened` (see `docs/contracts/events/event-catalog.yaml`)
+- additional lifecycle events (`RaceClosed`, `RunnerScratched`, `NonStarterDeclared`, `RaceResultPublished`, `RaceVoided`) are planned/non-canonical until cataloged
 
 ### Pool Service (tote engine)
 - `Pool` (per race × betType, plus multi-leg pool definitions)
@@ -26,7 +27,8 @@ Your domain model must treat the Appendix as authoritative product logic.
 ### Settlement Service
 - `ResultingPolicy` (dividends) + `SettlementPolicy` (bet-level payouts)
 - uses per-bet-type policies derived from rulebook appendices
-- emits `DividendDeclared`, `BetSettled`, `RefundDeclared`, `JackpotCarriedForward`
+- active contracts include `DividendDeclared` and `SettlementCompleted` (see `docs/contracts/events/event-catalog.yaml`)
+- additional events (`BetSettled`, `RefundDeclared`, `JackpotCarriedForward`) are planned/non-canonical until cataloged
 
 ## “Don’t mix these”
 - **Bet Type** (what pool is) != **Bet Method** (how selections expand)

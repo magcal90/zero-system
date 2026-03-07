@@ -37,7 +37,9 @@
 
 ## References
 - [`betSelection.yaml`](../schemas/bets/betSelection.yaml)  
-- [`event-schema.md`](../architecture/event-schema.md)  
+- [`EVENT-GOVERNANCE.md`](../contracts/events/EVENT-GOVERNANCE.md)
+- [`event-catalog.yaml`](../contracts/events/event-catalog.yaml)
+- `common-proto/src/main/proto/com/zero/events/race/v1/*.proto`
 - [`betTicket.yaml`](../schemas/bets/betTicket.yaml)  
 - `SPEC-INDEX.md` (updated with new selection format)  
 - `SPEC-FLOW.md` (updated lifecycle description)

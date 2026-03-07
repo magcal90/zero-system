@@ -9,13 +9,14 @@
 - Provide delivery receipts to Event Info / Audit streams.
 
 ## Inputs (Kafka)
-- `TicketUpdated` (from Wagering) — ticket status changes (REJECTED, ACCEPTED, SETTLED, PAID)
-- `WalletRefundCompleted` (from Wallet) — refund confirmation
-- `DividendDeclared`, `RaceResultPublished` (from Settlement) — optional broadcast
+- `RaceOpened` (from Event Service via `zero.event.evt.v1`)
+- `RollBetContinued` (from Orchestrator via `zero.orchestrator.evt.v1`)
+- `RollBetCompleted` (from Orchestrator via `zero.orchestrator.evt.v1`)
+- Canonical source for active subscriptions is `docs/contracts/events/event-catalog.yaml`.
 
 ## Outputs
-- `NotificationDispatched` — success receipt per user+channel
-- `NotificationFailed` — failure with reason and retry state
+- No active outbound Kafka integration contract is currently cataloged for Notification Service.
+- Delivery receipts are internal/planned until corresponding protobuf + catalog entries are added.
 
 ## Channels
 - **Email** (SMTP/API)
@@ -26,12 +27,11 @@
 ## Message Mapping
 | Domain Event | Template | Default Channels |
 |--------------|----------|------------------|
-| TicketUpdated(REJECTED) | `ticket_rejected` | Email, WebSocket |
-| WalletRefundCompleted | `refund_completed` | Email, WebSocket |
-| TicketUpdated(SETTLED) | `ticket_settled` | WebSocket, WebPush (opt-in) |
-| DividendDeclared | `dividend_declared` | WebSocket (public), Email (opt-in) |
+| RaceOpened | `race_opened` | WebSocket |
+| RollBetContinued | `rollbet_continued` | WebSocket, WebPush (opt-in) |
+| RollBetCompleted | `rollbet_completed` | Email, WebSocket |
 
-Templates are parameterized. See `schemas/notification.proto` and `templates/*.md`.
+Templates are parameterized. See `common-proto/src/main/proto/com/zero/events/notification/v1/*.proto` and `templates/*.md`.
 
 ## Delivery Guarantees
 - **At-least-once** consumption with **idempotent dispatch** using `(userId, eventId, channel)` as the idempotency key.  
@@ -43,7 +43,7 @@ Templates are parameterized. See `schemas/notification.proto` and `templates/*.m
   - Email: 5 attempts (10s, 30s, 2m, 10m, 30m)  
   - SMS: 4 attempts (10s, 1m, 5m, 15m)  
   - WebPush/WebSocket: 6 attempts (1s, 2s, 4s, 8s, 16s, 32s)
-- After max attempts → `NotificationFailed` + DLQ `notification.dlq`.
+- After max attempts → route to DLQ `notification.dlq` and surface failure in internal ops telemetry.
 - Circuit breaker per provider (open for 2 minutes on repeated 50x).
 
 ## PII & Security

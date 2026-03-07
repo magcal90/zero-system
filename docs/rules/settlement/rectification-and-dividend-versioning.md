@@ -21,11 +21,13 @@ Zero supports dividend recalculation when an official correction occurs
 
 ## Event flow (high level)
 1) Settlement consumes PoolClosed (net pool pinned).
-2) Settlement consumes RaceResultPublished(resultVersion=1) → compute dividends v1.
+2) Settlement consumes official result version `1` from the active result contract (when cataloged) → compute dividends v1.
 3) If correction arrives:
-    - Settlement consumes RaceResultCorrected(resultVersion=2)
+    - Settlement consumes official corrected result version `2` from the active correction contract (when cataloged)
     - Settlement recomputes dividends v2
     - Settlement computes per-bet deltas (v2 - v1) and issues adjustment events.
+
+Note: Result publication/correction integration contracts are planned unless present in `docs/contracts/events/event-catalog.yaml`.
 
 ## Adjustment semantics
 For each settled bet:

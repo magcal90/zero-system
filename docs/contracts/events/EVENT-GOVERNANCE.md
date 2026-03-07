@@ -3,28 +3,32 @@
 ## Canonical Sources
 - Governance policy: `docs/contracts/events/EVENT-GOVERNANCE.md`
 - Event catalog: `docs/contracts/events/event-catalog.yaml`
-- Envelope schema: `docs/schemas/events/event-envelope.json`
+- Envelope contract (canonical): `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`
 
 ## Topic Naming Standard
 Use one topic naming scheme for all active topics:
 
-`zero.<service>.<event>.v<schemaVersion>`
+`zero.<service>.<type>.v<schemaVersion>`
 
 Rules:
-- `service`: lowercase kebab-case service name without `-service` suffix where practical (for example `wagering`, `wallet`, `settlement`, `orchestrator`, `event-info`).
-- `event`: lowercase kebab-case event semantic name.
+- `service`: lowercase service token aligned with ADR-010 (for example `wagering`, `wallet`, `settlement`, `event`, `eventinfo`, `dividend`, `orchestrator`).
+- `type`: one of `cmd`, `evt`, `pub`.
 - `schemaVersion`: integer major version.
 - Unversioned active topics are not allowed.
 
 ## Envelope Requirements
 Every event must include envelope metadata:
-- `eventId`
-- `occurredAt`
-- `producer`
-- `schemaName`
-- `schemaVersion`
+- `event_id`
+- `event_type`
+- `event_version`
+- `occurred_at`
+- `correlation_id`
+- `source`
 
-Envelope payload contract is defined in `docs/schemas/events/event-envelope.json`.
+Envelope payload contract is defined in `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`.
+
+`event-catalog.yaml` is the canonical list of active cross-service event contracts.
+`common-proto` may contain additional message definitions that are not active integration contracts until cataloged.
 
 ## Versioning and Compatibility
 - Breaking payload change: increment major version and publish a new topic suffix `v<newMajor>`.
@@ -32,7 +36,8 @@ Envelope payload contract is defined in `docs/schemas/events/event-envelope.json
 - `event-catalog.yaml` must include for each contract:
   - `eventName`
   - `topic`
-  - `schemaPath`
+  - `protoPath`
+  - `protoMessage`
   - `schemaVersion`
   - `producer`
   - `consumers`
@@ -40,7 +45,7 @@ Envelope payload contract is defined in `docs/schemas/events/event-envelope.json
 - Deprecated topics must remain listed with `status: deprecated` and replacement notes before retirement.
 
 ## Change Checklist
-1. Update or add schema file under `docs/schemas/events/`.
+1. Update or add protobuf contract under `common-proto/src/main/proto/com/zero/events/`.
 2. Update `event-catalog.yaml` with matching topic and `schemaVersion`.
 3. Ensure topic matches naming regex in verifier.
 4. Update impacted use cases and service docs.

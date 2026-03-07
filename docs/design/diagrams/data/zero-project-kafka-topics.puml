@@ -1,171 +1,34 @@
 @startuml
-@startuml table
-title Zero Project – Kafka Topic Schema Map
+title Zero Project - Canonical Kafka Topic Map
 
-skinparam roundcorner 10
 skinparam shadowing false
-skinparam table {
-  BackgroundColor #F4F9FF
-  BorderColor #145DA0
-  FontStyle Bold
-}
-skinparam rectangleFontStyle bold
-skinparam rectangleFontSize 12
+skinparam roundcorner 8
 
-' ==========================================================
-' TOPICS
-' ==========================================================
-entity "race.events" as race {
-  * Event Service → publishes:
-  **RaceOpened**
-  **RaceClosed**
-  **RaceResultPublished**
+rectangle "Canonical Source\n/docs/contracts/events/event-catalog.yaml" as CATALOG
 
-  Consumers:
-  • Pool Service
-  • Dividend Service
-  • Event Info Service
-  • Notification Service
-  • Logging & Monitoring
+rectangle "zero.event.evt.v1\n- race-opened (active)\n- race-result-corrected (planned)" as T_EVENT
+rectangle "zero.wagering.evt.v1\n- bet-placed (active)\n- roll-bet-placed (active)" as T_WAGERING_EVT
+rectangle "zero.wagering.cmd.v1\n- wallet-debit-requested (active)\n- wallet-refund-requested (active)" as T_WAGERING_CMD
+rectangle "zero.pool.evt.v1\n- bet-registered (active)\n- pool-snapshot (active)" as T_POOL
+rectangle "zero.dividend.evt.v1\n- dividend-declared (active)" as T_DIVIDEND
+rectangle "zero.settlement.evt.v1\n- settlement-completed (active)" as T_SETTLEMENT_EVT
+rectangle "zero.settlement.cmd.v1\n- wallet-credit-requested (active)" as T_SETTLEMENT_CMD
+rectangle "zero.wallet.evt.v1\n- wallet-debited (active)\n- wallet-debit-failed (active)\n- wallet-credited (planned)\n- wallet-refunded (planned)" as T_WALLET
+rectangle "zero.orchestrator.evt.v1\n- roll-bet-continued (active)\n- roll-bet-completed (active)" as T_ORCH
 
-  Payload fields:
-  - raceId : string
-  - meetingId : string
-  - poolIds : [string]
-  - status : string
-  - result : optional JSON (positions, runners)
-  - timestamp : ISO8601
-}
+CATALOG --> T_EVENT
+CATALOG --> T_WAGERING_EVT
+CATALOG --> T_WAGERING_CMD
+CATALOG --> T_POOL
+CATALOG --> T_DIVIDEND
+CATALOG --> T_SETTLEMENT_EVT
+CATALOG --> T_SETTLEMENT_CMD
+CATALOG --> T_WALLET
+CATALOG --> T_ORCH
 
-entity "bet.events" as bet {
-  * Wagering Service → publishes:
-  **BetPlaced**
-  **BetCancelled**
-
-  Consumers:
-  • Pool Service
-  • Event Info Service
-  • Logging & Monitoring
-
-  Payload fields:
-  - betId : string
-  - ticketId : string
-  - accountId : string
-  - poolId : string
-  - stakeAmount : decimal
-  - selections : [int]
-  - status : string
-  - placedAt : timestamp
-}
-
-entity "pool.events" as pool {
-  * Pool Service → publishes:
-  **PoolLocked**
-  **PoolSnapshot**
-  **BetSettled**
-
-  Consumers:
-  • Dividend Service
-  • Settlement Service
-  • Event Info Service
-  • Notification Service
-  • Logging & Monitoring
-
-  Payload fields:
-  - poolId : string
-  - raceId : string
-  - totals : JSON { gross, net, selectionTotals }
-  - state : string
-  - betsSettled : optional [betId]
-  - timestamp : ISO8601
-}
-
-entity "dividend.events" as dividend {
-  * Dividend Service → publishes:
-  **DividendDeclared**
-
-  Consumers:
-  • Settlement Service
-  • Event Info Service
-  • Notification Service
-  • Logging & Monitoring
-
-  Payload fields:
-  - poolId : string
-  - raceId : string
-  - declaredAt : timestamp
-  - dividends : JSON { selection: value }
-  - ruleVersion : string
-  - roundingMode : string
-}
-
-entity "settlement.events" as settlement {
-  * Settlement Service → publishes:
-  **SettlementCompleted**
-
-  Consumers:
-  • Wallet Service
-  • Pool Service
-  • Event Info Service
-  • Logging & Monitoring
-
-  Payload fields:
-  - settlementId : string
-  - poolId : string
-  - totalPayout : decimal
-  - totalBets : int
-  - timestamp : ISO8601
-  - status : string
-}
-
-entity "wallet.events" as wallet {
-  * Wallet Service → publishes:
-  **WalletDebited**
-  **WalletCredited**
-  **WalletRefunded**
-
-  Consumers:
-  • Wagering Service
-  • Settlement Service
-  • Event Info Service
-  • Logging & Monitoring
-
-  Payload fields:
-  - walletId : string
-  - accountId : string
-  - txnId : string
-  - type : string
-  - amount : decimal
-  - referenceId : string (betId or settlementId)
-  - balanceAfter : decimal
-  - timestamp : ISO8601
-}
-
-entity "notification.events" as notification {
-  * Notification Service → publishes:
-  **UserAlert**
-  **AdminAlert**
-
-  Consumers:
-  • Event Info Service
-  • Logging & Monitoring
-
-  Payload fields:
-  - type : string (Email/SMS/Push)
-  - target : string
-  - message : string
-  - sourceEvent : string
-  - timestamp : ISO8601
-}
-
-' ==========================================================
-' INTER-TOPIC LINKS
-' ==========================================================
-race -[hidden]-> bet
-bet -[hidden]-> pool
-pool -[hidden]-> dividend
-dividend -[hidden]-> settlement
-settlement -[hidden]-> wallet
-wallet -[hidden]-> notification
+note bottom
+Topic naming standard: zero.<service>.<type>.v<schemaVersion>
+Normative governance: /docs/contracts/events/EVENT-GOVERNANCE.md
+end note
 
 @enduml

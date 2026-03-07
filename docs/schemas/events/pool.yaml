@@ -1,5 +1,8 @@
 # Non-canonical compatibility stub
-# Canonical pool event schemas are versioned JSON files in this folder.
+# Canonical pool event contracts are protobuf files in common-proto.
 canonical:
-  - pool.snapshot.v1.json
-  - pool.updated.json
+  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolSnapshot.proto
+  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolTotalsUpdated.proto
+  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolRegisterRequested.proto
+  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolRegisterAccepted.proto
+  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolRegisterRejected.proto

@@ -35,4 +35,7 @@ Define the executable SDD contract baseline for Zero Project documentation.
 
 ## Non-Canonical References
 - `docs/design/data/KAFKA-TOPICS-COMBINED.md` is descriptive and non-canonical.
+- `docs/architecture/topic-naming.md` is legacy/descriptive and non-canonical.
+- `docs/design/shared/CONVENTIONS.md` is descriptive and non-canonical.
+- `docs/design/architecture/CONTEXT-MAP.md` is descriptive and non-canonical.
 - Canonical event governance is `docs/contracts/events/EVENT-GOVERNANCE.md` and `docs/contracts/events/event-catalog.yaml`.

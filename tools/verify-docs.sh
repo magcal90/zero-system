@@ -253,7 +253,6 @@ fi
 # 4) Event catalog checks
 cat_tmp="$(mktemp)"
 python3 - <<'PY' > "$cat_tmp"
-import json
 import re
 from pathlib import Path
 
@@ -281,13 +280,13 @@ errors = []
 if not entries:
     errors.append('No contracts parsed (entries must start with - eventName:)')
 
-topic_re = re.compile(r'^zero\.([a-z0-9-]+)\.([a-z0-9-]+)\.v([0-9]+)$')
+topic_re = re.compile(r'^zero\.([a-z0-9-]+)\.(cmd|evt|pub)\.v([0-9]+)$')
 seen_event = set()
-seen_topic = set()
 for i, e in enumerate(entries, start=1):
     event_name = e.get('eventName', '')
     schema_version = e.get('schemaVersion', '')
-    schema_path = e.get('schemaPath', '')
+    proto_path = e.get('protoPath', '')
+    proto_message = e.get('protoMessage', '')
     topic = e.get('topic', '')
 
     if not event_name:
@@ -300,61 +299,27 @@ for i, e in enumerate(entries, start=1):
     if not re.match(r'^\d+$', str(schema_version)):
         errors.append(f'Entry {i}: schemaVersion missing/invalid for eventName {event_name}')
 
-    if not schema_path:
-        errors.append(f'Entry {i}: missing schemaPath for eventName {event_name}')
+    if not proto_path:
+        errors.append(f'Entry {i}: missing protoPath for eventName {event_name}')
     else:
-        if not re.search(rf'\.v{schema_version}\.json$', schema_path):
-            errors.append(
-                f'Entry {i}: schemaPath must end with .v{schema_version}.json for eventName {event_name}: {schema_path}'
-            )
-        p = (catalog.parent / Path(schema_path)).resolve()
+        if not proto_path.endswith('.proto'):
+            errors.append(f'Entry {i}: protoPath must end with .proto for eventName {event_name}: {proto_path}')
+        p = (catalog.parent / Path(proto_path)).resolve()
         if not p.exists():
-            errors.append(f'Entry {i}: schemaPath file not found: {schema_path}')
+            errors.append(f'Entry {i}: protoPath file not found: {proto_path}')
         else:
-            try:
-                obj = json.loads(p.read_text(encoding='utf-8-sig', errors='ignore'))
-            except Exception as ex:
-                errors.append(f'Entry {i}: failed to parse JSON schema {schema_path}: {ex}')
-                obj = {}
+            proto_text = p.read_text(encoding='utf-8', errors='ignore')
+            if proto_message:
+                msg_simple = proto_message.split('.')[-1]
+                if not re.search(rf'^\s*message\s+{re.escape(msg_simple)}\b', proto_text, re.MULTILINE):
+                    errors.append(
+                        f'Entry {i}: protoMessage {proto_message} not found in {proto_path}'
+                    )
 
-            if obj.get('x-eventName') != event_name:
-                errors.append(
-                    f'Entry {i}: x-eventName mismatch for {schema_path}: '
-                    f'expected {event_name}, found {obj.get("x-eventName")}'
-                )
-
-            x_ver = obj.get('x-schemaVersion')
-            if not isinstance(x_ver, int):
-                errors.append(f'Entry {i}: x-schemaVersion missing/non-integer in {schema_path}')
-            elif str(x_ver) != str(schema_version):
-                errors.append(
-                    f'Entry {i}: x-schemaVersion mismatch for {schema_path}: '
-                    f'expected {schema_version}, found {x_ver}'
-                )
-
-            schema_name = obj.get('schema')
-            if schema_name != event_name:
-                errors.append(
-                    f'Entry {i}: schema mismatch for {schema_path}: '
-                    f'expected {event_name}, found {schema_name}'
-                )
-
-            ver = obj.get('version')
-            if not isinstance(ver, int):
-                errors.append(f'Entry {i}: version missing/non-integer in {schema_path}')
-            elif str(ver) != str(schema_version):
-                errors.append(
-                    f'Entry {i}: version mismatch for {schema_path}: '
-                    f'expected {schema_version}, found {ver}'
-                )
-
-            schema_id = obj.get('$id')
-            if not isinstance(schema_id, str):
-                errors.append(f'Entry {i}: $id missing/non-string in {schema_path}')
-            elif f'.v{schema_version}.json' not in schema_id:
-                errors.append(
-                    f'Entry {i}: $id must contain .v{schema_version}.json for {schema_path}: {schema_id}'
-                )
+    if not proto_message:
+        errors.append(f'Entry {i}: missing protoMessage for eventName {event_name}')
+    elif not re.match(r'^[A-Za-z_][A-Za-z0-9_.]*$', proto_message):
+        errors.append(f'Entry {i}: invalid protoMessage format for eventName {event_name}: {proto_message}')
 
     m = topic_re.match(topic)
     if not m:
@@ -366,10 +331,7 @@ for i, e in enumerate(entries, start=1):
                 f'Entry {i}: topic version v{topic_version} does not match schemaVersion {schema_version} for {topic}'
             )
 
-    if topic in seen_topic:
-        errors.append(f'Entry {i}: duplicate topic: {topic}')
-    else:
-        seen_topic.add(topic)
+# duplicate topics are allowed when using service-level typed topics (cmd|evt|pub)
 
 print('\n'.join(errors))
 PY

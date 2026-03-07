@@ -1,115 +1,156 @@
 version: 1
-lastUpdated: 2026-03-02
-envelopeSchema: ../../schemas/events/event-envelope.json
+lastUpdated: 2026-03-07
+envelopeSchema: ../../../common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto
 contracts:
   - eventName: race-opened
     schemaVersion: 1
-    schemaPath: ../../schemas/events/event.race.opened.v1.json
-    topic: zero.event.race-opened.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceOpened.proto
+    protoMessage: com.zero.events.race.v1.RaceOpened
+    topic: zero.event.evt.v1
     producer: event-service
     consumers: [pool-service, dividend-service, event-info-service, notification-service]
     status: active
 
+  - eventName: race-result-corrected
+    schemaVersion: 1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceResultCorrected.proto
+    protoMessage: com.zero.events.race.v1.RaceResultCorrected
+    topic: zero.event.evt.v1
+    producer: event-service
+    consumers: [dividend-service, settlement-service, event-info-service, notification-service]
+    status: planned
+
   - eventName: bet-placed
     schemaVersion: 1
-    schemaPath: ../../schemas/events/betting.bet.placed.v1.json
-    topic: zero.wagering.bet-placed.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/bet/v1/BetPlaced.proto
+    protoMessage: com.zero.events.bet.v1.BetPlaced
+    topic: zero.wagering.evt.v1
     producer: wagering-service
     consumers: [pool-service, event-info-service]
     status: active
 
   - eventName: bet-registered
     schemaVersion: 1
-    schemaPath: ../../schemas/events/betting.bet.registered.v1.json
-    topic: zero.pool.bet-registered.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/bet/v1/BetRegistered.proto
+    protoMessage: com.zero.events.bet.v1.BetRegistered
+    topic: zero.pool.evt.v1
     producer: pool-service
     consumers: [settlement-service, event-info-service]
     status: active
 
   - eventName: pool-snapshot
     schemaVersion: 1
-    schemaPath: ../../schemas/events/pool.snapshot.v1.json
-    topic: zero.pool.snapshot.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolSnapshot.proto
+    protoMessage: com.zero.events.pool.v1.PoolSnapshot
+    topic: zero.pool.evt.v1
     producer: pool-service
     consumers: [dividend-service, settlement-service]
     status: active
 
   - eventName: dividend-declared
     schemaVersion: 1
-    schemaPath: ../../schemas/events/betting.dividend.declared.v1.json
-    topic: zero.dividend.dividend-declared.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/dividend/v1/DividendDeclared.proto
+    protoMessage: com.zero.events.dividend.v1.DividendDeclared
+    topic: zero.dividend.evt.v1
     producer: dividend-service
     consumers: [settlement-service, event-info-service]
     status: active
 
   - eventName: settlement-completed
     schemaVersion: 1
-    schemaPath: ../../schemas/events/settlement.completed.v1.json
-    topic: zero.settlement.settlement-completed.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/settlement/v1/SettlementCompleted.proto
+    protoMessage: com.zero.events.settlement.v1.SettlementCompleted
+    topic: zero.settlement.evt.v1
     producer: settlement-service
     consumers: [wallet-service, event-info-service]
     status: active
 
   - eventName: wallet-debit-requested
     schemaVersion: 1
-    schemaPath: ../../schemas/events/account.wallet.debit-requested.v1.json
-    topic: zero.wagering.wallet-debit-requested.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletDebitRequested.proto
+    protoMessage: com.zero.events.wallet.v1.WalletDebitRequested
+    topic: zero.wagering.cmd.v1
     producer: wagering-service
     consumers: [wallet-service]
     status: active
 
   - eventName: wallet-debited
     schemaVersion: 1
-    schemaPath: ../../schemas/events/account.wallet.debited.v1.json
-    topic: zero.wallet.wallet-debited.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletDebited.proto
+    protoMessage: com.zero.events.wallet.v1.WalletDebited
+    topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: [wagering-service, pool-service]
     status: active
 
+  - eventName: wallet-credited
+    schemaVersion: 1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletCredited.proto
+    protoMessage: com.zero.events.wallet.v1.WalletCredited
+    topic: zero.wallet.evt.v1
+    producer: wallet-service
+    consumers: []
+    status: planned
+
   - eventName: wallet-debit-failed
     schemaVersion: 1
-    schemaPath: ../../schemas/events/account.wallet.debit-failed.v1.json
-    topic: zero.wallet.wallet-debit-failed.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletDebitFailed.proto
+    protoMessage: com.zero.events.wallet.v1.WalletDebitFailed
+    topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: [wagering-service, orchestrator-service]
     status: active
 
   - eventName: wallet-credit-requested
     schemaVersion: 1
-    schemaPath: ../../schemas/events/account.wallet.credit-requested.v1.json
-    topic: zero.settlement.wallet-credit-requested.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletCreditRequested.proto
+    protoMessage: com.zero.events.wallet.v1.WalletCreditRequested
+    topic: zero.settlement.cmd.v1
     producer: settlement-service
     consumers: [wallet-service]
     status: active
 
   - eventName: wallet-refund-requested
     schemaVersion: 1
-    schemaPath: ../../schemas/events/account.wallet.refund-requested.v1.json
-    topic: zero.wagering.wallet-refund-requested.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletRefundRequested.proto
+    protoMessage: com.zero.events.wallet.v1.WalletRefundRequested
+    topic: zero.wagering.cmd.v1
     producer: wagering-service
     consumers: [wallet-service]
     status: active
 
+  - eventName: wallet-refunded
+    schemaVersion: 1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletRefunded.proto
+    protoMessage: com.zero.events.wallet.v1.WalletRefunded
+    topic: zero.wallet.evt.v1
+    producer: wallet-service
+    consumers: []
+    status: planned
+
   - eventName: roll-bet-placed
     schemaVersion: 1
-    schemaPath: ../../schemas/events/roll-bet.placed.v1.json
-    topic: zero.wagering.roll-bet-placed.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/orchestrator/v1/RollBetPlaced.proto
+    protoMessage: com.zero.events.orchestrator.v1.RollBetPlaced
+    topic: zero.wagering.evt.v1
     producer: wagering-service
     consumers: [orchestrator-service]
     status: active
 
   - eventName: roll-bet-continued
     schemaVersion: 1
-    schemaPath: ../../schemas/events/roll-bet.continued.v1.json
-    topic: zero.orchestrator.roll-bet-continued.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/orchestrator/v1/RollBetContinued.proto
+    protoMessage: com.zero.events.orchestrator.v1.RollBetContinued
+    topic: zero.orchestrator.evt.v1
     producer: orchestrator-service
     consumers: [wagering-service, notification-service]
     status: active
 
   - eventName: roll-bet-completed
     schemaVersion: 1
-    schemaPath: ../../schemas/events/roll-bet.completed.v1.json
-    topic: zero.orchestrator.roll-bet-completed.v1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/orchestrator/v1/RollBetCompleted.proto
+    protoMessage: com.zero.events.orchestrator.v1.RollBetCompleted
+    topic: zero.orchestrator.evt.v1
     producer: orchestrator-service
     consumers: [notification-service, event-info-service]
     status: active

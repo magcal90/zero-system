@@ -31,11 +31,11 @@ It ensures system correctness, resilience, and compliance through structured tes
     - Settlement → Wallet (gRPC rollback).
 
 ### Contract Tests
-- Validate **Kafka events** match schemas (`/schemas/events`).
+- Validate **Kafka events** match protobuf contracts (`/common-proto/src/main/proto/com/zero/events`).
 - Ensure producers/consumers agree on payload format.
 - Examples:
-    - `bet.events` topic payloads conform to `betting.bet.placed.v1.json`.
-    - `settlement.events` topic payloads conform to `settlement.settlement_completed.v1.json`.
+    - `zero.wagering.evt.v1` payloads conform to `com.zero.events.bet.v1.BetPlaced`.
+    - `zero.settlement.evt.v1` payloads conform to `com.zero.events.settlement.v1.SettlementCompleted`.
 
 ### End-to-End (E2E) Tests
 - Simulate full workflows.

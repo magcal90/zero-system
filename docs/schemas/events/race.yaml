@@ -1,6 +1,7 @@
 # Non-canonical compatibility stub
-# Canonical race event schemas are versioned JSON files in this folder.
+# Canonical race event contracts are protobuf files in common-proto.
 canonical:
-  - event.race.opened.v1.json
-  - race.closed.json
-  - race.result-published.json
+  - ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceOpened.proto
+  - ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceClosed.proto
+  - ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceResultPublished.proto
+  - ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceCancelled.proto

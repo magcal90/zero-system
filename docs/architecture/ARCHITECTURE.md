@@ -47,7 +47,7 @@ Support services that handle background workflows:
 ## 4. Communication Patterns
 - **REST API** → Exposed only at the system boundary for bettors/operators (Sales Terminals, Online App). These HTTP endpoints act as the facade into the platform.
 - **gRPC (Protobuf)** → Synchronous calls used for validation and orchestration (e.g., Wagering ↔ Wallet for debits, Wagering ↔ Pool for pool queries, Settlement ↔ Wallet/Pool for payouts).
-- **Kafka Events** → Domain event streams (`race.events`, `bet.events`, `pool.events`, `dividend.events`, `settlement.events`, `wallet.events`) for asynchronous workflows and read models.
+- **Kafka Events** → Domain event streams use governed typed topics (`zero.<service>.<type>.v<schemaVersion>`) for asynchronous workflows and read models. Active contracts are defined in `docs/contracts/events/event-catalog.yaml`.
 - **Kafka** → Asynchronous event streaming (roll bet leg results, notification fan-out, audit logs).
 
 ---

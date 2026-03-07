@@ -16,7 +16,7 @@ Challenges:
 We will implement the **Transactional Outbox Pattern**:
 - Each service writes domain events into a local `outbox_events` table in the same transaction as business state.
 - A background worker reads from the outbox and publishes to Kafka.
-- Events are serialized using **Protobuf** (single source of truth from `zero-proto`).
+- Events are serialized using **Protobuf** (single source of truth from `common-proto/src/main/proto`).
 - Kafka will be the **system of record for events**; services maintain materialized projections (CQRS).
 
 ## Consequences

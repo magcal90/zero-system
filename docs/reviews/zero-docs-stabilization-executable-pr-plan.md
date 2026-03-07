@@ -129,8 +129,7 @@ Resolve protobuf vs JSON envelope contradictions.
 ## Files To Edit
 
 -   `docs/contracts/events/README.md`
--   `docs/schemas/event-envelope.schema.json`
--   `docs/schemas/events/event-envelope.json`
+-   `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`
 -   `docs/services/COMMON-DOMAIN.md`
 
 ## Required Edits

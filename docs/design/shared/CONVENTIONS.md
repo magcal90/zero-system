@@ -1,3 +1,5 @@
+Non-canonical legacy reference: this document is descriptive and may contain historical examples. Normative contract rules are in `docs/GOVERNANCE.md`, `docs/contracts/events/EVENT-GOVERNANCE.md`, `docs/contracts/events/event-catalog.yaml`, and `docs/specs/openapi/`.
+
 # Conventions
 ...
 
@@ -25,8 +27,8 @@ It ensures consistency across microservices, events, schemas, and documentation.
 - YAML/JSON: lowercase with dashes, e.g., `bet-rules.yaml`.
 
 ### Kafka Topics
-- Format: `<domain>.<event>` (all lowercase, dot-separated).
-    - e.g., `bet.events`, `pool.events`, `settlement.events`.
+- Format: `zero.<service>.<type>.v<schemaVersion>` (all lowercase, dot-separated).
+    - e.g., `zero.wagering.evt.v1`, `zero.pool.evt.v1`, `zero.settlement.cmd.v1`.
 
 ### Database Tables
 - Singular, uppercase, underscore-separated.
@@ -64,7 +66,7 @@ It ensures consistency across microservices, events, schemas, and documentation.
 - `eventType` = Kafka topic.
 - Event keys = `eventId` (UUID).
 - `correlationId` required for workflows (e.g., bet → settlement).
-- Payloads must validate against JSON Schema (`/schemas/events`).
+- Payloads must validate against protobuf contracts (`/common-proto/src/main/proto/com/zero/events/`).
 
 ---
 

@@ -12,7 +12,7 @@ Wallet should only be debited once at the start, with final payout credited at t
 - Orchestrator subscribes to `LegSettled` events.
 - If alive: computes new stake and places next leg bet via Wagering Service.
 - Adopts **Option B**: internal stake carry-forward, not credited back to wallet until end.
-- Publishes events: `RollBetContinued`, `MultiLegBetCompleted`.
+- Publishes events: `RollBetContinued`, `RollBetCompleted`.
 
 ## Consequences
 - Wallet simplified: single debit at start, single credit at end.

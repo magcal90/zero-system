@@ -1,43 +1,9 @@
-# event-schema.md
-# Defines event payloads, focusing on race result masks
+Non-canonical legacy reference: this file is historical and does not define active contracts.
 
-ResultMasks:
-  type: object
-  description: >
-    Official finishing order of a race represented as 4×64-bit hex masks.
-    Each field may contain multiple bits (for dead-heats).
-  properties:
-    first:
-      type: string
-      pattern: "^0x[0-9A-Fa-f]+$"
-      description: Mask of starters finishing first.
-    second:
-      type: string
-      pattern: "^0x[0-9A-Fa-f]+$"
-      description: Mask of starters finishing second.
-    third:
-      type: string
-      pattern: "^0x[0-9A-Fa-f]+$"
-      description: Mask of starters finishing third.
-    fourth:
-      type: string
-      pattern: "^0x[0-9A-Fa-f]+$"
-      description: Mask of starters finishing fourth.
-  required:
-    - first
+Canonical event contracts:
+- Governance and topic rules: `docs/contracts/events/EVENT-GOVERNANCE.md`
+- Active/planned contract list: `docs/contracts/events/event-catalog.yaml`
+- Payload source of truth: `common-proto/src/main/proto/com/zero/events/**`
 
----
-
-**Example JSON payload:**
-
-```json
-{
-  "raceId": "R123",
-  "results": {
-    "first":  "0x1",
-    "second": "0x18",
-    "third":  "0x20",
-    "fourth": "0x40"
-  }
-}
-```
+For race results specifically, use protobuf contracts in:
+- `common-proto/src/main/proto/com/zero/events/race/v1/`

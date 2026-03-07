@@ -1,14 +1,9 @@
-﻿# Event Schema Index
+# Event Schema Index
 
-This catalog enumerates the Kafka event payload schemas and their associated envelope topics.
-All events use the common envelope defined in [`event-envelope.schema.json`](event-envelope.schema.json).
+This catalog tracks event contract sources for Kafka payloads.
+Canonical source of truth is protobuf under `common-proto/src/main/proto/com/zero/events/`.
 
-| Event | Topic | Payload $id |
-|-------|-------|-------------|
-| RaceOpened | `event.race.opened.v1` | `https://schemas.zero-project.io/events/event.race.opened.v1.json` |
-| BetPlaced | `betting.bet.placed.v1` | `https://schemas.zero-project.io/events/betting.bet.placed.v1.json` |
-| WalletDebitRequested | `account.wallet.debit-requested.v1` | `https://schemas.zero-project.io/events/account.wallet.debit-requested.v1.json` |
-| WalletDebited | `account.wallet.debited.v1` | `https://schemas.zero-project.io/events/account.wallet.debited.v1.json` |
-| DividendDeclared | `betting.dividend.declared.v1` | `https://schemas.zero-project.io/events/betting.dividend.declared.v1.json` |
+- Envelope: [`EventEnvelope.proto`](../../common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto)
+- Metadata: [`EventMetadata.proto`](../../common-proto/src/main/proto/com/zero/events/common/v1/EventMetadata.proto)
 
-> Topics follow `{context}.{entity}.{eventType}.v{major}` and payload schema versions align with the major number present in the topic name.
+Use [`docs/contracts/events/event-catalog.yaml`](../contracts/events/event-catalog.yaml) for active topic-to-message mapping.

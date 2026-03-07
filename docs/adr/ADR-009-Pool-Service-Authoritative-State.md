@@ -25,4 +25,4 @@ Accepted
 - `docs/architecture/ARCHITECTURE.md` — Pool service responsibilities.
 - `docs/design/diagrams/services/pool-to-dividend-to-settlement.puml` — Interaction overview across pool, dividend, settlement services.
 - `docs/design/roll-bet.md` — Dependence on pool state during reinvestment.
-- `docs/schemas/grpc/pool.proto` — Canonical interface for pool queries and updates.
+- `common-proto/src/main/proto/com/zero/services/v1/pool.proto` — Canonical interface for pool queries and updates.

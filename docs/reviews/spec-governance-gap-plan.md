@@ -19,7 +19,7 @@
 | High | Topic naming standard conflicts across governance docs | `docs/contracts/events/event-catalog.yaml:5-74`, `docs/architecture/kafka-topics-schema.md:27-45`, `docs/CONVENTIONS.md:27-30` | Teams cannot reliably choose topic names; contract/test drift is likely | Adopt one naming policy (versioned topics) in ADR + conventions; mark legacy names deprecated with migration map |
 | High | Canonical event catalog is incomplete and under-specified | `docs/contracts/events/README.md:16-21`, `docs/contracts/events/event-catalog.yaml:1-74`, schema inventory mismatch (`docs/schemas/events/` vs catalog) | Producers/consumers may rely on undocumented events; weak compatibility governance | Expand catalog to full coverage and required metadata (owner, version, compatibility, lifecycle, visibility) |
 | High | Service documentation coverage does not match module topology | `pom.xml:42-59`, missing docs under `docs/services/`, broken link from `docs/services/SETTLEMENT-SERVICE.md:132` | Missing bounded-context specs block safe implementation and reviews | Add missing service specs and fix cross-links; enforce module→service-doc parity |
-| High | Envelope strategy contradiction (protobuf-first vs JSON/schemaRef envelopes) | `docs/services/COMMON-DOMAIN.md:57-59`, `docs/schemas/event-envelope.schema.json:8-18`, `docs/schemas/events/event-envelope.json:6-20` | Integration contracts ambiguous; validation behavior unclear | Declare ONE canonical envelope; deprecate the other envelope file(s); remove `schemaRef` requirement if not used |
+| High | Envelope strategy contradiction (protobuf-first vs JSON/schemaRef envelopes) | `docs/services/COMMON-DOMAIN.md:57-59`, `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto` | Integration contracts ambiguous; validation behavior unclear | Declare ONE canonical envelope; deprecate the other envelope file(s); remove `schemaRef` requirement if not used |
 | Medium | API documentation drift between system design and OpenAPI | `docs/architecture/SYSTEM-DESIGN.md:132-138`, `docs/specs/openapi/wagering-service.openapi.yaml:8-94`, `docs/services/EVENT-INFO-SERVICE.md:13`, `docs/specs/openapi/event-info-service.openapi.yaml:8-58` | Teams build against different interfaces | Align SYSTEM-DESIGN to OpenAPI (or vice versa); split REST vs GraphQL/SSE artifacts explicitly |
 | Medium | ADR governance drift and stale planning narrative | `docs/adr/ADR-index.md` vs present ADR files; `docs/adr/adr_gap_analysis.md` statements contradict current ADR set | Governance trust degrades | Update ADR index; archive or rewrite stale gap analysis under `docs/reviews/` |
 | Medium | Runtime docs do not match compose ports | `docs/deployment/docker-demo.md:28-33`, `docker-compose.yml:152` | Broken local onboarding | Update runtime docs to reflect compose; treat compose as runtime truth |
@@ -97,7 +97,7 @@ Prefer **DEPRECATED banner + move to `docs/archive/`** over deletion unless the 
 ### C) Delete/deprecate candidates
 - Deprecate/Archive: `docs/adr/adr_gap_analysis.md` (replace with dated review in `docs/reviews/`)
 - Deprecate one envelope JSON file after canonical decision:
-  - Either `docs/schemas/event-envelope.schema.json` or `docs/schemas/events/event-envelope.json` (keep one canonical)
+  - Keep one canonical envelope only: `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`
 
 ## 6) Step-by-step Remediation Plan (Prioritized)
 
@@ -134,8 +134,7 @@ Prefer **DEPRECATED banner + move to `docs/archive/`** over deletion unless the 
 - Objective: resolve protobuf vs JSON envelope contradictions.
 - Files to edit:
   - `docs/contracts/events/README.md`
-  - `docs/schemas/event-envelope.schema.json`
-  - `docs/schemas/events/event-envelope.json`
+  - `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`
   - `docs/services/COMMON-DOMAIN.md`
 - Specific edits:
   - Choose canonical envelope (recommend: proto-first).

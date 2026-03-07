@@ -46,7 +46,7 @@ Adopt a **layered resilience strategy** covering timeouts, retries with backoff/
 
 ### 6) Consistency Windows & Graceful Degradation
 
-* **Race closing window**: Wagering stops accepting when `RaceClosingSoon/RaceClosed` received; flush in-flight queues to reduce mass compensation (design note 82/83).
+* **Race closing window**: Wagering stops accepting when race closure signals are received from active lifecycle contracts; `RaceClosingSoon/RaceClosed` are planned examples and non-canonical until cataloged.
 * **Read models**: if projections lag, UIs display last-seen plus a freshness indicator; critical ops rely on authoritative services (Pool).
 
 ### 7) Error Semantics & UX

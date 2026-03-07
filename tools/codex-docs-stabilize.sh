@@ -174,8 +174,8 @@ Edits allowed: documentation files only.
 
 Files to edit:
 - docs/contracts/events/README.md
-- docs/schemas/event-envelope.schema.json
-- docs/schemas/events/event-envelope.json
+- common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto
+- common-proto/src/main/proto/com/zero/events/common/v1/EventMetadata.proto
 - docs/services/COMMON-DOMAIN.md
 - docs/contracts/events/event-catalog.yaml (only if needed to reference canonical envelope)
 

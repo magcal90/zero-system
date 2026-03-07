@@ -26,10 +26,12 @@ zero:
       auto-offset-reset: earliest
     topics:
       bet-events:
-        name: bet.events
+        name: zero.wagering.evt.v1
       wallet-events:
-        name: wallet.events
+        name: zero.wallet.evt.v1
 ```
+
+Topic names must follow `docs/contracts/events/EVENT-GOVERNANCE.md`; active topics come from `docs/contracts/events/event-catalog.yaml`.
 
 ## Outbox Framework
 
