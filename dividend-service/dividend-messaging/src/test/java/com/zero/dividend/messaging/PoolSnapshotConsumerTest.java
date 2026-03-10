@@ -7,12 +7,15 @@ import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.dividend.domain.application.service.DividendCalculationService;
+import com.zero.events.common.v1.EventMetadata;
+import com.zero.events.race.v1.RaceClosed;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -109,4 +112,25 @@ class PoolSnapshotConsumerTest {
 
         verifyNoInteractions(calculationService);
     }
+
+    @Test
+    void ignoresUnsupportedEventTypesWithoutUnpackingSnapshotPayload() {
+        RaceClosed raceClosed = RaceClosed.newBuilder()
+                .setRaceId("race-closed-1")
+                .build();
+        com.zero.events.common.v1.EventEnvelope protoEnvelope = com.zero.events.common.v1.EventEnvelope.newBuilder()
+                .setMetadata(EventMetadata.newBuilder()
+                        .setEventId(UUID.randomUUID().toString())
+                        .setEventType("race.closed.v1")
+                        .setEventVersion("v1")
+                        .setSource("event-service")
+                        .build())
+                .setPayload(com.google.protobuf.Any.pack(raceClosed))
+                .build();
+
+        consumer.onMessage(protoEnvelope.toByteArray());
+
+        verifyNoInteractions(calculationService);
+    }
+
 }

@@ -103,6 +103,11 @@ class JpaDividendRepository implements DividendRepository {
         declarationRepository.save(entity);
     }
 
+    @Override
+    public boolean hasDeclaredDividend(String poolId, String raceId) {
+        return declarationRepository.existsByPoolIdAndRaceId(poolId, raceId);
+    }
+
     private PoolSnapshotData toSnapshotData(PoolSnapshotEntity entity) {
         return new PoolSnapshotData(
                 entity.getPoolId(),

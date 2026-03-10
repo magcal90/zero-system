@@ -39,6 +39,6 @@ public class DividendDeclaredConsumer extends KafkaEventConsumer<DividendDeclare
 
     @Override
     protected void handle(EventEnvelope<DividendDeclaredData> envelope) {
-        processingService.settle(envelope.payload());
+        processingService.settle(envelope);
     }
 }

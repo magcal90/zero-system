@@ -16,7 +16,14 @@
   - If leg WON → compute carry-forward stake → emit `PlaceBetRequested` for next leg via Wagering.
   - If leg LOST → mark `RollBetCompleted`.
   - If VOID/REFUND → compute new stake rules → continue or end based on product rules.
-- **Topics:** `RollBetPlaced`, `RollBetContinued`, `RollBetCompleted`
+- **Kafka contracts (canonical):**
+  - Consume `roll-bet-placed` on `zero.wagering.evt.v1`
+  - Publish `roll-bet-continued`, `roll-bet-completed` on `zero.orchestrator.evt.v1`
+  - Canonical envelope `event_type` values:
+    - `roll-bet.placed.v1`
+    - `roll-bet.continued.v1`
+    - `roll-bet.completed.v1`
+  - Temporary compatibility: legacy inbound `roll-bet-placed` remains accepted during migration.
 - **State Key:** `multiLegBetId`
 
 ### 2) File Processing / SFTP

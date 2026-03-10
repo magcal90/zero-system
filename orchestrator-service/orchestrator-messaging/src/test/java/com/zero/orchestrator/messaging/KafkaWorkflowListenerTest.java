@@ -1,0 +1,175 @@
+package com.zero.orchestrator.messaging;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.orchestrator.application.service.WorkflowService;
+import com.zero.orchestrator.domain.model.Workflow;
+import com.zero.orchestrator.domain.model.WorkflowStatus;
+import com.zero.orchestrator.domain.spi.WorkflowRepository;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class KafkaWorkflowListenerTest {
+
+    private static final String EVENT_TYPE_ROLL_BET_PLACED = "roll-bet.placed.v1";
+    private static final String EVENT_TYPE_ROLL_BET_PLACED_LEGACY = "roll-bet-placed";
+
+    @Test
+    void consumesRollBetPlacedFromCanonicalTopicAndStartsWorkflow() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        WorkflowService workflowService = new WorkflowService(repository, events -> {
+        });
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+
+        UUID rollBetId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        Map<String, Object> payload = Map.of(
+                "rollBetId", rollBetId.toString(),
+                "betId", betId.toString(),
+                "totalLegs", 2,
+                "legs", List.of(Map.of("legNumber", 1), Map.of("legNumber", 2)),
+                "initialStake", Map.of("units", 10, "nanos", 0, "currencyCode", "SGD")
+        );
+        Map<String, Object> envelope = Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", EVENT_TYPE_ROLL_BET_PLACED,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:00:00Z",
+                "source", "wagering-service",
+                "correlationId", rollBetId.toString(),
+                "partitionKey", rollBetId.toString(),
+                "payload", payload
+        );
+
+        String message = mapper.writeValueAsString(envelope);
+        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+
+        Workflow saved = repository.findById(rollBetId).orElseThrow();
+        assertThat(saved.workflowId()).isEqualTo(rollBetId);
+        assertThat(saved.betId()).isEqualTo(betId);
+        assertThat(saved.totalLegs()).isEqualTo(2);
+        assertThat(saved.status()).isEqualTo(WorkflowStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void duplicateRollBetPlacedDoesNotDuplicateWorkflowProgression() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        RecordingEventPublisher publisher = new RecordingEventPublisher();
+        WorkflowService workflowService = new WorkflowService(repository, publisher);
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+
+        UUID rollBetId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        String message = mapper.writeValueAsString(envelope(rollBetId, betId, EVENT_TYPE_ROLL_BET_PLACED));
+
+        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 1L, null, message));
+
+        assertThat(repository.storeSize()).isEqualTo(1);
+        assertThat(publisher.publishedEvents()).hasSize(1);
+    }
+
+    @Test
+    void consumesLegacyRollBetPlacedForCompatibility() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        WorkflowService workflowService = new WorkflowService(repository, events -> {
+        });
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+
+        UUID rollBetId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        String message = mapper.writeValueAsString(envelope(rollBetId, betId, EVENT_TYPE_ROLL_BET_PLACED_LEGACY));
+
+        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+
+        Workflow saved = repository.findById(rollBetId).orElseThrow();
+        assertThat(saved.workflowId()).isEqualTo(rollBetId);
+    }
+
+    @Test
+    void ignoresNonRollBetEventsOnWageringTopic() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        RecordingEventPublisher publisher = new RecordingEventPublisher();
+        WorkflowService workflowService = new WorkflowService(repository, publisher);
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+
+        UUID rollBetId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        String message = mapper.writeValueAsString(envelope(rollBetId, betId, "betting.bet.placed.v1"));
+
+        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+
+        assertThat(repository.storeSize()).isZero();
+        assertThat(publisher.publishedEvents()).isEmpty();
+    }
+
+    private Map<String, Object> envelope(UUID rollBetId, UUID betId, String eventType) {
+        Map<String, Object> payload = Map.of(
+                "rollBetId", rollBetId.toString(),
+                "betId", betId.toString(),
+                "totalLegs", 2,
+                "legs", List.of(Map.of("legNumber", 1), Map.of("legNumber", 2)),
+                "initialStake", Map.of("units", 10, "nanos", 0, "currencyCode", "SGD")
+        );
+        return Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", eventType,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:00:00Z",
+                "producedAt", "2026-03-08T00:00:00Z",
+                "source", "wagering-service",
+                "correlationId", rollBetId.toString(),
+                "partitionKey", rollBetId.toString(),
+                "payload", payload
+        );
+    }
+
+    private static final class InMemoryWorkflowRepository implements WorkflowRepository {
+        private final Map<UUID, Workflow> store = new HashMap<>();
+
+        @Override
+        public Workflow save(Workflow workflow) {
+            store.put(workflow.workflowId(), workflow);
+            return workflow;
+        }
+
+        @Override
+        public Optional<Workflow> findById(UUID workflowId) {
+            return Optional.ofNullable(store.get(workflowId));
+        }
+
+        @Override
+        public List<Workflow> findByStatus(WorkflowStatus status) {
+            return store.values().stream().filter(w -> w.status() == status).toList();
+        }
+
+        int storeSize() {
+            return store.size();
+        }
+    }
+
+    private static final class RecordingEventPublisher implements com.zero.orchestrator.application.port.out.WorkflowEventPublisher {
+        private final List<com.zero.orchestrator.domain.event.WorkflowDomainEvent> events = new java.util.ArrayList<>();
+
+        @Override
+        public void publishAll(List<com.zero.orchestrator.domain.event.WorkflowDomainEvent> events) {
+            this.events.addAll(events);
+        }
+
+        List<com.zero.orchestrator.domain.event.WorkflowDomainEvent> publishedEvents() {
+            return events;
+        }
+    }
+}

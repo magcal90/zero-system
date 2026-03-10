@@ -17,6 +17,8 @@ public interface RaceViewRepository {
 
     Optional<RaceView> findById(UUID raceId);
 
+    Optional<RaceView> findByPoolId(UUID poolId);
+
     List<RaceView> findByMeeting(UUID meetingId);
 
     List<RaceView> findUpcoming(OffsetDateTime from, OffsetDateTime to);

@@ -1,6 +1,7 @@
 package com.zero.settlement.dataaccess;
 
 import com.zero.settlement.domain.application.service.SettlementRepository;
+import com.zero.settlement.domain.application.service.model.SettledBetBasis;
 import com.zero.settlement.domain.core.BetSettlementOutcome;
 import com.zero.settlement.domain.core.SettlementBet;
 import org.springframework.stereotype.Repository;
@@ -31,6 +32,8 @@ class JpaSettlementRepository implements SettlementRepository {
                 bet.betId(),
                 bet.ticketId(),
                 bet.accountId(),
+                bet.payoutChannel(),
+                bet.bettorFinality(),
                 bet.poolId(),
                 bet.selectionIndex(),
                 bet.stake().setScale(2, RoundingMode.HALF_UP),
@@ -47,13 +50,29 @@ class JpaSettlementRepository implements SettlementRepository {
     }
 
     @Override
+    public List<SettledBetBasis> findSettledBetsByPoolIdAndDividendVersion(String poolId, int dividendVersion) {
+        return betSettlementRepository.findByPoolIdAndDividendVersionOrderByBetIdAsc(poolId, dividendVersion).stream()
+                .map(this::toSettledBasis)
+                .toList();
+    }
+
+    @Override
+    public boolean hasSettledBetsForPoolAndDividendVersion(String poolId, int dividendVersion) {
+        return betSettlementRepository.existsByPoolIdAndDividendVersion(poolId, dividendVersion);
+    }
+
+    @Override
     public void recordSettlement(String settlementId,
                                  String poolId,
+                                 String raceId,
                                  List<SettlementBet> bets,
                                  List<BetSettlementOutcome> outcomes,
                                  java.math.BigDecimal totalPayout,
                                  String currency,
-                                 Instant settledAt) {
+                                 Instant settledAt,
+                                 int resultVersion,
+                                 int dividendVersion,
+                                 int previousDividendVersion) {
         summaryRepository.save(new SettlementSummaryEntity(
                 settlementId,
                 poolId,
@@ -74,6 +93,17 @@ class JpaSettlementRepository implements SettlementRepository {
             BetSettlementEntity settlement = new BetSettlementEntity(
                     settlementId,
                     outcome.betId(),
+                    bet.ticketId(),
+                    bet.accountId(),
+                    bet.payoutChannel(),
+                    bet.bettorFinality(),
+                    poolId,
+                    raceId,
+                    bet.selectionIndex(),
+                    bet.stake().setScale(2, RoundingMode.HALF_UP),
+                    resultVersion,
+                    dividendVersion,
+                    previousDividendVersion,
                     outcome.status().name(),
                     outcome.payout().setScale(2, RoundingMode.HALF_UP),
                     outcome.refund().setScale(2, RoundingMode.HALF_UP),
@@ -95,7 +125,29 @@ class JpaSettlementRepository implements SettlementRepository {
                 entity.getPoolId(),
                 entity.getSelectionIndex(),
                 entity.getStake(),
-                entity.getCurrency()
+                entity.getCurrency(),
+                entity.getPayoutChannel(),
+                entity.getBettorFinality()
+        );
+    }
+
+    private SettledBetBasis toSettledBasis(BetSettlementEntity entity) {
+        return new SettledBetBasis(
+                entity.getBetId(),
+                entity.getTicketId(),
+                entity.getAccountId(),
+                entity.getPayoutChannel(),
+                entity.getBettorFinality(),
+                entity.getPoolId(),
+                entity.getRaceId(),
+                entity.getSelectionIndex(),
+                entity.getStake(),
+                entity.getPayout(),
+                entity.getRefund(),
+                entity.getCurrency(),
+                entity.getResultVersion(),
+                entity.getDividendVersion(),
+                entity.getPreviousDividendVersion()
         );
     }
 }

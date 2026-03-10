@@ -13,3 +13,5 @@ Notes:
 - This is a versioning behavior model; only events present in `docs/contracts/events/event-catalog.yaml` are active integration contracts.
 - Multiple corrections allowed (v3, v4...)
 - Settlement must be idempotent per version
+- RECT-001 active runtime mode: `NO_OP_UNTIL_ACTIVE_CORRECTION_CONTRACTS`.
+- Future governed mode after contract activation: `COMPENSATING_DELTA_OPTION_B`.

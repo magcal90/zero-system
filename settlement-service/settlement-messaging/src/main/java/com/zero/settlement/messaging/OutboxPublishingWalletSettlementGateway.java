@@ -6,7 +6,6 @@ import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
-import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import com.zero.settlement.dataaccess.OutboxEventEntity;
 import com.zero.settlement.dataaccess.OutboxEventRepository;
 import com.zero.settlement.domain.application.service.WalletSettlementGateway;
@@ -16,7 +15,9 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -31,10 +32,8 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
     private static final String AGGREGATE_TYPE = "WALLET";
     private static final String SOURCE = "settlement-service";
     private static final String EVENT_TYPE_WALLET_CREDIT_REQUESTED = "account.wallet.credit.requested.v1";
-    private static final String EVENT_TYPE_WALLET_REFUND_REQUESTED = "account.wallet.refund.requested.v1";
     private static final String SCHEMA_BASE = "https://schemas.zero-project.io/";
     private static final String SCHEMA_WALLET_CREDIT_REQUESTED = SCHEMA_BASE + "account.wallet.credit-requested.v1.json";
-    private static final String SCHEMA_WALLET_REFUND_REQUESTED = SCHEMA_BASE + "account.wallet.refund-requested.v1.json";
     private static final String REASON_PAYOUT = "SETTLEMENT_PAYOUT";
     private static final String REASON_REFUND = "SETTLEMENT_REFUND";
 
@@ -72,37 +71,22 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
         }
         Instant requestedAt = Objects.requireNonNullElseGet(data.settledAt(), Instant::now);
 
-        String requestId = UUID.randomUUID().toString();
+        String requestId = deterministicRequestId(data, amount, payout ? REASON_PAYOUT : REASON_REFUND);
 
-        if (payout) {
-            WalletCreditRequestedData payload = new WalletCreditRequestedData(
-                    requestId,
-                    data.accountId(),
-                    data.accountId(),
-                    amount,
-                    data.currency(),
-                    data.betId(),
-                    REASON_PAYOUT,
-                    requestedAt,
-                    betSettled.eventId()
-            );
-            EventEnvelope<WalletCreditRequestedData> envelope = creditEnvelope(betSettled, data, payload, requestedAt);
-            persist(envelope, aggregateId(payload.walletId(), payload.accountId(), payload.referenceId()));
-        } else {
-            WalletRefundRequestedData payload = new WalletRefundRequestedData(
-                    requestId,
-                    data.accountId(),
-                    data.accountId(),
-                    amount,
-                    data.currency(),
-                    data.betId(),
-                    REASON_REFUND,
-                    requestedAt,
-                    betSettled.eventId()
-            );
-            EventEnvelope<WalletRefundRequestedData> envelope = refundEnvelope(betSettled, data, payload, requestedAt);
-            persist(envelope, aggregateId(payload.walletId(), payload.accountId(), payload.referenceId()));
-        }
+        String reason = payout ? REASON_PAYOUT : REASON_REFUND;
+        WalletCreditRequestedData payload = new WalletCreditRequestedData(
+                requestId,
+                data.accountId(),
+                data.accountId(),
+                amount,
+                data.currency(),
+                data.betId(),
+                reason,
+                requestedAt,
+                betSettled.eventId()
+        );
+        EventEnvelope<WalletCreditRequestedData> envelope = creditEnvelope(betSettled, data, payload, requestedAt);
+        persist(envelope, aggregateId(payload.walletId(), payload.accountId(), payload.referenceId()));
     }
 
     private EventEnvelope<WalletCreditRequestedData> creditEnvelope(EventEnvelope<BetSettledData> betSettled,
@@ -120,30 +104,6 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
                 .causationId(betSettled.eventId())
                 .partitionKey(determinePartitionKey(payload.walletId(), payload.accountId()))
                 .schemaRef(SCHEMA_WALLET_CREDIT_REQUESTED)
-                .schemaVersion("1")
-                .producedAt(Instant.now());
-        builder.addMetadata("reason", payload.reason());
-        if (payload.referenceId() != null) {
-            builder.addMetadata("referenceId", payload.referenceId());
-        }
-        return builder.build();
-    }
-
-    private EventEnvelope<WalletRefundRequestedData> refundEnvelope(EventEnvelope<BetSettledData> betSettled,
-                                                                    BetSettledData data,
-                                                                    WalletRefundRequestedData payload,
-                                                                    Instant occurredAt) {
-        EventEnvelope.Builder<WalletRefundRequestedData> builder = EventEnvelope.<WalletRefundRequestedData>builder(
-                        UUID.randomUUID().toString(),
-                        EVENT_TYPE_WALLET_REFUND_REQUESTED,
-                        "v1",
-                        occurredAt,
-                        SOURCE,
-                        payload)
-                .correlationId(data.betId())
-                .causationId(betSettled.eventId())
-                .partitionKey(determinePartitionKey(payload.walletId(), payload.accountId()))
-                .schemaRef(SCHEMA_WALLET_REFUND_REQUESTED)
                 .schemaVersion("1")
                 .producedAt(Instant.now());
         builder.addMetadata("reason", payload.reason());
@@ -192,6 +152,16 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
             return accountId;
         }
         return referenceId != null && !referenceId.isBlank() ? referenceId : UUID.randomUUID().toString();
+    }
+
+    private String deterministicRequestId(BetSettledData data, BigDecimal amount, String reason) {
+        String key = String.join(":",
+                "settlement-wallet-request",
+                Objects.requireNonNullElse(data.settlementId(), ""),
+                data.betId(),
+                reason,
+                amount.setScale(2, RoundingMode.HALF_UP).toPlainString());
+        return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     private Instant resolveCreatedAt(EventEnvelope<?> envelope) {

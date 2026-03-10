@@ -77,7 +77,9 @@ Mapped to HTTP 4xx/5xx for read APIs; Kafka DLQ embeds error with envelope snaps
 - `Race` stores **localStartTime** and **operatorStartTime** (design decision §62).
 
 ## 9) Rounding
-- Payouts **rounded down to nearest dollar** (truncate); refunds exact (design decision §72).
+- Canonical rounding policy is `docs/contracts/dividends/ROUNDING-POLICY.md`.
+- Dividend per unit: nearest `0.10` using `HALF_UP`.
+- Payout/refund amounts: rounded to currency minor units using `HALF_UP`.
 
 ## 10) Idempotency & Exactly-Once
 - `clientRequestId` (+ account/channel) for idempotent PlaceBet.  

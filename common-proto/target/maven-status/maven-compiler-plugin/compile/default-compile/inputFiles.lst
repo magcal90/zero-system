@@ -83,6 +83,9 @@
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceResultPublishedOuterClass.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceRunnerResult.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/race/v1/RaceRunnerResultOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/settlement/v1/BetAdjustmentComputed.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/settlement/v1/BetAdjustmentComputedOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/settlement/v1/BetAdjustmentComputedOuterClass.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/settlement/v1/LegOutcome.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/settlement/v1/LegSettled.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/settlement/v1/LegSettledOrBuilder.java
@@ -98,6 +101,15 @@
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/ticket/v1/TicketUpdated.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/ticket/v1/TicketUpdatedOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/ticket/v1/TicketUpdatedOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/ReceivableCreated.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/ReceivableCreatedOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/ReceivableCreatedOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/ReceivableReduced.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/ReceivableReducedOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/ReceivableReducedOuterClass.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/ReceivableSettled.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/ReceivableSettledOrBuilder.java
+/home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/ReceivableSettledOuterClass.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletCreditRequested.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletCreditRequestedOrBuilder.java
 /home/magcyh/projects/zero-system/common-proto/target/generated-sources/protobuf/java/com/zero/events/wallet/v1/WalletCreditRequestedOuterClass.java

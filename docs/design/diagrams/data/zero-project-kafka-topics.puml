@@ -7,12 +7,13 @@ skinparam roundcorner 8
 rectangle "Canonical Source\n/docs/contracts/events/event-catalog.yaml" as CATALOG
 
 rectangle "zero.event.evt.v1\n- race-opened (active)\n- race-result-corrected (planned)" as T_EVENT
-rectangle "zero.wagering.evt.v1\n- bet-placed (active)\n- roll-bet-placed (active)" as T_WAGERING_EVT
-rectangle "zero.wagering.cmd.v1\n- wallet-debit-requested (active)\n- wallet-refund-requested (active)" as T_WAGERING_CMD
+rectangle "zero.wagering.evt.v1\n- bet-placed (active)\n- roll-bet-placed (planned)" as T_WAGERING_EVT
+rectangle "zero.wagering.cmd.v1\n- no active cross-service contracts (catalog)" as T_WAGERING_CMD
 rectangle "zero.pool.evt.v1\n- bet-registered (active)\n- pool-snapshot (active)" as T_POOL
 rectangle "zero.dividend.evt.v1\n- dividend-declared (active)" as T_DIVIDEND
 rectangle "zero.settlement.evt.v1\n- settlement-completed (active)" as T_SETTLEMENT_EVT
-rectangle "zero.settlement.cmd.v1\n- wallet-credit-requested (active)" as T_SETTLEMENT_CMD
+rectangle "zero.settlement.cmd.v1\n- no active cross-service contracts (catalog)" as T_SETTLEMENT_CMD
+rectangle "zero.wallet.cmd.v1\n- wallet-debit-requested (active)\n- wallet-credit-requested (active)\n- wallet-refund-requested (active)" as T_WALLET_CMD
 rectangle "zero.wallet.evt.v1\n- wallet-debited (active)\n- wallet-debit-failed (active)\n- wallet-credited (planned)\n- wallet-refunded (planned)" as T_WALLET
 rectangle "zero.orchestrator.evt.v1\n- roll-bet-continued (active)\n- roll-bet-completed (active)" as T_ORCH
 
@@ -23,6 +24,7 @@ CATALOG --> T_POOL
 CATALOG --> T_DIVIDEND
 CATALOG --> T_SETTLEMENT_EVT
 CATALOG --> T_SETTLEMENT_CMD
+CATALOG --> T_WALLET_CMD
 CATALOG --> T_WALLET
 CATALOG --> T_ORCH
 

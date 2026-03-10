@@ -7,6 +7,9 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
+import com.zero.common.domain.events.wallet.ReceivableCreatedData;
+import com.zero.common.domain.events.wallet.ReceivableReducedData;
+import com.zero.common.domain.events.wallet.ReceivableSettledData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.wallet.dataaccess.OutboxEventEntity;
 import com.zero.wallet.dataaccess.OutboxEventRepository;
@@ -59,6 +62,24 @@ public class OutboxPublishingWalletEventGateway implements WalletEventGateway {
     @Override
     @Transactional
     public void publishWalletDebitFailed(EventEnvelope<WalletDebitFailedData> envelope) {
+        persist(envelope, envelope.payload().walletId());
+    }
+
+    @Override
+    @Transactional
+    public void publishReceivableCreated(EventEnvelope<ReceivableCreatedData> envelope) {
+        persist(envelope, envelope.payload().walletId());
+    }
+
+    @Override
+    @Transactional
+    public void publishReceivableReduced(EventEnvelope<ReceivableReducedData> envelope) {
+        persist(envelope, envelope.payload().walletId());
+    }
+
+    @Override
+    @Transactional
+    public void publishReceivableSettled(EventEnvelope<ReceivableSettledData> envelope) {
         persist(envelope, envelope.payload().walletId());
     }
 

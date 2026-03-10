@@ -40,6 +40,9 @@ public class RaceViewDataAccessMapper {
                     poolEntity.setTotalStakeCents(pool.totalStakeCents());
                     poolEntity.setTotalsUpdatedAt(pool.totalsUpdatedAt());
                     poolEntity.setDeclaredDividendCents(pool.declaredDividendCents());
+                    poolEntity.setDeclaredDividendAt(pool.declaredDividendAt());
+                    poolEntity.setSettledPayoutCents(pool.settledPayoutCents());
+                    poolEntity.setSettlementUpdatedAt(pool.settlementUpdatedAt());
                     return poolEntity;
                 })
                 .toList();
@@ -54,7 +57,12 @@ public class RaceViewDataAccessMapper {
                     if (poolEntity.getTotalsUpdatedAt() != null) {
                         pool.updateTotals(poolEntity.getTotalStakeCents(), poolEntity.getTotalsUpdatedAt());
                     }
-                    pool.declareDividend(poolEntity.getDeclaredDividendCents());
+                    if (poolEntity.getDeclaredDividendAt() != null) {
+                        pool.declareDividend(poolEntity.getDeclaredDividendCents(), poolEntity.getDeclaredDividendAt());
+                    }
+                    if (poolEntity.getSettlementUpdatedAt() != null) {
+                        pool.applySettledPayout(poolEntity.getSettledPayoutCents(), poolEntity.getSettlementUpdatedAt());
+                    }
                     return pool;
                 })
                 .toList();

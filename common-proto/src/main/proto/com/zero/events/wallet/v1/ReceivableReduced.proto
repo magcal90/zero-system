@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package com.zero.events.wallet.v1;
+
+option java_package = "com.zero.events.wallet.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "com/zero/events/common/v1/EventMetadata.proto";
+
+message ReceivableReduced {
+  message AllocationSource {
+    enum AllocationType {
+      ALLOCATION_TYPE_UNSPECIFIED = 0;
+      WINNING_CREDIT = 1;
+      TOPUP = 2;
+      ADJUSTMENT_CREDIT = 3;
+      OTHER = 4;
+    }
+
+    string transaction_id = 1;
+    AllocationType type = 2;
+  }
+
+  com.zero.events.common.v1.EventMetadata metadata = 1;
+  string receivable_id = 2;
+  string wallet_id = 3;
+  google.type.Money applied_amount = 4;
+  google.type.Money remaining_amount = 5;
+  AllocationSource allocation_source = 6;
+  google.protobuf.Timestamp occurred_at = 7;
+}

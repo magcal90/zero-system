@@ -22,7 +22,7 @@ The **Settlement Service** applies official **race results** and **dividends** t
 ## 4) Outputs
 - Active catalog outputs:
   - `settlement-completed` (`com.zero.events.settlement.v1.SettlementCompleted`) via `zero.settlement.evt.v1`
-  - `wallet-credit-requested` (`com.zero.events.wallet.v1.WalletCreditRequested`) via `zero.settlement.cmd.v1`
+  - `wallet-credit-requested` (`com.zero.events.wallet.v1.WalletCreditRequested`) via `zero.wallet.cmd.v1`
 - Additional domain events in this document are design intents and are not active unless added to `event-catalog.yaml`.
 
 ## 5) Resulting (Dividend Calculation)
@@ -31,7 +31,7 @@ The **Settlement Service** applies official **race results** and **dividends** t
 - Produces **Dividend** records with:
   - `poolId`, `product`, `ruleVersion`  
   - `winningSelections` (masks)  
-  - `dividendPerUnit` (Money) **rounded down** (truncate) (§72)  
+  - `dividendPerUnit` (Money) rounded using canonical policy in `docs/contracts/dividends/ROUNDING-POLICY.md`  
   - `declaredAt`, `basis` (snapshots hashes/ids)
 
 `DividendDeclared` payload excerpt:
@@ -50,15 +50,22 @@ The **Settlement Service** applies official **race results** and **dividends** t
 ## 6) Settlement Engine
 - Consumes `DividendDeclared` → fetches all **accepted bets** from Wagering projection / Bet Pool mapping.  
 - For each bet:
-  - **WIN**: `mask == winningMask` → payout = `unitPrice * dividendPerUnit` (truncate).  
-  - **PLACE**: `(mask & placeMask) != 0` → payout as per rule version (truncate).  
+  - **WIN**: `mask == winningMask` → payout = `unitPrice * dividendPerUnit`, rounded per canonical policy.  
+  - **PLACE**: `(mask & placeMask) != 0` → payout as per rule version, rounded per canonical policy.  
   - **Exotics**: evaluate combinations per product rules (BANKER/DOUBLE_BANKER/SYSTEM accounted during expansion).  
-- For online accounts: emit `WalletCreditRequested` (batched for efficiency) on `zero.settlement.cmd.v1`.  
+- For online accounts: emit `WalletCreditRequested` (batched for efficiency) on `zero.wallet.cmd.v1`.  
 - Additional per-bet or roll-bet settlement events are non-canonical until added to `event-catalog.yaml`.
 
 ## 7) Rectification & Re-Settlement
-- If a corrected result/dividend occurs: mark prior settlement batch **SUPERSEDED**, compute **delta payouts**, and process compensations via governed contracts.
+- RECT-002 mode: `COMPENSATING_DELTA_OPTION_B` (bounded foundation activation).
+- Corrected result contracts are active; this slice implements recognition and explicit gated/no-op behavior for downstream compensation paths not yet implemented.
+- Channel policy:
+  - Retail/cash payout is bettor-final (no negative recovery against bettor).
+  - Remote/account-wallet payout follows rectification delta policy and wallet recovery rules for negative deltas.
 - Maintain **immutable audit trail**; never delete events—use versioned corrections.
+- RECT-003 foundation: `BetAdjustmentComputed` emission is active for wallet/account-channel rectifiable bets when delta != 0.
+- DATA-002: rectifiability is persisted/propagated via explicit `payoutChannel` and `bettorFinality` fields (legacy `accountId` fallback is transitional only).
+- Wallet receivable lifecycle execution remains for later slices.
 
 ## 8) Persistence
 - `dividend` (poolId, product, ruleVersion, winningMasksJson, dividendPerUnit, currency, declaredAt, basisSnapshotId)  
@@ -75,7 +82,7 @@ The **Settlement Service** applies official **race results** and **dividends** t
 
 ### Produced
 - `zero.settlement.evt.v1` (`SettlementCompleted`)
-- `zero.settlement.cmd.v1` (`WalletCreditRequested`)
+- `zero.wallet.cmd.v1` (`WalletCreditRequested`)
 - Any additional produced events must first be registered in `docs/contracts/events/event-catalog.yaml`.
 
 ## 10) Read APIs (internal)
@@ -88,10 +95,10 @@ Public-facing read access is served by Event Info Service aggregating these proj
 ## 11) Configuration
 ```yaml
 settlement:
-  rounding: TRUNCATE
+  rounding: HALF_UP_MINOR_UNITS
   batchSize: 5000
   wallet:
-    creditTopic: zero.settlement.cmd.v1
+    creditTopic: zero.wallet.cmd.v1
   outbox:
     maxAttempts: 10
   rectification:

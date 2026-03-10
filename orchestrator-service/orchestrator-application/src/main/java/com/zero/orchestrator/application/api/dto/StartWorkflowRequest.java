@@ -4,15 +4,24 @@ import com.zero.orchestrator.application.port.in.command.StartWorkflowCommand;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
 public record StartWorkflowRequest(@NotNull UUID workflowId,
                                    @NotNull UUID betId,
                                    @Min(1) int totalLegs,
-                                   Instant occurredAt) {
+                                   Instant occurredAt,
+                                   BigDecimal initialStakeAmount,
+                                   String currency) {
+    public StartWorkflowRequest(UUID workflowId,
+                                UUID betId,
+                                int totalLegs,
+                                Instant occurredAt) {
+        this(workflowId, betId, totalLegs, occurredAt, BigDecimal.ZERO, "SGD");
+    }
 
     public StartWorkflowCommand toCommand() {
-        return new StartWorkflowCommand(workflowId, betId, totalLegs, occurredAt);
+        return new StartWorkflowCommand(workflowId, betId, totalLegs, occurredAt, initialStakeAmount, currency);
     }
 }

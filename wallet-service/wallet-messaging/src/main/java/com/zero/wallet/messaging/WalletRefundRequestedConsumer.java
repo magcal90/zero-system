@@ -16,6 +16,9 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
+import java.util.Set;
+
 /**
  * Consumes wallet refund requests (e.g. voided bets) and invokes the wallet application layer.
  */
@@ -23,7 +26,10 @@ import org.springframework.stereotype.Component;
 public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefundRequestedData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WalletRefundRequestedConsumer.class);
-    private static final String EVENT_TYPE = "account.wallet.refund.requested.v1";
+    private static final Set<String> EVENT_TYPES = Set.of(
+            "account.wallet.refund.requested.v1",
+            "account.wallet.refund-requested.v1"
+    );
 
     private final WalletApplicationService walletApplicationService;
     private final WalletCommandDeadLetterPublisher deadLetterPublisher;
@@ -39,7 +45,7 @@ public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefu
 
     @KafkaListener(topics = KafkaTopics.WALLET_COMMANDS, groupId = "wallet-refund-requests")
     public void onMessage(@Payload EventEnvelope<WalletRefundRequestedData> envelope) {
-        if (!EVENT_TYPE.equals(envelope.eventType())) {
+        if (!EVENT_TYPES.contains(envelope.eventType())) {
             LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
             return;
         }
@@ -56,7 +62,7 @@ public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefu
                 payload.referenceId(),
                 payload.reason(),
                 payload.currency(),
-                envelope.correlationId()
+                resolveCorrelationId(envelope, payload)
         );
         try {
             walletApplicationService.refund(command);
@@ -66,7 +72,21 @@ public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefu
             LOGGER.info("Wallet {} not found for refund reference {}", command.walletId(), command.referenceId());
         } catch (RuntimeException ex) {
             LOGGER.error("Wallet refund command failed unexpectedly for wallet {} ref {}", command.walletId(), command.referenceId(), ex);
-            deadLetterPublisher.publish(envelope, "SYSTEM_ERROR", command.referenceId(), ex);
+            deadLetterPublisher.publish(envelope, "SYSTEM_ERROR", resolveIdempotencyKey(payload), ex);
         }
+    }
+
+    private String resolveCorrelationId(EventEnvelope<WalletRefundRequestedData> envelope,
+                                        WalletRefundRequestedData payload) {
+        return Optional.ofNullable(envelope.correlationId())
+                .filter(id -> !id.isBlank())
+                .orElseGet(() -> payload.correlationId() != null ? payload.correlationId() : payload.requestId());
+    }
+
+    private String resolveIdempotencyKey(WalletRefundRequestedData payload) {
+        if (payload.requestId() != null && !payload.requestId().isBlank()) {
+            return payload.requestId();
+        }
+        return payload.referenceId();
     }
 }

@@ -35,6 +35,15 @@ public class RacePoolViewEntity {
     @Column(name = "DECLARED_DIVIDEND_CENTS", nullable = false)
     private long declaredDividendCents;
 
+    @Column(name = "DECLARED_DIVIDEND_AT")
+    private Instant declaredDividendAt;
+
+    @Column(name = "SETTLED_PAYOUT_CENTS", nullable = false)
+    private long settledPayoutCents;
+
+    @Column(name = "SETTLEMENT_UPDATED_AT")
+    private Instant settlementUpdatedAt;
+
     public UUID getPoolId() {
         return poolId;
     }
@@ -81,5 +90,29 @@ public class RacePoolViewEntity {
 
     public void setDeclaredDividendCents(long declaredDividendCents) {
         this.declaredDividendCents = declaredDividendCents;
+    }
+
+    public Instant getDeclaredDividendAt() {
+        return declaredDividendAt;
+    }
+
+    public void setDeclaredDividendAt(Instant declaredDividendAt) {
+        this.declaredDividendAt = declaredDividendAt;
+    }
+
+    public long getSettledPayoutCents() {
+        return settledPayoutCents;
+    }
+
+    public void setSettledPayoutCents(long settledPayoutCents) {
+        this.settledPayoutCents = settledPayoutCents;
+    }
+
+    public Instant getSettlementUpdatedAt() {
+        return settlementUpdatedAt;
+    }
+
+    public void setSettlementUpdatedAt(Instant settlementUpdatedAt) {
+        this.settlementUpdatedAt = settlementUpdatedAt;
     }
 }

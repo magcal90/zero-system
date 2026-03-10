@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.Any;
 import com.google.protobuf.Timestamp;
+import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
 import com.zero.wagering.messaging.command.PlaceBetCommandMessage;
@@ -40,9 +41,7 @@ class PlaceBetCommandConsumer {
         this.placeBetApplicationService = placeBetApplicationService;
     }
 
-    private static final String COMMAND_TOPIC = "zero.wagering.cmd.v1";
-
-    @KafkaListener(topics = COMMAND_TOPIC, groupId = "wagering-place-bet")
+    @KafkaListener(topics = KafkaTopics.WAGERING_COMMANDS, groupId = "wagering-place-bet")
     public void onMessage(@Payload byte[] message, ConsumerRecord<String, byte[]> record) {
         try {
             com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(message);

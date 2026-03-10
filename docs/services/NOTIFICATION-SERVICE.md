@@ -10,9 +10,13 @@
 
 ## Inputs (Kafka)
 - `RaceOpened` (from Event Service via `zero.event.evt.v1`)
+- `RaceResultPublished` (from Event Service via `zero.event.evt.v1`)
+- `RaceResultCorrected` (from Event Service via `zero.event.evt.v1`)
 - `RollBetContinued` (from Orchestrator via `zero.orchestrator.evt.v1`)
 - `RollBetCompleted` (from Orchestrator via `zero.orchestrator.evt.v1`)
 - Canonical source for active subscriptions is `docs/contracts/events/event-catalog.yaml`.
+- Canonical roll-bet envelope `event_type` values are `roll-bet.continued.v1` and `roll-bet.completed.v1`.
+- Temporary compatibility: legacy `roll-bet-continued` / `roll-bet-completed` are accepted during migration.
 
 ## Outputs
 - No active outbound Kafka integration contract is currently cataloged for Notification Service.
@@ -27,9 +31,11 @@
 ## Message Mapping
 | Domain Event | Template | Default Channels |
 |--------------|----------|------------------|
-| RaceOpened | `race_opened` | WebSocket |
-| RollBetContinued | `rollbet_continued` | WebSocket, WebPush (opt-in) |
-| RollBetCompleted | `rollbet_completed` | Email, WebSocket |
+| RaceOpened | `race_opened` | Webhook |
+| RaceResultPublished | `race_result_published` | Webhook |
+| RaceResultCorrected | `race_result_corrected` | Webhook |
+| RollBetContinued | `rollbet_continued` | Email |
+| RollBetCompleted | `rollbet_completed` | Email, SMS, Webhook |
 
 Templates are parameterized. See `common-proto/src/main/proto/com/zero/events/notification/v1/*.proto` and `templates/*.md`.
 

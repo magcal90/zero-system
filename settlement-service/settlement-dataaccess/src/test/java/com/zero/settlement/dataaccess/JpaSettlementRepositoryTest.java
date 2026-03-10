@@ -45,6 +45,9 @@ class JpaSettlementRepositoryTest {
     @Autowired
     private SettlementRepository repository;
 
+    @Autowired
+    private BetSettlementJpaRepository betSettlementRepository;
+
     @SpringBootApplication
     static class TestApplication {
     }
@@ -58,7 +61,9 @@ class JpaSettlementRepositoryTest {
                 "pool-1",
                 1,
                 new BigDecimal("10.00"),
-                "HKD"
+                "HKD",
+                "WALLET_ACCOUNT",
+                "RECTIFIABLE"
         );
         repository.saveBet(bet);
 
@@ -76,13 +81,30 @@ class JpaSettlementRepositoryTest {
         repository.recordSettlement(
                 "settlement-1",
                 "pool-1",
+                "race-1",
                 loaded,
                 List.of(outcome),
                 new BigDecimal("123.00"),
                 "HKD",
-                Instant.parse("2025-01-01T00:05:00Z")
+                Instant.parse("2025-01-01T00:05:00Z"),
+                1,
+                1,
+                0
         );
 
         assertThat(repository.findBetsByPoolId("pool-1")).isEmpty();
+        List<BetSettlementEntity> stored = betSettlementRepository.findByPoolIdAndDividendVersionOrderByBetIdAsc("pool-1", 1);
+        assertThat(stored).hasSize(1);
+        BetSettlementEntity first = stored.getFirst();
+        assertThat(first.getTicketId()).isEqualTo("ticket-1");
+        assertThat(first.getAccountId()).isEqualTo("acct-1");
+        assertThat(first.getRaceId()).isEqualTo("race-1");
+        assertThat(first.getSelectionIndex()).isEqualTo(1);
+        assertThat(first.getStake()).isEqualByComparingTo("10.00");
+        assertThat(first.getResultVersion()).isEqualTo(1);
+        assertThat(first.getDividendVersion()).isEqualTo(1);
+        assertThat(first.getPreviousDividendVersion()).isZero();
+        assertThat(first.getPayoutChannel()).isEqualTo("WALLET_ACCOUNT");
+        assertThat(first.getBettorFinality()).isEqualTo("RECTIFIABLE");
     }
 }

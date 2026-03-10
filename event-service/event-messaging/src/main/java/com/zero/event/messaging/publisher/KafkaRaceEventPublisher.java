@@ -1,8 +1,7 @@
 package com.zero.event.messaging.publisher;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.KafkaEventPublisher;
+import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.pool.PoolActivatedData;
 import com.zero.common.domain.events.pool.PoolCancelledData;
@@ -22,17 +21,13 @@ import com.zero.event.domain.event.RaceDomainEvent;
 import com.zero.event.domain.event.RaceOpenedEvent;
 import com.zero.event.domain.event.RaceResultPublishedEvent;
 import com.zero.event.domain.model.LifecycleMetadata;
-import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -41,31 +36,11 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
     private static final Logger log = LoggerFactory.getLogger(KafkaRaceEventPublisher.class);
     private static final String SOURCE_SERVICE = "event-service";
     private static final String EVENT_VERSION = "v1";
-    private static final String SCHEMA_BASE = "https://schemas.zero-project.io/";
-    private static final String SCHEMA_POOL_ACTIVATED = SCHEMA_BASE + "pool.activated.v1.json";
-    private static final String SCHEMA_POOL_CANCELLED = SCHEMA_BASE + "pool.cancelled.v1.json";
-    private static final String SCHEMA_RACE_CREATED = SCHEMA_BASE + "race.created.v1.json";
-    private static final String SCHEMA_RACE_OPENED = SCHEMA_BASE + "race.opened.v1.json";
-    private static final String SCHEMA_RACE_CLOSED = SCHEMA_BASE + "race.closed.v1.json";
-    private static final String SCHEMA_RACE_RESULT = SCHEMA_BASE + "race.result.v1.json";
-    private static final String SCHEMA_RACE_CANCELLED = SCHEMA_BASE + "race.abandoned.v1.json";
-    private static final String TOPIC_POOL_ACTIVATED = "pool.activated";
-    private static final String TOPIC_POOL_CANCELLED = "pool.cancelled";
-    private static final String TOPIC_RACE_CREATED = "race.created";
-    private static final String TOPIC_RACE_OPENED = "race.opened";
-    private static final String TOPIC_RACE_CLOSED = "race.closed";
-    private static final String TOPIC_RACE_RESULT = "race.result";
-    private static final String TOPIC_RACE_CANCELLED = "race.abandoned";
+    private static final String EVENT_TOPIC = KafkaTopics.EVENT_EVENTS;
 
-    private final KafkaTemplate<String, String> kafkaTemplate;
-    private final ObjectMapper objectMapper;
     private final KafkaEventPublisher kafkaEventPublisher;
 
-    public KafkaRaceEventPublisher(KafkaTemplate<String, String> kafkaTemplate,
-                                   ObjectMapper objectMapper,
-                                   KafkaEventPublisher kafkaEventPublisher) {
-        this.kafkaTemplate = kafkaTemplate;
-        this.objectMapper = objectMapper;
+    public KafkaRaceEventPublisher(KafkaEventPublisher kafkaEventPublisher) {
         this.kafkaEventPublisher = kafkaEventPublisher;
     }
 
@@ -78,28 +53,8 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
             if (publishRaceEvents(event)) {
                 continue;
             }
-            OutboundMessage message = mapEvent(event);
-            if (message == null) {
-                log.debug("Skipping event {} because no topic mapping found", event.getClass().getSimpleName());
-                continue;
-            }
-            try {
-                String payload = objectMapper.writeValueAsString(message.envelope());
-                ProducerRecord<String, String> record = new ProducerRecord<>(
-                        message.topic(),
-                        message.key(),
-                        payload
-                );
-                kafkaTemplate.send(record);
-                log.debug("Published event {} to topic {}", event.eventId(), message.topic());
-            } catch (JsonProcessingException e) {
-                throw new RaceEventPublishingException("Failed to serialize event %s".formatted(event), e);
-            }
+            log.debug("Skipping event {} because no topic mapping found", event.getClass().getSimpleName());
         }
-    }
-
-    private OutboundMessage mapEvent(RaceDomainEvent event) {
-        return null;
     }
 
     private boolean publishPoolLifecycleEvent(RaceDomainEvent event) {
@@ -111,9 +66,8 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
                     activated.occurredAt()
             );
             publishEnvelope(
-                    TOPIC_POOL_ACTIVATED,
+                    EVENT_TOPIC,
                     "pool.activated.v1",
-                    SCHEMA_POOL_ACTIVATED,
                     activated.poolId().toString(),
                     activated.eventId(),
                     activated.occurredAt(),
@@ -131,9 +85,8 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
                     cancelled.occurredAt()
             );
             publishEnvelope(
-                    TOPIC_POOL_CANCELLED,
+                    EVENT_TOPIC,
                     "pool.cancelled.v1",
-                    SCHEMA_POOL_CANCELLED,
                     cancelled.poolId().toString(),
                     cancelled.eventId(),
                     cancelled.occurredAt(),
@@ -157,9 +110,8 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
                     created.occurredAt()
             );
             publishEnvelope(
-                    TOPIC_RACE_CREATED,
+                    EVENT_TOPIC,
                     "race.created.v1",
-                    SCHEMA_RACE_CREATED,
                     created.raceId().toString(),
                     created.eventId(),
                     created.occurredAt(),
@@ -178,9 +130,8 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
                     opened.occurredAt()
             );
             publishEnvelope(
-                    TOPIC_RACE_OPENED,
+                    EVENT_TOPIC,
                     "race.opened.v1",
-                    SCHEMA_RACE_OPENED,
                     opened.raceId().toString(),
                     opened.eventId(),
                     opened.occurredAt(),
@@ -198,9 +149,8 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
                     cancelled.occurredAt()
             );
             publishEnvelope(
-                    TOPIC_RACE_CANCELLED,
+                    EVENT_TOPIC,
                     "race.abandoned.v1",
-                    SCHEMA_RACE_CANCELLED,
                     cancelled.raceId().toString(),
                     cancelled.eventId(),
                     cancelled.occurredAt(),
@@ -217,9 +167,8 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
                     "RACE_CLOSED"
             );
             publishEnvelope(
-                    TOPIC_RACE_CLOSED,
+                    EVENT_TOPIC,
                     "race.closed.v1",
-                    SCHEMA_RACE_CLOSED,
                     closed.raceId().toString(),
                     closed.eventId(),
                     closed.occurredAt(),
@@ -237,9 +186,8 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
                     resultPublished.sourceSystem()
             );
             publishEnvelope(
-                    TOPIC_RACE_RESULT,
+                    EVENT_TOPIC,
                     "race.result.v1",
-                    SCHEMA_RACE_RESULT,
                     resultPublished.raceId().toString(),
                     resultPublished.eventId(),
                     resultPublished.occurredAt(),
@@ -253,7 +201,6 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
 
     private <T> void publishEnvelope(String topic,
                                      String eventType,
-                                     String schemaRef,
                                      String partitionKey,
                                      UUID eventId,
                                      Instant occurredAt,
@@ -269,8 +216,6 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
                             payload)
                     .correlationId(resolveCorrelationId(metadata, partitionKey))
                     .partitionKey(partitionKey)
-                    .schemaRef(schemaRef)
-                    .schemaVersion("1")
                     .producedAt(occurredAt);
 
             if (metadata != null && metadata.causationId() != null) {
@@ -309,33 +254,5 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
             placings.add(new RaceRunnerResult(position++, runner, false));
         }
         return placings;
-    }
-
-    private LegacyEventEnvelope envelope(String eventType,
-                                         UUID eventId,
-                                         Instant occurredAt,
-                                         LifecycleMetadata metadata,
-                                         Map<String, Object> payload) {
-        return new LegacyEventEnvelope(
-                eventId,
-                eventType,
-                occurredAt,
-                SOURCE_SERVICE,
-                metadata.correlationId(),
-                metadata.causationId(),
-                payload
-        );
-    }
-
-    private record OutboundMessage(String topic, String key, LegacyEventEnvelope envelope) {
-    }
-
-    private record LegacyEventEnvelope(UUID eventId,
-                                       String eventType,
-                                       Instant occurredAt,
-                                       String sourceService,
-                                       String correlationId,
-                                       String causationId,
-                                       Map<String, Object> payload) {
     }
 }

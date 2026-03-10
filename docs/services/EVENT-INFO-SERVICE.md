@@ -6,6 +6,7 @@
 ## Inputs (Kafka)
 - Active catalog inputs:
   - `RaceOpened` (Event Service)
+  - `RaceResultPublished`, `RaceResultCorrected` (Event Service)
   - `BetPlaced`, `BetRegistered` (Wagering/Pool)
   - `DividendDeclared` (Dividend Service)
   - `SettlementCompleted` (Settlement Service)
@@ -14,6 +15,10 @@
 
 ## Outputs
 - **REST API** per `docs/specs/openapi/event-info-service.openapi.yaml` (canonical current contract).
+  - Canonical base path: `/api/v1/event-info`
+  - Active endpoints:
+    - `GET /api/v1/event-info/races`
+    - `GET /api/v1/event-info/races/{raceId}`
 - Public projection cache updated from Kafka streams.
 - GraphQL/SSE are planned and not part of the active canonical contract set.
 

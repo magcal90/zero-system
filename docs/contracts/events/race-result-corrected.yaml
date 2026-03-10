@@ -1,6 +1,6 @@
 schema: RaceResultCorrected
 version: 1
-status: planned
+status: active
 description: >
   Legacy documentation stub. Canonical payload contract is protobuf and event-catalog entry.
 
@@ -9,3 +9,12 @@ canonical:
   protoPath: ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceResultCorrected.proto
   protoMessage: com.zero.events.race.v1.RaceResultCorrected
   catalog: docs/contracts/events/event-catalog.yaml
+
+activation:
+  group: rectification-v1
+  mode: COMPENSATING_DELTA_OPTION_B
+  requires:
+    - bet-adjustment-computed
+    - receivable-created
+    - receivable-reduced
+    - receivable-settled

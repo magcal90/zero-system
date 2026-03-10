@@ -5,6 +5,8 @@ import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.bets.BetSettlementStatus;
+import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
+import com.zero.common.domain.events.settlement.BetAdjustmentReason;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
 import com.zero.settlement.dataaccess.OutboxEventEntity;
 import com.zero.settlement.dataaccess.OutboxEventRepository;
@@ -104,5 +106,45 @@ class OutboxPublishingSettlementEventGatewayTest {
         assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
         assertThat(entity.getPayload()).contains("\"eventType\":\"betting.settlement.completed.v1\"");
         assertThat(entity.getCreatedAt()).isNotNull();
+    }
+
+    @Test
+    void persistsBetAdjustmentComputedOutboxEvent() {
+        BetAdjustmentComputedData payload = new BetAdjustmentComputedData(
+                "bet-44",
+                "ticket-44",
+                "acct-44",
+                "race-44",
+                "pool-44",
+                1,
+                2,
+                new BigDecimal("20.00"),
+                new BigDecimal("15.00"),
+                new BigDecimal("-5.00"),
+                BetAdjustmentReason.RESULT_RECTIFIED,
+                Instant.parse("2025-01-06T10:30:00Z"),
+                "HKD",
+                "WALLET_ACCOUNT",
+                "RECTIFIABLE"
+        );
+        EventEnvelope<BetAdjustmentComputedData> envelope = new EventEnvelope<>(
+                "adj-44",
+                "bet-adjustment.computed.v1",
+                "v1",
+                payload.occurredAt(),
+                payload.poolId(),
+                "settlement-service",
+                payload
+        );
+
+        gateway.publishBetAdjustmentComputed(envelope);
+
+        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(outboxRepository).save(captor.capture());
+        OutboxEventEntity entity = captor.getValue();
+        assertThat(entity.getAggregateId()).isEqualTo("bet-44");
+        assertThat(entity.getEventType()).isEqualTo("bet-adjustment.computed.v1");
+        assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
+        assertThat(entity.getPayload()).contains("\"eventType\":\"bet-adjustment.computed.v1\"");
     }
 }

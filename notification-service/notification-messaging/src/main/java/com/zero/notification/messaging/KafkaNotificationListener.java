@@ -1,7 +1,13 @@
 package com.zero.notification.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.race.RaceOpenedData;
+import com.zero.common.domain.events.race.RaceResultCorrectedData;
+import com.zero.common.domain.events.race.RaceResultPublishedData;
 import com.zero.notification.application.port.in.command.ScheduleNotificationCommand;
 import com.zero.notification.application.service.NotificationService;
 import com.zero.notification.domain.model.NotificationChannel;
@@ -13,17 +19,34 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Component
 public class KafkaNotificationListener {
 
     private static final Logger log = LoggerFactory.getLogger(KafkaNotificationListener.class);
+    private static final String EVENT_TYPE_RACE_OPENED = "race.opened.v1";
+    private static final String EVENT_TYPE_RACE_RESULT_PUBLISHED = "race.result.published.v1";
+    private static final String EVENT_TYPE_RACE_RESULT_CORRECTED = "race.result.corrected.v1";
+    private static final String EVENT_TYPE_ROLL_BET_CONTINUED = "roll-bet.continued.v1";
+    private static final String EVENT_TYPE_ROLL_BET_CONTINUED_LEGACY = "roll-bet-continued";
+    private static final String EVENT_TYPE_ROLL_BET_COMPLETED = "roll-bet.completed.v1";
+    private static final String EVENT_TYPE_ROLL_BET_COMPLETED_LEGACY = "roll-bet-completed";
+    private static final int MAX_RECENT_DEDUP_KEYS = 10_000;
 
     private final ObjectMapper objectMapper;
     private final NotificationService notificationService;
     private final NotificationChannelSettings channelSettings;
+    private final Map<String, Boolean> dedupKeys = Collections.synchronizedMap(new LinkedHashMap<>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+            return size() > MAX_RECENT_DEDUP_KEYS;
+        }
+    });
 
     public KafkaNotificationListener(ObjectMapper objectMapper,
                                      NotificationService notificationService,
@@ -33,10 +56,11 @@ public class KafkaNotificationListener {
         this.channelSettings = channelSettings;
     }
 
-    @KafkaListener(topics = {"workflow.completed", "workflow.failed"}, groupId = "notification-service")
+    @KafkaListener(topics = {KafkaTopics.ORCHESTRATOR_EVENTS, KafkaTopics.EVENT_EVENTS}, groupId = "notification-service")
     public void consume(@Payload String message, ConsumerRecord<String, String> record) {
         try {
-            EventEnvelope envelope = objectMapper.readValue(message, EventEnvelope.class);
+            EventEnvelope<Map<String, Object>> envelope = readEnvelope(message);
+            validateEnvelope(envelope);
             dispatch(envelope);
         } catch (JsonProcessingException e) {
             log.error("Failed to parse notification event from {}: {}", record.topic(), e.getMessage(), e);
@@ -45,50 +69,119 @@ public class KafkaNotificationListener {
         }
     }
 
-    private void dispatch(EventEnvelope envelope) {
+    private EventEnvelope<Map<String, Object>> readEnvelope(String message) throws JsonProcessingException {
+        JavaType envelopeType = objectMapper.getTypeFactory()
+                .constructParametricType(EventEnvelope.class, Map.class);
+        return objectMapper.readValue(message, envelopeType);
+    }
+
+    private void validateEnvelope(EventEnvelope<Map<String, Object>> envelope) {
+        requireNonBlank(envelope.eventId(), "eventId");
+        requireNonBlank(envelope.eventType(), "eventType");
+        requireNonBlank(envelope.eventVersion(), "eventVersion");
+        requireNonBlank(envelope.source(), "source");
+        requireNonBlank(envelope.correlationId(), "correlationId");
+        Objects.requireNonNull(envelope.occurredAt(), "occurredAt must not be null");
+        Objects.requireNonNull(envelope.producedAt(), "producedAt must not be null");
+        Objects.requireNonNull(envelope.payload(), "payload must not be null");
+        if (!"v1".equals(envelope.eventVersion())) {
+            throw new IllegalArgumentException("Unsupported eventVersion: " + envelope.eventVersion());
+        }
+    }
+
+    private void requireNonBlank(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " must not be blank");
+        }
+    }
+
+    private void dispatch(EventEnvelope<Map<String, Object>> envelope) {
         Map<String, Object> payload = envelope.payload();
         if (payload == null) {
             log.debug("Payload missing for event type {}", envelope.eventType());
             return;
         }
         switch (envelope.eventType()) {
-            case "workflow.completed" -> {
-                String workflowId = safeString(payload.get("workflowId"));
-                scheduleNotification(workflowId,
-                        channelSettings.emailRecipient(),
-                        NotificationChannel.EMAIL,
-                        "Workflow %s completed successfully".formatted(workflowId),
-                        envelope.occurredAt());
-                scheduleNotification(workflowId,
+            case EVENT_TYPE_RACE_OPENED -> {
+                RaceOpenedData opened = objectMapper.convertValue(payload, RaceOpenedData.class);
+                String workflowId = safeString(opened.raceId());
+                String message = "Race %s opened for betting".formatted(workflowId);
+                scheduleNotification(envelope.eventId(),
+                        workflowId,
                         channelSettings.webhookEndpoint(),
                         NotificationChannel.WEBHOOK,
-                        "Workflow %s completed successfully".formatted(workflowId),
+                        message,
                         envelope.occurredAt());
             }
-            case "workflow.failed" -> {
-                String workflowId = safeString(payload.get("workflowId"));
-                String reason = safeString(payload.get("reason"));
-                scheduleNotification(workflowId,
-                        channelSettings.emailRecipient(),
-                        NotificationChannel.EMAIL,
-                        "Workflow %s failed: %s".formatted(workflowId, reason),
-                        envelope.occurredAt());
-                scheduleNotification(workflowId,
-                        channelSettings.smsRecipient(),
-                        NotificationChannel.SMS,
-                        "Workflow %s failed: %s".formatted(workflowId, reason),
-                        envelope.occurredAt());
-                scheduleNotification(workflowId,
+            case EVENT_TYPE_RACE_RESULT_PUBLISHED -> {
+                RaceResultPublishedData result = objectMapper.convertValue(payload, RaceResultPublishedData.class);
+                String workflowId = safeString(result.raceId());
+                String message = "Race %s result published".formatted(workflowId);
+                scheduleNotification(envelope.eventId(),
+                        workflowId,
                         channelSettings.webhookEndpoint(),
                         NotificationChannel.WEBHOOK,
-                        "Workflow %s failed: %s".formatted(workflowId, reason),
+                        message,
+                        envelope.occurredAt());
+            }
+            case EVENT_TYPE_RACE_RESULT_CORRECTED -> {
+                RaceResultCorrectedData corrected = objectMapper.convertValue(payload, RaceResultCorrectedData.class);
+                String workflowId = safeString(corrected.raceId());
+                String message = "Race %s result corrected".formatted(workflowId);
+                scheduleNotification(envelope.eventId(),
+                        workflowId,
+                        channelSettings.webhookEndpoint(),
+                        NotificationChannel.WEBHOOK,
+                        message,
+                        envelope.occurredAt());
+            }
+            case EVENT_TYPE_ROLL_BET_CONTINUED, EVENT_TYPE_ROLL_BET_CONTINUED_LEGACY -> {
+                if (EVENT_TYPE_ROLL_BET_CONTINUED_LEGACY.equals(envelope.eventType())) {
+                    log.warn("Received legacy eventType {}. Canonical is {}", EVENT_TYPE_ROLL_BET_CONTINUED_LEGACY,
+                            EVENT_TYPE_ROLL_BET_CONTINUED);
+                }
+                String workflowId = resolveWorkflowId(payload);
+                String toLeg = safeString(payload.get("toLeg"));
+                scheduleNotification(envelope.eventId(),
+                        workflowId,
+                        channelSettings.emailRecipient(),
+                        NotificationChannel.EMAIL,
+                        "Roll bet %s continued to leg %s".formatted(workflowId, toLeg),
+                        envelope.occurredAt());
+            }
+            case EVENT_TYPE_ROLL_BET_COMPLETED, EVENT_TYPE_ROLL_BET_COMPLETED_LEGACY -> {
+                if (EVENT_TYPE_ROLL_BET_COMPLETED_LEGACY.equals(envelope.eventType())) {
+                    log.warn("Received legacy eventType {}. Canonical is {}", EVENT_TYPE_ROLL_BET_COMPLETED_LEGACY,
+                            EVENT_TYPE_ROLL_BET_COMPLETED);
+                }
+                String workflowId = resolveWorkflowId(payload);
+                String status = safeString(payload.get("status"));
+                String message = "Roll bet %s completed with status %s".formatted(workflowId, status);
+                scheduleNotification(envelope.eventId(),
+                        workflowId,
+                        channelSettings.emailRecipient(),
+                        NotificationChannel.EMAIL,
+                        message,
+                        envelope.occurredAt());
+                scheduleNotification(envelope.eventId(),
+                        workflowId,
+                        channelSettings.smsRecipient(),
+                        NotificationChannel.SMS,
+                        message,
+                        envelope.occurredAt());
+                scheduleNotification(envelope.eventId(),
+                        workflowId,
+                        channelSettings.webhookEndpoint(),
+                        NotificationChannel.WEBHOOK,
+                        message,
                         envelope.occurredAt());
             }
             default -> log.debug("Ignoring unsupported event type {}", envelope.eventType());
         }
     }
 
-    private void scheduleNotification(String workflowId,
+    private void scheduleNotification(String eventId,
+                                       String workflowId,
                                        String recipient,
                                        NotificationChannel channel,
                                        String message,
@@ -99,6 +192,10 @@ public class KafkaNotificationListener {
         }
         if (recipient == null || recipient.isBlank()) {
             log.warn("Recipient missing for channel {} on workflow {}", channel, workflowId);
+            return;
+        }
+        if (!markFirstTrigger(eventId, channel, recipient)) {
+            log.debug("Duplicate notification trigger ignored for event {} channel {}", eventId, channel);
             return;
         }
         UUID workflowUuid;
@@ -118,14 +215,20 @@ public class KafkaNotificationListener {
         notificationService.scheduleNotification(command);
     }
 
-    private UUID uuid(Object value) {
-        if (value instanceof UUID uuid) {
-            return uuid;
+    private boolean markFirstTrigger(String eventId, NotificationChannel channel, String recipient) {
+        String key = eventId + "|" + channel.name() + "|" + recipient;
+        synchronized (dedupKeys) {
+            if (dedupKeys.containsKey(key)) {
+                return false;
+            }
+            dedupKeys.put(key, Boolean.TRUE);
+            return true;
         }
-        if (value instanceof String str && !str.isBlank()) {
-            return UUID.fromString(str);
-        }
-        throw new IllegalArgumentException("Value %s is not a UUID".formatted(value));
+    }
+
+    private String resolveWorkflowId(Map<String, Object> payload) {
+        Object value = payload.getOrDefault("rollBetId", payload.get("workflowId"));
+        return safeString(value);
     }
 
     private String safeString(Object value) {

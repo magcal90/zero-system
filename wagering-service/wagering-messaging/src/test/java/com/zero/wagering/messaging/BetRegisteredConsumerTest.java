@@ -2,6 +2,8 @@ package com.zero.wagering.messaging;
 
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.ticket.TicketIssuedData;
@@ -35,13 +37,16 @@ class BetRegisteredConsumerTest {
     private RecordingSagaRepository sagaRepository;
     private RecordingPlaceBetApplicationService applicationService;
     private BetRegisteredConsumer consumer;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         consumer = new BetRegisteredConsumer(
                 applicationService,
+                envelopeMapper,
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -80,7 +85,7 @@ class BetRegisteredConsumerTest {
                 betRegistered
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertTrue(applicationService.handleCalled);
     }

@@ -1,7 +1,14 @@
 schema: BetAdjustmentComputed
 version: 1
+status: active
 description: >
-  Emitted by Settlement when a dividend version changes and per-bet payout deltas are computed.
+  Canonical rectification adjustment contract emitted by Settlement when dividend versions change and per-bet payout deltas are computed.
+
+canonical:
+  eventName: bet-adjustment-computed
+  protoPath: ../../../common-proto/src/main/proto/com/zero/events/settlement/v1/BetAdjustmentComputed.proto
+  protoMessage: com.zero.events.settlement.v1.BetAdjustmentComputed
+  catalog: docs/contracts/events/event-catalog.yaml
 
 fields:
   eventId:    { type: string, required: true }
@@ -25,6 +32,20 @@ fields:
     type: enum
     required: true
     values: [RESULT_RECTIFIED, OTHER]
+  payoutChannel:
+    type: enum
+    required: true
+    values: [WALLET_ACCOUNT, RETAIL_CASH]
+  bettorFinality:
+    type: enum
+    required: true
+    values: [RECTIFIABLE, BETTOR_FINAL]
 
 idempotency:
   key: "betId+poolId+fromDividendVersion+toDividendVersion"
+
+activation:
+  group: rectification-v1
+  requires:
+    - protobuf contract under common-proto
+    - event-catalog lifecycle status active

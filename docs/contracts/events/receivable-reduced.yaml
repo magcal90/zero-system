@@ -1,7 +1,14 @@
 schema: ReceivableReduced
 version: 1
+status: active
 description: >
-  Emitted when an incoming credit is allocated to reduce an active receivable.
+  Canonical contract emitted when an incoming credit is allocated to reduce an active receivable.
+
+canonical:
+  eventName: receivable-reduced
+  protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/ReceivableReduced.proto
+  protoMessage: com.zero.events.wallet.v1.ReceivableReduced
+  catalog: docs/contracts/events/event-catalog.yaml
 
 fields:
   eventId:    { type: string, required: true }
@@ -19,3 +26,9 @@ fields:
     fields:
       transactionId: { type: string, required: true }
       type: { type: enum, required: true, values: [WINNING_CREDIT, TOPUP, ADJUSTMENT_CREDIT, OTHER] }
+
+activation:
+  group: rectification-v1
+  requires:
+    - protobuf contract under common-proto
+    - event-catalog lifecycle status active

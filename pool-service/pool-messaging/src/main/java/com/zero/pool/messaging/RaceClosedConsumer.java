@@ -2,6 +2,7 @@ package com.zero.pool.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.KafkaEventConsumer;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -22,24 +23,34 @@ import java.util.Set;
 public class RaceClosedConsumer extends KafkaEventConsumer<RaceClosedData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RaceClosedConsumer.class);
-    private static final Set<String> SUPPORTED_EVENT_TYPES = Set.of("race.closed", "event.race.closed.v1");
+    private static final Set<String> SUPPORTED_EVENT_TYPES = Set.of("race.closed", "event.race.closed.v1", "race.closed.v1");
 
     private final PoolLifecycleService lifecycleService;
+    private final ProtobufEnvelopeMapper envelopeMapper;
 
     public RaceClosedConsumer(PoolLifecycleService lifecycleService,
+                              ProtobufEnvelopeMapper envelopeMapper,
                               EnvelopeValidator envelopeValidator,
                               PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.lifecycleService = lifecycleService;
+        this.envelopeMapper = envelopeMapper;
     }
 
     @KafkaListener(topics = KafkaTopics.EVENT_EVENTS, groupId = "pool-race-closed")
-    public void onMessage(@Payload EventEnvelope<RaceClosedData> envelope) {
-        if (!SUPPORTED_EVENT_TYPES.contains(envelope.eventType())) {
-            LOGGER.debug("Ignoring race event {}", envelope.eventType());
-            return;
+    public void onMessage(@Payload byte[] payload) {
+        try {
+            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
+            String eventType = proto.getMetadata().getEventType();
+            if (!SUPPORTED_EVENT_TYPES.contains(eventType)) {
+                LOGGER.debug("Ignoring race event {}", eventType);
+                return;
+            }
+            EventEnvelope<RaceClosedData> envelope = envelopeMapper.fromProto(proto, RaceClosedData.class);
+            consume(envelope);
+        } catch (Exception ex) {
+            LOGGER.error("Failed to deserialize race closed event", ex);
         }
-        consume(envelope);
     }
 
     @Override

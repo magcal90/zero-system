@@ -1,6 +1,7 @@
 com/zero/common/application/messaging/EnvelopeMetadata.class
 com/zero/common/application/schema/PayloadValidator.class
 com/zero/common/application/messaging/ProtobufEventMapper$1.class
+com/zero/common/application/messaging/ProtobufEnvelopeMapper$1.class
 com/zero/common/application/package-info.class
 com/zero/common/application/messaging/KafkaEventPublisher.class
 com/zero/common/application/grpc/GrpcClientConfiguration.class

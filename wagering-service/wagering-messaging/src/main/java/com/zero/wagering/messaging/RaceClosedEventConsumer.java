@@ -2,6 +2,7 @@ package com.zero.wagering.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.KafkaEventConsumer;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -22,21 +23,31 @@ class RaceClosedEventConsumer extends KafkaEventConsumer<RaceClosedData> {
     private static final String EVENT_TYPE = "race.closed.v1";
 
     private final PoolStateProjection projection;
+    private final ProtobufEnvelopeMapper envelopeMapper;
 
     RaceClosedEventConsumer(PoolStateProjection projection,
+                            ProtobufEnvelopeMapper envelopeMapper,
                             EnvelopeValidator envelopeValidator,
                             PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.projection = projection;
+        this.envelopeMapper = envelopeMapper;
     }
 
     @KafkaListener(topics = KafkaTopics.EVENT_EVENTS, groupId = "wagering-race-closed")
-    public void onMessage(@Payload EventEnvelope<RaceClosedData> envelope) {
-        if (!EVENT_TYPE.equals(envelope.eventType())) {
-            log.debug("Ignoring race event {}", envelope.eventType());
-            return;
+    public void onMessage(@Payload byte[] payload) {
+        try {
+            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
+            String eventType = proto.getMetadata().getEventType();
+            if (!EVENT_TYPE.equals(eventType)) {
+                log.debug("Ignoring race event {}", eventType);
+                return;
+            }
+            EventEnvelope<RaceClosedData> envelope = envelopeMapper.fromProto(proto, RaceClosedData.class);
+            consume(envelope);
+        } catch (Exception ex) {
+            log.error("Failed to deserialize race closed event", ex);
         }
-        consume(envelope);
     }
 
     @Override

@@ -27,4 +27,6 @@ public interface DividendRepository {
     void deletePendingResult(String raceId);
 
     void saveDividend(DividendDeclaration declaration);
+
+    boolean hasDeclaredDividend(String poolId, String raceId);
 }

@@ -16,7 +16,10 @@ public record DividendDeclaredData(String poolId,
                                    String roundingMode,
                                    String currency,
                                    BigDecimal carryForwardAmount,
-                                   boolean carryForward) {
+                                   boolean carryForward,
+                                   int resultVersion,
+                                   int dividendVersion,
+                                   int previousDividendVersion) {
 
     public DividendDeclaredData {
         Objects.requireNonNull(poolId, "poolId");
@@ -26,5 +29,17 @@ public record DividendDeclaredData(String poolId,
             throw new IllegalArgumentException("currency must be a 3-letter ISO code when provided");
         }
         carryForwardAmount = carryForwardAmount == null ? BigDecimal.ZERO : carryForwardAmount;
+        if (resultVersion < 1) {
+            throw new IllegalArgumentException("resultVersion must be >= 1");
+        }
+        if (dividendVersion < 1) {
+            throw new IllegalArgumentException("dividendVersion must be >= 1");
+        }
+        if (previousDividendVersion < 0) {
+            throw new IllegalArgumentException("previousDividendVersion must be >= 0");
+        }
+        if (previousDividendVersion >= dividendVersion) {
+            throw new IllegalArgumentException("previousDividendVersion must be < dividendVersion");
+        }
     }
 }

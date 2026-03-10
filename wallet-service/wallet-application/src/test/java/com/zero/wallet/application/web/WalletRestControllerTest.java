@@ -89,6 +89,13 @@ class WalletRestControllerTest {
         }
 
         @Override
+        public Optional<Wallet> findByAccountId(String accountId) {
+            return storage.values().stream()
+                    .filter(wallet -> wallet.accountId().equals(accountId))
+                    .findFirst();
+        }
+
+        @Override
         public void save(Wallet wallet) {
             storage.put(wallet.walletId(), wallet);
         }

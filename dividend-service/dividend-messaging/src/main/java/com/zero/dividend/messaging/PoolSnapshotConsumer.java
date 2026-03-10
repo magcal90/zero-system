@@ -20,7 +20,10 @@ import java.util.Set;
 public class PoolSnapshotConsumer extends KafkaEventConsumer<PoolSnapshotData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PoolSnapshotConsumer.class);
-    private static final Set<String> SUPPORTED_EVENT_TYPES = Set.of("PoolSnapshot", "pool.snapshot.v1");
+    private static final Set<String> SUPPORTED_EVENT_TYPES = Set.of(
+            "PoolSnapshot",
+            "pool.snapshot.v1"
+    );
 
     private final DividendCalculationService calculationService;
     private final ProtobufEnvelopeMapper envelopeMapper;
@@ -38,11 +41,12 @@ public class PoolSnapshotConsumer extends KafkaEventConsumer<PoolSnapshotData> {
     public void onMessage(@Payload byte[] payload) {
         try {
             com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            EventEnvelope<PoolSnapshotData> envelope = envelopeMapper.fromProto(proto, PoolSnapshotData.class);
-            if (!SUPPORTED_EVENT_TYPES.contains(envelope.eventType())) {
-                LOGGER.debug("Ignoring pool event {}", envelope.eventType());
+            String eventType = proto.getMetadata().getEventType();
+            if (!SUPPORTED_EVENT_TYPES.contains(eventType)) {
+                LOGGER.debug("Ignoring pool event {}", eventType);
                 return;
             }
+            EventEnvelope<PoolSnapshotData> envelope = envelopeMapper.fromProto(proto, PoolSnapshotData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize pool snapshot event", ex);

@@ -17,4 +17,7 @@ message DividendDeclared {
   map<uint32, google.type.Money> dividends = 5;
   string rule_version = 6;
   string rounding_mode = 7;
+  uint32 result_version = 8;
+  uint32 dividend_version = 9;
+  uint32 previous_dividend_version = 10;
 }

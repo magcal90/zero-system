@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface RaceViewJpaRepository extends JpaRepository<RaceViewEntity, UUID> {
@@ -15,4 +16,6 @@ public interface RaceViewJpaRepository extends JpaRepository<RaceViewEntity, UUI
     List<RaceViewEntity> findByScheduledStartTimeBetween(OffsetDateTime from, OffsetDateTime to);
 
     List<RaceViewEntity> findByPhase(RacePhase phase);
+
+    Optional<RaceViewEntity> findFirstByPoolsPoolId(UUID poolId);
 }

@@ -1,35 +1,32 @@
 schema: DividendDeclared
-version: 2
+version: 1
+status: active
 description: >
-  Declares dividend for a pool. Versioned declarations allow recalculation on rectification.
+  Canonical payload contract is protobuf and event-catalog entry.
+  This file is a compatibility stub to avoid drift with proto fields.
+
+canonical:
+  eventName: dividend-declared
+  protoPath: ../../../common-proto/src/main/proto/com/zero/events/dividend/v1/DividendDeclared.proto
+  protoMessage: com.zero.events.dividend.v1.DividendDeclared
+  catalog: docs/contracts/events/event-catalog.yaml
+
+rectification:
+  mode: COMPENSATING_DELTA_OPTION_B
+  note: >
+    Dividend declarations are versioned foundation contracts for rectification.
+    Runtime adjustment emission remains out of scope until RECT-003 activation.
 
 fields:
-  eventId:    { type: string, required: true }
-  occurredAt: { type: datetime, required: true }
+  poolId:      { type: string, required: true }
+  raceId:      { type: string, required: true }
+  declaredAt:  { type: datetime, required: true }
+  dividends:   { type: map<int,money>, required: true }
+  ruleVersion: { type: string, required: true }
+  roundingMode: { type: string, required: true }
+  resultVersion:           { type: integer, required: true, min: 1 }
+  dividendVersion:         { type: integer, required: true, min: 1 }
+  previousDividendVersion: { type: integer, required: true, min: 0 }
 
-  raceId:     { type: string, required: true }
-  poolId:     { type: string, required: true }
-  meetingId:  { type: string, required: true }
-  productId:  { type: string, required: true }
-  betType:    { type: string, required: true }
-
-  resultVersion:   { type: integer, required: true }
-  dividendVersion: { type: integer, required: true, description: "Monotonic per (raceId,poolId)" }
-
-  netPool: { type: money, required: true }
-
-  appliedDeduction:
-    type: object
-    required: true
-    fields:
-      scheduleId:      { type: string, required: true }
-      scheduleVersion: { type: integer, required: true }
-      overrideId:      { type: string, required: false }
-
-  declaredDividendPerUnit: { type: money, required: true }
-  rounding: { type: string, required: true, example: "FLOOR_TO_1_DOLLAR" }
-
-  status:
-    type: enum
-    required: true
-    values: [DECLARED, SUPERSEDED]
+idempotency:
+  key: "raceId+poolId+dividendVersion"

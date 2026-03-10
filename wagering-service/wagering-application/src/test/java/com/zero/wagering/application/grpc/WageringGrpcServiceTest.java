@@ -2,7 +2,7 @@ package com.zero.wagering.application.grpc;
 
 import com.google.protobuf.Timestamp;
 import com.google.type.Money;
-import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
 import com.zero.common.v1.Attribute;
 import com.zero.common.v1.BetId;
 import com.zero.common.v1.Channel;
@@ -14,8 +14,6 @@ import com.zero.wagering.v1.GetTicketResponse;
 import com.zero.wagering.v1.PlaceInternalBetRequest;
 import com.zero.wagering.v1.PlaceInternalBetResponse;
 import com.zero.wagering.application.WageringApplication;
-import com.zero.wagering.application.support.TestKafkaConfig;
-import com.zero.wagering.application.support.TestKafkaConfig.RecordingKafkaEventPublisher;
 import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.WageringTicket;
 import com.zero.wagering.domain.application.service.BetPlacementSaga;
@@ -29,7 +27,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,9 +37,8 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(classes = WageringApplication.class)
+@SpringBootTest(classes = WageringApplication.class, properties = "spring.kafka.listener.auto-startup=false")
 @ActiveProfiles("test")
-@Import(TestKafkaConfig.class)
 @Transactional
 class WageringGrpcServiceTest {
 
@@ -53,14 +49,14 @@ class WageringGrpcServiceTest {
     private TicketRepository ticketRepository;
 
     @Autowired
-    private RecordingKafkaEventPublisher recordingKafkaEventPublisher;
+    private OutboxMessageRepository outboxMessageRepository;
 
     @Autowired
     private BetPlacementSagaRepository sagaRepository;
 
     @BeforeEach
     void clearEvents() {
-        recordingKafkaEventPublisher.clear();
+        outboxMessageRepository.deleteAll();
     }
 
     @Test
@@ -77,10 +73,8 @@ class WageringGrpcServiceTest {
 
         assertThat(ticketRepository.findByTicketId("ticket-grpc-1")).isEmpty();
 
-        assertThat(recordingKafkaEventPublisher.topics())
-                .contains(KafkaTopics.WAGERING_EVENTS, KafkaTopics.WALLET_COMMANDS);
-        assertThat(recordingKafkaEventPublisher.envelopes())
-                .extracting(envelope -> envelope.eventType())
+        assertThat(outboxMessageRepository.findAll())
+                .extracting(message -> message.getEventType())
                 .contains("betting.bet.requested.v1", "account.wallet.debit-requested.v1");
     }
 
