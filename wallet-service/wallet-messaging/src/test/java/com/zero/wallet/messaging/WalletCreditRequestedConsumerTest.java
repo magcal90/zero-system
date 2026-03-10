@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WalletCreditRequestedConsumerTest {
 
@@ -69,6 +70,35 @@ class WalletCreditRequestedConsumerTest {
     }
 
     @Test
+    void acceptsHyphenatedWalletCreditRequestedEventType() {
+        WalletCreditRequestedData payload = new WalletCreditRequestedData(
+                "req-101",
+                "wallet-101",
+                "acct-101",
+                BigDecimal.valueOf(10),
+                "HKD",
+                "bet-101",
+                "SETTLEMENT_PAYOUT",
+                Instant.parse("2025-01-11T00:00:00Z"),
+                "corr-101"
+        );
+        EventEnvelope<WalletCreditRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.credit-requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-101",
+                "settlement-service",
+                payload
+        );
+
+        consumer.onMessage(envelope);
+
+        assertThat(walletApplicationService.lastCommand).isNotNull();
+        assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-101");
+    }
+
+    @Test
     void routesUnexpectedCreditErrorsToDeadLetter() {
         walletApplicationService.throwSystemError = true;
         WalletCreditRequestedData payload = new WalletCreditRequestedData(
@@ -96,6 +126,35 @@ class WalletCreditRequestedConsumerTest {
 
         assertThat(deadLetterPublisher.published).isTrue();
         assertThat(deadLetterPublisher.lastEnvelope).isSameAs(envelope);
+        assertThat(deadLetterPublisher.lastIdempotencyKey).isEqualTo("req-100");
+    }
+
+    @Test
+    void rejectsBlankEnvelopeCorrelationIdPerCanonicalEnvelopeRules() {
+        WalletCreditRequestedData payload = new WalletCreditRequestedData(
+                "req-102",
+                "wallet-102",
+                "acct-102",
+                BigDecimal.valueOf(2),
+                "HKD",
+                "bet-102",
+                "SETTLEMENT_PAYOUT",
+                Instant.parse("2025-01-12T00:00:00Z"),
+                "corr-102"
+        );
+        EventEnvelope<WalletCreditRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.credit.requested.v1",
+                "v1",
+                Instant.now(),
+                "",
+                "settlement-service",
+                payload
+        );
+
+        assertThatThrownBy(() -> consumer.onMessage(envelope))
+                .hasMessageContaining("correlationId must not be blank");
+        assertThat(walletApplicationService.lastCommand).isNull();
     }
 
     private static final class RecordingWalletApplicationService extends WalletApplicationService {
@@ -121,6 +180,11 @@ class WalletCreditRequestedConsumerTest {
 
         @Override
         public java.util.Optional<com.zero.wallet.domain.core.Wallet> findByWalletId(String walletId) {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public java.util.Optional<com.zero.wallet.domain.core.Wallet> findByAccountId(String accountId) {
             return java.util.Optional.empty();
         }
 
@@ -153,11 +217,13 @@ class WalletCreditRequestedConsumerTest {
 
         private boolean published;
         private EventEnvelope<?> lastEnvelope;
+        private String lastIdempotencyKey;
 
         @Override
         public void publish(EventEnvelope<?> envelope, String errorReason, String idempotencyKey, Throwable cause) {
             this.published = true;
             this.lastEnvelope = envelope;
+            this.lastIdempotencyKey = idempotencyKey;
         }
     }
 }

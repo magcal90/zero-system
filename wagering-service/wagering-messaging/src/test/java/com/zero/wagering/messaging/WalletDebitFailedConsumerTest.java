@@ -2,6 +2,8 @@ package com.zero.wagering.messaging;
 
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.ticket.TicketIssuedData;
@@ -36,14 +38,17 @@ class WalletDebitFailedConsumerTest {
     private RecordingSagaRepository sagaRepository;
     private RecordingPlaceBetApplicationService applicationService;
     private WalletDebitFailedConsumer consumer;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         consumer = new WalletDebitFailedConsumer(
                 sagaRepository,
                 applicationService,
+                envelopeMapper,
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -75,7 +80,7 @@ class WalletDebitFailedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertTrue(applicationService.failureCalled);
         assertEquals("INSUFFICIENT_FUNDS", applicationService.lastReason);

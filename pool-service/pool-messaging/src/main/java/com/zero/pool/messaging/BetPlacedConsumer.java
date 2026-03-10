@@ -2,6 +2,7 @@ package com.zero.pool.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.KafkaEventConsumer;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -23,21 +24,31 @@ public class BetPlacedConsumer extends KafkaEventConsumer<BetPlacedData> {
     private static final String EVENT_TYPE_BET_PLACED = "betting.bet.placed.v1";
 
     private final PendingBetRepository pendingBetRepository;
+    private final ProtobufEnvelopeMapper envelopeMapper;
 
     public BetPlacedConsumer(PendingBetRepository pendingBetRepository,
+                             ProtobufEnvelopeMapper envelopeMapper,
                              EnvelopeValidator envelopeValidator,
                              PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.pendingBetRepository = pendingBetRepository;
+        this.envelopeMapper = envelopeMapper;
     }
 
     @KafkaListener(topics = KafkaTopics.WAGERING_EVENTS, groupId = "pool-bet-placed")
-    public void onMessage(@Payload EventEnvelope<BetPlacedData> envelope) {
-        if (!EVENT_TYPE_BET_PLACED.equals(envelope.eventType())) {
-            LOGGER.debug("Ignoring bet event {}", envelope.eventType());
-            return;
+    public void onMessage(@Payload byte[] payload) {
+        try {
+            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
+            String eventType = proto.getMetadata().getEventType();
+            if (!EVENT_TYPE_BET_PLACED.equals(eventType)) {
+                LOGGER.debug("Ignoring bet event {}", eventType);
+                return;
+            }
+            EventEnvelope<BetPlacedData> envelope = envelopeMapper.fromProto(proto, BetPlacedData.class);
+            consume(envelope);
+        } catch (Exception ex) {
+            LOGGER.error("Failed to deserialize bet placed event", ex);
         }
-        consume(envelope);
     }
 
     @Override

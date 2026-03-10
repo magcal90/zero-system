@@ -2,6 +2,7 @@ com/zero/common/domain/racing/ClubMeetingRace.class
 com/zero/common/domain/bets/MultiLegBetLeg.class
 com/zero/common/domain/events/race/RaceClosedData.class
 com/zero/common/domain/events/notification/UserAlertData.class
+com/zero/common/domain/events/settlement/BetAdjustmentComputedData.class
 com/zero/common/domain/events/ticket/TicketUpdatedData.class
 com/zero/common/domain/bets/BetPoolType.class
 com/zero/common/domain/events/EventEnvelope$Builder.class
@@ -12,6 +13,7 @@ com/zero/common/domain/events/bets/BetRejectedData.class
 com/zero/common/domain/events/bets/BetSettledData.class
 com/zero/common/domain/events/pool/PoolRegisterRejectedData.class
 com/zero/common/domain/accounts/Transaction.class
+com/zero/common/domain/events/race/RaceResultCorrectedData.class
 com/zero/common/domain/bets/BetCombinationGenerator$1.class
 com/zero/common/domain/racing/ClubMeeting.class
 com/zero/common/domain/shared/PoolId.class
@@ -41,6 +43,7 @@ com/zero/common/domain/shared/AccountId.class
 com/zero/common/domain/events/EventEnvelope.class
 com/zero/common/domain/messaging/EventHeaderNames.class
 com/zero/common/domain/bets/MultiLegBetLegStatus.class
+com/zero/common/domain/events/wallet/ReceivableCreatedData.class
 com/zero/common/domain/events/bets/BetCancelledData.class
 com/zero/common/domain/shared/IdentifierUtils.class
 com/zero/common/domain/accounts/WalletStatus.class
@@ -48,6 +51,7 @@ com/zero/common/domain/events/bets/BetSettlementStatus.class
 com/zero/common/domain/shared/RaceId.class
 com/zero/common/domain/BetTypeRegistry.class
 com/zero/common/domain/WinningStrategy.class
+com/zero/common/domain/events/wallet/ReceivableSettledData.class
 com/zero/common/domain/bets/SettlementMaskAdapter$1.class
 com/zero/common/domain/events/pool/PoolTotalsUpdatedData.class
 com/zero/common/domain/accounts/AccountStatus.class
@@ -78,6 +82,7 @@ com/zero/common/domain/bets/SettlementMaskAdapter.class
 com/zero/common/domain/SettlementSpec.class
 com/zero/common/domain/events/pool/PoolSnapshotData.class
 com/zero/common/domain/BetTypeSpec.class
+com/zero/common/domain/events/settlement/BetAdjustmentReason.class
 com/zero/common/domain/shared/TicketId.class
 com/zero/common/domain/bets/BetTypeDefinition.class
 com/zero/common/domain/LegSpec.class
@@ -91,6 +96,7 @@ com/zero/common/domain/package-info.class
 com/zero/common/domain/bets/BetCombinationGenerator.class
 com/zero/common/domain/shared/Money.class
 com/zero/common/domain/events/wallet/WalletCreditRequestedData.class
+com/zero/common/domain/events/wallet/ReceivableReducedData.class
 com/zero/common/domain/events/pool/PoolRegisterAcceptedData$SelectionStake.class
 com/zero/common/domain/events/wallet/WalletDebitFailedData.class
 com/zero/common/domain/shared/Percent.class

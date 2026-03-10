@@ -2,10 +2,8 @@ package com.zero.wagering.application.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
 import com.zero.wagering.application.WageringApplication;
-import com.zero.wagering.application.support.TestKafkaConfig;
-import com.zero.wagering.application.support.TestKafkaConfig.RecordingKafkaEventPublisher;
 import com.zero.wagering.domain.application.service.PoolAvailabilitySnapshotRepository;
 import com.zero.wagering.domain.application.service.PoolAvailabilityService;
 import com.zero.wagering.domain.application.service.PoolAvailabilityStatus;
@@ -43,10 +41,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(classes = WageringApplication.class)
+@SpringBootTest(classes = WageringApplication.class, properties = "spring.kafka.listener.auto-startup=false")
 @AutoConfigureMockMvc(addFilters = false)
 @ActiveProfiles("test")
-@Import({TestKafkaConfig.class, WageringRestIntegrationTest.TestOverrides.class})
+@Import(WageringRestIntegrationTest.TestOverrides.class)
 @Transactional
 class WageringRestIntegrationTest {
 
@@ -60,7 +58,7 @@ class WageringRestIntegrationTest {
     private BetPlacementSagaRepository sagaRepository;
 
     @Autowired
-    private RecordingKafkaEventPublisher recordingKafkaEventPublisher;
+    private OutboxMessageRepository outboxMessageRepository;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -70,7 +68,7 @@ class WageringRestIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        recordingKafkaEventPublisher.clear();
+        outboxMessageRepository.deleteAll();
     }
 
     @Test
@@ -130,8 +128,47 @@ class WageringRestIntegrationTest {
         assertThat(saga.betDescriptors()).hasSize(1);
         assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.TEN);
 
-        assertThat(recordingKafkaEventPublisher.topics()).contains(KafkaTopics.WAGERING_EVENTS, KafkaTopics.WALLET_COMMANDS);
-        assertThat(recordingKafkaEventPublisher.envelopes()).isNotEmpty();
+        assertThat(outboxMessageRepository.findAll())
+                .extracting(message -> message.getAggregateType())
+                .contains("zero.wagering.evt.v1", "zero.wallet.cmd.v1");
+    }
+
+    @Test
+    void placeBetReturnsBadRequestForInvalidBetInput() throws Exception {
+        String payload = """
+                {
+                  "ticketId": "ticket-invalid-1",
+                  "requestId": "req-invalid-1",
+                  "correlationId": "corr-invalid-1",
+                  "accountId": "acct-invalid-1",
+                  "channel": "ONLINE_APP",
+                  "currency": "HKD",
+                  "bets": [
+                    {
+                      "betId": "bet-invalid-1",
+                      "poolId": "WIN",
+                      "betUnit": 1,
+                      "baseStake": 10,
+                      "combinationsCount": 1,
+                      "totalStake": 9,
+                      "selection": {
+                        "poolType": "WIN",
+                        "selectionFormat": "SIMPLE",
+                        "placeMasks": [1]
+                      }
+                    }
+                  ]
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/wagering/tickets")
+                        .contentType("application/json")
+                        .content(payload))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+
+        assertThat(outboxMessageRepository.findAll()).isEmpty();
+        assertThat(sagaRepository.findByRequestId("req-invalid-1")).isEmpty();
     }
 
     @Test

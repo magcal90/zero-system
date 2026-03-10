@@ -11,6 +11,15 @@ contracts:
     consumers: [pool-service, dividend-service, event-info-service, notification-service]
     status: active
 
+  - eventName: race-result-published
+    schemaVersion: 1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceResultPublished.proto
+    protoMessage: com.zero.events.race.v1.RaceResultPublished
+    topic: zero.event.evt.v1
+    producer: event-service
+    consumers: [dividend-service, settlement-service, event-info-service, notification-service]
+    status: active
+
   - eventName: race-result-corrected
     schemaVersion: 1
     protoPath: ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceResultCorrected.proto
@@ -18,7 +27,14 @@ contracts:
     topic: zero.event.evt.v1
     producer: event-service
     consumers: [dividend-service, settlement-service, event-info-service, notification-service]
-    status: planned
+    status: active
+    rectificationMode: COMPENSATING_DELTA_OPTION_B
+    activationGroup: rectification-v1
+    activationRequires:
+      - bet-adjustment-computed
+      - receivable-created
+      - receivable-reduced
+      - receivable-settled
 
   - eventName: bet-placed
     schemaVersion: 1
@@ -65,11 +81,21 @@ contracts:
     consumers: [wallet-service, event-info-service]
     status: active
 
+  - eventName: bet-adjustment-computed
+    schemaVersion: 1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/settlement/v1/BetAdjustmentComputed.proto
+    protoMessage: com.zero.events.settlement.v1.BetAdjustmentComputed
+    topic: zero.settlement.evt.v1
+    producer: settlement-service
+    consumers: [wallet-service]
+    status: active
+    activationGroup: rectification-v1
+
   - eventName: wallet-debit-requested
     schemaVersion: 1
     protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletDebitRequested.proto
     protoMessage: com.zero.events.wallet.v1.WalletDebitRequested
-    topic: zero.wagering.cmd.v1
+    topic: zero.wallet.cmd.v1
     producer: wagering-service
     consumers: [wallet-service]
     status: active
@@ -105,7 +131,7 @@ contracts:
     schemaVersion: 1
     protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletCreditRequested.proto
     protoMessage: com.zero.events.wallet.v1.WalletCreditRequested
-    topic: zero.settlement.cmd.v1
+    topic: zero.wallet.cmd.v1
     producer: settlement-service
     consumers: [wallet-service]
     status: active
@@ -114,7 +140,7 @@ contracts:
     schemaVersion: 1
     protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/WalletRefundRequested.proto
     protoMessage: com.zero.events.wallet.v1.WalletRefundRequested
-    topic: zero.wagering.cmd.v1
+    topic: zero.wallet.cmd.v1
     producer: wagering-service
     consumers: [wallet-service]
     status: active
@@ -128,7 +154,39 @@ contracts:
     consumers: []
     status: planned
 
+  - eventName: receivable-created
+    schemaVersion: 1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/ReceivableCreated.proto
+    protoMessage: com.zero.events.wallet.v1.ReceivableCreated
+    topic: zero.wallet.evt.v1
+    producer: wallet-service
+    consumers: []
+    status: active
+    activationGroup: rectification-v1
+
+  - eventName: receivable-reduced
+    schemaVersion: 1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/ReceivableReduced.proto
+    protoMessage: com.zero.events.wallet.v1.ReceivableReduced
+    topic: zero.wallet.evt.v1
+    producer: wallet-service
+    consumers: []
+    status: active
+    activationGroup: rectification-v1
+
+  - eventName: receivable-settled
+    schemaVersion: 1
+    protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/ReceivableSettled.proto
+    protoMessage: com.zero.events.wallet.v1.ReceivableSettled
+    topic: zero.wallet.evt.v1
+    producer: wallet-service
+    consumers: []
+    status: active
+    activationGroup: rectification-v1
+
   - eventName: roll-bet-placed
+    eventType: roll-bet.placed.v1
+    compatibilityEventTypes: [roll-bet-placed]
     schemaVersion: 1
     protoPath: ../../../common-proto/src/main/proto/com/zero/events/orchestrator/v1/RollBetPlaced.proto
     protoMessage: com.zero.events.orchestrator.v1.RollBetPlaced
@@ -138,6 +196,8 @@ contracts:
     status: active
 
   - eventName: roll-bet-continued
+    eventType: roll-bet.continued.v1
+    compatibilityEventTypes: [roll-bet-continued]
     schemaVersion: 1
     protoPath: ../../../common-proto/src/main/proto/com/zero/events/orchestrator/v1/RollBetContinued.proto
     protoMessage: com.zero.events.orchestrator.v1.RollBetContinued
@@ -147,6 +207,8 @@ contracts:
     status: active
 
   - eventName: roll-bet-completed
+    eventType: roll-bet.completed.v1
+    compatibilityEventTypes: [roll-bet-completed]
     schemaVersion: 1
     protoPath: ../../../common-proto/src/main/proto/com/zero/events/orchestrator/v1/RollBetCompleted.proto
     protoMessage: com.zero.events.orchestrator.v1.RollBetCompleted

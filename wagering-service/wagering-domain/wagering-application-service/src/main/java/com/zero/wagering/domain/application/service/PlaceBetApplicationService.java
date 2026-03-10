@@ -3,7 +3,6 @@ package com.zero.wagering.domain.application.service;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
-import com.zero.common.domain.events.bets.BetPlacementRequestedData;
 import com.zero.common.domain.events.bets.BetRejectedData;
 import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
@@ -33,7 +32,6 @@ import java.util.stream.Collectors;
  */
 public class PlaceBetApplicationService {
 
-    private static final String EVENT_TYPE_BET_REQUESTED = "betting.bet.requested.v1";
     private static final String EVENT_TYPE_BET_PLACED = "betting.bet.placed.v1";
     private static final String EVENT_TYPE_POOL_REGISTER_REQUESTED = "pool.register.requested.v1";
     private static final String EVENT_TYPE_WALLET_DEBIT_REQUESTED = "account.wallet.debit-requested.v1";
@@ -98,6 +96,7 @@ public class PlaceBetApplicationService {
 
     public PlaceBetResult placeBet(PlaceBetCommand command) {
         String requestId = resolveRequestId(command);
+        Instant now = clock.instant();
 
         Optional<PlaceBetResult> completedTicket = ticketRepository.findByRequestId(requestId)
                 .map(this::toResult);
@@ -110,18 +109,17 @@ public class PlaceBetApplicationService {
             return idempotentResult.get();
         }
 
-        Optional<PlaceBetResult> existingSaga = resumeSaga(requestId);
+        Optional<BetPlacementSaga> existingSaga = sagaRepository.findByRequestId(requestId);
         if (existingSaga.isPresent()) {
-            return existingSaga.get();
+            return resumeSaga(existingSaga.get(), now);
         }
 
         ensurePoolsAcceptBets(command.bets());
 
-        Instant now = clock.instant();
         boolean reserved = idempotencyRepository.reserve(requestId, command.accountId(), now.plus(idempotencyTtl));
         if (!reserved) {
             return findResultFromIdempotency(requestId, command.accountId())
-                    .or(() -> resumeSaga(requestId))
+                    .or(() -> sagaRepository.findByRequestId(requestId).map(saga -> resumeSaga(saga, now)))
                     .orElseGet(() -> new PlaceBetResult(
                             command.ticketId(),
                             requestId,
@@ -136,6 +134,7 @@ public class PlaceBetApplicationService {
         String ticketId = command.ticketId() != null ? command.ticketId() : UUID.randomUUID().toString();
         String correlationId = resolveCorrelationId(command, ticketId, requestId);
         List<BetDescriptor> descriptors = mapDescriptors(command.bets());
+        ensureAllBetsArePlaceable(ticketId, requestId, correlationId, command, descriptors);
         BigDecimal totalStake = descriptors.stream()
                 .map(BetDescriptor::totalStake)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -158,10 +157,9 @@ public class PlaceBetApplicationService {
         );
         sagaRepository.save(saga);
 
-        descriptors.forEach(descriptor -> publishBetRequested(ticketId, correlationId, command, descriptor, now));
-
-        publishWalletDebitRequested(saga, now);
-        sagaRepository.save(saga.withStatus(BetPlacementSagaStatus.DEBIT_REQUESTED, now));
+        BetPlacementSaga debitRequestedSaga = dispatchWalletDebitRequestAndMarkRequested(saga, now);
+        publishPoolAndBetPlaced(debitRequestedSaga, now);
+        sagaRepository.save(debitRequestedSaga.withStatus(BetPlacementSagaStatus.POOL_REQUESTED, now));
 
         PlaceBetResult result = new PlaceBetResult(
                 ticketId,
@@ -172,8 +170,6 @@ public class PlaceBetApplicationService {
                 0,
                 List.of()
         );
-
-        idempotencyRepository.update(requestId, command.accountId(), ticketId, TicketStatus.PENDING, now);
 
         return result;
     }
@@ -187,48 +183,31 @@ public class PlaceBetApplicationService {
         }
     }
 
-    private Optional<PlaceBetResult> resumeSaga(String requestId) {
-        return sagaRepository.findByRequestId(requestId)
-                .map(saga -> {
-                    if (saga.status() == BetPlacementSagaStatus.COMPLETED) {
-                        return ticketRepository.findByTicketId(saga.ticketId())
-                                .map(this::toResult)
-                                .orElseGet(() -> new PlaceBetResult(
-                                        saga.ticketId(),
-                                        saga.correlationId(),
-                                        saga.updatedAt(),
-                                        TicketStatus.PENDING,
-                                        0,
-                                        0,
-                                        List.of()
-                                ));
-                    }
-                    if (saga.status() == BetPlacementSagaStatus.DEBIT_FAILED) {
-                        return new PlaceBetResult(
-                                saga.ticketId(),
-                                saga.correlationId(),
-                                saga.updatedAt(),
-                                TicketStatus.REJECTED,
-                                0,
-                                saga.betDescriptors().size(),
-                                List.of()
-                        );
-                    }
-                    return new PlaceBetResult(
-                            saga.ticketId(),
-                            saga.correlationId(),
-                            saga.updatedAt(),
-                            TicketStatus.PENDING,
-                            0,
-                            0,
-                            List.of()
-                    );
-                });
+    private PlaceBetResult resumeSaga(BetPlacementSaga saga, Instant now) {
+        if (saga.status() == BetPlacementSagaStatus.COMPLETED) {
+            return ticketRepository.findByTicketId(saga.ticketId())
+                    .map(this::toResult)
+                    .orElseGet(() -> pendingResult(saga));
+        }
+        if (saga.status() == BetPlacementSagaStatus.DEBIT_FAILED) {
+            return new PlaceBetResult(
+                    saga.ticketId(),
+                    saga.correlationId(),
+                    saga.updatedAt(),
+                    TicketStatus.REJECTED,
+                    0,
+                    saga.betDescriptors().size(),
+                    List.of()
+            );
+        }
+        if (saga.status() == BetPlacementSagaStatus.PENDING_DEBIT) {
+            dispatchWalletDebitRequestAndMarkRequested(saga, now);
+        }
+        return pendingResult(saga);
     }
 
     public void completeBetAfterWalletDebit(BetPlacementSaga saga, WalletDebitedData walletDebited, Instant occurredAt) {
-        if (saga.status() == BetPlacementSagaStatus.DEBIT_CONFIRMED
-                || saga.status() == BetPlacementSagaStatus.POOL_REQUESTED
+        if (saga.status() == BetPlacementSagaStatus.POOL_REQUESTED
                 || saga.status() == BetPlacementSagaStatus.REFUND_REQUESTED
                 || saga.status() == BetPlacementSagaStatus.DEBIT_FAILED
                 || saga.status() == BetPlacementSagaStatus.COMPLETED) {
@@ -245,10 +224,21 @@ public class PlaceBetApplicationService {
                 saga.betDescriptors()
         );
 
-        BetPlacementSaga confirmedSaga = saga.markDebitConfirmed(walletDebited.walletId(), occurredAt);
-        sagaRepository.save(confirmedSaga);
+        BetPlacementSaga confirmedSaga = saga.status() == BetPlacementSagaStatus.DEBIT_CONFIRMED
+                ? saga
+                : saga.markDebitConfirmed(walletDebited.walletId(), occurredAt);
+        if (saga.status() != BetPlacementSagaStatus.DEBIT_CONFIRMED) {
+            sagaRepository.save(confirmedSaga);
+        }
 
         var result = placementService.placeTicket(placementRequest);
+        if (result.acceptedBets().isEmpty()) {
+            BetPlacementSaga refundSaga = confirmedSaga.markRefundRequested("INVALID_BET_INPUT", occurredAt);
+            sagaRepository.save(refundSaga);
+            publishWalletRefundRequested(refundSaga, refundSaga.totalStake(), "INVALID_BET_INPUT", occurredAt);
+            markBetFailed(refundSaga, occurredAt, "INVALID_BET_INPUT");
+            return;
+        }
 
         result.acceptedBets().forEach(bet -> {
             publishPoolRegisterRequested(confirmedSaga, bet, occurredAt);
@@ -475,29 +465,90 @@ public class PlaceBetApplicationService {
         return UUID.randomUUID().toString();
     }
 
-    private void publishBetRequested(String ticketId,
-                                     String correlationId,
-                                     PlaceBetCommand command,
-                                     BetDescriptor descriptor,
-                                     Instant occurredAt) {
-        BetPlacementRequestedData payload = new BetPlacementRequestedData(
-                descriptor.betId(),
-                command.accountId(),
-                descriptor.poolId(),
-                descriptor.totalStake(),
-                occurredAt
+    private PlaceBetResult pendingResult(BetPlacementSaga saga) {
+        return new PlaceBetResult(
+                saga.ticketId(),
+                saga.correlationId(),
+                saga.updatedAt(),
+                TicketStatus.PENDING,
+                0,
+                0,
+                List.of()
         );
+    }
 
-        EventEnvelope<BetPlacementRequestedData> envelope = new EventEnvelope<>(
-                UUID.randomUUID().toString(),
-                EVENT_TYPE_BET_REQUESTED,
-                EVENT_VERSION,
-                occurredAt,
-                correlationId,
-                EVENT_SOURCE,
-                payload
+    private BetPlacementSaga dispatchWalletDebitRequestAndMarkRequested(BetPlacementSaga saga, Instant at) {
+        publishWalletDebitRequested(saga, at);
+        BetPlacementSaga debitRequested = saga.withStatus(BetPlacementSagaStatus.DEBIT_REQUESTED, at);
+        sagaRepository.save(debitRequested);
+        idempotencyRepository.update(saga.requestId(), saga.accountId(), saga.ticketId(), TicketStatus.PENDING, at);
+        return debitRequested;
+    }
+
+    private void publishPoolAndBetPlaced(BetPlacementSaga saga, Instant occurredAt) {
+        BetPlacementRequest placementRequest = new BetPlacementRequest(
+                saga.ticketId(),
+                saga.requestId(),
+                saga.correlationId(),
+                saga.accountId(),
+                saga.channel(),
+                saga.currency(),
+                saga.betDescriptors()
         );
-        eventGateway.publishBetRequested(envelope);
+        var result = placementService.placeTicket(placementRequest);
+        List<Bet> betsToPublish = result.acceptedBets().isEmpty()
+                ? saga.betDescriptors().stream()
+                .map(descriptor -> new Bet(
+                        descriptor.betId(),
+                        saga.accountId(),
+                        descriptor.poolId(),
+                        List.of(new com.zero.common.domain.BetSelection(
+                                descriptor.selection().poolType(),
+                                descriptor.selection().selectionFormat(),
+                                descriptor.selection().placeMasks(),
+                                descriptor.selection().lineCount(),
+                                descriptor.selection().metadata()
+                        )),
+                        descriptor.betUnit(),
+                        descriptor.baseStake(),
+                        descriptor.combinationsCount(),
+                        descriptor.totalStake(),
+                        com.zero.common.domain.bets.BetStatus.ACCEPTED,
+                        occurredAt
+                ))
+                .toList()
+                : result.acceptedBets();
+
+        betsToPublish.forEach(bet -> {
+            publishPoolRegisterRequested(saga, bet, occurredAt);
+            publishBetPlaced(
+                    saga.ticketId(),
+                    saga.correlationId(),
+                    bet,
+                    occurredAt,
+                    saga.channel(),
+                    saga.currency()
+            );
+        });
+    }
+
+    private void ensureAllBetsArePlaceable(String ticketId,
+                                           String requestId,
+                                           String correlationId,
+                                           PlaceBetCommand command,
+                                           List<BetDescriptor> descriptors) {
+        BetPlacementRequest request = new BetPlacementRequest(
+                ticketId,
+                requestId,
+                correlationId,
+                command.accountId(),
+                command.channel(),
+                command.currency(),
+                descriptors
+        );
+        if (placementService.placeTicket(request).acceptedBets().size() != descriptors.size()) {
+            throw new IllegalArgumentException("invalid bet input: request contains non-placeable bet entries");
+        }
     }
 
     private void publishWalletDebitRequested(BetPlacementSaga saga, Instant now) {

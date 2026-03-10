@@ -42,6 +42,12 @@ public class RaceViewRepositoryAdapter implements RaceViewRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<RaceView> findByPoolId(UUID poolId) {
+        return jpaRepository.findFirstByPoolsPoolId(poolId).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<RaceView> findByMeeting(UUID meetingId) {
         return jpaRepository.findByMeetingId(meetingId).stream()
                 .map(mapper::toDomain)

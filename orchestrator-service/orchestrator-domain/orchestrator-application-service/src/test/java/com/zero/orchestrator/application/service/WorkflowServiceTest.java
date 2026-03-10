@@ -6,6 +6,7 @@ import com.zero.orchestrator.application.port.in.command.StartWorkflowCommand;
 import com.zero.orchestrator.application.port.out.WorkflowEventPublisher;
 import com.zero.orchestrator.domain.event.WorkflowDomainEvent;
 import com.zero.orchestrator.domain.model.Workflow;
+import com.zero.orchestrator.domain.model.WorkflowLifecycleException;
 import com.zero.orchestrator.domain.model.WorkflowStatus;
 import com.zero.orchestrator.domain.spi.WorkflowRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WorkflowServiceTest {
 
@@ -49,6 +51,35 @@ class WorkflowServiceTest {
         service.recordLegSettled(new LegSettledCommand(workflowId, betId, 2, LegSettlementOutcome.WIN, true, Instant.parse("2025-02-01T00:20:00Z")));
         Workflow workflow = repository.store.get(workflowId);
         assertThat(workflow.status()).isEqualTo(WorkflowStatus.COMPLETED);
+    }
+
+    @Test
+    void duplicateStartWithSameContractIsIgnored() {
+        UUID workflowId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        Instant occurredAt = Instant.parse("2025-02-01T00:00:00Z");
+
+        service.startWorkflow(new StartWorkflowCommand(workflowId, betId, 2, occurredAt));
+        assertThat(publisher.events).hasSize(1);
+
+        publisher.events.clear();
+        service.startWorkflow(new StartWorkflowCommand(workflowId, betId, 2, occurredAt.plusSeconds(30)));
+
+        assertThat(publisher.events).isEmpty();
+        Workflow workflow = repository.findById(workflowId).orElseThrow();
+        assertThat(workflow.betId()).isEqualTo(betId);
+        assertThat(workflow.totalLegs()).isEqualTo(2);
+    }
+
+    @Test
+    void duplicateStartWithDifferentContractFails() {
+        UUID workflowId = UUID.randomUUID();
+        service.startWorkflow(new StartWorkflowCommand(workflowId, UUID.randomUUID(), 2, Instant.parse("2025-02-01T00:00:00Z")));
+
+        assertThatThrownBy(() -> service.startWorkflow(
+                new StartWorkflowCommand(workflowId, UUID.randomUUID(), 3, Instant.parse("2025-02-01T00:05:00Z"))))
+                .isInstanceOf(WorkflowLifecycleException.class)
+                .hasMessageContaining("already exists");
     }
 
     private static final class InMemoryWorkflowRepository implements WorkflowRepository {

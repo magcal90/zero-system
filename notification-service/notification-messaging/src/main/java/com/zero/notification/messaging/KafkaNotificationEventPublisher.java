@@ -2,6 +2,8 @@ package com.zero.notification.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.domain.events.EventEnvelope;
 import com.zero.notification.application.port.out.NotificationEventPublisher;
 import com.zero.notification.domain.event.NotificationDispatchedEvent;
 import com.zero.notification.domain.event.NotificationDomainEvent;
@@ -16,7 +18,6 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @Component
 public class KafkaNotificationEventPublisher implements NotificationEventPublisher {
@@ -57,9 +58,9 @@ public class KafkaNotificationEventPublisher implements NotificationEventPublish
             payload.put("channel", dispatched.channel());
             payload.put("recipient", dispatched.recipient());
             return new OutboundMessage(
-                    "notification.dispatched",
+                    KafkaTopics.NOTIFICATION_EVENTS,
                     dispatched.notificationId().toString(),
-                    envelope("notification.dispatched", dispatched.eventId(), dispatched.occurredAt(), payload)
+                    envelope("notification-dispatched", dispatched.eventId().toString(), dispatched.notificationId().toString(), dispatched.occurredAt(), payload)
             );
         }
         if (event instanceof NotificationFailedEvent failed) {
@@ -68,18 +69,32 @@ public class KafkaNotificationEventPublisher implements NotificationEventPublish
             payload.put("channel", failed.channel());
             payload.put("reason", failed.reason());
             return new OutboundMessage(
-                    "notification.failed",
+                    KafkaTopics.NOTIFICATION_EVENTS,
                     failed.notificationId().toString(),
-                    envelope("notification.failed", failed.eventId(), failed.occurredAt(), payload)
+                    envelope("notification-failed", failed.eventId().toString(), failed.notificationId().toString(), failed.occurredAt(), payload)
             );
         }
         return null;
     }
 
-    private EventEnvelope envelope(String eventType, UUID eventId, Instant occurredAt, Map<String, Object> payload) {
-        return new EventEnvelope(eventId, eventType, occurredAt, SOURCE_SERVICE, null, null, payload);
+    private EventEnvelope<Map<String, Object>> envelope(String eventType,
+                                                        String eventId,
+                                                        String correlationId,
+                                                        Instant occurredAt,
+                                                        Map<String, Object> payload) {
+        return EventEnvelope.<Map<String, Object>>builder(
+                        eventId,
+                        eventType,
+                        "v1",
+                        occurredAt,
+                        SOURCE_SERVICE,
+                        payload)
+                .correlationId(correlationId)
+                .partitionKey(correlationId)
+                .producedAt(Instant.now())
+                .build();
     }
 
-    private record OutboundMessage(String topic, String key, EventEnvelope envelope) {
+    private record OutboundMessage(String topic, String key, EventEnvelope<Map<String, Object>> envelope) {
     }
 }

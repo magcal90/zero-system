@@ -66,7 +66,10 @@ class SettlementOutboxIntegrationTest {
                 "HALF_UP",
                 "HKD",
                 BigDecimal.ZERO,
-                false
+                false,
+                1,
+                1,
+                0
         ));
 
         assertThat(outboxEventRepository.findAll())

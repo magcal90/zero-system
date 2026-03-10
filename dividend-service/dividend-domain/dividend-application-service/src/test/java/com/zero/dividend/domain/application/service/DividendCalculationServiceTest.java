@@ -132,6 +132,9 @@ class DividendCalculationServiceTest {
         DividendDeclaredData payload = eventGateway.lastEnvelope.payload();
         assertThat(payload.dividends()).containsEntry(1, new BigDecimal("11.30"));
         assertThat(payload.dividends()).containsEntry(2, new BigDecimal("11.30"));
+        assertThat(payload.resultVersion()).isEqualTo(1);
+        assertThat(payload.dividendVersion()).isEqualTo(1);
+        assertThat(payload.previousDividendVersion()).isZero();
     }
 
     @Test
@@ -165,6 +168,43 @@ class DividendCalculationServiceTest {
         assertThat(payload.dividends()).isEmpty();
         assertThat(payload.carryForward()).isTrue();
         assertThat(payload.carryForwardAmount()).isEqualByComparingTo("17000");
+        assertThat(payload.resultVersion()).isEqualTo(1);
+        assertThat(payload.dividendVersion()).isEqualTo(1);
+        assertThat(payload.previousDividendVersion()).isZero();
+    }
+
+    @Test
+    void ignoresDuplicateReplayAfterDividendAlreadyDeclared() {
+        PoolSnapshotData snapshot = new PoolSnapshotData(
+                "pool-dup",
+                "race-dup",
+                "WIN",
+                new BigDecimal("10000"),
+                new BigDecimal("9200"),
+                Map.of(1, new BigDecimal("9200")),
+                "CLOSED",
+                Instant.parse("2025-01-01T00:00:00Z"),
+                100L,
+                "HKD",
+                new BigDecimal("0.18")
+        );
+        RaceResultPublishedData result = new RaceResultPublishedData(
+                "race-dup",
+                List.of(new RaceRunnerResult(1, "1", false)),
+                List.of(),
+                Instant.parse("2025-01-01T00:05:00Z"),
+                "rules-v1"
+        );
+
+        service.storeSnapshot(snapshot);
+        service.handleRaceResult(result);
+
+        service.storeSnapshot(snapshot);
+        service.handleRaceResult(result);
+
+        assertThat(repository.declarations).hasSize(1);
+        assertThat(eventGateway.publishedCount).isEqualTo(1);
+        assertThat(repository.findSnapshotByPoolId("pool-dup")).isEmpty();
     }
 
     private static final class InMemoryDividendRepository implements DividendRepository {
@@ -217,15 +257,24 @@ class DividendCalculationServiceTest {
         public void saveDividend(DividendDeclaration declaration) {
             declarations.add(declaration);
         }
+
+        @Override
+        public boolean hasDeclaredDividend(String poolId, String raceId) {
+            return declarations.stream()
+                    .anyMatch(declaration -> declaration.poolId().equals(poolId)
+                            && declaration.raceId().equals(raceId));
+        }
     }
 
     private static final class RecordingDividendEventGateway implements DividendEventGateway {
 
         private EventEnvelope<DividendDeclaredData> lastEnvelope;
+        private int publishedCount;
 
         @Override
         public void publishDividendDeclared(EventEnvelope<DividendDeclaredData> envelope) {
             this.lastEnvelope = envelope;
+            this.publishedCount++;
         }
     }
 }

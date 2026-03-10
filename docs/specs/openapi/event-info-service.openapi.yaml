@@ -60,4 +60,104 @@ components:
   schemas:
     RaceViewResponse:
       type: object
-      additionalProperties: true
+      additionalProperties: false
+      required:
+        - raceId
+        - meetingId
+        - raceNumber
+        - phase
+        - scheduledStartTime
+        - totalStakeCents
+        - totalPayoutCents
+        - totalWalletCreditsCents
+        - updatedAt
+        - pools
+      properties:
+        raceId:
+          type: string
+          format: uuid
+        meetingId:
+          type: string
+          format: uuid
+        raceNumber:
+          type: integer
+          minimum: 1
+        phase:
+          type: string
+          enum: [SCHEDULED, OPEN, CLOSED, RESULTED, CANCELLED]
+        scheduledStartTime:
+          type: string
+          format: date-time
+        meetingName:
+          type: string
+          nullable: true
+        venue:
+          type: string
+          nullable: true
+        openedAt:
+          type: string
+          format: date-time
+          nullable: true
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancellationReason:
+          type: string
+          nullable: true
+        officialOutcome:
+          type: string
+          nullable: true
+        resultPublishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        totalStakeCents:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPayoutCents:
+          type: integer
+          format: int64
+          minimum: 0
+        totalWalletCreditsCents:
+          type: integer
+          format: int64
+          minimum: 0
+        updatedAt:
+          type: string
+          format: date-time
+        pools:
+          type: array
+          items:
+            $ref: '#/components/schemas/PoolViewResponse'
+    PoolViewResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - poolId
+        - poolCode
+        - totalStakeCents
+        - declaredDividendCents
+      properties:
+        poolId:
+          type: string
+          format: uuid
+        poolCode:
+          type: string
+        totalStakeCents:
+          type: integer
+          format: int64
+          minimum: 0
+        totalsUpdatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        declaredDividendCents:
+          type: integer
+          format: int64
+          minimum: 0

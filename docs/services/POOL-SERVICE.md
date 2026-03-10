@@ -7,7 +7,7 @@
 The **Pool Service** is the tote engine that **registers bets** into pools, maintains **pool totals**, applies **commissions & carry-overs**, computes **estimated dividends**, and publishes `pool-snapshot` events (active catalog contract). Additional projection events such as `PoolTotalsUpdated` are planned/non-canonical until cataloged. It is **not** responsible for per-bet settlement—that is the Settlement Service.
 
 ## 2) Architecture
-- **Hexagonal**: domain core (Pool, PoolTotals, PoolRules), application (RegisterBet, ClosePool), adapters (Kafka consumers/producers, persistence).  
+- **Hexagonal**: domain core (Pool, PoolTotals, PoolRules), application (RegisterBet, ClosePool), adapters (Kafka consumers, outbox persistence, read/write persistence).  
 - **DDD Aggregates**: `Pool`, `PoolTotals`, [`Meeting`/`Race` projections read-only].  
 - **CQRS**: write via Kafka commands; read projections served by Event Info and internal ops endpoints.  
 - **Partitioning**: Kafka keyed by `poolId` to serialize pool updates.
@@ -72,7 +72,7 @@ Two recommended concurrency models (design note §89):
 - `pool_snapshot` (poolId, json, version, createdAt) for audit/time-travel  
 - `pool_odds_projection` (poolId, raceId, gross/net, currency, dividends_json, expiresAt) feeds reconciliation/read APIs
 - Optional `pool_bet_entry` (poolId, betId, accountId, totalStake, receivedAt) if detailed audit needed  
-- **Outbox** table
+- **Outbox** table written in the same transaction as pool state changes; Debezium CDC routes rows to Kafka topics.
 
 Flyway migrations under `pool-service/pool-persistence`.
 

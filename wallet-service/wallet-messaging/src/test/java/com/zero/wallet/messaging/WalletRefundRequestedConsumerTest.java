@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WalletRefundRequestedConsumerTest {
 
@@ -67,9 +68,98 @@ class WalletRefundRequestedConsumerTest {
         assertThat(walletApplicationService.lastCommand.referenceId()).isEqualTo("bet-77");
     }
 
+    @Test
+    void acceptsHyphenatedWalletRefundRequestedEventType() {
+        WalletRefundRequestedData payload = new WalletRefundRequestedData(
+                "req-78",
+                "wallet-78",
+                "acct-78",
+                BigDecimal.valueOf(7.25),
+                "HKD",
+                "bet-78",
+                "SETTLEMENT_REFUND",
+                Instant.parse("2025-01-10T02:00:00Z"),
+                "corr-78"
+        );
+        EventEnvelope<WalletRefundRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.refund-requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-78",
+                "wagering-service",
+                payload
+        );
+
+        consumer.onMessage(envelope);
+
+        assertThat(walletApplicationService.lastCommand).isNotNull();
+        assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-78");
+    }
+
+    @Test
+    void routesUnexpectedRefundErrorsToDeadLetterWithRequestId() {
+        walletApplicationService.throwSystemError = true;
+        WalletRefundRequestedData payload = new WalletRefundRequestedData(
+                "req-79",
+                "wallet-79",
+                "acct-79",
+                BigDecimal.valueOf(4.00),
+                "HKD",
+                "bet-79",
+                "SETTLEMENT_REFUND",
+                Instant.parse("2025-01-10T03:00:00Z"),
+                "corr-79"
+        );
+        EventEnvelope<WalletRefundRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.refund.requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-79",
+                "settlement-service",
+                payload
+        );
+
+        consumer.onMessage(envelope);
+
+        assertThat(deadLetterPublisher.published).isTrue();
+        assertThat(deadLetterPublisher.lastEnvelope).isSameAs(envelope);
+        assertThat(deadLetterPublisher.lastIdempotencyKey).isEqualTo("req-79");
+    }
+
+    @Test
+    void rejectsBlankEnvelopeCorrelationIdPerCanonicalEnvelopeRules() {
+        WalletRefundRequestedData payload = new WalletRefundRequestedData(
+                "req-80",
+                "wallet-80",
+                "acct-80",
+                BigDecimal.valueOf(1.00),
+                "HKD",
+                "bet-80",
+                "SETTLEMENT_REFUND",
+                Instant.parse("2025-01-10T04:00:00Z"),
+                "corr-80"
+        );
+        EventEnvelope<WalletRefundRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.refund.requested.v1",
+                "v1",
+                Instant.now(),
+                "",
+                "settlement-service",
+                payload
+        );
+
+        assertThatThrownBy(() -> consumer.onMessage(envelope))
+                .hasMessageContaining("correlationId must not be blank");
+        assertThat(walletApplicationService.lastCommand).isNull();
+    }
+
     private static final class RecordingWalletApplicationService extends WalletApplicationService {
 
         private RefundWalletCommand lastCommand;
+        private boolean throwSystemError;
 
         private RecordingWalletApplicationService() {
             super(new NoopWalletRepository(), new NoopWalletEventGateway());
@@ -78,6 +168,9 @@ class WalletRefundRequestedConsumerTest {
         @Override
         public WalletOperationResult refund(RefundWalletCommand command) {
             this.lastCommand = command;
+            if (throwSystemError) {
+                throw new RuntimeException("refund failure");
+            }
             return new WalletOperationResult(command.walletId(), command.amount(), command.correlationId());
         }
     }
@@ -86,6 +179,11 @@ class WalletRefundRequestedConsumerTest {
 
         @Override
         public java.util.Optional<com.zero.wallet.domain.core.Wallet> findByWalletId(String walletId) {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public java.util.Optional<com.zero.wallet.domain.core.Wallet> findByAccountId(String accountId) {
             return java.util.Optional.empty();
         }
 
@@ -116,9 +214,15 @@ class WalletRefundRequestedConsumerTest {
 
     private static final class RecordingDeadLetterPublisher implements WalletCommandDeadLetterPublisher {
 
+        private boolean published;
+        private EventEnvelope<?> lastEnvelope;
+        private String lastIdempotencyKey;
+
         @Override
         public void publish(EventEnvelope<?> envelope, String errorReason, String idempotencyKey, Throwable cause) {
-            // no-op for this test
+            this.published = true;
+            this.lastEnvelope = envelope;
+            this.lastIdempotencyKey = idempotencyKey;
         }
     }
 }

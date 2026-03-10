@@ -12,6 +12,8 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  session:
+    store-type: none
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
   jackson:

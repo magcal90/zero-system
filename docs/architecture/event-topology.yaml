@@ -1,0 +1,28 @@
+events:
+
+  bet.accepted:
+    producer: wagering-service
+    source: outbox_event
+    topic: zero.wagering.evt.v1
+    consumers:
+      - pool-service
+      - bet-query-service
+
+  pool.snapshot:
+    producer: pool-service
+    topic: zero.pool.evt.v1
+    consumers:
+      - dividend-service
+
+  dividend.declared:
+    producer: dividend-service
+    topic: zero.dividend.evt.v1
+    consumers:
+      - settlement-service
+
+  bet.settled:
+    producer: settlement-service
+    topic: zero.settlement.evt.v1
+    consumers:
+      - wallet-service
+      - notification-service

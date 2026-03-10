@@ -56,6 +56,9 @@ class DividendDeclarationServiceTest {
         EventEnvelope<DividendDeclaredData> envelope = gateway.declaredEvents.getFirst();
         assertThat(envelope.payload().poolId()).isEqualTo("pool-1");
         assertThat(envelope.payload().dividends().get(1)).isEqualByComparingTo("12.30");
+        assertThat(envelope.payload().resultVersion()).isEqualTo(1);
+        assertThat(envelope.payload().dividendVersion()).isEqualTo(1);
+        assertThat(envelope.payload().previousDividendVersion()).isZero();
     }
 
     private static final class RecordingDividendRepository implements DividendRepository {

@@ -17,6 +17,8 @@ import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.common.domain.events.ticket.TicketUpdatedData;
 import com.zero.wagering.domain.core.BetPlacementService;
 import com.zero.wagering.domain.core.DefaultBetPlacementService;
+import com.zero.wagering.domain.core.BetPlacementRequest;
+import com.zero.wagering.domain.core.BetPlacementResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -34,6 +36,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlaceBetApplicationServiceTest {
@@ -77,14 +80,14 @@ class PlaceBetApplicationServiceTest {
         assertEquals(0, result.acceptedCount());
         assertTrue(result.acceptedBets().isEmpty());
 
-        assertEquals(1, eventGateway.betRequestedEvents.size());
+        assertTrue(eventGateway.betRequestedEvents.isEmpty());
         assertNotNull(eventGateway.walletDebitRequested);
-        assertTrue(eventGateway.poolRegisterRequestedEvents.isEmpty());
-        assertTrue(eventGateway.betPlacedEvents.isEmpty());
+        assertEquals(1, eventGateway.poolRegisterRequestedEvents.size());
+        assertEquals(1, eventGateway.betPlacedEvents.size());
 
         BetPlacementSaga savedSaga = sagaRepository.sagasByRequest.get(command.requestId());
         assertNotNull(savedSaga);
-        assertEquals(BetPlacementSagaStatus.DEBIT_REQUESTED, savedSaga.status());
+        assertEquals(BetPlacementSagaStatus.POOL_REQUESTED, savedSaga.status());
         assertEquals(result.ticketId(), savedSaga.ticketId());
         assertEquals(1, savedSaga.betDescriptors().size());
     }
@@ -98,13 +101,87 @@ class PlaceBetApplicationServiceTest {
 
         assertEquals(first.ticketId(), second.ticketId());
         assertEquals(TicketStatus.PENDING, second.status());
-        assertEquals(1, eventGateway.betRequestedEvents.size());
+        assertTrue(eventGateway.betRequestedEvents.isEmpty());
+    }
+
+    @Test
+    void retriesWalletDebitDispatchWhenPreviousPublishFailed() {
+        PlaceBetCommand command = sampleCommand();
+        eventGateway.failNextWalletDebitPublish = true;
+
+        assertThrows(RuntimeException.class, () -> service.placeBet(command));
+        BetPlacementSaga pendingSaga = sagaRepository.sagasByRequest.get(command.requestId());
+        assertNotNull(pendingSaga);
+        assertEquals(BetPlacementSagaStatus.PENDING_DEBIT, pendingSaga.status());
+
+        PlaceBetResult resumed = service.placeBet(command);
+
+        assertEquals(TicketStatus.PENDING, resumed.status());
+        BetPlacementSaga resumedSaga = sagaRepository.sagasByRequest.get(command.requestId());
+        assertEquals(BetPlacementSagaStatus.DEBIT_REQUESTED, resumedSaga.status());
+        assertEquals(2, eventGateway.walletDebitRequestedPublishAttempts);
+    }
+
+    @Test
+    void retriesPoolRegistrationWhenFirstPostDebitAttemptFailed() {
+        PlaceBetCommand command = sampleCommand();
+        eventGateway.failNextPoolRegistrationPublish = true;
+        assertThrows(RuntimeException.class, () -> service.placeBet(command));
+        BetPlacementSaga midSaga = sagaRepository.sagasByRequest.get(command.requestId());
+        assertEquals(BetPlacementSagaStatus.DEBIT_REQUESTED, midSaga.status());
+
+        service.placeBet(command);
+        assertEquals(0, eventGateway.poolRegisterRequestedEvents.size());
+        BetPlacementSaga updated = sagaRepository.sagasByRequest.get(command.requestId());
+        assertEquals(BetPlacementSagaStatus.DEBIT_REQUESTED, updated.status());
+    }
+
+    @Test
+    void placeBetPublishesFromDescriptorsWhenSecondPlacementEvaluationReturnsEmpty() {
+        RecordingTicketRepository localTicketRepository = new RecordingTicketRepository();
+        RecordingSagaRepository localSagaRepository = new RecordingSagaRepository();
+        RecordingEventGateway localEventGateway = new RecordingEventGateway();
+        StubPoolAvailabilityService localPoolAvailabilityService = new StubPoolAvailabilityService();
+        InMemoryIdempotencyRepository localIdempotency = new InMemoryIdempotencyRepository();
+        BetPlacementService twoPhaseService = new BetPlacementService() {
+            private int invocation = 0;
+
+            @Override
+            public BetPlacementResult placeTicket(BetPlacementRequest request) {
+                invocation++;
+                if (invocation == 1) {
+                    return new DefaultBetPlacementService(Clock.fixed(NOW, ZoneOffset.UTC))
+                            .placeTicket(request);
+                }
+                return new BetPlacementResult(List.of());
+            }
+        };
+
+        PlaceBetApplicationService localService = new PlaceBetApplicationService(
+                twoPhaseService,
+                localTicketRepository,
+                localSagaRepository,
+                localEventGateway,
+                localPoolAvailabilityService,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                localIdempotency,
+                Duration.ZERO
+        );
+
+        PlaceBetCommand command = sampleCommand();
+        PlaceBetResult result = localService.placeBet(command);
+
+        assertEquals(TicketStatus.PENDING, result.status());
+        assertEquals(1, localEventGateway.poolRegisterRequestedEvents.size());
+        assertEquals(1, localEventGateway.betPlacedEvents.size());
+        assertEquals(BetPlacementSagaStatus.POOL_REQUESTED,
+                localSagaRepository.sagasByRequest.get(command.requestId()).status());
     }
 
     @Test
     void completeBetAfterWalletDebitPublishesPoolRegistrationAndMarksSagaAwaitingPool() {
         PlaceBetCommand command = sampleCommand();
-        PlaceBetResult pending = service.placeBet(command);
+        service.placeBet(command);
 
         BetPlacementSaga saga = sagaRepository.sagasByRequest.get(command.requestId());
         WalletDebitedData walletDebited = new WalletDebitedData(
@@ -114,7 +191,7 @@ class PlaceBetApplicationServiceTest {
                 BigDecimal.valueOf(5),
                 BigDecimal.valueOf(95),
                 "HKD",
-                pending.ticketId(),
+                saga.ticketId(),
                 NOW.plusSeconds(1)
         );
         service.completeBetAfterWalletDebit(saga, walletDebited, NOW.plusSeconds(5));
@@ -180,6 +257,16 @@ class PlaceBetApplicationServiceTest {
         PlaceBetCommand command = sampleCommand();
 
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> service.placeBet(command));
+    }
+
+    @Test
+    void placeBetRejectsInvalidBetInputBeforeWalletDebitDispatch() {
+        PlaceBetCommand invalid = invalidStakeCommand();
+
+        assertThrows(IllegalArgumentException.class, () -> service.placeBet(invalid));
+        assertTrue(eventGateway.betRequestedEvents.isEmpty());
+        assertEquals(0, eventGateway.walletDebitRequestedPublishAttempts);
+        assertTrue(sagaRepository.sagasByRequest.isEmpty());
     }
 
     @Test
@@ -276,6 +363,34 @@ class PlaceBetApplicationServiceTest {
         );
     }
 
+    private PlaceBetCommand invalidStakeCommand() {
+        BetSelectionCommand selection = new BetSelectionCommand(
+                BetPoolType.WIN,
+                SelectionFormat.SIMPLE,
+                List.of(0x1L),
+                1,
+                Map.of()
+        );
+        BetEntryCommand entry = new BetEntryCommand(
+                "bet-invalid",
+                "pool-1",
+                BigDecimal.ONE,
+                BigDecimal.valueOf(5),
+                1,
+                BigDecimal.valueOf(4),
+                selection
+        );
+        return new PlaceBetCommand(
+                "ticket-invalid",
+                "request-invalid",
+                "corr-invalid",
+                "acct-1",
+                "ONLINE",
+                "HKD",
+                List.of(entry)
+        );
+    }
+
     private static final class RecordingTicketRepository implements TicketRepository {
 
         private final Map<String, WageringTicket> ticketsByRequest = new HashMap<>();
@@ -328,6 +443,9 @@ class PlaceBetApplicationServiceTest {
         private final List<EventEnvelope<BetPlacedData>> betPlacedEvents = new ArrayList<>();
         private final List<EventEnvelope<PoolRegistrationRequestedData>> poolRegisterRequestedEvents = new ArrayList<>();
         private EventEnvelope<WalletDebitRequestedData> walletDebitRequested;
+        private int walletDebitRequestedPublishAttempts;
+        private boolean failNextWalletDebitPublish;
+        private boolean failNextPoolRegistrationPublish;
         private final List<EventEnvelope<WalletRefundRequestedData>> walletRefundRequestedEvents = new ArrayList<>();
         private final List<EventEnvelope<TicketIssuedData>> ticketIssuedEvents = new ArrayList<>();
         private final List<EventEnvelope<TicketUpdatedData>> ticketUpdatedEvents = new ArrayList<>();
@@ -344,11 +462,20 @@ class PlaceBetApplicationServiceTest {
 
         @Override
         public void publishPoolRegistrationRequested(EventEnvelope<PoolRegistrationRequestedData> envelope) {
+            if (failNextPoolRegistrationPublish) {
+                failNextPoolRegistrationPublish = false;
+                throw new RuntimeException("pool registration publish failed");
+            }
             poolRegisterRequestedEvents.add(envelope);
         }
 
         @Override
         public void publishWalletDebitRequested(EventEnvelope<WalletDebitRequestedData> envelope) {
+            walletDebitRequestedPublishAttempts++;
+            if (failNextWalletDebitPublish) {
+                failNextWalletDebitPublish = false;
+                throw new RuntimeException("wallet debit publish failed");
+            }
             walletDebitRequested = envelope;
         }
 

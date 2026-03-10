@@ -66,7 +66,10 @@ public class DividendDeclarationService {
                 command.roundingMode(),
                 command.currency(),
                 command.carryForwardAmount(),
-                command.carryForward()
+                command.carryForward(),
+                1,
+                1,
+                0
         );
 
         EventEnvelope<DividendDeclaredData> envelope = new EventEnvelope<>(

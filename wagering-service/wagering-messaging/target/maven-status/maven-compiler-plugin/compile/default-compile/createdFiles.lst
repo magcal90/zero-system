@@ -5,10 +5,10 @@ com/zero/wagering/messaging/WalletRefundedConsumer.class
 com/zero/wagering/messaging/PoolActivatedEventConsumer.class
 com/zero/wagering/messaging/PoolCancelledEventConsumer.class
 com/zero/wagering/messaging/WalletDebitAcknowledgedConsumer.class
+com/zero/wagering/messaging/OutboxPublishingWageringEventGateway.class
 com/zero/wagering/messaging/WalletDebitFailedConsumer.class
 com/zero/wagering/messaging/command/PlaceBetCommandMessage.class
 com/zero/wagering/messaging/RaceClosedEventConsumer.class
-com/zero/wagering/messaging/KafkaWageringEventGateway.class
 com/zero/wagering/messaging/PlaceBetCommandConsumer.class
 com/zero/wagering/messaging/PoolStateProjection.class
 com/zero/wagering/messaging/package-info.class

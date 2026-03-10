@@ -2,6 +2,8 @@ package com.zero.pool.messaging;
 
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
@@ -30,11 +32,13 @@ class PoolRegistrationConsumerTest {
     private PendingBetRepository pendingBetRepository;
     private PoolRegistrationCoordinator coordinator;
     private PoolRegistrationConsumer consumer;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
         pendingBetRepository = mock(PendingBetRepository.class);
         coordinator = mock(PoolRegistrationCoordinator.class);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {
@@ -44,6 +48,7 @@ class PoolRegistrationConsumerTest {
         consumer = new PoolRegistrationConsumer(
                 pendingBetRepository,
                 coordinator,
+                envelopeMapper,
                 new EnvelopeValidator(),
                 payloadValidator
         );
@@ -87,8 +92,8 @@ class PoolRegistrationConsumerTest {
         verifyNoMoreInteractions(coordinator);
     }
 
-    private EventEnvelope<PoolRegistrationRequestedData> envelope(PoolRegistrationRequestedData command) {
-        return new EventEnvelope<>(
+    private byte[] envelope(PoolRegistrationRequestedData command) {
+        EventEnvelope<PoolRegistrationRequestedData> envelope = new EventEnvelope<>(
                 "event-" + command.betId(),
                 "pool.register.requested.v1",
                 "v1",
@@ -97,6 +102,7 @@ class PoolRegistrationConsumerTest {
                 "wagering-service",
                 command
         );
+        return envelopeMapper.toProto(envelope).toByteArray();
     }
 
     private PoolRegistrationRequestedData sampleCommand(String betId) {

@@ -47,7 +47,7 @@ class RaceInfoControllerTest {
                 Instant.now());
         when(raceQueryService.getRace(raceId)).thenReturn(view);
 
-        mockMvc.perform(get("/api/v1/races/" + raceId)
+        mockMvc.perform(get("/api/v1/event-info/races/" + raceId)
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.raceId").value(raceId.toString()))
@@ -68,7 +68,7 @@ class RaceInfoControllerTest {
                 Instant.now());
         when(raceQueryService.getUpcoming(any(), any())).thenReturn(List.of(view));
 
-        mockMvc.perform(get("/api/v1/races")
+        mockMvc.perform(get("/api/v1/event-info/races")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].raceNumber").value(6));

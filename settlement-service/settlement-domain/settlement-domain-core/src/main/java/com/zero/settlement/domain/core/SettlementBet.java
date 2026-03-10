@@ -12,7 +12,9 @@ public record SettlementBet(String betId,
                             String poolId,
                             int selectionIndex,
                             BigDecimal stake,
-                            String currency) {
+                            String currency,
+                            String payoutChannel,
+                            String bettorFinality) {
 
     public SettlementBet {
         Objects.requireNonNull(betId, "betId");

@@ -1,0 +1,31 @@
+services:
+
+  wagering-service:
+    responsibility:
+      - bet validation
+      - bet acceptance
+      - saga coordination
+    publishes:
+      - bet.accepted
+    depends_on:
+      - wallet-service
+
+  pool-service:
+    responsibility:
+      - pool aggregation
+      - bet registration
+    publishes:
+      - pool.snapshot
+
+  dividend-service:
+    responsibility:
+      - dividend calculation
+    publishes:
+      - dividend.declared
+
+  settlement-service:
+    responsibility:
+      - payout computation
+      - wallet credit
+    publishes:
+      - bet.settled

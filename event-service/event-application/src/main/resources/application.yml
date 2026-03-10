@@ -15,11 +15,13 @@ spring:
         jdbc:
           time_zone: UTC
     open-in-view: false
+  session:
+    store-type: none
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
       properties:
         spring.json.add.type.headers: false
 

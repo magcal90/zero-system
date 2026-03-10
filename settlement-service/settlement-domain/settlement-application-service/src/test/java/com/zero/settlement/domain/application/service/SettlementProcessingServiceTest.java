@@ -9,7 +9,9 @@ import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
+import com.zero.settlement.domain.application.service.model.SettledBetBasis;
 import com.zero.settlement.domain.core.PlaceForecastDeadHeatTable;
 import com.zero.settlement.domain.core.BetSettlementOutcome;
 import com.zero.settlement.domain.core.SettlementBet;
@@ -21,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -73,7 +76,10 @@ class SettlementProcessingServiceTest {
                 "NEAREST_TENTH",
                 "HKD",
                 BigDecimal.ZERO,
-                false
+                false,
+                1,
+                1,
+                0
         );
 
         service.settle(dividend);
@@ -139,7 +145,10 @@ class SettlementProcessingServiceTest {
                 "NEAREST_TENTH",
                 "HKD",
                 BigDecimal.ZERO,
-                false
+                false,
+                1,
+                1,
+                0
         );
 
         service.settle(dividend);
@@ -148,10 +157,246 @@ class SettlementProcessingServiceTest {
         assertThat(walletGateway.payoutRequests).isEmpty();
     }
 
+    @Test
+    void duplicateDividendDeclarationBecomesNoopAfterFirstSettlement() {
+        BetRegisteredData registered = new BetRegisteredData(
+                "bet-dup-1",
+                "ticket-dup-1",
+                "pool-dup-1",
+                "acct-dup-1",
+                new BigDecimal("10.00"),
+                1,
+                new BigDecimal("100.00"),
+                new BigDecimal("50.00"),
+                "HKD",
+                Instant.parse("2025-01-01T02:00:00Z")
+        );
+        service.recordRegisteredBet(registered);
+
+        DividendDeclaredData dividend = new DividendDeclaredData(
+                "pool-dup-1",
+                "race-dup-1",
+                Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("7.77")),
+                "rules-v1",
+                "NEAREST_TENTH",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0
+        );
+
+        service.settle(dividend);
+        service.settle(dividend);
+
+        assertThat(eventGateway.betSettledEvents).hasSize(1);
+        assertThat(eventGateway.settlementCompletedEvents).hasSize(1);
+        assertThat(walletGateway.payoutRequests).hasSize(1);
+    }
+
+    @Test
+    void emitsPositiveAdjustmentForWalletBet() {
+        BetRegisteredData registered = new BetRegisteredData(
+                "bet-rect-pos",
+                "ticket-rect-pos",
+                "pool-rect",
+                "acct-rect",
+                new BigDecimal("10.00"),
+                1,
+                new BigDecimal("100.00"),
+                new BigDecimal("50.00"),
+                "HKD",
+                Instant.parse("2025-01-01T02:00:00Z")
+        );
+        service.recordRegisteredBet(registered);
+        service.settle(new DividendDeclaredData(
+                "pool-rect", "race-rect", Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("8.80")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                1, 1, 0
+        ));
+
+        service.settle(new DividendDeclaredData(
+                "pool-rect", "race-rect", Instant.parse("2025-01-01T02:10:00Z"),
+                Map.of(1, new BigDecimal("9.50")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                2, 2, 1
+        ));
+
+        assertThat(eventGateway.betAdjustmentComputedEvents).hasSize(1);
+        BetAdjustmentComputedData adjustment = eventGateway.betAdjustmentComputedEvents.getFirst().payload();
+        assertThat(adjustment.delta()).isEqualByComparingTo("7.00");
+        assertThat(adjustment.fromDividendVersion()).isEqualTo(1);
+        assertThat(adjustment.toDividendVersion()).isEqualTo(2);
+        assertThat(adjustment.payoutChannel()).isEqualTo("WALLET_ACCOUNT");
+        assertThat(adjustment.bettorFinality()).isEqualTo("RECTIFIABLE");
+    }
+
+    @Test
+    void emitsNegativeAdjustmentForWalletBet() {
+        BetRegisteredData registered = new BetRegisteredData(
+                "bet-rect-neg", "ticket-rect-neg", "pool-rect-neg", "acct-rect-neg",
+                new BigDecimal("10.00"), 1, new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
+                Instant.parse("2025-01-01T02:00:00Z")
+        );
+        service.recordRegisteredBet(registered);
+        service.settle(new DividendDeclaredData(
+                "pool-rect-neg", "race-rect-neg", Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("9.20")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                1, 1, 0
+        ));
+        service.settle(new DividendDeclaredData(
+                "pool-rect-neg", "race-rect-neg", Instant.parse("2025-01-01T02:10:00Z"),
+                Map.of(1, new BigDecimal("8.40")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                2, 2, 1
+        ));
+
+        assertThat(eventGateway.betAdjustmentComputedEvents).hasSize(1);
+        assertThat(eventGateway.betAdjustmentComputedEvents.getFirst().payload().delta()).isEqualByComparingTo("-8.00");
+    }
+
+    @Test
+    void zeroDeltaRectificationIsNoop() {
+        BetRegisteredData registered = new BetRegisteredData(
+                "bet-rect-zero", "ticket-rect-zero", "pool-rect-zero", "acct-rect-zero",
+                new BigDecimal("10.00"), 1, new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
+                Instant.parse("2025-01-01T02:00:00Z")
+        );
+        service.recordRegisteredBet(registered);
+        service.settle(new DividendDeclaredData(
+                "pool-rect-zero", "race-rect-zero", Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("8.40")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                1, 1, 0
+        ));
+        service.settle(new DividendDeclaredData(
+                "pool-rect-zero", "race-rect-zero", Instant.parse("2025-01-01T02:10:00Z"),
+                Map.of(1, new BigDecimal("8.40")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                2, 2, 1
+        ));
+
+        assertThat(eventGateway.betAdjustmentComputedEvents).isEmpty();
+    }
+
+    @Test
+    void retailCashFinalPathDoesNotEmitAdjustment() {
+        repository.saveBet(new SettlementBet(
+                "bet-retail",
+                "ticket-retail",
+                null,
+                "pool-retail",
+                1,
+                new BigDecimal("10.00"),
+                "HKD",
+                "RETAIL_CASH",
+                "BETTOR_FINAL"
+        ));
+        service.settle(new DividendDeclaredData(
+                "pool-retail", "race-retail", Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("9.00")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                1, 1, 0
+        ));
+        service.settle(new DividendDeclaredData(
+                "pool-retail", "race-retail", Instant.parse("2025-01-01T02:10:00Z"),
+                Map.of(1, new BigDecimal("8.00")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                2, 2, 1
+        ));
+
+        assertThat(eventGateway.betAdjustmentComputedEvents).isEmpty();
+    }
+
+    @Test
+    void explicitBettorFinalityOverridesAccountProxy() {
+        repository.saveBet(new SettlementBet(
+                "bet-retail-acct",
+                "ticket-retail-acct",
+                "acct-retail-acct",
+                "pool-retail-acct",
+                1,
+                new BigDecimal("10.00"),
+                "HKD",
+                "RETAIL_CASH",
+                "BETTOR_FINAL"
+        ));
+        service.settle(new DividendDeclaredData(
+                "pool-retail-acct", "race-retail-acct", Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("9.00")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                1, 1, 0
+        ));
+        service.settle(new DividendDeclaredData(
+                "pool-retail-acct", "race-retail-acct", Instant.parse("2025-01-01T02:10:00Z"),
+                Map.of(1, new BigDecimal("8.00")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                2, 2, 1
+        ));
+
+        assertThat(eventGateway.betAdjustmentComputedEvents).isEmpty();
+    }
+
+    @Test
+    void duplicateCorrectedDividendReplayIsIgnored() {
+        BetRegisteredData registered = new BetRegisteredData(
+                "bet-rect-dup", "ticket-rect-dup", "pool-rect-dup", "acct-rect-dup",
+                new BigDecimal("10.00"), 1, new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
+                Instant.parse("2025-01-01T02:00:00Z")
+        );
+        service.recordRegisteredBet(registered);
+        service.settle(new DividendDeclaredData(
+                "pool-rect-dup", "race-rect-dup", Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("9.00")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                1, 1, 0
+        ));
+        DividendDeclaredData corrected = new DividendDeclaredData(
+                "pool-rect-dup", "race-rect-dup", Instant.parse("2025-01-01T02:10:00Z"),
+                Map.of(1, new BigDecimal("8.00")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                2, 2, 1
+        );
+        service.settle(corrected);
+        service.settle(corrected);
+
+        assertThat(eventGateway.betAdjustmentComputedEvents).hasSize(1);
+    }
+
+    @Test
+    void adjustmentEventIdentityIsDeterministic() {
+        BetRegisteredData registered = new BetRegisteredData(
+                "bet-rect-id", "ticket-rect-id", "pool-rect-id", "acct-rect-id",
+                new BigDecimal("10.00"), 1, new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
+                Instant.parse("2025-01-01T02:00:00Z")
+        );
+        service.recordRegisteredBet(registered);
+        service.settle(new DividendDeclaredData(
+                "pool-rect-id", "race-rect-id", Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("9.00")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                1, 1, 0
+        ));
+        service.settle(new DividendDeclaredData(
+                "pool-rect-id", "race-rect-id", Instant.parse("2025-01-01T02:10:00Z"),
+                Map.of(1, new BigDecimal("8.00")),
+                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                2, 2, 1
+        ));
+
+        EventEnvelope<BetAdjustmentComputedData> envelope = eventGateway.betAdjustmentComputedEvents.getFirst();
+        assertThat(envelope.eventId()).isEqualTo("baf77d13-e253-3746-bbe7-439d419cc8dd");
+    }
+
     private static final class InMemorySettlementRepository implements SettlementRepository {
 
         private final List<SettlementBet> savedBets = new ArrayList<>();
         private final List<BetSettlementOutcome> recordedOutcomes = new ArrayList<>();
+        private final Map<String, List<SettledBetBasis>> settledByPoolAndVersion = new HashMap<>();
         private SettlementCompletedData lastSummary;
 
         @Override
@@ -167,15 +412,54 @@ class SettlementProcessingServiceTest {
         }
 
         @Override
+        public List<SettledBetBasis> findSettledBetsByPoolIdAndDividendVersion(String poolId, int dividendVersion) {
+            return settledByPoolAndVersion.getOrDefault(key(poolId, dividendVersion), List.of());
+        }
+
+        @Override
+        public boolean hasSettledBetsForPoolAndDividendVersion(String poolId, int dividendVersion) {
+            return settledByPoolAndVersion.containsKey(key(poolId, dividendVersion));
+        }
+
+        @Override
         public void recordSettlement(String settlementId,
                                      String poolId,
+                                     String raceId,
                                      List<SettlementBet> bets,
                                      List<BetSettlementOutcome> outcomes,
                                      java.math.BigDecimal totalPayout,
                                      String currency,
-                                     Instant settledAt) {
+                                     Instant settledAt,
+                                     int resultVersion,
+                                     int dividendVersion,
+                                     int previousDividendVersion) {
             recordedOutcomes.addAll(outcomes);
             savedBets.removeIf(bet -> bet.poolId().equals(poolId));
+            Map<String, SettlementBet> betIndex = bets.stream()
+                    .collect(java.util.stream.Collectors.toMap(SettlementBet::betId, bet -> bet));
+            List<SettledBetBasis> basis = outcomes.stream()
+                    .map(outcome -> {
+                        SettlementBet bet = betIndex.get(outcome.betId());
+                        return new SettledBetBasis(
+                                outcome.betId(),
+                                bet != null ? bet.ticketId() : null,
+                                bet != null ? bet.accountId() : null,
+                                bet != null ? bet.payoutChannel() : null,
+                                bet != null ? bet.bettorFinality() : null,
+                                poolId,
+                                raceId,
+                                bet != null ? bet.selectionIndex() : -1,
+                                bet != null ? bet.stake() : BigDecimal.ZERO,
+                                outcome.payout(),
+                                outcome.refund(),
+                                currency,
+                                resultVersion,
+                                dividendVersion,
+                                previousDividendVersion
+                        );
+                    })
+                    .toList();
+            settledByPoolAndVersion.put(key(poolId, dividendVersion), basis);
             lastSummary = new SettlementCompletedData(
                     settlementId,
                     poolId,
@@ -186,11 +470,16 @@ class SettlementProcessingServiceTest {
                     currency
             );
         }
+
+        private String key(String poolId, int version) {
+            return poolId + "#" + version;
+        }
     }
 
     private static final class RecordingSettlementEventGateway implements SettlementEventGateway {
 
         private final List<EventEnvelope<BetSettledData>> betSettledEvents = new ArrayList<>();
+        private final List<EventEnvelope<BetAdjustmentComputedData>> betAdjustmentComputedEvents = new ArrayList<>();
         private final List<EventEnvelope<SettlementCompletedData>> settlementCompletedEvents = new ArrayList<>();
 
         @Override
@@ -201,6 +490,11 @@ class SettlementProcessingServiceTest {
         @Override
         public void publishSettlementCompleted(EventEnvelope<SettlementCompletedData> envelope) {
             settlementCompletedEvents.add(envelope);
+        }
+
+        @Override
+        public void publishBetAdjustmentComputed(EventEnvelope<BetAdjustmentComputedData> envelope) {
+            betAdjustmentComputedEvents.add(envelope);
         }
     }
 

@@ -77,7 +77,9 @@ class PoolRegistrationCoordinatorTest {
         assertThat(eventGateway.lastTotalsUpdated).isNotNull();
         assertThat(projectionWriter.lastView).isNotNull();
         assertThat(projectionWriter.lastView.estimatedDividends()).containsKey(1);
-        assertThat(pendingRepository.findByBetId("bet-1")).isEmpty();
+        assertThat(pendingRepository.findByBetId("bet-1"))
+                .map(BetPlacedData::status)
+                .contains("REGISTERED");
     }
 
     @Test
@@ -93,7 +95,9 @@ class PoolRegistrationCoordinatorTest {
         assertThat(eventGateway.lastBetRejected).isNotNull();
         assertThat(eventGateway.lastBetRejected.payload().reason()).isEqualTo(com.zero.common.domain.events.bets.BetRejectedReason.POOL_CLOSED);
         assertThat(eventGateway.lastRegisterRejected).isNotNull();
-        assertThat(pendingRepository.findByBetId("bet-inactive")).isEmpty();
+        assertThat(pendingRepository.findByBetId("bet-inactive"))
+                .map(BetPlacedData::status)
+                .contains("REJECTED");
     }
 
     @Test
@@ -107,6 +111,46 @@ class PoolRegistrationCoordinatorTest {
         assertThat(eventGateway.lastBetRejected).isNotNull();
         assertThat(eventGateway.lastBetRejected.payload().reason()).isEqualTo(com.zero.common.domain.events.bets.BetRejectedReason.SYSTEM_ERROR);
         assertThat(eventGateway.lastRegisterRejected).isNotNull();
+    }
+
+    @Test
+    void ignoresDuplicateRegistrationAfterAlreadyRegistered() {
+        BetSelection selection = new BetSelection(BetPoolType.WIN, SelectionFormat.SIMPLE, java.util.List.of(1L));
+        BetPlacedData betPlaced = new BetPlacedData(
+                "bet-dup",
+                "bet-dup",
+                "acct-1",
+                "pool-1",
+                selection,
+                new BigDecimal("10.00"),
+                "HKD",
+                "ONLINE",
+                "PENDING",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+        pendingRepository.save(betPlaced);
+        WalletDebitedData walletDebited = walletDebited("bet-dup", new BigDecimal("10.00"));
+
+        coordinator.completeRegistration(betPlaced, walletDebited);
+        BigDecimal afterFirst = poolRepository.findByPoolId("pool-1").orElseThrow().snapshot().totalStake();
+
+        BetPlacedData duplicateInput = new BetPlacedData(
+                "bet-dup",
+                "bet-dup",
+                "acct-1",
+                "pool-1",
+                selection,
+                new BigDecimal("10.00"),
+                "HKD",
+                "ONLINE",
+                "PENDING",
+                Instant.parse("2025-01-01T00:00:01Z")
+        );
+        coordinator.completeRegistration(duplicateInput, walletDebited);
+        BigDecimal afterSecond = poolRepository.findByPoolId("pool-1").orElseThrow().snapshot().totalStake();
+
+        assertThat(afterSecond).isEqualByComparingTo(afterFirst);
+        assertThat(eventGateway.betRegisteredCount).isEqualTo(1);
     }
 
     private static final class RecordingPoolRepository implements PoolRepository {
@@ -148,6 +192,7 @@ class PoolRegistrationCoordinatorTest {
         private EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterAcceptedData> lastRegisterAccepted;
         private EventEnvelope<com.zero.common.domain.events.pool.PoolRegisterRejectedData> lastRegisterRejected;
         private EventEnvelope<com.zero.common.domain.events.pool.PoolTotalsUpdatedData> lastTotalsUpdated;
+        private int betRegisteredCount;
 
         @Override
         public void publishPoolUpdated(EventEnvelope<PoolUpdatedData> envelope) {
@@ -162,6 +207,7 @@ class PoolRegistrationCoordinatorTest {
         @Override
         public void publishBetRegistered(EventEnvelope<BetRegisteredData> envelope) {
             this.lastBetRegistered = envelope;
+            this.betRegisteredCount++;
         }
 
         @Override

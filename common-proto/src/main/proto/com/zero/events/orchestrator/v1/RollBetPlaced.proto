@@ -12,10 +12,11 @@ import "com/zero/events/common/v1/EventMetadata.proto";
 message RollBetPlaced {
   com.zero.events.common.v1.EventMetadata metadata = 1;
   string roll_bet_id = 2;
-  string account_id = 3;
-  RollBetStrategy strategy = 4;
-  repeated RollBetLeg legs = 5;
-  google.type.Money initial_stake = 6;
+  string bet_id = 3;
+  string account_id = 4;
+  RollBetStrategy strategy = 5;
+  repeated RollBetLeg legs = 6;
+  google.type.Money initial_stake = 7;
 
   message RollBetLeg {
     uint32 leg_number = 1;

@@ -1,8 +1,15 @@
 schema: ReceivableCreated
 version: 1
+status: active
 description: >
-  Emitted by Wallet Service when a receivable is created to recover an overpayment
+  Canonical contract emitted by Wallet Service when a receivable is created to recover an overpayment
   due to settlement rectification.
+
+canonical:
+  eventName: receivable-created
+  protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/ReceivableCreated.proto
+  protoMessage: com.zero.events.wallet.v1.ReceivableCreated
+  catalog: docs/contracts/events/event-catalog.yaml
 
 fields:
   eventId:    { type: string, required: true }
@@ -30,3 +37,9 @@ fields:
 
 idempotency:
   key: "walletId+betId+poolId+fromDividendVersion+toDividendVersion"
+
+activation:
+  group: rectification-v1
+  requires:
+    - protobuf contract under common-proto
+    - event-catalog lifecycle status active
