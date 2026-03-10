@@ -1,0 +1,80 @@
+@startuml
+title Zero Project – Tote Bet Lifecycle (Happy Path)
+
+actor Bettor
+
+participant "Sale Terminal / API" as Terminal
+participant "Wagering Service" as Wagering
+participant "Wallet Service" as Wallet
+participant "Pool Service" as Pool
+participant "Event Service" as Event
+participant "Dividend Service" as Dividend
+participant "Settlement Service" as Settlement
+
+queue "Kafka\nzero.event.evt.v1" as EventTopic
+queue "Kafka\nzero.pool.evt.v1" as PoolTopic
+queue "Kafka\nzero.wagering.evt.v1" as WageringTopic
+queue "Kafka\nzero.wallet.evt.v1" as WalletTopic
+
+== Race Setup ==
+
+Event -> EventTopic : race.created.v1
+Event -> EventTopic : race.opened.v1
+
+== Pool Lifecycle ==
+
+Pool -> PoolTopic : pool.created.v1
+Pool -> PoolTopic : pool.activated.v1
+
+== Bettor places bet ==
+
+Bettor -> Terminal : Place Bet
+Terminal -> Wagering : placeBet()
+
+Wagering -> WageringTopic : bet.placed.v1
+
+== Wallet Saga ==
+
+Wagering -> Wallet : debitRequest()
+
+Wallet -> WalletTopic : wallet.debit.requested.v1
+Wallet -> WalletTopic : wallet.debited.v1
+
+Wallet --> Wagering : debitConfirmed()
+
+Wagering -> WageringTopic : bet.accepted.v1
+
+== Race closes ==
+
+Event -> EventTopic : race.closed.v1
+
+Event -> EventTopic : race.result.published.v1
+
+== Dividend Calculation ==
+
+Dividend -> EventTopic : dividend.declared.v1
+note right
+Dividend Service waits for:
+ - race result
+ - pool snapshot
+ - bet totals
+end note
+
+== Settlement ==
+
+Settlement -> EventTopic : bet.settled.v1
+
+Settlement -> Wallet : creditRequest()
+
+== Wallet Credit ==
+
+Wallet -> WalletTopic : wallet.credit.requested.v1
+Wallet -> WalletTopic : wallet.credited.v1
+
+Wallet --> Settlement : creditConfirmed()
+
+== Finalization ==
+
+Settlement -> EventTopic : settlement.completed.v1
+
+@enduml

@@ -1,14 +1,15 @@
 package com.zero.wagering.messaging;
 
-import com.zero.common.application.kafka.KafkaTopics;
-import com.zero.common.application.messaging.KafkaEventPublisher;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.application.schema.SchemaRegistryResolver;
+import com.zero.common.dataaccess.outbox.OutboxMessageEntity;
+import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRejectedData;
 import com.zero.common.domain.events.bets.BetRejectedReason;
-import com.zero.common.domain.events.ticket.TicketUpdatedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.wagering.domain.application.service.BetEntryCommand;
 import com.zero.wagering.domain.application.service.BetPlacementSaga;
@@ -28,13 +29,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,7 +44,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(classes = WageringApplication.class, properties = "spring.kafka.listener.auto-startup=false")
 @ActiveProfiles("test")
 @Transactional
-@Import(WalletRefundFlowIntegrationTest.TestOverrides.class)
 class WalletRefundFlowIntegrationTest {
 
     @Autowired
@@ -64,10 +62,11 @@ class WalletRefundFlowIntegrationTest {
     private BetRejectedConsumer betRejectedConsumer;
 
     @Autowired
-    private RecordingKafkaEventPublisher recordingKafkaEventPublisher;
+    private OutboxMessageRepository outboxMessageRepository;
 
     @Test
     void walletRefundCompletionUpdatesTicketAndPublishesNotification() {
+        outboxMessageRepository.deleteAll();
         PlaceBetCommand command = sampleCommand();
         PlaceBetResult result = placeBetApplicationService.placeBet(command);
 
@@ -93,7 +92,8 @@ class WalletRefundFlowIntegrationTest {
                 betRejected
         );
 
-        betRejectedConsumer.onMessage(betRejectedEnvelope);
+        ProtobufEnvelopeMapper envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        betRejectedConsumer.onMessage(envelopeMapper.toProto(betRejectedEnvelope).toByteArray());
 
         WalletRefundedData walletRefunded = new WalletRefundedData(
                 saga.walletId(),
@@ -117,31 +117,31 @@ class WalletRefundFlowIntegrationTest {
                 walletRefunded
         );
 
-        walletRefundedConsumer.onMessage(walletRefundedEnvelope);
+        walletRefundedConsumer.onMessage(envelopeMapper.toProto(walletRefundedEnvelope).toByteArray());
 
         WageringTicket ticket = ticketRepository.findByTicketId(result.ticketId()).orElseThrow();
         assertThat(ticket.status()).isEqualTo(TicketStatus.REJECTED);
         assertThat(ticket.acceptedCount()).isZero();
         assertThat(ticket.rejectedCount()).isEqualTo(saga.betDescriptors().size());
 
-        List<EventEnvelope<?>> ticketEvents = recordingKafkaEventPublisher.topicEvents(KafkaTopics.TICKET_EVENTS);
-        assertThat(ticketEvents).isNotEmpty();
+        List<OutboxMessageEntity> outboxMessages = outboxMessageRepository.findAll();
+        assertThat(outboxMessages).isNotEmpty();
 
-        Optional<EventEnvelope<?>> ticketUpdatedEnvelope = ticketEvents.stream()
-                .filter(envelope -> "wagering.ticket.updated.v1".equals(envelope.eventType()))
+        Optional<OutboxMessageEntity> ticketUpdatedEnvelope = outboxMessages.stream()
+                .filter(message -> "wagering.ticket.updated.v1".equals(message.getEventType()))
                 .findFirst();
         assertThat(ticketUpdatedEnvelope).isPresent();
 
-        TicketUpdatedData payload = (TicketUpdatedData) ticketUpdatedEnvelope.orElseThrow().payload();
-        assertThat(payload.ticketId()).isEqualTo(result.ticketId());
-        assertThat(payload.status()).isEqualTo("REJECTED");
-        assertThat(payload.refundAmount()).isEqualByComparingTo(BigDecimal.valueOf(5));
-        assertThat(payload.currency()).isEqualTo(command.currency());
-        assertThat(payload.reasonCode()).isEqualTo("POOL_CLOSED");
+        assertThat(ticketUpdatedEnvelope.orElseThrow().getAggregateType()).isEqualTo("zero.ticket.evt.v1");
+        assertThat(ticketUpdatedEnvelope.orElseThrow().getPayload()).contains(result.ticketId());
+        assertThat(ticketUpdatedEnvelope.orElseThrow().getPayload()).contains("\"status\":\"REJECTED\"");
+        assertThat(ticketUpdatedEnvelope.orElseThrow().getPayload()).contains("\"refundAmount\":5");
+        assertThat(ticketUpdatedEnvelope.orElseThrow().getPayload()).contains("\"currency\":\"" + command.currency() + "\"");
+        assertThat(ticketUpdatedEnvelope.orElseThrow().getPayload()).contains("\"reasonCode\":\"POOL_CLOSED\"");
 
-        List<EventEnvelope<?>> walletEvents = recordingKafkaEventPublisher.topicEvents(KafkaTopics.WALLET_COMMANDS);
-        assertThat(walletEvents)
-                .anyMatch(envelope -> "account.wallet.refund-requested.v1".equals(envelope.eventType()));
+        assertThat(outboxMessages)
+                .anyMatch(message -> "account.wallet.refund-requested.v1".equals(message.getEventType())
+                        && "zero.wallet.cmd.v1".equals(message.getAggregateType()));
     }
 
     private PlaceBetCommand sampleCommand() {
@@ -177,12 +177,6 @@ class WalletRefundFlowIntegrationTest {
 
         @Bean
         @Primary
-        RecordingKafkaEventPublisher recordingKafkaEventPublisher() {
-            return new RecordingKafkaEventPublisher();
-        }
-
-        @Bean
-        @Primary
         EnvelopeValidator testEnvelopeValidator() {
             return new EnvelopeValidator();
         }
@@ -197,32 +191,6 @@ class WalletRefundFlowIntegrationTest {
         @Primary
         PoolAvailabilityService poolAvailabilityService() {
             return PoolAvailabilityService.alwaysOpen();
-        }
-    }
-
-    static class RecordingKafkaEventPublisher extends KafkaEventPublisher {
-
-        private final List<String> topics = new ArrayList<>();
-        private final List<EventEnvelope<?>> envelopes = new ArrayList<>();
-
-        RecordingKafkaEventPublisher() {
-            super(null, null);
-        }
-
-        @Override
-        public <T> void publish(String topic, EventEnvelope<T> envelope) {
-            topics.add(topic);
-            envelopes.add(envelope);
-        }
-
-        List<EventEnvelope<?>> topicEvents(String topic) {
-            List<EventEnvelope<?>> matching = new ArrayList<>();
-            for (int i = 0; i < topics.size(); i++) {
-                if (topics.get(i).equals(topic)) {
-                    matching.add(envelopes.get(i));
-                }
-            }
-            return matching;
         }
     }
 

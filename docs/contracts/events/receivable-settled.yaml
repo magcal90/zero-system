@@ -1,7 +1,14 @@
 schema: ReceivableSettled
 version: 1
+status: active
 description: >
-  Emitted when a receivable reaches zero and is considered settled.
+  Canonical contract emitted when a receivable reaches zero and is considered settled.
+
+canonical:
+  eventName: receivable-settled
+  protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/ReceivableSettled.proto
+  protoMessage: com.zero.events.wallet.v1.ReceivableSettled
+  catalog: docs/contracts/events/event-catalog.yaml
 
 fields:
   eventId:    { type: string, required: true }
@@ -10,3 +17,9 @@ fields:
   receivableId: { type: string, required: true }
   walletId:     { type: string, required: true }
   settledAt:    { type: datetime, required: true }
+
+activation:
+  group: rectification-v1
+  requires:
+    - protobuf contract under common-proto
+    - event-catalog lifecycle status active

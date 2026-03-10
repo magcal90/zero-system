@@ -1,7 +1,7 @@
 package com.zero.event.messaging.publisher;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.KafkaEventPublisher;
+import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.race.RaceCancelledData;
 import com.zero.common.domain.events.race.RaceClosedData;
@@ -33,7 +33,7 @@ class KafkaRaceEventPublisherTest {
     @BeforeEach
     void setUp() {
         recordingPublisher = new RecordingKafkaEventPublisher();
-        publisher = new KafkaRaceEventPublisher(null, new ObjectMapper(), recordingPublisher);
+        publisher = new KafkaRaceEventPublisher(recordingPublisher);
     }
 
     @Test
@@ -51,7 +51,7 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo("race.opened");
+        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
         assertThat(recordingPublisher.envelope).isNotNull();
         assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.opened.v1");
         assertThat(recordingPublisher.envelope.partitionKey()).hasValue("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -74,7 +74,7 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo("race.created");
+        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
         assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.created.v1");
         assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceCreatedData.class);
     }
@@ -92,7 +92,7 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo("race.closed");
+        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
         assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.closed.v1");
         assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceClosedData.class);
     }
@@ -113,7 +113,7 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo("race.result");
+        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
         assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.result.v1");
         assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceResultPublishedData.class);
     }
@@ -132,7 +132,7 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo("race.abandoned");
+        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
         assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.abandoned.v1");
         assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceCancelledData.class);
     }

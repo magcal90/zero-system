@@ -32,6 +32,7 @@ public final class KafkaTopics {
     public static final String EVENT_EVENTS = "zero.event.evt.v1";
 
     // Settlement & Dividend domains
+    public static final String SETTLEMENT_COMMANDS = "zero.settlement.cmd.v1";
     public static final String SETTLEMENT_EVENTS = "zero.settlement.evt.v1";
     public static final String DIVIDEND_EVENTS = "zero.dividend.evt.v1";
 
@@ -57,6 +58,7 @@ public final class KafkaTopics {
         topics.add(WALLET_PUBLIC);
         topics.add(TICKET_EVENTS);
         topics.add(EVENT_EVENTS);
+        topics.add(SETTLEMENT_COMMANDS);
         topics.add(SETTLEMENT_EVENTS);
         topics.add(DIVIDEND_EVENTS);
         topics.add(NOTIFICATION_EVENTS);

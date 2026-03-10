@@ -2,6 +2,8 @@ package com.zero.wagering.messaging;
 
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.bets.BetPlacedData;
@@ -38,14 +40,17 @@ class WalletDebitAcknowledgedConsumerTest {
     private RecordingSagaRepository sagaRepository;
     private RecordingPlaceBetApplicationService applicationService;
     private WalletDebitAcknowledgedConsumer consumer;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         consumer = new WalletDebitAcknowledgedConsumer(
                 sagaRepository,
                 applicationService,
+                envelopeMapper,
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -82,7 +87,7 @@ class WalletDebitAcknowledgedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertTrue(applicationService.completeCalled);
         assertTrue(applicationService.lastSaga.ticketId().equals(saga.ticketId()));

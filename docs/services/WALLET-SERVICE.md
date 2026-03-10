@@ -17,9 +17,9 @@
 ## Topics & Messages
 
 ### Commands (consumed by Wallet)
-- **`WalletDebitRequested`** — request to debit funds for a bet (`zero.wagering.cmd.v1`)
-- **`WalletCreditRequested`** — request to credit payout/dividend (`zero.settlement.cmd.v1`)
-- **`WalletRefundRequested`** — refund from rejected bet / compensation (`zero.wagering.cmd.v1`)
+- **`WalletDebitRequested`** — request to debit funds for a bet (`zero.wallet.cmd.v1`)
+- **`WalletCreditRequested`** — request to credit payout/dividend (`zero.wallet.cmd.v1`)
+- **`WalletRefundRequested`** — refund from rejected bet / compensation (`zero.wallet.cmd.v1`)
 
 ### Events (produced by Wallet)
 - **`WalletDebited`**
@@ -46,7 +46,7 @@
 
 ## Failure & Retry
 - Command consumer retry with **exponential backoff** (up to 6 attempts: 1s, 2s, 4s, 8s, 16s, 32s).
-- On permanent failure → publish `WalletDebitFailed` and route the command to **DLQ topic** `<source-topic>.dlq` (for example `zero.wagering.cmd.v1.dlq`) with headers:
+- On permanent failure → publish `WalletDebitFailed` and route the command to **DLQ topic** `<source-topic>.dlq` (for example `zero.wallet.cmd.v1.dlq`) with headers:
   - `x-retries`, `x-error`, `x-idempotency-key`.
 - Outbox relay retries indefinitely (no data loss), with alert after 5 minutes of lag.
 

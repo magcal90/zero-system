@@ -45,44 +45,49 @@ public class PoolRegistrationCoordinator {
     }
 
     public void completeRegistration(BetPlacedData betPlaced, WalletDebitedData walletDebited) {
+        BetPlacedData trackedBet = pendingBetRepository.findByBetId(betPlaced.betId()).orElse(betPlaced);
+        if (isTerminalStatus(trackedBet.status())) {
+            return;
+        }
+
         PoolDefinition definition = definitionRepository.findByPoolId(betPlaced.poolId())
                 .orElse(null);
         if (definition == null) {
-            reject(betPlaced, BetRejectedReason.SYSTEM_ERROR, "Pool definition missing");
+            reject(trackedBet, BetRejectedReason.SYSTEM_ERROR, "Pool definition missing");
             return;
         }
         if (definition.status() != PoolStatus.ACTIVE) {
             BetRejectedReason reason = definition.status() == PoolStatus.CANCELLED
                     ? BetRejectedReason.INVALID_SELECTION
                     : BetRejectedReason.POOL_CLOSED;
-            reject(betPlaced, reason, "Pool %s not active (status=%s)".formatted(betPlaced.poolId(), definition.status()));
+            reject(trackedBet, reason, "Pool %s not active (status=%s)".formatted(trackedBet.poolId(), definition.status()));
             return;
         }
-        if (walletDebited != null && betPlaced.totalStake() != null && walletDebited.amount() != null
-                && betPlaced.totalStake().compareTo(walletDebited.amount()) != 0) {
-            reject(betPlaced, BetRejectedReason.SYSTEM_ERROR, "Wallet debit mismatch for bet %s".formatted(betPlaced.betId()));
+        if (walletDebited != null && trackedBet.totalStake() != null && walletDebited.amount() != null
+                && trackedBet.totalStake().compareTo(walletDebited.amount()) != 0) {
+            reject(trackedBet, BetRejectedReason.SYSTEM_ERROR, "Wallet debit mismatch for bet %s".formatted(trackedBet.betId()));
             return;
         }
 
         PoolRecordingService.PoolRecordResult result;
         try {
-            result = recordingService.record(betPlaced);
+            result = recordingService.record(trackedBet);
         } catch (IllegalStateException | IllegalArgumentException ex) {
-            reject(betPlaced, BetRejectedReason.SYSTEM_ERROR, ex.getMessage());
+            reject(trackedBet, BetRejectedReason.SYSTEM_ERROR, ex.getMessage());
             return;
         }
         PoolSnapshot snapshot = result.snapshot();
 
         BetRegisteredData betRegistered = new BetRegisteredData(
-                betPlaced.betId(),
-                betPlaced.ticketId(),
-                betPlaced.poolId(),
-                betPlaced.accountId(),
-                betPlaced.totalStake(),
+                trackedBet.betId(),
+                trackedBet.ticketId(),
+                trackedBet.poolId(),
+                trackedBet.accountId(),
+                trackedBet.totalStake(),
                 result.selectionIndex(),
                 snapshot.totalStake(),
                 result.selectionTotal().setScale(2, RoundingMode.HALF_UP),
-                betPlaced.currency(),
+                trackedBet.currency(),
                 Instant.now()
         );
 
@@ -91,15 +96,15 @@ public class PoolRegistrationCoordinator {
                 "betting.bet.registered.v1",
                 "v1",
                 betRegistered.registeredAt(),
-                betPlaced.betId(),
+                trackedBet.betId(),
                 "pool-service",
                 betRegistered
         );
         eventGateway.publishBetRegistered(envelope);
 
-        publishRegistrationEvents(betPlaced, definition, result, snapshot);
+        publishRegistrationEvents(trackedBet, definition, result, snapshot);
 
-        pendingBetRepository.delete(betPlaced.betId());
+        pendingBetRepository.save(withStatus(trackedBet, "REGISTERED"));
 
         projectionWriter.write(buildOddsView(snapshot));
     }
@@ -143,7 +148,7 @@ public class PoolRegistrationCoordinator {
                 payload
         );
         eventGateway.publishBetRejected(envelope);
-        pendingBetRepository.delete(betPlaced.betId());
+        pendingBetRepository.save(withStatus(betPlaced, "REJECTED"));
     }
 
     private void publishRegistrationEvents(BetPlacedData betPlaced,
@@ -244,6 +249,28 @@ public class PoolRegistrationCoordinator {
                 snapshot.currency(),
                 dividends,
                 snapshot.updatedAt()
+        );
+    }
+
+    private boolean isTerminalStatus(String status) {
+        if (status == null) {
+            return false;
+        }
+        return "REGISTERED".equalsIgnoreCase(status) || "REJECTED".equalsIgnoreCase(status);
+    }
+
+    private BetPlacedData withStatus(BetPlacedData source, String status) {
+        return new BetPlacedData(
+                source.ticketId(),
+                source.betId(),
+                source.accountId(),
+                source.poolId(),
+                source.selection(),
+                source.totalStake(),
+                source.currency(),
+                source.channel(),
+                status,
+                source.placedAt()
         );
     }
 }

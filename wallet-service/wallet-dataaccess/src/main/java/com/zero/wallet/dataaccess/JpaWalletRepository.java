@@ -26,6 +26,12 @@ class JpaWalletRepository implements WalletRepository {
     }
 
     @Override
+    public Optional<Wallet> findByAccountId(String accountId) {
+        return springDataRepository.findByAccountId(accountId)
+                .map(this::toDomain);
+    }
+
+    @Override
     public void save(Wallet wallet) {
         WalletEntity entity = springDataRepository.findByWalletId(wallet.walletId())
                 .orElseGet(() -> new WalletEntity(wallet.walletId(), wallet.accountId(), wallet.currency(), wallet.balance()));

@@ -1,7 +1,8 @@
 # Recovery Policy for Negative Adjustments (Rectification)
 
 When dividends are recalculated, some bets may have been overpaid previously.
-For delta < 0, Zero must recover funds in a controlled and auditable way.
+For delta < 0 on remote/account-wallet payouts, Zero must recover funds in a controlled and auditable way.
+Retail/cash payouts are final for bettor-facing funds and are out of scope for wallet recovery execution.
 
 ## Decision (MVP): Option B — Receivable + Withdrawal Block
 If a customer is overpaid due to rectification:
@@ -35,6 +36,10 @@ Apply incoming wallet credits in this order:
 - ReceivableReduced (Wallet)
 - ReceivableSettled (Wallet)
 - WithdrawalBlocked / WithdrawalUnblocked (Wallet projection or status change)
+
+Activation note:
+- Rectification contracts are active under `COMPENSATING_DELTA_OPTION_B`.
+- Recovery execution applies to wallet/account channel only.
 
 ## Audit Requirements
 - Every receivable must reference the originating adjustment:

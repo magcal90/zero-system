@@ -8,5 +8,7 @@ public interface WalletRepository {
 
     Optional<Wallet> findByWalletId(String walletId);
 
+    Optional<Wallet> findByAccountId(String accountId);
+
     void save(Wallet wallet);
 }

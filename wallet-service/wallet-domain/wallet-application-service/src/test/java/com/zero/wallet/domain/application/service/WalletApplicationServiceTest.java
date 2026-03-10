@@ -7,6 +7,7 @@ import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.wallet.domain.core.Wallet;
 import com.zero.wallet.domain.core.WalletInsufficientFundsException;
+import com.zero.wallet.domain.core.WalletTransaction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -178,6 +179,72 @@ class WalletApplicationServiceTest {
         assertEquals(1, eventGateway.refundedEvents.size());
     }
 
+    @Test
+    void creditIsIdempotentForDuplicateReference() {
+        repository.save(Wallet.restore(WALLET_ID, ACCOUNT_ID, "HKD", BigDecimal.valueOf(20), List.of()));
+        CreditWalletCommand command = new CreditWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(30),
+                "credit-dup",
+                "SETTLEMENT_PAYOUT",
+                "HKD",
+                "corr-credit-dup"
+        );
+
+        service.credit(command);
+        eventGateway.creditedEvents.clear();
+
+        WalletOperationResult duplicate = service.credit(command);
+
+        assertEquals(new BigDecimal("50.00"), duplicate.balance());
+        assertEquals(1, eventGateway.creditedEvents.size());
+        assertTrue(eventGateway.debitFailedEvents.isEmpty());
+    }
+
+    @Test
+    void creditDoesNotPublishDebitFailedOnValidationErrors() {
+        repository.save(Wallet.restore(WALLET_ID, "acct-other", "USD", BigDecimal.valueOf(10), List.of()));
+        CreditWalletCommand command = new CreditWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(3),
+                "credit-err",
+                "SETTLEMENT_PAYOUT",
+                "HKD",
+                "corr-credit-err"
+        );
+
+        assertThrows(WalletAccountMismatchException.class, () -> service.credit(command));
+        assertTrue(eventGateway.debitFailedEvents.isEmpty());
+        assertTrue(eventGateway.creditedEvents.isEmpty());
+    }
+
+    @Test
+    void refundDuplicateReferenceWithDifferentTypeIsRejected() {
+        Wallet wallet = Wallet.restore(
+                WALLET_ID,
+                ACCOUNT_ID,
+                "HKD",
+                BigDecimal.valueOf(35),
+                List.of(WalletTransaction.payout("shared-ref", BigDecimal.valueOf(5), "PAYOUT", BigDecimal.valueOf(35)))
+        );
+        repository.save(wallet);
+
+        RefundWalletCommand command = new RefundWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(5),
+                "shared-ref",
+                "SETTLEMENT_REFUND",
+                "HKD",
+                "corr-ref-dup-type"
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> service.refund(command));
+        assertTrue(eventGateway.refundedEvents.isEmpty());
+    }
+
     private static final class InMemoryWalletRepository implements WalletRepository {
 
         private final Map<String, Wallet> storage = new HashMap<>();
@@ -185,6 +252,13 @@ class WalletApplicationServiceTest {
         @Override
         public Optional<Wallet> findByWalletId(String walletId) {
             return Optional.ofNullable(storage.get(walletId));
+        }
+
+        @Override
+        public Optional<Wallet> findByAccountId(String accountId) {
+            return storage.values().stream()
+                    .filter(wallet -> wallet.accountId().equals(accountId))
+                    .findFirst();
         }
 
         @Override
@@ -196,6 +270,7 @@ class WalletApplicationServiceTest {
     private static final class RecordingWalletEventGateway implements WalletEventGateway {
 
         private final List<EventEnvelope<WalletDebitedData>> debitedEvents = new ArrayList<>();
+        private final List<EventEnvelope<WalletCreditedData>> creditedEvents = new ArrayList<>();
         private final List<EventEnvelope<WalletDebitFailedData>> debitFailedEvents = new ArrayList<>();
         private final List<EventEnvelope<WalletRefundedData>> refundedEvents = new ArrayList<>();
 
@@ -206,7 +281,7 @@ class WalletApplicationServiceTest {
 
         @Override
         public void publishWalletCredited(EventEnvelope<WalletCreditedData> envelope) {
-            // not used in tests
+            creditedEvents.add(envelope);
         }
 
         @Override

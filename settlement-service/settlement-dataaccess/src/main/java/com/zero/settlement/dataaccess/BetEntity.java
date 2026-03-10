@@ -16,6 +16,8 @@ class BetEntity {
 
     private String ticketId;
     private String accountId;
+    private String payoutChannel;
+    private String bettorFinality;
 
     @Column(nullable = false)
     private String poolId;
@@ -35,6 +37,8 @@ class BetEntity {
     BetEntity(String betId,
               String ticketId,
               String accountId,
+              String payoutChannel,
+              String bettorFinality,
               String poolId,
               int selectionIndex,
               BigDecimal stake,
@@ -42,6 +46,8 @@ class BetEntity {
         this.betId = betId;
         this.ticketId = ticketId;
         this.accountId = accountId;
+        this.payoutChannel = payoutChannel;
+        this.bettorFinality = bettorFinality;
         this.poolId = poolId;
         this.selectionIndex = selectionIndex;
         this.stake = stake;
@@ -58,6 +64,14 @@ class BetEntity {
 
     String getAccountId() {
         return accountId;
+    }
+
+    String getPayoutChannel() {
+        return payoutChannel;
+    }
+
+    String getBettorFinality() {
+        return bettorFinality;
     }
 
     String getPoolId() {

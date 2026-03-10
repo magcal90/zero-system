@@ -1,12 +1,16 @@
 package com.zero.eventinfo.application.service;
 
 import com.zero.eventinfo.application.port.in.command.BetSettledProjectionCommand;
+import com.zero.eventinfo.application.port.in.command.BetRegisteredProjectionCommand;
+import com.zero.eventinfo.application.port.in.command.DividendDeclaredProjectionCommand;
 import com.zero.eventinfo.application.port.in.command.PoolTotalsProjectionCommand;
 import com.zero.eventinfo.application.port.in.command.RaceCancelledProjectionCommand;
 import com.zero.eventinfo.application.port.in.command.RaceCreatedProjectionCommand;
 import com.zero.eventinfo.application.port.in.command.RaceResultProjectionCommand;
 import com.zero.eventinfo.application.port.in.command.RaceStatusProjectionCommand;
+import com.zero.eventinfo.application.port.in.command.SettlementCompletedProjectionCommand;
 import com.zero.eventinfo.application.port.in.command.WalletCreditProjectionCommand;
+import com.zero.eventinfo.domain.model.PoolView;
 import com.zero.eventinfo.domain.model.RaceView;
 import com.zero.eventinfo.domain.model.RaceViewNotFoundException;
 import com.zero.eventinfo.domain.spi.RaceViewRepository;
@@ -70,6 +74,37 @@ public class RaceProjectionService {
         raceView.upsertPool(command.poolId(), command.poolCode());
         raceView.updatePoolTotals(command.poolId(), command.poolCode(), command.totalStakeCents(), command.updatedAt());
         return raceViewRepository.save(raceView);
+    }
+
+    public RaceView onBetRegistered(BetRegisteredProjectionCommand command) {
+        return raceViewRepository.findByPoolId(command.poolId())
+                .map(raceView -> {
+                    PoolView poolView = raceView.pool(command.poolId());
+                    if (poolView == null) {
+                        return raceView;
+                    }
+                    raceView.updatePoolTotals(command.poolId(), poolView.poolCode(), command.poolTotalCents(), command.occurredAt());
+                    return raceViewRepository.save(raceView);
+                })
+                .orElse(null);
+    }
+
+    public RaceView onDividendDeclared(DividendDeclaredProjectionCommand command) {
+        return raceViewRepository.findById(command.raceId())
+                .map(raceView -> {
+                    raceView.declareDividend(command.poolId(), command.declaredDividendCents(), command.declaredAt());
+                    return raceViewRepository.save(raceView);
+                })
+                .orElse(null);
+    }
+
+    public RaceView onSettlementCompleted(SettlementCompletedProjectionCommand command) {
+        return raceViewRepository.findByPoolId(command.poolId())
+                .map(raceView -> {
+                    raceView.applyPoolSettlement(command.poolId(), command.totalPayoutCents(), command.completedAt());
+                    return raceViewRepository.save(raceView);
+                })
+                .orElse(null);
     }
 
     public RaceView onBetSettled(BetSettledProjectionCommand command) {

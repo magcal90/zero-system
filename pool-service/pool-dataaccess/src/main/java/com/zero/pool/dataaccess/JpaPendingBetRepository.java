@@ -30,6 +30,10 @@ class JpaPendingBetRepository implements PendingBetRepository {
         if (betPlacedData == null || betPlacedData.betId() == null) {
             throw new IllegalArgumentException("betPlacedData missing betId");
         }
+        Optional<BetPlacedData> existing = findByBetId(betPlacedData.betId());
+        if (existing.isPresent() && isTerminalStatus(existing.get().status())) {
+            return;
+        }
         String payload = writePayload(betPlacedData);
         PendingBetEntity entity = new PendingBetEntity(
                 betPlacedData.betId(),
@@ -71,5 +75,12 @@ class JpaPendingBetRepository implements PendingBetRepository {
             log.error("Failed to deserialize pending bet {}", entity.getBetId(), e);
             throw new IllegalStateException("Failed to deserialize pending bet " + entity.getBetId(), e);
         }
+    }
+
+    private boolean isTerminalStatus(String status) {
+        if (status == null) {
+            return false;
+        }
+        return "REGISTERED".equalsIgnoreCase(status) || "REJECTED".equalsIgnoreCase(status);
     }
 }

@@ -2,6 +2,7 @@ package com.zero.pool.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.KafkaEventConsumer;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -22,23 +23,33 @@ class WalletDebitedConsumer extends KafkaEventConsumer<WalletDebitedData> {
 
     private final PendingBetRepository pendingBetRepository;
     private final PoolRegistrationCoordinator coordinator;
+    private final ProtobufEnvelopeMapper envelopeMapper;
 
     WalletDebitedConsumer(PendingBetRepository pendingBetRepository,
                           PoolRegistrationCoordinator coordinator,
+                          ProtobufEnvelopeMapper envelopeMapper,
                           EnvelopeValidator envelopeValidator,
                           PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.pendingBetRepository = pendingBetRepository;
         this.coordinator = coordinator;
+        this.envelopeMapper = envelopeMapper;
     }
 
     @KafkaListener(topics = KafkaTopics.WALLET_EVENTS, groupId = "pool-wallet-debited")
-    public void onMessage(@Payload EventEnvelope<WalletDebitedData> envelope) {
-        if (!EVENT_TYPE.equals(envelope.eventType())) {
-            LOGGER.debug("Ignoring wallet event {}", envelope.eventType());
-            return;
+    public void onMessage(@Payload byte[] payload) {
+        try {
+            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
+            String eventType = proto.getMetadata().getEventType();
+            if (!EVENT_TYPE.equals(eventType)) {
+                LOGGER.debug("Ignoring wallet event {}", eventType);
+                return;
+            }
+            EventEnvelope<WalletDebitedData> envelope = envelopeMapper.fromProto(proto, WalletDebitedData.class);
+            consume(envelope);
+        } catch (Exception ex) {
+            LOGGER.error("Failed to deserialize wallet debited event", ex);
         }
-        consume(envelope);
     }
 
     @Override

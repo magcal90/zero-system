@@ -107,22 +107,32 @@ public class WalletApplicationService {
     @Transactional
     public WalletOperationResult credit(CreditWalletCommand command) {
         Wallet wallet = loadWallet(command.walletId());
-        try {
-            verifyAccountOwnership(wallet, command.accountId());
-        } catch (WalletAccountMismatchException ex) {
-            publishDebitFailedEvent(wallet.walletId(), command.amount(), command.referenceId(), command.correlationId(), REASON_ACCOUNT_MISMATCH);
-            throw ex;
+        verifyAccountOwnership(wallet, command.accountId());
+        ensureCurrencyMatches(wallet, command.currency());
+
+        Optional<WalletTransaction> duplicate = findTransaction(wallet, command.referenceId());
+        if (duplicate.isPresent()) {
+            WalletTransaction txn = duplicate.get();
+            if (isCreditTransaction(txn)) {
+                publishCreditedEvent(wallet, txn, txn.reason(), command.correlationId());
+                return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
+            }
+            throw duplicateReferenceTypeConflict(command.referenceId(), txn.type());
         }
+
         try {
-            ensureCurrencyMatches(wallet, command.currency());
-        } catch (IllegalArgumentException ex) {
-            publishDebitFailedEvent(wallet.walletId(), command.amount(), command.referenceId(), command.correlationId(), REASON_CURRENCY_MISMATCH);
-            throw ex;
+            Wallet updated = wallet.payout(command.amount(), command.referenceId(), command.reason());
+            walletRepository.save(updated);
+            publishCreditedEvent(updated, latestTransaction(updated), command.reason(), command.correlationId());
+            return new WalletOperationResult(updated.walletId(), updated.balance(), command.correlationId());
+        } catch (WalletDuplicateReferenceException ex) {
+            WalletTransaction txn = wallet.findTransaction(command.referenceId()).orElseThrow(() -> ex);
+            if (!isCreditTransaction(txn)) {
+                throw duplicateReferenceTypeConflict(command.referenceId(), txn.type());
+            }
+            publishCreditedEvent(wallet, txn, txn.reason(), command.correlationId());
+            return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
         }
-        Wallet updated = wallet.payout(command.amount(), command.referenceId(), command.reason());
-        walletRepository.save(updated);
-        publishCreditedEvent(updated, latestTransaction(updated), command.reason(), command.correlationId());
-        return new WalletOperationResult(updated.walletId(), updated.balance(), command.correlationId());
     }
 
     @Transactional
@@ -155,14 +165,30 @@ public class WalletApplicationService {
             metrics.recordRefundDuplicate(wallet.walletId(), command.referenceId());
             metrics.recordRefundSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
             return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
+        } else if (duplicate.isPresent()) {
+            WalletTransaction txn = duplicate.get();
+            metrics.recordRefundFailure(wallet.walletId(), command.amount(), "DUPLICATE_REFERENCE_CONFLICT", System.nanoTime() - start);
+            throw duplicateReferenceTypeConflict(command.referenceId(), txn.type());
         }
 
-        Wallet updated = wallet.refund(command.amount(), command.referenceId(), command.reason());
-        walletRepository.save(updated);
-        WalletTransaction txn = latestTransaction(updated);
-        publishRefundedEvent(updated, txn, command.reason(), command.correlationId());
-        metrics.recordRefundSuccess(updated.walletId(), txn.amount(), System.nanoTime() - start);
-        return new WalletOperationResult(updated.walletId(), updated.balance(), command.correlationId());
+        try {
+            Wallet updated = wallet.refund(command.amount(), command.referenceId(), command.reason());
+            walletRepository.save(updated);
+            WalletTransaction txn = latestTransaction(updated);
+            publishRefundedEvent(updated, txn, command.reason(), command.correlationId());
+            metrics.recordRefundSuccess(updated.walletId(), txn.amount(), System.nanoTime() - start);
+            return new WalletOperationResult(updated.walletId(), updated.balance(), command.correlationId());
+        } catch (WalletDuplicateReferenceException ex) {
+            WalletTransaction txn = wallet.findTransaction(command.referenceId()).orElseThrow(() -> ex);
+            if (txn.type() == WalletTransactionType.REFUND) {
+                publishRefundedEvent(wallet, txn, txn.reason(), command.correlationId());
+                metrics.recordRefundDuplicate(wallet.walletId(), command.referenceId());
+                metrics.recordRefundSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
+                return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
+            }
+            metrics.recordRefundFailure(wallet.walletId(), command.amount(), "DUPLICATE_REFERENCE_CONFLICT", System.nanoTime() - start);
+            throw duplicateReferenceTypeConflict(command.referenceId(), txn.type());
+        }
     }
 
     private Wallet loadWallet(String walletId) {
@@ -192,6 +218,16 @@ public class WalletApplicationService {
             throw new IllegalArgumentException(
                     "Currency mismatch. Wallet currency=%s, requested=%s".formatted(wallet.currency(), currency));
         }
+    }
+
+    private boolean isCreditTransaction(WalletTransaction txn) {
+        return txn.type() == WalletTransactionType.CREDIT || txn.type() == WalletTransactionType.PAYOUT;
+    }
+
+    private IllegalArgumentException duplicateReferenceTypeConflict(String referenceId, WalletTransactionType existingType) {
+        return new IllegalArgumentException(
+                "Reference %s already exists as %s and cannot be reused for this command"
+                        .formatted(referenceId, existingType));
     }
 
     private void publishDebitedEvent(Wallet wallet,

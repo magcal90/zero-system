@@ -44,8 +44,8 @@ public class DividendCalculationService {
         repository.saveSnapshot(snapshot);
 
         repository.findPendingResult(snapshot.raceId()).ifPresent(result -> {
-            repository.deletePendingResult(result.raceId());
             declareDividends(snapshot, result);
+            repository.deletePendingResult(result.raceId());
         });
     }
 
@@ -59,6 +59,11 @@ public class DividendCalculationService {
     }
 
     private void declareDividends(PoolSnapshotData snapshot, RaceResultPublishedData result) {
+        if (repository.hasDeclaredDividend(snapshot.poolId(), snapshot.raceId())) {
+            repository.deleteSnapshot(snapshot.poolId());
+            return;
+        }
+
         Instant declaredAt = Instant.now(clock);
 
         DividendContext context = new DividendContext(
@@ -88,7 +93,10 @@ public class DividendCalculationService {
                 declaration.roundingMode(),
                 declaration.currency(),
                 declaration.carryForwardAmount(),
-                declaration.carryForward()
+                declaration.carryForward(),
+                1,
+                1,
+                0
         );
 
         EventEnvelope<DividendDeclaredData> envelope = new EventEnvelope<>(

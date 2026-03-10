@@ -92,5 +92,6 @@ class JpaDividendRepositoryTest {
         repository.saveDividend(declaration);
 
         assertThat(repository.findSnapshotsByRaceId("race-1")).isEmpty();
+        assertThat(repository.hasDeclaredDividend("pool-1", "race-1")).isTrue();
     }
 }

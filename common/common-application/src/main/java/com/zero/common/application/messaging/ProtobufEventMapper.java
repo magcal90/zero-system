@@ -37,6 +37,8 @@ import com.zero.common.domain.events.race.RaceResultPublishedData;
 import com.zero.common.domain.events.race.RaceRunnerResult;
 import com.zero.common.domain.events.settlement.LegSettledData;
 import com.zero.common.domain.events.settlement.LegSettlementOutcome;
+import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
+import com.zero.common.domain.events.settlement.BetAdjustmentReason;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
 import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.common.domain.events.ticket.TicketUpdatedData;
@@ -72,6 +74,7 @@ import com.zero.events.race.v1.RaceOpened;
 import com.zero.events.race.v1.RaceResultPublished;
 import com.zero.events.settlement.v1.LegOutcome;
 import com.zero.events.settlement.v1.LegSettled;
+import com.zero.events.settlement.v1.BetAdjustmentComputed;
 import com.zero.events.settlement.v1.SettlementCompleted;
 import com.zero.events.ticket.v1.TicketBet;
 import com.zero.events.ticket.v1.TicketIssued;
@@ -109,6 +112,7 @@ public class ProtobufEventMapper {
                 mapping(PoolCancelledData.class, this::toPoolCancelled),
                 mapping(DividendDeclaredData.class, this::toDividendDeclared),
                 mapping(LegSettledData.class, this::toLegSettled),
+                mapping(BetAdjustmentComputedData.class, this::toBetAdjustmentComputed),
                 mapping(SettlementCompletedData.class, this::toSettlementCompleted),
                 mapping(WalletDebitRequestedData.class, this::toWalletDebitRequested),
                 mapping(WalletCreditRequestedData.class, this::toWalletCreditRequested),
@@ -352,6 +356,9 @@ public class ProtobufEventMapper {
         maybeSet(builder::setDeclaredAt, toTimestamp(data.declaredAt()));
         maybeSet(builder::setRuleVersion, data.ruleVersion());
         maybeSet(builder::setRoundingMode, data.roundingMode());
+        builder.setResultVersion(data.resultVersion());
+        builder.setDividendVersion(data.dividendVersion());
+        builder.setPreviousDividendVersion(data.previousDividendVersion());
         for (Map.Entry<Integer, BigDecimal> entry : data.dividends().entrySet()) {
             Money money = toMoney(entry.getValue(), data.currency());
             if (money != null) {
@@ -379,6 +386,27 @@ public class ProtobufEventMapper {
         maybeSet(builder::setSettledAt, toTimestamp(data.settledAt()));
         maybeSet(builder::setRemarks, data.remarks());
 
+        return builder.build();
+    }
+
+    private BetAdjustmentComputed toBetAdjustmentComputed(EventEnvelope<?> envelope, BetAdjustmentComputedData data) {
+        BetAdjustmentComputed.Builder builder = BetAdjustmentComputed.newBuilder()
+                .setMetadata(toMetadata(envelope))
+                .setBetId(data.betId())
+                .setRaceId(data.raceId())
+                .setPoolId(data.poolId())
+                .setFromDividendVersion(data.fromDividendVersion())
+                .setToDividendVersion(data.toDividendVersion())
+                .setReason(toAdjustmentReason(data.reason()));
+
+        maybeSet(builder::setTicketId, data.ticketId());
+        maybeSet(builder::setAccountId, data.accountId());
+        maybeSet(builder::setOccurredAt, toTimestamp(data.occurredAt()));
+        maybeSet(builder::setOldPayout, toMoney(data.oldPayout(), data.currency()));
+        maybeSet(builder::setNewPayout, toMoney(data.newPayout(), data.currency()));
+        maybeSet(builder::setDelta, toMoney(data.delta(), data.currency()));
+        maybeSet(builder::setPayoutChannel, data.payoutChannel());
+        maybeSet(builder::setBettorFinality, data.bettorFinality());
         return builder.build();
     }
 
@@ -744,6 +772,16 @@ public class ProtobufEventMapper {
             case LOSS -> LegOutcome.LEG_OUTCOME_LOSS;
             case REFUND -> LegOutcome.LEG_OUTCOME_REFUND;
             case VOID -> LegOutcome.LEG_OUTCOME_VOID;
+        };
+    }
+
+    private BetAdjustmentComputed.AdjustmentReason toAdjustmentReason(BetAdjustmentReason reason) {
+        if (reason == null) {
+            return BetAdjustmentComputed.AdjustmentReason.ADJUSTMENT_REASON_UNSPECIFIED;
+        }
+        return switch (reason) {
+            case RESULT_RECTIFIED -> BetAdjustmentComputed.AdjustmentReason.RESULT_RECTIFIED;
+            case OTHER -> BetAdjustmentComputed.AdjustmentReason.OTHER;
         };
     }
 

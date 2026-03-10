@@ -28,29 +28,29 @@ This spec captures the **standalone** split from Settlement (per ADR §85 future
   - `dividend-declared` (`com.zero.events.dividend.v1.DividendDeclared`) on `zero.dividend.evt.v1`
 - Additional outputs (for example corrections/failures) are design intents and must be added to `event-catalog.yaml` before becoming active contracts.
 
+### RECT-002 correction mode
+- `RECT-002 mode: COMPENSATING_DELTA_OPTION_B (bounded foundation)`
+- `race-result-corrected` contract is active in event catalog.
+- Runtime behavior in this slice is limited to corrected-event recognition and explicit gated/no-op handling for downstream compensation actions not yet implemented.
+
 ### `DividendDeclared` (payload excerpt)
 ```json
 {
   "poolId":"pool-789",
   "raceId":"race-456",
-  "product":"WIN|PLACE|TRIO|...",
-  "ruleVersion":"win-1.0.0",
-  "inputs":{
-    "netPool":232500,
-    "carryOver":10000,
-    "result":{"winningMasks":["0x10"]},
-    "basisId":"basis-7f3a..."
+  "declaredAt":"2025-10-31T10:02:00Z",
+  "dividends": {
+    "16": { "currencyCode":"SGD", "units":123, "nanos":0 }
   },
-  "dividendPerUnit":1234,
-  "currency":"SGD",
-  "declaredAt":"2025-10-31T10:02:00Z"
+  "ruleVersion":"win-1.0.0",
+  "roundingMode":"HALF_UP_NEAREST_0_10"
 }
 ```
 
 ## 6) Rule Engine
 - **RuleSet** encapsulates calculator formulae per product & jurisdiction, versioned (`win-1.0.0`, `trio-2.1.0`).  
 - Each run records: rule id, parameters (commission %, takeout rounding, min payout), and **input hashes**.  
-- Rounding per ADR §72: **truncate to nearest dollar** for published dividends.
+- Rounding policy is defined in `docs/contracts/dividends/ROUNDING-POLICY.md`: dividend-per-unit rounds to nearest `0.10` using `HALF_UP`.
 
 ## 7) Persistence
 - `dividend` (id, poolId, product, ruleVersion, dividendPerUnit, currency, declaredAt, basisId, supersedesId, status)  
@@ -65,7 +65,7 @@ This spec captures the **standalone** split from Settlement (per ADR §85 future
 ## 9) Configuration
 ```yaml
 dividend:
-  rounding: TRUNCATE
+  rounding: HALF_UP_NEAREST_0_10
   calculators:
     defaultRuleSet: v1
   outbox:

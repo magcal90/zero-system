@@ -1,9 +1,16 @@
 package com.zero.event.application;
 
+import com.zero.common.application.messaging.MessagingAutoConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 @SpringBootApplication(scanBasePackages = "com.zero.event")
+@EnableJpaRepositories(basePackages = "com.zero.event.dataaccess")
+@EntityScan(basePackages = "com.zero.event.dataaccess")
+@Import(MessagingAutoConfiguration.class)
 public class EventServiceApplication {
 
     public static void main(String[] args) {

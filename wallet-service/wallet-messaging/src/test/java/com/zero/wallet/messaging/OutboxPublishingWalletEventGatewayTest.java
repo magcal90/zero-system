@@ -5,6 +5,9 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
+import com.zero.common.domain.events.wallet.ReceivableCreatedData;
+import com.zero.common.domain.events.wallet.ReceivableReducedData;
+import com.zero.common.domain.events.wallet.ReceivableSettledData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.wallet.dataaccess.OutboxEventEntity;
 import com.zero.wallet.dataaccess.OutboxEventRepository;
@@ -154,5 +157,54 @@ class OutboxPublishingWalletEventGatewayTest {
         assertThat(saved.getAggregateId()).isEqualTo("wallet-4");
         assertThat(saved.getEventType()).isEqualTo("account.wallet.debit-failed.v1");
         assertThat(saved.getHeaders()).contains("\"correlationId\":\"corr-4\"");
+    }
+
+    @Test
+    void persistsReceivableLifecycleEvents() {
+        EventEnvelope<ReceivableCreatedData> created = new EventEnvelope<>(
+                "evt-r1",
+                "receivable.created.v1",
+                "v1",
+                Instant.parse("2025-01-05T00:00:00Z"),
+                "corr-r",
+                "wallet-service",
+                new ReceivableCreatedData(
+                        "rec-1", "acct-1", "wallet-1", BigDecimal.valueOf(12), "HKD",
+                        "bet-1", "race-1", "pool-1", 1, 2, "adj-1", "ACTIVE",
+                        Instant.parse("2025-01-05T00:00:00Z")
+                )
+        );
+        gateway.publishReceivableCreated(created);
+
+        EventEnvelope<ReceivableReducedData> reduced = new EventEnvelope<>(
+                "evt-r2",
+                "receivable.reduced.v1",
+                "v1",
+                Instant.parse("2025-01-05T00:01:00Z"),
+                "corr-r",
+                "wallet-service",
+                new ReceivableReducedData(
+                        "rec-1", "wallet-1", BigDecimal.valueOf(5), BigDecimal.valueOf(7),
+                        "alloc-1", "ADJUSTMENT_CREDIT", Instant.parse("2025-01-05T00:01:00Z"), "HKD"
+                )
+        );
+        gateway.publishReceivableReduced(reduced);
+
+        EventEnvelope<ReceivableSettledData> settled = new EventEnvelope<>(
+                "evt-r3",
+                "receivable.settled.v1",
+                "v1",
+                Instant.parse("2025-01-05T00:02:00Z"),
+                "corr-r",
+                "wallet-service",
+                new ReceivableSettledData("rec-1", "wallet-1", Instant.parse("2025-01-05T00:02:00Z"))
+        );
+        gateway.publishReceivableSettled(settled);
+
+        org.mockito.ArgumentCaptor<OutboxEventEntity> captor = org.mockito.ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(repository, org.mockito.Mockito.times(3)).save(captor.capture());
+        assertThat(captor.getAllValues())
+                .extracting(OutboxEventEntity::getEventType)
+                .containsExactly("receivable.created.v1", "receivable.reduced.v1", "receivable.settled.v1");
     }
 }

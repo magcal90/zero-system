@@ -6,6 +6,7 @@ import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
 import com.zero.settlement.dataaccess.OutboxEventEntity;
 import com.zero.settlement.dataaccess.OutboxEventRepository;
@@ -46,6 +47,12 @@ class OutboxPublishingSettlementEventGateway implements SettlementEventGateway {
     @Transactional
     public void publishSettlementCompleted(EventEnvelope<SettlementCompletedData> envelope) {
         persist(envelope, envelope.payload().settlementId(), KafkaTopics.SETTLEMENT_EVENTS);
+    }
+
+    @Override
+    @Transactional
+    public void publishBetAdjustmentComputed(EventEnvelope<BetAdjustmentComputedData> envelope) {
+        persist(envelope, envelope.payload().betId(), KafkaTopics.SETTLEMENT_EVENTS);
     }
 
     @Override

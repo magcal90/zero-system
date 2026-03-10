@@ -27,7 +27,22 @@ public class WorkflowService {
 
     public Workflow startWorkflow(StartWorkflowCommand command) {
         Objects.requireNonNull(command, "command must not be null");
-        Workflow workflow = Workflow.start(command.workflowId(), command.betId(), command.totalLegs(), command.occurredAt());
+        Workflow existing = workflowRepository.findById(command.workflowId()).orElse(null);
+        if (existing != null) {
+            if (!existing.betId().equals(command.betId()) || existing.totalLegs() != command.totalLegs()) {
+                throw new WorkflowLifecycleException(
+                        "Workflow %s already exists with different roll-bet contract".formatted(command.workflowId()));
+            }
+            return existing;
+        }
+        Workflow workflow = Workflow.start(
+                command.workflowId(),
+                command.betId(),
+                command.totalLegs(),
+                command.occurredAt(),
+                command.initialStakeAmount(),
+                command.currency()
+        );
         workflowRepository.save(workflow);
         dispatch(workflow.pullDomainEvents());
         return workflow;
@@ -38,7 +53,15 @@ public class WorkflowService {
         if (!workflow.betId().equals(command.betId())) {
             throw new WorkflowLifecycleException("Bet mismatch for workflow %s".formatted(command.workflowId()));
         }
-        workflow.recordLegSettled(command.legNumber(), command.outcome(), command.finalLeg(), command.occurredAt());
+        workflow.recordLegSettled(
+                command.legNumber(),
+                command.outcome(),
+                command.finalLeg(),
+                command.occurredAt(),
+                command.carryForwardStake(),
+                command.finalPayoutAmount(),
+                command.currency()
+        );
         workflowRepository.save(workflow);
         dispatch(workflow.pullDomainEvents());
         return workflow;

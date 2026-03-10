@@ -164,6 +164,11 @@ class WalletDebitRequestedConsumerTest {
         }
 
         @Override
+        public java.util.Optional<com.zero.wallet.domain.core.Wallet> findByAccountId(String accountId) {
+            return java.util.Optional.empty();
+        }
+
+        @Override
         public void save(com.zero.wallet.domain.core.Wallet wallet) {
             // no-op
         }

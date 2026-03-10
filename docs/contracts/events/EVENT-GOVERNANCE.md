@@ -27,6 +27,18 @@ Every event must include envelope metadata:
 
 Envelope payload contract is defined in `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`.
 
+### Event Type Naming (Envelope `event_type`)
+Canonical style for `event_type` is:
+
+`<domain>.<action>.v<schemaVersion>`
+
+Rules:
+- Lowercase dot-delimited segments.
+- Hyphen is allowed inside a segment where domain vocabulary requires it (for example `roll-bet`).
+- Must end with `.v<major>` (for example `race.opened.v1`, `roll-bet.completed.v1`).
+
+Legacy non-versioned event types are compatibility-only and must be explicitly documented at consumer boundaries until removed.
+
 `event-catalog.yaml` is the canonical list of active cross-service event contracts.
 `common-proto` may contain additional message definitions that are not active integration contracts until cataloged.
 

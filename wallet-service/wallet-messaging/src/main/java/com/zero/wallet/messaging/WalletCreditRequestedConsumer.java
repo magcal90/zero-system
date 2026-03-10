@@ -16,6 +16,9 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
+import java.util.Set;
+
 /**
  * Consumes wallet credit requests emitted by settlement and triggers wallet payout commands.
  */
@@ -23,7 +26,10 @@ import org.springframework.stereotype.Component;
 public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCreditRequestedData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WalletCreditRequestedConsumer.class);
-    private static final String EVENT_TYPE = "account.wallet.credit.requested.v1";
+    private static final Set<String> EVENT_TYPES = Set.of(
+            "account.wallet.credit.requested.v1",
+            "account.wallet.credit-requested.v1"
+    );
 
     private final WalletApplicationService walletApplicationService;
     private final WalletCommandDeadLetterPublisher deadLetterPublisher;
@@ -39,7 +45,7 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
 
     @KafkaListener(topics = KafkaTopics.WALLET_COMMANDS, groupId = "wallet-credit-requests")
     public void onMessage(@Payload EventEnvelope<WalletCreditRequestedData> envelope) {
-        if (!EVENT_TYPE.equals(envelope.eventType())) {
+        if (!EVENT_TYPES.contains(envelope.eventType())) {
             LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
             return;
         }
@@ -56,7 +62,7 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
                 payload.referenceId(),
                 payload.reason(),
                 payload.currency(),
-                envelope.correlationId()
+                resolveCorrelationId(envelope, payload)
         );
         try {
             walletApplicationService.credit(command);
@@ -66,7 +72,21 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
             LOGGER.info("Wallet {} not found for credit reference {}", command.walletId(), command.referenceId());
         } catch (RuntimeException ex) {
             LOGGER.error("Wallet credit command failed unexpectedly for wallet {} ref {}", command.walletId(), command.referenceId(), ex);
-            deadLetterPublisher.publish(envelope, "SYSTEM_ERROR", command.referenceId(), ex);
+            deadLetterPublisher.publish(envelope, "SYSTEM_ERROR", resolveIdempotencyKey(payload), ex);
         }
+    }
+
+    private String resolveCorrelationId(EventEnvelope<WalletCreditRequestedData> envelope,
+                                        WalletCreditRequestedData payload) {
+        return Optional.ofNullable(envelope.correlationId())
+                .filter(id -> !id.isBlank())
+                .orElseGet(() -> payload.correlationId() != null ? payload.correlationId() : payload.requestId());
+    }
+
+    private String resolveIdempotencyKey(WalletCreditRequestedData payload) {
+        if (payload.requestId() != null && !payload.requestId().isBlank()) {
+            return payload.requestId();
+        }
+        return payload.referenceId();
     }
 }

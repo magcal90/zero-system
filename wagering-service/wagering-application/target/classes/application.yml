@@ -11,6 +11,8 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  session:
+    store-type: none
   jackson:
     serialization:
       write-dates-as-timestamps: false

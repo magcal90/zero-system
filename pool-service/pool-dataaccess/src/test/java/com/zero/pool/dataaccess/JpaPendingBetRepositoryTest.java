@@ -58,4 +58,46 @@ class JpaPendingBetRepositoryTest {
 
         assertThat(repository.findByBetId("bet-1")).isEmpty();
     }
+
+    @Test
+    void doesNotOverwriteTerminalPendingBetStatusOnReplay() {
+        BetSelection selection = new BetSelection(
+                BetPoolType.WIN,
+                SelectionFormat.SIMPLE,
+                List.of(1L),
+                1,
+                Map.of("runner", "1")
+        );
+        BetPlacedData registered = new BetPlacedData(
+                "tkt-2",
+                "bet-2",
+                "acct-1",
+                "pool-1",
+                selection,
+                BigDecimal.TEN,
+                "HKD",
+                "ONLINE",
+                "REGISTERED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+        repository.save(registered);
+
+        BetPlacedData replayedPending = new BetPlacedData(
+                "tkt-2",
+                "bet-2",
+                "acct-1",
+                "pool-1",
+                selection,
+                BigDecimal.TEN,
+                "HKD",
+                "ONLINE",
+                "PENDING",
+                Instant.parse("2025-01-01T00:01:00Z")
+        );
+        repository.save(replayedPending);
+
+        assertThat(repository.findByBetId("bet-2"))
+                .map(BetPlacedData::status)
+                .contains("REGISTERED");
+    }
 }

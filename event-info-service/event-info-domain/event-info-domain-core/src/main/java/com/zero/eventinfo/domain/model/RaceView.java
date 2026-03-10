@@ -160,6 +160,9 @@ public final class RaceView {
 
     public void applyRaceResult(String officialOutcome, Instant publishedAt) {
         ensureForwardTransition(RacePhase.CLOSED, RacePhase.RESULTED);
+        if (resultPublishedAt != null && publishedAt.isBefore(resultPublishedAt)) {
+            return;
+        }
         this.phase = RacePhase.RESULTED;
         this.officialOutcome = Objects.requireNonNull(officialOutcome, "officialOutcome must not be null").trim();
         this.resultPublishedAt = Objects.requireNonNull(publishedAt, "publishedAt must not be null");
@@ -199,8 +202,26 @@ public final class RaceView {
     public void declareDividend(UUID poolId, long dividendCents) {
         PoolView poolView = pools.get(poolId);
         if (poolView != null) {
-            poolView.declareDividend(dividendCents);
+            poolView.declareDividend(dividendCents, updatedAt);
         }
+    }
+
+    public void declareDividend(UUID poolId, long dividendCents, Instant declaredAt) {
+        PoolView poolView = pools.get(poolId);
+        if (poolView != null) {
+            poolView.declareDividend(dividendCents, declaredAt);
+            this.updatedAt = declaredAt;
+        }
+    }
+
+    public void applyPoolSettlement(UUID poolId, long settledPayoutCents, Instant settledAt) {
+        PoolView poolView = pools.get(poolId);
+        if (poolView == null) {
+            return;
+        }
+        poolView.applySettledPayout(settledPayoutCents, settledAt);
+        recalculateTotalPayout();
+        this.updatedAt = settledAt;
     }
 
     public void recordBetSettlement(long payoutCents, Instant occurredAt) {
@@ -264,6 +285,12 @@ public final class RaceView {
     private void recalculateTotalStake() {
         this.totalStakeCents = pools.values().stream()
                 .mapToLong(PoolView::totalStakeCents)
+                .sum();
+    }
+
+    private void recalculateTotalPayout() {
+        this.totalPayoutCents = pools.values().stream()
+                .mapToLong(PoolView::settledPayoutCents)
                 .sum();
     }
 

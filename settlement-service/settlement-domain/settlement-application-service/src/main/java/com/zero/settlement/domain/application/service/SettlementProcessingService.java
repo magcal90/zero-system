@@ -6,26 +6,39 @@ import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
+import com.zero.common.domain.events.settlement.BetAdjustmentReason;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
+import com.zero.settlement.domain.application.service.model.SettledBetBasis;
 import com.zero.settlement.domain.core.BetSettlementOutcome;
 import com.zero.settlement.domain.core.PlaceForecastDeadHeatTable;
 import com.zero.settlement.domain.core.SettlementBet;
 import com.zero.settlement.domain.core.SettlementCalculator;
 import com.zero.settlement.domain.core.SettlementComputation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
 
 public class SettlementProcessingService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(SettlementProcessingService.class);
     private static final String EVENT_TYPE_BET_SETTLED = "betting.bet.settled.v1";
     private static final String EVENT_TYPE_SETTLEMENT_COMPLETED = "betting.settlement.completed.v1";
+    private static final String EVENT_TYPE_BET_ADJUSTMENT_COMPUTED = "bet-adjustment.computed.v1";
+    private static final String CHANNEL_WALLET_ACCOUNT = "WALLET_ACCOUNT";
+    private static final String CHANNEL_RETAIL_CASH = "RETAIL_CASH";
+    private static final String FINALITY_RECTIFIABLE = "RECTIFIABLE";
+    private static final String FINALITY_BETTOR_FINAL = "BETTOR_FINAL";
 
     private final SettlementRepository repository;
     private final SettlementEventGateway eventGateway;
@@ -81,7 +94,9 @@ public class SettlementProcessingService {
                 betRegistered.poolId(),
                 betRegistered.selectionIndex(),
                 stake,
-                betRegistered.currency()
+                betRegistered.currency(),
+                resolvePayoutChannel(null, betRegistered.accountId()),
+                resolveBettorFinality(null, betRegistered.accountId())
         );
         repository.saveBet(bet);
     }
@@ -96,14 +111,49 @@ public class SettlementProcessingService {
                 betPlaced.poolId(),
                 selectionIndex,
                 betPlaced.totalStake() == null ? BigDecimal.ZERO : betPlaced.totalStake(),
-                betPlaced.currency()
+                betPlaced.currency(),
+                resolvePayoutChannel(betPlaced.channel(), betPlaced.accountId()),
+                resolveBettorFinality(betPlaced.channel(), betPlaced.accountId())
         );
         repository.saveBet(bet);
     }
 
+    public void recognizeCorrectedResult(String eventId,
+                                         String raceId,
+                                         int previousResultVersion,
+                                         int correctedResultVersion,
+                                         Instant correctedAt) {
+        // RECT-002 bounded activation: corrected result contracts are active, but downstream adjustment/recovery
+        // execution remains gated for later slices.
+        LOGGER.info("Recognized corrected result eventId={} raceId={} previousVersion={} correctedVersion={} correctedAt={} (gated no-op)",
+                eventId,
+                raceId,
+                previousResultVersion,
+                correctedResultVersion,
+                correctedAt);
+    }
+
     @Transactional
     public void settle(DividendDeclaredData dividend) {
+        settleInternal(dividend);
+    }
+
+    @Transactional
+    public void settle(EventEnvelope<DividendDeclaredData> dividendEnvelope) {
+        Objects.requireNonNull(dividendEnvelope, "dividendEnvelope");
+        settleInternal(dividendEnvelope.payload());
+    }
+
+    private void settleInternal(DividendDeclaredData dividend) {
+        if (dividend.dividendVersion() > 1) {
+            rectify(dividend);
+            return;
+        }
+
         List<SettlementBet> bets = repository.findBetsByPoolId(dividend.poolId());
+        if (bets.isEmpty()) {
+            return;
+        }
         Instant settledAt = Instant.now(clock);
         String settlementId = UUID.randomUUID().toString();
         String currency = resolveCurrency(dividend, bets);
@@ -113,15 +163,95 @@ public class SettlementProcessingService {
         repository.recordSettlement(
                 settlementId,
                 dividend.poolId(),
+                dividend.raceId(),
                 bets,
                 computation.outcomes(),
                 computation.totalPayout(),
                 currency,
-                settledAt
+                settledAt,
+                dividend.resultVersion(),
+                dividend.dividendVersion(),
+                dividend.previousDividendVersion()
         );
 
         emitBetSettledEvents(settlementId, bets, computation.outcomes(), dividend, currency, settledAt);
         emitSettlementCompletedEvent(settlementId, dividend, computation, bets.size(), currency, settledAt);
+    }
+
+    private void rectify(DividendDeclaredData dividend) {
+        int fromDividendVersion = dividend.previousDividendVersion();
+        int toDividendVersion = dividend.dividendVersion();
+
+        if (fromDividendVersion < 1) {
+            LOGGER.warn("Skipping rectification for poolId={} raceId={} because previousDividendVersion={} is invalid",
+                    dividend.poolId(), dividend.raceId(), fromDividendVersion);
+            return;
+        }
+        if (repository.hasSettledBetsForPoolAndDividendVersion(dividend.poolId(), toDividendVersion)) {
+            LOGGER.info("Rectification duplicate replay ignored for poolId={} raceId={} toDividendVersion={}",
+                    dividend.poolId(), dividend.raceId(), toDividendVersion);
+            return;
+        }
+
+        List<SettledBetBasis> priorBasis = repository.findSettledBetsByPoolIdAndDividendVersion(
+                dividend.poolId(),
+                fromDividendVersion
+        );
+        if (priorBasis.isEmpty()) {
+            LOGGER.warn("Skipping rectification for poolId={} raceId={} fromDividendVersion={} because no prior settled basis exists",
+                    dividend.poolId(), dividend.raceId(), fromDividendVersion);
+            return;
+        }
+
+        Instant settledAt = Instant.now(clock);
+        List<SettlementBet> bets = priorBasis.stream()
+                .map(this::toSettlementBet)
+                .toList();
+        SettlementComputation corrected = calculator.settle(bets, dividend.dividends(), settledAt);
+        Map<String, BetSettlementOutcome> correctedOutcomesByBetId = corrected.outcomes().stream()
+                .collect(java.util.stream.Collectors.toMap(BetSettlementOutcome::betId, outcome -> outcome));
+
+        for (SettledBetBasis basis : priorBasis) {
+            if (!isWalletRectifiable(basis)) {
+                continue;
+            }
+            BetSettlementOutcome correctedOutcome = correctedOutcomesByBetId.get(basis.betId());
+            if (correctedOutcome == null) {
+                continue;
+            }
+            BigDecimal oldPayout = scaleMoney(basis.payout());
+            BigDecimal newPayout = scaleMoney(correctedOutcome.payout());
+            BigDecimal delta = scaleMoney(newPayout.subtract(oldPayout));
+            if (delta.signum() == 0) {
+                continue;
+            }
+            publishBetAdjustment(
+                    basis,
+                    dividend,
+                    fromDividendVersion,
+                    toDividendVersion,
+                    oldPayout,
+                    newPayout,
+                    delta,
+                    settledAt
+            );
+        }
+
+        String settlementId = UUID.randomUUID().toString();
+        String currency = resolveCurrency(dividend, bets);
+        repository.recordSettlement(
+                settlementId,
+                dividend.poolId(),
+                dividend.raceId(),
+                bets,
+                corrected.outcomes(),
+                corrected.totalPayout(),
+                currency,
+                settledAt,
+                dividend.resultVersion(),
+                toDividendVersion,
+                fromDividendVersion
+        );
     }
 
     private void emitBetSettledEvents(String settlementId,
@@ -200,6 +330,114 @@ public class SettlementProcessingService {
         if (payload.refundAmount() != null && payload.refundAmount().signum() > 0) {
             walletGateway.requestRefund(envelope);
         }
+    }
+
+    private void publishBetAdjustment(SettledBetBasis basis,
+                                      DividendDeclaredData dividend,
+                                      int fromDividendVersion,
+                                      int toDividendVersion,
+                                      BigDecimal oldPayout,
+                                      BigDecimal newPayout,
+                                      BigDecimal delta,
+                                      Instant occurredAt) {
+        BetAdjustmentComputedData payload = new BetAdjustmentComputedData(
+                basis.betId(),
+                basis.ticketId(),
+                basis.accountId(),
+                dividend.raceId(),
+                dividend.poolId(),
+                fromDividendVersion,
+                toDividendVersion,
+                oldPayout,
+                newPayout,
+                delta,
+                BetAdjustmentReason.RESULT_RECTIFIED,
+                occurredAt,
+                resolveCurrency(dividend, basis.currency()),
+                basis.payoutChannel(),
+                basis.bettorFinality()
+        );
+        EventEnvelope<BetAdjustmentComputedData> envelope = new EventEnvelope<>(
+                deterministicAdjustmentEventId(payload),
+                EVENT_TYPE_BET_ADJUSTMENT_COMPUTED,
+                "v1",
+                occurredAt,
+                dividend.poolId(),
+                "settlement-service",
+                payload
+        );
+        eventGateway.publishBetAdjustmentComputed(envelope);
+    }
+
+    private SettlementBet toSettlementBet(SettledBetBasis basis) {
+        return new SettlementBet(
+                basis.betId(),
+                basis.ticketId(),
+                basis.accountId(),
+                basis.poolId(),
+                basis.selectionIndex(),
+                scaleMoney(basis.stake()),
+                basis.currency(),
+                basis.payoutChannel(),
+                basis.bettorFinality()
+        );
+    }
+
+    private boolean isWalletRectifiable(SettledBetBasis basis) {
+        if (FINALITY_RECTIFIABLE.equalsIgnoreCase(basis.bettorFinality())) {
+            return true;
+        }
+        if (FINALITY_BETTOR_FINAL.equalsIgnoreCase(basis.bettorFinality())) {
+            return false;
+        }
+        if (CHANNEL_WALLET_ACCOUNT.equalsIgnoreCase(basis.payoutChannel())) {
+            return true;
+        }
+        if (CHANNEL_RETAIL_CASH.equalsIgnoreCase(basis.payoutChannel())) {
+            return false;
+        }
+        // Transitional fallback for legacy rows persisted before explicit field promotion.
+        return basis.accountId() != null && !basis.accountId().isBlank();
+    }
+
+    private String resolvePayoutChannel(String sourceChannel, String accountId) {
+        if (sourceChannel != null && !sourceChannel.isBlank()) {
+            String normalised = sourceChannel.trim().toUpperCase();
+            if (normalised.contains("RETAIL") || normalised.contains("CASH")) {
+                return CHANNEL_RETAIL_CASH;
+            }
+            if (normalised.contains("ONLINE") || normalised.contains("MOBILE")
+                    || normalised.contains("ACCOUNT") || normalised.contains("WALLET")) {
+                return CHANNEL_WALLET_ACCOUNT;
+            }
+        }
+        return (accountId != null && !accountId.isBlank()) ? CHANNEL_WALLET_ACCOUNT : CHANNEL_RETAIL_CASH;
+    }
+
+    private String resolveBettorFinality(String sourceChannel, String accountId) {
+        return CHANNEL_WALLET_ACCOUNT.equals(resolvePayoutChannel(sourceChannel, accountId))
+                ? FINALITY_RECTIFIABLE
+                : FINALITY_BETTOR_FINAL;
+    }
+
+    private String resolveCurrency(DividendDeclaredData dividend, String fallbackCurrency) {
+        if (dividend.currency() != null && !dividend.currency().isBlank()) {
+            return dividend.currency();
+        }
+        return fallbackCurrency;
+    }
+
+    private String deterministicAdjustmentEventId(BetAdjustmentComputedData payload) {
+        String id = payload.betId()
+                + "|" + payload.poolId()
+                + "|" + payload.fromDividendVersion()
+                + "|" + payload.toDividendVersion();
+        return UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    private BigDecimal scaleMoney(BigDecimal value) {
+        BigDecimal resolved = value == null ? BigDecimal.ZERO : value;
+        return resolved.setScale(2, RoundingMode.HALF_UP);
     }
 
     private String resolveCurrency(DividendDeclaredData dividend, List<SettlementBet> bets) {

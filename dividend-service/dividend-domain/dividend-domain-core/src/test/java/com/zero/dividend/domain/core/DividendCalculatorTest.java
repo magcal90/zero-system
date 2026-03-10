@@ -60,4 +60,24 @@ class DividendCalculatorTest {
         assertThat(declaration.carryForward()).isTrue();
         assertThat(declaration.carryForwardAmount()).isEqualByComparingTo("1000");
     }
+
+    @Test
+    void roundsDividendToNearestTenthUsingHalfUp() {
+        DividendCalculator.DividendContext context = new DividendCalculator.DividendContext(
+                "pool-round",
+                "race-round",
+                "WIN",
+                new BigDecimal("205.00"),
+                new BigDecimal("205.00"),
+                Map.of(1, new BigDecimal("100.00")),
+                List.of(new RaceRunnerResult(1, "1", false)),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "v1",
+                "HKD"
+        );
+
+        DividendDeclaration declaration = calculator.declare(context);
+
+        assertThat(declaration.dividends().get(1)).isEqualByComparingTo("2.10");
+    }
 }

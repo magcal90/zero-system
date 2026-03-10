@@ -2,6 +2,8 @@ package com.zero.wagering.messaging;
 
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
@@ -38,14 +40,17 @@ class WalletRefundedConsumerTest {
     private RecordingSagaRepository sagaRepository;
     private RecordingPlaceBetApplicationService applicationService;
     private WalletRefundedConsumer consumer;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         consumer = new WalletRefundedConsumer(
                 sagaRepository,
                 applicationService,
+                envelopeMapper,
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -83,11 +88,14 @@ class WalletRefundedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertTrue(applicationService.finalizeCalled);
         assertEquals(saga.ticketId(), applicationService.lastSaga.ticketId());
-        assertEquals(payload, applicationService.lastRefund);
+        assertEquals(0, payload.amount().compareTo(applicationService.lastRefund.amount()));
+        assertEquals(0, payload.balanceAfter().compareTo(applicationService.lastRefund.balanceAfter()));
+        assertEquals(payload.referenceId(), applicationService.lastRefund.referenceId());
+        assertEquals(payload.reasonCode(), applicationService.lastRefund.reasonCode());
     }
 
     private BetPlacementSaga sampleSaga() {

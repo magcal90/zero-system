@@ -20,6 +20,8 @@ import com.zero.common.domain.events.race.RaceCreatedData;
 import com.zero.common.domain.events.wallet.WalletCreditedData;
 import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
+import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
+import com.zero.common.domain.events.settlement.BetAdjustmentReason;
 import com.zero.common.domain.events.settlement.LegSettledData;
 import com.zero.common.domain.events.settlement.LegSettlementOutcome;
 import com.zero.common.domain.events.ticket.TicketIssuedData;
@@ -36,6 +38,7 @@ import com.zero.events.race.v1.RaceCancelled;
 import com.zero.events.race.v1.RaceCreated;
 import com.zero.events.settlement.v1.LegOutcome;
 import com.zero.events.settlement.v1.LegSettled;
+import com.zero.events.settlement.v1.BetAdjustmentComputed;
 import com.zero.events.ticket.v1.TicketIssued;
 import com.zero.events.ticket.v1.TicketUpdated;
 import com.zero.events.wallet.v1.WalletCredited;
@@ -258,6 +261,50 @@ class ProtobufEventMapperTest {
         assertEquals("Leg advanced", legSettled.getRemarks());
         assertTrue(legSettled.hasSettledAt());
         assertFalse(legSettled.getFinalLeg());
+    }
+
+    @Test
+    void mapsBetAdjustmentComputedPayload() {
+        BetAdjustmentComputedData payload = new BetAdjustmentComputedData(
+                "bet-7",
+                "ticket-7",
+                "account-7",
+                "race-7",
+                "pool-7",
+                1,
+                2,
+                BigDecimal.valueOf(20.00),
+                BigDecimal.valueOf(15.50),
+                BigDecimal.valueOf(-4.50),
+                BetAdjustmentReason.RESULT_RECTIFIED,
+                Instant.parse("2025-02-03T10:30:00Z"),
+                "HKD",
+                "WALLET_ACCOUNT",
+                "RECTIFIABLE"
+        );
+
+        EventEnvelope<BetAdjustmentComputedData> envelope = new EventEnvelope<>(
+                "event-adjustment-1",
+                "bet-adjustment.computed.v1",
+                "v1",
+                Instant.parse("2025-02-03T10:30:01Z"),
+                "corr-adjustment-1",
+                "settlement-service",
+                payload
+        );
+
+        Message message = mapper.toMessage(envelope);
+        assertTrue(message instanceof BetAdjustmentComputed);
+        BetAdjustmentComputed adjustment = (BetAdjustmentComputed) message;
+        assertEquals("bet-7", adjustment.getBetId());
+        assertEquals("pool-7", adjustment.getPoolId());
+        assertEquals(1, adjustment.getFromDividendVersion());
+        assertEquals(2, adjustment.getToDividendVersion());
+        assertEquals(BetAdjustmentComputed.AdjustmentReason.RESULT_RECTIFIED, adjustment.getReason());
+        assertEquals(-4, adjustment.getDelta().getUnits());
+        assertEquals(-500_000_000, adjustment.getDelta().getNanos());
+        assertEquals("WALLET_ACCOUNT", adjustment.getPayoutChannel());
+        assertEquals("RECTIFIABLE", adjustment.getBettorFinality());
     }
 
     @Test

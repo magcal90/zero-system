@@ -101,4 +101,81 @@ class OutboxPublishingWalletSettlementGatewayTest {
 
         verify(outboxRepository, never()).save(any());
     }
+
+    @Test
+    void requestRefundPersistsWalletCreditRequestedWithRefundReason() {
+        BetSettledData payload = new BetSettledData(
+                "bet-3",
+                "ticket-3",
+                "account-456",
+                "pool-9",
+                "settlement-11",
+                BetSettlementStatus.REFUNDED,
+                BigDecimal.ZERO,
+                new BigDecimal("5.00"),
+                "HKD",
+                Instant.parse("2025-01-05T10:25:30Z")
+        );
+        EventEnvelope<BetSettledData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "betting.bet.settled.v1",
+                "v1",
+                payload.settledAt(),
+                payload.betId(),
+                "settlement-service",
+                payload
+        );
+
+        gateway.requestRefund(envelope);
+
+        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(outboxRepository).save(captor.capture());
+        OutboxEventEntity saved = captor.getValue();
+        assertThat(saved.getEventType()).isEqualTo("account.wallet.credit.requested.v1");
+        assertThat(saved.getPayload()).contains("\"reason\":\"SETTLEMENT_REFUND\"");
+    }
+
+    @Test
+    void requestIdsAreDeterministicForSameSettlementInstruction() {
+        BetSettledData payload = new BetSettledData(
+                "bet-4",
+                "ticket-4",
+                "account-789",
+                "pool-1",
+                "settlement-2",
+                BetSettlementStatus.WON,
+                new BigDecimal("12.34"),
+                BigDecimal.ZERO,
+                "HKD",
+                Instant.parse("2025-01-05T10:25:30Z")
+        );
+        EventEnvelope<BetSettledData> envelope = new EventEnvelope<>(
+                "bet-settled-event-1",
+                "betting.bet.settled.v1",
+                "v1",
+                payload.settledAt(),
+                payload.betId(),
+                "settlement-service",
+                payload
+        );
+
+        gateway.requestPayout(envelope);
+        gateway.requestPayout(envelope);
+
+        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(outboxRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        String firstPayload = captor.getAllValues().get(0).getPayload();
+        String secondPayload = captor.getAllValues().get(1).getPayload();
+        assertThat(firstPayload).contains("\"requestId\":");
+        String firstRequestId = extractRequestId(firstPayload);
+        String secondRequestId = extractRequestId(secondPayload);
+        assertThat(firstRequestId).isEqualTo(secondRequestId);
+    }
+
+    private String extractRequestId(String json) {
+        int keyStart = json.indexOf("\"requestId\":\"");
+        int valueStart = keyStart + "\"requestId\":\"".length();
+        int valueEnd = json.indexOf('"', valueStart);
+        return json.substring(valueStart, valueEnd);
+    }
 }
