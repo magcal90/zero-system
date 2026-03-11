@@ -41,6 +41,8 @@ AUDIT_SOURCE_TOPIC_FILTER=""
 AUDIT_TARGET_MODE_FILTER=""
 AUDIT_MATCH_TEXT_FILTER=""
 AUDIT_SEED_KEY_FILTER=""
+AUDIT_PRESERVES_KEYS_FILTER=""
+AUDIT_PRESERVES_HEADERS_FILTER=""
 
 usage() {
   cat <<'EOF' >&2
@@ -50,7 +52,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--preserves-keys true|false] [--preserves-headers true|false] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -73,6 +75,8 @@ Notes:
   - audit --target-mode filters by exact targetMode.
   - audit --match-text filters by exact recorded matchText.
   - audit --seed-key filters by exact recorded seedKey.
+  - audit --preserves-keys filters by the recorded preservesKeys value.
+  - audit --preserves-headers filters by the recorded preservesHeaders value.
   - audit --operator filters by audit record operator username.
   - audit --repo-revision filters by audit record repo revision.
   - audit --since filters by recordedAt timestamp.
@@ -552,6 +556,16 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_SEED_KEY_FILTER="$1"
         ;;
+      --preserves-keys)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_PRESERVES_KEYS_FILTER="$1"
+        ;;
+      --preserves-headers)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_PRESERVES_HEADERS_FILTER="$1"
+        ;;
       --operator)
         shift
         [[ $# -gt 0 ]] || usage
@@ -845,6 +859,8 @@ cmd_audit() {
   AUDIT_TARGET_MODE_FILTER="$AUDIT_TARGET_MODE_FILTER" \
   AUDIT_MATCH_TEXT_FILTER="$AUDIT_MATCH_TEXT_FILTER" \
   AUDIT_SEED_KEY_FILTER="$AUDIT_SEED_KEY_FILTER" \
+  AUDIT_PRESERVES_KEYS_FILTER="$AUDIT_PRESERVES_KEYS_FILTER" \
+  AUDIT_PRESERVES_HEADERS_FILTER="$AUDIT_PRESERVES_HEADERS_FILTER" \
   AUDIT_OPERATOR_FILTER="$AUDIT_OPERATOR_FILTER" \
   AUDIT_REVISION_FILTER="$AUDIT_REVISION_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
@@ -873,6 +889,8 @@ target_topic_filter = os.environ["AUDIT_TARGET_TOPIC_FILTER"]
 target_mode_filter = os.environ["AUDIT_TARGET_MODE_FILTER"]
 match_text_filter = os.environ["AUDIT_MATCH_TEXT_FILTER"]
 seed_key_filter = os.environ["AUDIT_SEED_KEY_FILTER"]
+preserves_keys_filter = os.environ["AUDIT_PRESERVES_KEYS_FILTER"]
+preserves_headers_filter = os.environ["AUDIT_PRESERVES_HEADERS_FILTER"]
 operator_filter = os.environ["AUDIT_OPERATOR_FILTER"]
 revision_filter = os.environ["AUDIT_REVISION_FILTER"]
 since_filter = os.environ["AUDIT_SINCE"]
@@ -892,8 +910,21 @@ def parse_timestamp(value: str | None, label: str):
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed
 
+def parse_boolean_filter(raw: str, label: str):
+    if not raw:
+        return None
+    normalized = raw.strip().lower()
+    if normalized == "true":
+        return True
+    if normalized == "false":
+        return False
+    print(f"Invalid {label} value: {raw}", file=sys.stderr)
+    sys.exit(1)
+
 since_dt = parse_timestamp(since_filter, "--since")
 until_dt = parse_timestamp(until_filter, "--until")
+preserves_keys_expected = parse_boolean_filter(preserves_keys_filter, "--preserves-keys")
+preserves_headers_expected = parse_boolean_filter(preserves_headers_filter, "--preserves-headers")
 if last_hours_filter:
     try:
         last_hours = float(last_hours_filter)
@@ -935,6 +966,10 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
         if match_text_filter and entry.get("matchText") != match_text_filter:
             continue
         if seed_key_filter and entry.get("seedKey") != seed_key_filter:
+            continue
+        if preserves_keys_expected is not None and entry.get("preservesKeys") != preserves_keys_expected:
+            continue
+        if preserves_headers_expected is not None and entry.get("preservesHeaders") != preserves_headers_expected:
             continue
         if operator_filter and entry.get("operator") != operator_filter:
             continue
@@ -999,6 +1034,10 @@ else:
         print(f"Match-text filter: {match_text_filter}")
     if seed_key_filter:
         print(f"Seed-key filter: {seed_key_filter}")
+    if preserves_keys_filter:
+        print(f"Preserves-keys filter: {preserves_keys_filter}")
+    if preserves_headers_filter:
+        print(f"Preserves-headers filter: {preserves_headers_filter}")
     if operator_filter:
         print(f"Operator filter: {operator_filter}")
     if revision_filter:

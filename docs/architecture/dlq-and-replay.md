@@ -79,6 +79,8 @@ Behavior:
 - `audit --target-mode <mode>` filters by exact target mode.
 - `audit --match-text <text>` filters by the recorded exact `matchText` value.
 - `audit --seed-key <text>` filters by the recorded exact `seedKey` value.
+- `audit --preserves-keys true|false` filters by the recorded key-preservation capability.
+- `audit --preserves-headers true|false` filters by the recorded header-preservation capability.
 - `audit --operator <user>` filters by the recorded operator.
 - `audit --repo-revision <sha>` filters by the recorded repo revision.
 - `audit --since <ISO-8601>` filters entries to a recent time window.
@@ -117,6 +119,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --target-mode quarantine
 ./scripts/dlq_replay.sh audit --match-text manual-corr-seed-1
 ./scripts/dlq_replay.sh audit --seed-key acct-seed-1
+./scripts/dlq_replay.sh audit --preserves-keys true --preserves-headers false
 ./scripts/dlq_replay.sh audit --operator magcyh --repo-revision a7695b0
 ./scripts/dlq_replay.sh audit --last-hours 4 --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20

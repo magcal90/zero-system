@@ -141,6 +141,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --target-mode quarantine
 ./scripts/dlq_replay.sh audit --match-text manual-corr-seed-1
 ./scripts/dlq_replay.sh audit --seed-key acct-seed-1
+./scripts/dlq_replay.sh audit --preserves-keys true --preserves-headers false
 ./scripts/dlq_replay.sh audit --operator magcyh --repo-revision a7695b0
 ./scripts/dlq_replay.sh audit --last-hours 4 --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
