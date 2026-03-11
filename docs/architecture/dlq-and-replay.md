@@ -73,6 +73,7 @@ Behavior:
 - `audit --summary-sort key|entries|messages` changes the ordering used by `--summary`.
 - `audit --summary-top <N>` limits grouped summary rows after sorting.
 - When `--summary-top` truncates output, the summary reports how many groups were omitted.
+- Summary output now includes a `groups shown: X of Y` line for each grouped section.
 - `audit --csv` prints filtered entries as CSV for quick export.
 - `audit --count-only` prints only the matched entry count for shell checks.
 - `audit --message-count-only` prints the summed message volume for matched entries.

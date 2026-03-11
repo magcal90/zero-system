@@ -1246,6 +1246,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
 
         print("Action counts:")
         ordered_actions, total_action_groups, omitted_action_groups = ordered_group_items(action_counts)
+        print(f"  groups shown: {len(ordered_actions)} of {total_action_groups}")
         for action, stats in ordered_actions:
             print(f"  {action}: entries={stats['entries']} messages={stats['messages']}")
         if omitted_action_groups > 0:
@@ -1253,6 +1254,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         print("")
         print("Topic counts:")
         ordered_topics, total_topic_groups, omitted_topic_groups = ordered_group_items(topic_counts)
+        print(f"  groups shown: {len(ordered_topics)} of {total_topic_groups}")
         for topic, stats in ordered_topics:
             print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}")
         if omitted_topic_groups > 0:
@@ -1260,6 +1262,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
     else:
         ordered_groups, total_group_count, omitted_group_count = ordered_group_items(group_counts)
         print(f"Summary counts by {summary_by}:")
+        print(f"  groups shown: {len(ordered_groups)} of {total_group_count}")
         for key, stats in ordered_groups:
             print(f"  {key}: entries={stats['entries']} messages={stats['messages']}")
         if omitted_group_count > 0:

@@ -161,6 +161,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ```
 
 When `--summary-top` truncates output, the summary prints how many grouped rows were omitted.
+Summary output also prints `groups shown: X of Y` for each grouped section.
 
 ## 6) Connector management scripts
 ```bash
