@@ -19,6 +19,7 @@ TARGET_MODE="quarantine"
 TARGET_TOPIC=""
 MATCH_TEXT=""
 SEED_MESSAGE=""
+SEED_KEY=""
 
 usage() {
   cat <<'EOF' >&2
@@ -26,14 +27,14 @@ Usage:
   scripts/dlq_replay.sh list [--int001] [--strict]
   scripts/dlq_replay.sh sample <dlq-topic> [--match TEXT] [--max-messages N]
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
-  scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT]
+  scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
   - Quarantine target defaults to <dlq-topic>.quarantine.
   - Original target strips the trailing .dlq suffix.
-  - This local tool replays message values only; keys and headers are not preserved.
-  - --match performs substring filtering on message values.
+  - This local tool preserves Kafka keys when present; headers are not preserved.
+  - --match performs substring filtering on the sampled key/value line.
   - seed-test writes a bounded JSON fixture into a local DLQ topic for verification.
 EOF
   exit 1
@@ -47,7 +48,7 @@ require_cmd() {
 }
 
 compose_running() {
-  docker compose ps --status running "$1" >/dev/null 2>&1
+  docker compose exec -T "$1" true >/dev/null 2>&1
 }
 
 list_topics() {
@@ -207,6 +208,8 @@ consume_topic() {
     --topic "$topic" \
     --from-beginning \
     --timeout-ms 2000 \
+    --property print.key=true \
+    --property key.separator=$'\t' \
     --max-messages "$max_messages" </dev/null 2>/dev/null || true
 }
 
@@ -214,7 +217,7 @@ produce_file_to_topic() {
   local topic="$1"
   local input_file="$2"
   docker compose exec -T kafka bash -lc \
-    "/opt/kafka/bin/kafka-console-producer.sh --bootstrap-server '$BOOTSTRAP_SERVER' --topic '$topic' >/dev/null" < "$input_file"
+    \"/opt/kafka/bin/kafka-console-producer.sh --bootstrap-server '$BOOTSTRAP_SERVER' --topic '$topic' --property parse.key=true --property key.separator=$'\\t' >/dev/null\" < "$input_file"
 }
 
 collect_messages() {
@@ -378,6 +381,11 @@ parse_seed_args() {
         [[ $# -gt 0 ]] || usage
         SEED_MESSAGE="$1"
         ;;
+      --key)
+        shift
+        [[ $# -gt 0 ]] || usage
+        SEED_KEY="$1"
+        ;;
       *)
         usage
         ;;
@@ -417,6 +425,10 @@ payload = {
 }
 print(json.dumps(payload, separators=(",", ":")))
 PY
+}
+
+default_seed_key() {
+  printf 'acct-seed-1\n'
 }
 
 cmd_list() {
@@ -514,7 +526,7 @@ cmd_replay() {
   fi
   printf '  matched messages: %s\n' "$filtered_count"
   printf '  mode: %s\n' "$( [[ "$EXECUTE_MODE" == "1" ]] && printf 'execute' || printf 'dry-run' )"
-  printf '  note: values only; keys and headers are not preserved\n'
+  printf '  note: keys are preserved; headers are not preserved\n'
 
   if [[ "$count" -eq 0 ]]; then
     printf '[PASS] Source DLQ is empty; nothing to replay.\n'
@@ -554,6 +566,8 @@ cmd_seed_test() {
   local seed_file
   local seed_count
   local topic_count_before
+  local seed_payload
+  local seed_key
 
   if [[ "$SOURCE_TOPIC" != *.dlq ]]; then
     printf 'seed-test expects a .dlq topic, got %s\n' "$SOURCE_TOPIC" >&2
@@ -562,10 +576,16 @@ cmd_seed_test() {
 
   seed_file="$(mktemp)"
   if [[ -n "$SEED_MESSAGE" ]]; then
-    printf '%s\n' "$SEED_MESSAGE" > "$seed_file"
+    seed_payload="$SEED_MESSAGE"
   else
-    default_seed_message > "$seed_file"
+    seed_payload="$(default_seed_message)"
   fi
+  if [[ -n "$SEED_KEY" ]]; then
+    seed_key="$SEED_KEY"
+  else
+    seed_key="$(default_seed_key)"
+  fi
+  printf '%s\t%s\n' "$seed_key" "$seed_payload" > "$seed_file"
 
   topic_count_before=0
   ensure_topic "$SOURCE_TOPIC"
