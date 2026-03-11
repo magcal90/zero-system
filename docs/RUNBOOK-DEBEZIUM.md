@@ -161,6 +161,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --summary-json --summary-by operator --summary-sort messages --summary-top 3 --limit 50
 ./scripts/dlq_replay.sh audit --summary-json --summary-json-pretty --summary-by operator --summary-sort messages --summary-top 3 --limit 50
 ./scripts/dlq_replay.sh audit --summary-jsonl --summary-by operator --summary-sort messages --summary-top 3 --limit 50
+./scripts/dlq_replay.sh audit --summary-jsonl --summary-json-pretty --summary-by operator --summary-sort messages --summary-top 3 --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-min-entries 2 --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-max-entries 2 --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-min-messages 5 --limit 50
