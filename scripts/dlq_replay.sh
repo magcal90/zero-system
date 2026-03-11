@@ -29,6 +29,7 @@ AUDIT_SUMMARY_BY=""
 AUDIT_SUMMARY_SORT=""
 AUDIT_SUMMARY_TOP=""
 AUDIT_SUMMARY_INCLUDE_LATEST=0
+AUDIT_SUMMARY_INCLUDE_OLDEST=0
 AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=0
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
@@ -62,7 +63,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -102,6 +103,7 @@ Notes:
   - audit --summary-sort changes the ordering used by --summary.
   - audit --summary-top limits grouped summary rows after sorting.
   - audit --summary-include-latest prints each group's latest recordedAt timestamp.
+  - audit --summary-include-oldest prints each group's earliest recordedAt timestamp.
   - audit --summary-hide-global-latest suppresses the trailing Latest entry line.
 EOF
   exit 1
@@ -657,6 +659,9 @@ parse_audit_args() {
       --summary-include-latest)
         AUDIT_SUMMARY_INCLUDE_LATEST=1
         ;;
+      --summary-include-oldest)
+        AUDIT_SUMMARY_INCLUDE_OLDEST=1
+        ;;
       --summary-hide-global-latest)
         AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=1
         ;;
@@ -939,6 +944,7 @@ cmd_audit() {
   AUDIT_SUMMARY_SORT="$AUDIT_SUMMARY_SORT" \
   AUDIT_SUMMARY_TOP="$AUDIT_SUMMARY_TOP" \
   AUDIT_SUMMARY_INCLUDE_LATEST="$AUDIT_SUMMARY_INCLUDE_LATEST" \
+  AUDIT_SUMMARY_INCLUDE_OLDEST="$AUDIT_SUMMARY_INCLUDE_OLDEST" \
   AUDIT_SUMMARY_HIDE_GLOBAL_LATEST="$AUDIT_SUMMARY_HIDE_GLOBAL_LATEST" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
@@ -981,6 +987,7 @@ summary_by = os.environ["AUDIT_SUMMARY_BY"] or "default"
 summary_sort = os.environ["AUDIT_SUMMARY_SORT"] or "key"
 summary_top_raw = os.environ["AUDIT_SUMMARY_TOP"]
 summary_include_latest = os.environ["AUDIT_SUMMARY_INCLUDE_LATEST"] == "1"
+summary_include_oldest = os.environ["AUDIT_SUMMARY_INCLUDE_OLDEST"] == "1"
 summary_hide_global_latest = os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1"
 
 allowed_summary_by = {"default", "action", "topic", "operator", "target-mode", "repo-revision"}
@@ -1205,6 +1212,8 @@ else:
         print(f"Summary-top: {summary_top_raw}")
     if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_latest:
         print("Summary-include-latest: true")
+    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_oldest:
+        print("Summary-include-oldest: true")
     if os.environ.get("AUDIT_SUMMARY") == "1" and summary_hide_global_latest:
         print("Summary-hide-global-latest: true")
     print("")
@@ -1227,12 +1236,14 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             group_key = entry.get("targetMode") or "unknown"
         else:
             group_key = entry.get("repoRevision") or "unknown"
-        stats = group_counts.setdefault(group_key, {"entries": 0, "messages": 0, "latest": None})
+        stats = group_counts.setdefault(group_key, {"entries": 0, "messages": 0, "latest": None, "oldest": None})
         stats["entries"] += 1
         stats["messages"] += message_count
         entry_latest = entry.get("recordedAt")
         if entry_latest and (stats["latest"] is None or entry_latest > stats["latest"]):
             stats["latest"] = entry_latest
+        if entry_latest and (stats["oldest"] is None or entry_latest < stats["oldest"]):
+            stats["oldest"] = entry_latest
         recorded_at = entry.get("recordedAt")
         if recorded_at and (latest is None or recorded_at > latest):
             latest = recorded_at
@@ -1257,23 +1268,32 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         for entry in entries:
             action = entry.get("action") or "unknown"
             message_count = int(entry.get("messageCount") or 0)
-            action_stats = action_counts.setdefault(action, {"entries": 0, "messages": 0, "latest": None})
+            action_stats = action_counts.setdefault(action, {"entries": 0, "messages": 0, "latest": None, "oldest": None})
             action_stats["entries"] += 1
             action_stats["messages"] += message_count
             if recorded_at and (action_stats["latest"] is None or recorded_at > action_stats["latest"]):
                 action_stats["latest"] = recorded_at
+            if recorded_at and (action_stats["oldest"] is None or recorded_at < action_stats["oldest"]):
+                action_stats["oldest"] = recorded_at
             topic = entry.get("sourceTopic") or entry.get("targetTopic") or "unknown"
-            topic_stats = topic_counts.setdefault(topic, {"entries": 0, "messages": 0, "latest": None})
+            topic_stats = topic_counts.setdefault(topic, {"entries": 0, "messages": 0, "latest": None, "oldest": None})
             topic_stats["entries"] += 1
             topic_stats["messages"] += message_count
             if recorded_at and (topic_stats["latest"] is None or recorded_at > topic_stats["latest"]):
                 topic_stats["latest"] = recorded_at
+            if recorded_at and (topic_stats["oldest"] is None or recorded_at < topic_stats["oldest"]):
+                topic_stats["oldest"] = recorded_at
 
         print("Action counts:")
         ordered_actions, total_action_groups, omitted_action_groups = ordered_group_items(action_counts)
         print(f"  groups shown: {len(ordered_actions)} of {total_action_groups}")
         for action, stats in ordered_actions:
-            suffix = f" latest={stats['latest'] or 'n/a'}" if summary_include_latest else ""
+            suffix_parts = []
+            if summary_include_latest:
+                suffix_parts.append(f"latest={stats['latest'] or 'n/a'}")
+            if summary_include_oldest:
+                suffix_parts.append(f"oldest={stats['oldest'] or 'n/a'}")
+            suffix = f" {' '.join(suffix_parts)}" if suffix_parts else ""
             print(f"  {action}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_action_groups > 0:
             print(f"  ... {omitted_action_groups} more action group(s) omitted")
@@ -1282,7 +1302,12 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         ordered_topics, total_topic_groups, omitted_topic_groups = ordered_group_items(topic_counts)
         print(f"  groups shown: {len(ordered_topics)} of {total_topic_groups}")
         for topic, stats in ordered_topics:
-            suffix = f" latest={stats['latest'] or 'n/a'}" if summary_include_latest else ""
+            suffix_parts = []
+            if summary_include_latest:
+                suffix_parts.append(f"latest={stats['latest'] or 'n/a'}")
+            if summary_include_oldest:
+                suffix_parts.append(f"oldest={stats['oldest'] or 'n/a'}")
+            suffix = f" {' '.join(suffix_parts)}" if suffix_parts else ""
             print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_topic_groups > 0:
             print(f"  ... {omitted_topic_groups} more topic group(s) omitted")
@@ -1291,7 +1316,12 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         print(f"Summary counts by {summary_by}:")
         print(f"  groups shown: {len(ordered_groups)} of {total_group_count}")
         for key, stats in ordered_groups:
-            suffix = f" latest={stats['latest'] or 'n/a'}" if summary_include_latest else ""
+            suffix_parts = []
+            if summary_include_latest:
+                suffix_parts.append(f"latest={stats['latest'] or 'n/a'}")
+            if summary_include_oldest:
+                suffix_parts.append(f"oldest={stats['oldest'] or 'n/a'}")
+            suffix = f" {' '.join(suffix_parts)}" if suffix_parts else ""
             print(f"  {key}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_group_count > 0:
             print(f"  ... {omitted_group_count} more {summary_by} group(s) omitted")
