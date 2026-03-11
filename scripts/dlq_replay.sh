@@ -21,6 +21,9 @@ TARGET_TOPIC=""
 MATCH_TEXT=""
 SEED_MESSAGE=""
 SEED_KEY=""
+AUDIT_LIMIT=20
+AUDIT_ACTION_FILTER=""
+AUDIT_TOPIC_FILTER=""
 
 usage() {
   cat <<'EOF' >&2
@@ -30,6 +33,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -40,6 +44,7 @@ Notes:
   - seed-test writes a bounded JSON fixture into a local DLQ topic for verification.
   - purge-devtest deletes and recreates a dev-only topic containing .devtest. so seeded verification can start cleanly.
   - Successful execute-mode writes append a local audit record to $DLQ_REPLAY_AUDIT_FILE or /tmp/zero-dlq-replay-audit.ndjson.
+  - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
 EOF
   exit 1
 }
@@ -462,6 +467,32 @@ parse_purge_args() {
   SOURCE_TOPIC="$1"
 }
 
+parse_audit_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --limit)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_LIMIT="$1"
+        ;;
+      --action)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_ACTION_FILTER="$1"
+        ;;
+      --topic)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_TOPIC_FILTER="$1"
+        ;;
+      *)
+        usage
+        ;;
+    esac
+    shift
+  done
+}
+
 default_seed_message() {
   python3 - <<'PY'
 import json
@@ -686,7 +717,62 @@ cmd_purge_devtest() {
   printf '[PASS] Purged and recreated %s\n' "$SOURCE_TOPIC"
 }
 
-main() {
+cmd_audit() {
+  if [[ ! -f "$AUDIT_FILE" ]]; then
+    printf '[PASS] Audit file not found: %s\n' "$AUDIT_FILE"
+    return 0
+  fi
+
+  AUDIT_FILE="$AUDIT_FILE" \
+  AUDIT_LIMIT="$AUDIT_LIMIT" \
+  AUDIT_ACTION_FILTER="$AUDIT_ACTION_FILTER" \
+  AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
+  python3 - <<'PY'
+from pathlib import Path
+import json
+import os
+import sys
+
+path = Path(os.environ["AUDIT_FILE"])
+limit = int(os.environ["AUDIT_LIMIT"])
+action_filter = os.environ["AUDIT_ACTION_FILTER"]
+topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
+
+entries = []
+with path.open("r", encoding="utf-8", errors="ignore") as handle:
+    for line in handle:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if action_filter and entry.get("action") != action_filter:
+            continue
+        if topic_filter:
+            source = entry.get("sourceTopic") or ""
+            target = entry.get("targetTopic") or ""
+            if topic_filter not in source and topic_filter not in target:
+                continue
+        entries.append(entry)
+
+if limit >= 0:
+    entries = entries[-limit:]
+
+print(f"Audit file: {path}")
+print(f"Entries shown: {len(entries)}")
+if action_filter:
+    print(f"Action filter: {action_filter}")
+if topic_filter:
+    print(f"Topic filter: {topic_filter}")
+print("")
+for entry in entries:
+    print(json.dumps(entry, separators=(",", ":")))
+PY
+}
+
+require_kafka_runtime() {
   require_cmd docker
   require_cmd python3
 
@@ -694,27 +780,40 @@ main() {
     printf 'Kafka is not running; start the compose stack first.\n' >&2
     exit 1
   fi
+}
+
+main() {
+  require_cmd python3
 
   case "$COMMAND" in
     list)
+      require_kafka_runtime
       parse_list_args "$@"
       cmd_list
       ;;
     sample)
+      require_kafka_runtime
       parse_sample_args "$@"
       cmd_sample
       ;;
     replay)
+      require_kafka_runtime
       parse_replay_args "$@"
       cmd_replay
       ;;
     seed-test)
+      require_kafka_runtime
       parse_seed_args "$@"
       cmd_seed_test
       ;;
     purge-devtest)
+      require_kafka_runtime
       parse_purge_args "$@"
       cmd_purge_devtest
+      ;;
+    audit)
+      parse_audit_args "$@"
+      cmd_audit
       ;;
     *)
       usage

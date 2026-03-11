@@ -133,6 +133,8 @@ This keeps the expected `.dlq` topics used by strict health checks empty while r
 Inspect recent replay decisions locally with:
 ```bash
 tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
+./scripts/dlq_replay.sh audit --limit 20
+./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
 ```
 
 ## 6) Connector management scripts
