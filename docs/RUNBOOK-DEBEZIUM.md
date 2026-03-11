@@ -141,6 +141,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --until 2026-03-12T01:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --csv --limit 20
 ./scripts/dlq_replay.sh audit --action replay_execute --count-only
+./scripts/dlq_replay.sh audit --action replay_execute --message-count-only
 ./scripts/dlq_replay.sh audit --action replay_execute --since 2026-03-12T00:00:00Z --fail-if-found
 ./scripts/dlq_replay.sh audit --summary --limit 50
 ```

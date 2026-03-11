@@ -31,6 +31,7 @@ AUDIT_FAIL_IF_FOUND=0
 AUDIT_CSV=0
 AUDIT_COUNT_ONLY=0
 AUDIT_LAST_HOURS=""
+AUDIT_MESSAGE_COUNT_ONLY=0
 
 usage() {
   cat <<'EOF' >&2
@@ -40,7 +41,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--summary] [--csv] [--count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -55,6 +56,7 @@ Notes:
   - audit --summary prints grouped counts instead of raw entries.
   - audit --csv prints filtered entries as CSV with a header row.
   - audit --count-only prints only the matched entry count.
+  - audit --message-count-only prints only the summed messageCount across matched entries.
   - audit --since filters by recordedAt timestamp.
   - audit --until filters by an upper recordedAt timestamp bound.
   - audit --last-hours derives a recent time window without typing timestamps.
@@ -531,6 +533,9 @@ parse_audit_args() {
       --count-only)
         AUDIT_COUNT_ONLY=1
         ;;
+      --message-count-only)
+        AUDIT_MESSAGE_COUNT_ONLY=1
+        ;;
       --fail-if-found)
         AUDIT_FAIL_IF_FOUND=1
         ;;
@@ -779,6 +784,7 @@ cmd_audit() {
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
+  AUDIT_MESSAGE_COUNT_ONLY="$AUDIT_MESSAGE_COUNT_ONLY" \
   AUDIT_SINCE="$AUDIT_SINCE" \
   AUDIT_UNTIL="$AUDIT_UNTIL" \
   AUDIT_LAST_HOURS="$AUDIT_LAST_HOURS" \
@@ -859,13 +865,18 @@ if limit >= 0:
 if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ.get("AUDIT_CSV") == "1":
     print("Cannot use --summary and --csv together.", file=sys.stderr)
     sys.exit(1)
-if os.environ.get("AUDIT_COUNT_ONLY") == "1" and (
+if os.environ.get("AUDIT_COUNT_ONLY") == "1" and os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
+    print("Cannot use --count-only with --message-count-only.", file=sys.stderr)
+    sys.exit(1)
+if (os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1") and (
     os.environ.get("AUDIT_SUMMARY") == "1" or os.environ.get("AUDIT_CSV") == "1"
 ):
-    print("Cannot use --count-only with --summary or --csv.", file=sys.stderr)
+    print("Cannot use count-only modes with --summary or --csv.", file=sys.stderr)
     sys.exit(1)
 if os.environ.get("AUDIT_COUNT_ONLY") == "1":
     print(len(entries))
+elif os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
+    print(sum(int(entry.get("messageCount") or 0) for entry in entries))
 else:
     print(f"Audit file: {path}")
     print(f"Entries shown: {len(entries)}")
@@ -873,14 +884,14 @@ else:
         print(f"Action filter: {action_filter}")
     if topic_filter:
         print(f"Topic filter: {topic_filter}")
-if since_filter:
-    print(f"Since filter: {since_filter}")
-if until_filter:
-    print(f"Until filter: {until_filter}")
-if last_hours_filter:
-    print(f"Last-hours filter: {last_hours_filter}")
-print("")
-if os.environ.get("AUDIT_COUNT_ONLY") == "1":
+    if since_filter:
+        print(f"Since filter: {since_filter}")
+    if until_filter:
+        print(f"Until filter: {until_filter}")
+    if last_hours_filter:
+        print(f"Last-hours filter: {last_hours_filter}")
+    print("")
+if os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     pass
 elif os.environ.get("AUDIT_SUMMARY") == "1":
     action_counts = {}
