@@ -68,6 +68,19 @@ Behavior:
 - Successful `seed-test` and `replay --execute` runs append a local NDJSON audit record to `/tmp/zero-dlq-replay-audit.ndjson` by default. Override with `DLQ_REPLAY_AUDIT_FILE`.
 - `purge-devtest <topic>` safely resets a dev-only topic containing `.devtest.` so replay verification can restart from an empty topic.
 - `audit` reads the local replay audit file and supports bounded filtering without requiring Kafka.
+- `audit --summary` prints grouped entry counts and message totals by action and topic with the latest recorded timestamp.
+- `audit --csv` prints filtered entries as CSV for quick export.
+- `audit --count-only` prints only the matched entry count for shell checks.
+- `audit --message-count-only` prints the summed message volume for matched entries.
+- `audit --latest` prints only the newest matching entry.
+- `audit --oldest` prints only the earliest matching entry.
+- `audit --operator <user>` filters by the recorded operator.
+- `audit --repo-revision <sha>` filters by the recorded repo revision.
+- `audit --since <ISO-8601>` filters entries to a recent time window.
+- `audit --until <ISO-8601>` adds an upper bound for time-window filtering.
+- `audit --last-hours <N>` derives a recent time window without typing timestamps.
+- `audit --fail-if-found` exits non-zero when matching entries exist.
+- Audit entries include the local repo revision and operator username for provenance.
 
 Local-only limitation:
 - The helper preserves Kafka keys when present.
@@ -94,4 +107,15 @@ Inspect the local audit trail with:
 tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --limit 20
 ./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh audit --operator magcyh --repo-revision a7695b0
+./scripts/dlq_replay.sh audit --last-hours 4 --limit 20
+./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
+./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --until 2026-03-12T01:00:00Z --limit 20
+./scripts/dlq_replay.sh audit --csv --limit 20
+./scripts/dlq_replay.sh audit --action replay_execute --latest
+./scripts/dlq_replay.sh audit --action replay_execute --oldest
+./scripts/dlq_replay.sh audit --action replay_execute --count-only
+./scripts/dlq_replay.sh audit --action replay_execute --message-count-only
+./scripts/dlq_replay.sh audit --action replay_execute --since 2026-03-12T00:00:00Z --fail-if-found
+./scripts/dlq_replay.sh audit --summary --limit 50
 ```

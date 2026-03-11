@@ -24,6 +24,18 @@ SEED_KEY=""
 AUDIT_LIMIT=20
 AUDIT_ACTION_FILTER=""
 AUDIT_TOPIC_FILTER=""
+AUDIT_SUMMARY=0
+AUDIT_SINCE=""
+AUDIT_UNTIL=""
+AUDIT_FAIL_IF_FOUND=0
+AUDIT_CSV=0
+AUDIT_COUNT_ONLY=0
+AUDIT_LAST_HOURS=""
+AUDIT_MESSAGE_COUNT_ONLY=0
+AUDIT_LATEST=0
+AUDIT_OLDEST=0
+AUDIT_OPERATOR_FILTER=""
+AUDIT_REVISION_FILTER=""
 
 usage() {
   cat <<'EOF' >&2
@@ -33,7 +45,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -45,6 +57,18 @@ Notes:
   - purge-devtest deletes and recreates a dev-only topic containing .devtest. so seeded verification can start cleanly.
   - Successful execute-mode writes append a local audit record to $DLQ_REPLAY_AUDIT_FILE or /tmp/zero-dlq-replay-audit.ndjson.
   - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
+  - audit --summary prints grouped counts instead of raw entries.
+  - audit --csv prints filtered entries as CSV with a header row.
+  - audit --count-only prints only the matched entry count.
+  - audit --message-count-only prints only the summed messageCount across matched entries.
+  - audit --latest returns only the newest matching entry.
+  - audit --oldest returns only the earliest matching entry.
+  - audit --operator filters by audit record operator username.
+  - audit --repo-revision filters by audit record repo revision.
+  - audit --since filters by recordedAt timestamp.
+  - audit --until filters by an upper recordedAt timestamp bound.
+  - audit --last-hours derives a recent time window without typing timestamps.
+  - audit --fail-if-found exits non-zero when any filtered entries remain.
 EOF
   exit 1
 }
@@ -314,9 +338,13 @@ append_audit_entry() {
   local match_text="$5"
   local seed_key="$6"
   local audit_dir
+  local repo_revision
+  local operator_name
 
   audit_dir="$(dirname "$AUDIT_FILE")"
   mkdir -p "$audit_dir"
+  repo_revision="$(git rev-parse --short HEAD 2>/dev/null || printf 'unknown')"
+  operator_name="${USER:-unknown}"
 
   ACTION="$action" \
   SOURCE_TOPIC="$source_topic" \
@@ -326,8 +354,10 @@ append_audit_entry() {
   ENTRY_SEED_KEY="$seed_key" \
   AUDIT_FILE="$AUDIT_FILE" \
   TARGET_MODE="$TARGET_MODE" \
+  REPO_REVISION="$repo_revision" \
+  OPERATOR_NAME="$operator_name" \
   python3 - <<'PY'
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import json
 import os
@@ -341,6 +371,8 @@ entry = {
     "messageCount": int(os.environ["MESSAGE_COUNT"]),
     "matchText": os.environ["ENTRY_MATCH_TEXT"] or None,
     "seedKey": os.environ["ENTRY_SEED_KEY"] or None,
+    "repoRevision": os.environ["REPO_REVISION"],
+    "operator": os.environ["OPERATOR_NAME"],
     "preservesKeys": True,
     "preservesHeaders": False,
 }
@@ -484,6 +516,52 @@ parse_audit_args() {
         shift
         [[ $# -gt 0 ]] || usage
         AUDIT_TOPIC_FILTER="$1"
+        ;;
+      --operator)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_OPERATOR_FILTER="$1"
+        ;;
+      --repo-revision)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_REVISION_FILTER="$1"
+        ;;
+      --since)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_SINCE="$1"
+        ;;
+      --until)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_UNTIL="$1"
+        ;;
+      --last-hours)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_LAST_HOURS="$1"
+        ;;
+      --summary)
+        AUDIT_SUMMARY=1
+        ;;
+      --csv)
+        AUDIT_CSV=1
+        ;;
+      --count-only)
+        AUDIT_COUNT_ONLY=1
+        ;;
+      --message-count-only)
+        AUDIT_MESSAGE_COUNT_ONLY=1
+        ;;
+      --latest)
+        AUDIT_LATEST=1
+        ;;
+      --oldest)
+        AUDIT_OLDEST=1
+        ;;
+      --fail-if-found)
+        AUDIT_FAIL_IF_FOUND=1
         ;;
       *)
         usage
@@ -727,7 +805,20 @@ cmd_audit() {
   AUDIT_LIMIT="$AUDIT_LIMIT" \
   AUDIT_ACTION_FILTER="$AUDIT_ACTION_FILTER" \
   AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
+  AUDIT_OPERATOR_FILTER="$AUDIT_OPERATOR_FILTER" \
+  AUDIT_REVISION_FILTER="$AUDIT_REVISION_FILTER" \
+  AUDIT_SUMMARY="$AUDIT_SUMMARY" \
+  AUDIT_CSV="$AUDIT_CSV" \
+  AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
+  AUDIT_MESSAGE_COUNT_ONLY="$AUDIT_MESSAGE_COUNT_ONLY" \
+  AUDIT_LATEST="$AUDIT_LATEST" \
+  AUDIT_OLDEST="$AUDIT_OLDEST" \
+  AUDIT_SINCE="$AUDIT_SINCE" \
+  AUDIT_UNTIL="$AUDIT_UNTIL" \
+  AUDIT_LAST_HOURS="$AUDIT_LAST_HOURS" \
+  AUDIT_FAIL_IF_FOUND="$AUDIT_FAIL_IF_FOUND" \
   python3 - <<'PY'
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import json
 import os
@@ -737,6 +828,41 @@ path = Path(os.environ["AUDIT_FILE"])
 limit = int(os.environ["AUDIT_LIMIT"])
 action_filter = os.environ["AUDIT_ACTION_FILTER"]
 topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
+operator_filter = os.environ["AUDIT_OPERATOR_FILTER"]
+revision_filter = os.environ["AUDIT_REVISION_FILTER"]
+since_filter = os.environ["AUDIT_SINCE"]
+until_filter = os.environ["AUDIT_UNTIL"]
+last_hours_filter = os.environ["AUDIT_LAST_HOURS"]
+
+def parse_timestamp(value: str | None, label: str):
+    if not value:
+        return None
+    normalized = value.replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError:
+        print(f"Invalid {label} timestamp: {value}", file=sys.stderr)
+        sys.exit(1)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+since_dt = parse_timestamp(since_filter, "--since")
+until_dt = parse_timestamp(until_filter, "--until")
+if last_hours_filter:
+    try:
+        last_hours = float(last_hours_filter)
+    except ValueError:
+        print(f"Invalid --last-hours value: {last_hours_filter}", file=sys.stderr)
+        sys.exit(1)
+    if last_hours < 0:
+        print(f"Invalid --last-hours value: {last_hours_filter}", file=sys.stderr)
+        sys.exit(1)
+    if since_dt is not None or until_dt is not None:
+        print("Cannot combine --last-hours with --since or --until.", file=sys.stderr)
+        sys.exit(1)
+    until_dt = datetime.now(timezone.utc)
+    since_dt = until_dt - timedelta(hours=last_hours)
 
 entries = []
 with path.open("r", encoding="utf-8", errors="ignore") as handle:
@@ -755,20 +881,129 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
             target = entry.get("targetTopic") or ""
             if topic_filter not in source and topic_filter not in target:
                 continue
+        if operator_filter and entry.get("operator") != operator_filter:
+            continue
+        if revision_filter and entry.get("repoRevision") != revision_filter:
+            continue
+        recorded_at_raw = entry.get("recordedAt") or ""
+        recorded_at_dt = parse_timestamp(recorded_at_raw, "entry recordedAt")
+        if since_dt and (recorded_at_dt is None or recorded_at_dt < since_dt):
+            continue
+        if until_dt and (recorded_at_dt is None or recorded_at_dt > until_dt):
+            continue
         entries.append(entry)
 
 if limit >= 0:
     entries = entries[-limit:]
 
-print(f"Audit file: {path}")
-print(f"Entries shown: {len(entries)}")
-if action_filter:
-    print(f"Action filter: {action_filter}")
-if topic_filter:
-    print(f"Topic filter: {topic_filter}")
-print("")
-for entry in entries:
-    print(json.dumps(entry, separators=(",", ":")))
+if os.environ.get("AUDIT_LATEST") == "1" and os.environ.get("AUDIT_OLDEST") == "1":
+    print("Cannot combine --latest with --oldest.", file=sys.stderr)
+    sys.exit(1)
+if (os.environ.get("AUDIT_LATEST") == "1" or os.environ.get("AUDIT_OLDEST") == "1") and (
+    os.environ.get("AUDIT_SUMMARY") == "1"
+    or os.environ.get("AUDIT_CSV") == "1"
+    or os.environ.get("AUDIT_COUNT_ONLY") == "1"
+    or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1"
+):
+    print("Cannot combine latest/oldest modes with summary or count-only modes.", file=sys.stderr)
+    sys.exit(1)
+if os.environ.get("AUDIT_LATEST") == "1" and entries:
+    entries = [max(entries, key=lambda entry: entry.get("recordedAt") or "")]
+if os.environ.get("AUDIT_OLDEST") == "1" and entries:
+    entries = [min(entries, key=lambda entry: entry.get("recordedAt") or "")]
+
+if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ.get("AUDIT_CSV") == "1":
+    print("Cannot use --summary and --csv together.", file=sys.stderr)
+    sys.exit(1)
+if os.environ.get("AUDIT_COUNT_ONLY") == "1" and os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
+    print("Cannot use --count-only with --message-count-only.", file=sys.stderr)
+    sys.exit(1)
+if (os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1") and (
+    os.environ.get("AUDIT_SUMMARY") == "1" or os.environ.get("AUDIT_CSV") == "1"
+):
+    print("Cannot use count-only modes with --summary or --csv.", file=sys.stderr)
+    sys.exit(1)
+if os.environ.get("AUDIT_COUNT_ONLY") == "1":
+    print(len(entries))
+elif os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
+    print(sum(int(entry.get("messageCount") or 0) for entry in entries))
+else:
+    print(f"Audit file: {path}")
+    print(f"Entries shown: {len(entries)}")
+    if action_filter:
+        print(f"Action filter: {action_filter}")
+    if topic_filter:
+        print(f"Topic filter: {topic_filter}")
+    if operator_filter:
+        print(f"Operator filter: {operator_filter}")
+    if revision_filter:
+        print(f"Repo-revision filter: {revision_filter}")
+    if since_filter:
+        print(f"Since filter: {since_filter}")
+    if until_filter:
+        print(f"Until filter: {until_filter}")
+    if last_hours_filter:
+        print(f"Last-hours filter: {last_hours_filter}")
+    print("")
+if os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
+    pass
+elif os.environ.get("AUDIT_SUMMARY") == "1":
+    action_counts = {}
+    topic_counts = {}
+    latest = None
+    for entry in entries:
+        action = entry.get("action") or "unknown"
+        message_count = int(entry.get("messageCount") or 0)
+        action_stats = action_counts.setdefault(action, {"entries": 0, "messages": 0})
+        action_stats["entries"] += 1
+        action_stats["messages"] += message_count
+        topic = entry.get("sourceTopic") or entry.get("targetTopic") or "unknown"
+        topic_stats = topic_counts.setdefault(topic, {"entries": 0, "messages": 0})
+        topic_stats["entries"] += 1
+        topic_stats["messages"] += message_count
+        recorded_at = entry.get("recordedAt")
+        if recorded_at and (latest is None or recorded_at > latest):
+            latest = recorded_at
+
+    print("Action counts:")
+    for action in sorted(action_counts):
+        stats = action_counts[action]
+        print(f"  {action}: entries={stats['entries']} messages={stats['messages']}")
+    print("")
+    print("Topic counts:")
+    for topic in sorted(topic_counts):
+        stats = topic_counts[topic]
+        print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}")
+    print("")
+    print(f"Latest entry: {latest or 'n/a'}")
+elif os.environ.get("AUDIT_CSV") == "1":
+    columns = [
+        "recordedAt",
+        "action",
+        "sourceTopic",
+        "targetTopic",
+        "targetMode",
+        "messageCount",
+        "matchText",
+        "seedKey",
+        "repoRevision",
+        "operator",
+    ]
+    print(",".join(columns))
+    for entry in entries:
+        values = []
+        for column in columns:
+            value = entry.get(column)
+            text = "" if value is None else str(value)
+            text = text.replace('"', '""')
+            values.append(f'"{text}"')
+        print(",".join(values))
+else:
+    for entry in entries:
+        print(json.dumps(entry, separators=(",", ":")))
+
+if os.environ.get("AUDIT_FAIL_IF_FOUND") == "1" and entries:
+    sys.exit(1)
 PY
 }
 

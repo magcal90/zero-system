@@ -117,6 +117,7 @@ Notes:
 - This helper is intended for local diagnostics, preserves Kafka keys, and does not preserve headers.
 - Successful `seed-test` and `replay --execute` runs append a local audit record to `/tmp/zero-dlq-replay-audit.ndjson` by default. Override with `DLQ_REPLAY_AUDIT_FILE`.
 - `purge-devtest <topic>` safely resets a topic containing `.devtest.` so replay verification can restart from a clean local topic.
+- Audit entries include the local repo revision and operator username.
 
 For end-to-end local verification against a non-empty DLQ, prefer a temporary dev-only topic:
 ```bash
@@ -135,6 +136,17 @@ Inspect recent replay decisions locally with:
 tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --limit 20
 ./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh audit --operator magcyh --repo-revision a7695b0
+./scripts/dlq_replay.sh audit --last-hours 4 --limit 20
+./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
+./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --until 2026-03-12T01:00:00Z --limit 20
+./scripts/dlq_replay.sh audit --csv --limit 20
+./scripts/dlq_replay.sh audit --action replay_execute --latest
+./scripts/dlq_replay.sh audit --action replay_execute --oldest
+./scripts/dlq_replay.sh audit --action replay_execute --count-only
+./scripts/dlq_replay.sh audit --action replay_execute --message-count-only
+./scripts/dlq_replay.sh audit --action replay_execute --since 2026-03-12T00:00:00Z --fail-if-found
+./scripts/dlq_replay.sh audit --summary --limit 50
 ```
 
 ## 6) Connector management scripts
