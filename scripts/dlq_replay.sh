@@ -34,6 +34,8 @@ AUDIT_LAST_HOURS=""
 AUDIT_MESSAGE_COUNT_ONLY=0
 AUDIT_LATEST=0
 AUDIT_OLDEST=0
+AUDIT_OPERATOR_FILTER=""
+AUDIT_REVISION_FILTER=""
 
 usage() {
   cat <<'EOF' >&2
@@ -43,7 +45,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -61,6 +63,8 @@ Notes:
   - audit --message-count-only prints only the summed messageCount across matched entries.
   - audit --latest returns only the newest matching entry.
   - audit --oldest returns only the earliest matching entry.
+  - audit --operator filters by audit record operator username.
+  - audit --repo-revision filters by audit record repo revision.
   - audit --since filters by recordedAt timestamp.
   - audit --until filters by an upper recordedAt timestamp bound.
   - audit --last-hours derives a recent time window without typing timestamps.
@@ -513,6 +517,16 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_TOPIC_FILTER="$1"
         ;;
+      --operator)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_OPERATOR_FILTER="$1"
+        ;;
+      --repo-revision)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_REVISION_FILTER="$1"
+        ;;
       --since)
         shift
         [[ $# -gt 0 ]] || usage
@@ -791,6 +805,8 @@ cmd_audit() {
   AUDIT_LIMIT="$AUDIT_LIMIT" \
   AUDIT_ACTION_FILTER="$AUDIT_ACTION_FILTER" \
   AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
+  AUDIT_OPERATOR_FILTER="$AUDIT_OPERATOR_FILTER" \
+  AUDIT_REVISION_FILTER="$AUDIT_REVISION_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
@@ -812,6 +828,8 @@ path = Path(os.environ["AUDIT_FILE"])
 limit = int(os.environ["AUDIT_LIMIT"])
 action_filter = os.environ["AUDIT_ACTION_FILTER"]
 topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
+operator_filter = os.environ["AUDIT_OPERATOR_FILTER"]
+revision_filter = os.environ["AUDIT_REVISION_FILTER"]
 since_filter = os.environ["AUDIT_SINCE"]
 until_filter = os.environ["AUDIT_UNTIL"]
 last_hours_filter = os.environ["AUDIT_LAST_HOURS"]
@@ -863,6 +881,10 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
             target = entry.get("targetTopic") or ""
             if topic_filter not in source and topic_filter not in target:
                 continue
+        if operator_filter and entry.get("operator") != operator_filter:
+            continue
+        if revision_filter and entry.get("repoRevision") != revision_filter:
+            continue
         recorded_at_raw = entry.get("recordedAt") or ""
         recorded_at_dt = parse_timestamp(recorded_at_raw, "entry recordedAt")
         if since_dt and (recorded_at_dt is None or recorded_at_dt < since_dt):
@@ -912,6 +934,10 @@ else:
         print(f"Action filter: {action_filter}")
     if topic_filter:
         print(f"Topic filter: {topic_filter}")
+    if operator_filter:
+        print(f"Operator filter: {operator_filter}")
+    if revision_filter:
+        print(f"Repo-revision filter: {revision_filter}")
     if since_filter:
         print(f"Since filter: {since_filter}")
     if until_filter:

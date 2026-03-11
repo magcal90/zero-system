@@ -74,6 +74,8 @@ Behavior:
 - `audit --message-count-only` prints the summed message volume for matched entries.
 - `audit --latest` prints only the newest matching entry.
 - `audit --oldest` prints only the earliest matching entry.
+- `audit --operator <user>` filters by the recorded operator.
+- `audit --repo-revision <sha>` filters by the recorded repo revision.
 - `audit --since <ISO-8601>` filters entries to a recent time window.
 - `audit --until <ISO-8601>` adds an upper bound for time-window filtering.
 - `audit --last-hours <N>` derives a recent time window without typing timestamps.
@@ -105,6 +107,7 @@ Inspect the local audit trail with:
 tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --limit 20
 ./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh audit --operator magcyh --repo-revision a7695b0
 ./scripts/dlq_replay.sh audit --last-hours 4 --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --until 2026-03-12T01:00:00Z --limit 20
