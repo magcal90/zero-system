@@ -62,23 +62,36 @@ Behavior:
 - `list` reports expected DLQ topic existence and message counts.
 - `sample` prints a bounded sample from a specific DLQ topic.
 - `replay` is dry-run by default; `--execute` is required to actually publish messages.
-- `--match <text>` filters by substring so local replay can target a specific correlation id, request id, bet id, or other known identifier.
+- `--match <text>` filters by substring across the sampled `key<TAB>value` line so local replay can target a specific correlation id, request id, bet id, or key.
 - `--to quarantine` targets `<dlq-topic>.quarantine`.
 - `--to original` strips the trailing `.dlq` suffix and republishes to the original topic.
+- Successful `seed-test` and `replay --execute` runs append a local NDJSON audit record to `/tmp/zero-dlq-replay-audit.ndjson` by default. Override with `DLQ_REPLAY_AUDIT_FILE`.
+- `purge-devtest <topic>` safely resets a dev-only topic containing `.devtest.` so replay verification can restart from an empty topic.
+- `audit` reads the local replay audit file and supports bounded filtering without requiring Kafka.
 
 Local-only limitation:
-- The helper replays **message values only**.
-- Kafka keys and headers are not preserved by this bounded local tool.
+- The helper preserves Kafka keys when present.
+- Kafka headers are not preserved by this bounded local tool.
 - Use it for local diagnostics and developer recovery only, not as a production replay mechanism.
 
 ## Local Non-Empty Verification
 To validate replay against a non-empty DLQ without polluting the expected runtime DLQ set, use a temporary dev-only topic:
 
 ```bash
-./scripts/dlq_replay.sh seed-test zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh purge-devtest zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh purge-devtest zero.wallet.cmd.v1.devtest.dlq.quarantine
+./scripts/dlq_replay.sh seed-test zero.wallet.cmd.v1.devtest.dlq --key acct-seed-1
 ./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.devtest.dlq --match manual-corr-seed-1 --max-messages 5
 ./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.devtest.dlq --to quarantine --match manual-corr-seed-1 --max-messages 5 --execute
-./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.devtest.dlq.quarantine --match manual-corr-seed-1 --max-messages 5
+./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.devtest.dlq.quarantine --match acct-seed-1 --max-messages 5
 ```
 
 The dev-only topic pattern avoids turning strict DLQ health checks red during replay verification.
+
+Inspect the local audit trail with:
+
+```bash
+tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
+./scripts/dlq_replay.sh audit --limit 20
+./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
+```

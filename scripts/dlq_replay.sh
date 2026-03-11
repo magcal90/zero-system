@@ -7,6 +7,7 @@ cd "$ROOT_DIR"
 BOOTSTRAP_SERVER="${BOOTSTRAP_SERVER:-kafka:9092}"
 CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
 MAX_MESSAGES="${MAX_MESSAGES:-10}"
+AUDIT_FILE="${DLQ_REPLAY_AUDIT_FILE:-/tmp/zero-dlq-replay-audit.ndjson}"
 
 COMMAND="${1:-}"
 shift || true
@@ -19,6 +20,10 @@ TARGET_MODE="quarantine"
 TARGET_TOPIC=""
 MATCH_TEXT=""
 SEED_MESSAGE=""
+SEED_KEY=""
+AUDIT_LIMIT=20
+AUDIT_ACTION_FILTER=""
+AUDIT_TOPIC_FILTER=""
 
 usage() {
   cat <<'EOF' >&2
@@ -26,15 +31,20 @@ Usage:
   scripts/dlq_replay.sh list [--int001] [--strict]
   scripts/dlq_replay.sh sample <dlq-topic> [--match TEXT] [--max-messages N]
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
-  scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT]
+  scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
+  scripts/dlq_replay.sh purge-devtest <topic>
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
   - Quarantine target defaults to <dlq-topic>.quarantine.
   - Original target strips the trailing .dlq suffix.
-  - This local tool replays message values only; keys and headers are not preserved.
-  - --match performs substring filtering on message values.
+  - This local tool preserves Kafka keys when present; headers are not preserved.
+  - --match performs substring filtering on the sampled key/value line.
   - seed-test writes a bounded JSON fixture into a local DLQ topic for verification.
+  - purge-devtest deletes and recreates a dev-only topic containing .devtest. so seeded verification can start cleanly.
+  - Successful execute-mode writes append a local audit record to $DLQ_REPLAY_AUDIT_FILE or /tmp/zero-dlq-replay-audit.ndjson.
+  - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
 EOF
   exit 1
 }
@@ -47,7 +57,7 @@ require_cmd() {
 }
 
 compose_running() {
-  docker compose ps --status running "$1" >/dev/null 2>&1
+  docker compose exec -T "$1" true >/dev/null 2>&1
 }
 
 list_topics() {
@@ -182,6 +192,20 @@ wait_for_topic() {
   exit 1
 }
 
+wait_for_topic_absent() {
+  local topic="$1"
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if ! topic_exists "$topic"; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  printf 'Topic did not disappear: %s\n' "$topic" >&2
+  exit 1
+}
+
 wait_for_minimum_count() {
   local topic="$1"
   local expected_min="$2"
@@ -207,6 +231,8 @@ consume_topic() {
     --topic "$topic" \
     --from-beginning \
     --timeout-ms 2000 \
+    --property print.key=true \
+    --property key.separator=$'\t' \
     --max-messages "$max_messages" </dev/null 2>/dev/null || true
 }
 
@@ -214,7 +240,7 @@ produce_file_to_topic() {
   local topic="$1"
   local input_file="$2"
   docker compose exec -T kafka bash -lc \
-    "/opt/kafka/bin/kafka-console-producer.sh --bootstrap-server '$BOOTSTRAP_SERVER' --topic '$topic' >/dev/null" < "$input_file"
+    \"/opt/kafka/bin/kafka-console-producer.sh --bootstrap-server '$BOOTSTRAP_SERVER' --topic '$topic' --property parse.key=true --property key.separator=$'\\t' >/dev/null\" < "$input_file"
 }
 
 collect_messages() {
@@ -278,6 +304,51 @@ PY
 
 cleanup_temp_files() {
   rm -f "$@"
+}
+
+append_audit_entry() {
+  local action="$1"
+  local source_topic="$2"
+  local target_topic="$3"
+  local message_count="$4"
+  local match_text="$5"
+  local seed_key="$6"
+  local audit_dir
+
+  audit_dir="$(dirname "$AUDIT_FILE")"
+  mkdir -p "$audit_dir"
+
+  ACTION="$action" \
+  SOURCE_TOPIC="$source_topic" \
+  TARGET_TOPIC="$target_topic" \
+  MESSAGE_COUNT="$message_count" \
+  ENTRY_MATCH_TEXT="$match_text" \
+  ENTRY_SEED_KEY="$seed_key" \
+  AUDIT_FILE="$AUDIT_FILE" \
+  TARGET_MODE="$TARGET_MODE" \
+  python3 - <<'PY'
+from datetime import datetime, timezone
+from pathlib import Path
+import json
+import os
+
+entry = {
+    "recordedAt": datetime.now(timezone.utc).isoformat(),
+    "action": os.environ["ACTION"],
+    "sourceTopic": os.environ["SOURCE_TOPIC"],
+    "targetTopic": os.environ["TARGET_TOPIC"] or None,
+    "targetMode": os.environ["TARGET_MODE"] or None,
+    "messageCount": int(os.environ["MESSAGE_COUNT"]),
+    "matchText": os.environ["ENTRY_MATCH_TEXT"] or None,
+    "seedKey": os.environ["ENTRY_SEED_KEY"] or None,
+    "preservesKeys": True,
+    "preservesHeaders": False,
+}
+
+path = Path(os.environ["AUDIT_FILE"])
+with path.open("a", encoding="utf-8") as handle:
+    handle.write(json.dumps(entry, separators=(",", ":")) + "\n")
+PY
 }
 
 show_connect_status() {
@@ -378,6 +449,42 @@ parse_seed_args() {
         [[ $# -gt 0 ]] || usage
         SEED_MESSAGE="$1"
         ;;
+      --key)
+        shift
+        [[ $# -gt 0 ]] || usage
+        SEED_KEY="$1"
+        ;;
+      *)
+        usage
+        ;;
+    esac
+    shift
+  done
+}
+
+parse_purge_args() {
+  [[ $# -eq 1 ]] || usage
+  SOURCE_TOPIC="$1"
+}
+
+parse_audit_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --limit)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_LIMIT="$1"
+        ;;
+      --action)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_ACTION_FILTER="$1"
+        ;;
+      --topic)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_TOPIC_FILTER="$1"
+        ;;
       *)
         usage
         ;;
@@ -417,6 +524,10 @@ payload = {
 }
 print(json.dumps(payload, separators=(",", ":")))
 PY
+}
+
+default_seed_key() {
+  printf 'acct-seed-1\n'
 }
 
 cmd_list() {
@@ -514,7 +625,7 @@ cmd_replay() {
   fi
   printf '  matched messages: %s\n' "$filtered_count"
   printf '  mode: %s\n' "$( [[ "$EXECUTE_MODE" == "1" ]] && printf 'execute' || printf 'dry-run' )"
-  printf '  note: values only; keys and headers are not preserved\n'
+  printf '  note: keys are preserved; headers are not preserved\n'
 
   if [[ "$count" -eq 0 ]]; then
     printf '[PASS] Source DLQ is empty; nothing to replay.\n'
@@ -546,6 +657,7 @@ cmd_replay() {
   target_count_before="$(topic_message_count "$TARGET_TOPIC")"
   produce_file_to_topic "$TARGET_TOPIC" "$filtered_file"
   wait_for_minimum_count "$TARGET_TOPIC" "$((target_count_before + filtered_count))"
+  append_audit_entry "replay_execute" "$SOURCE_TOPIC" "$TARGET_TOPIC" "$filtered_count" "$MATCH_TEXT" ""
   printf '[PASS] Replayed %s message(s) from %s to %s\n' "$filtered_count" "$SOURCE_TOPIC" "$TARGET_TOPIC"
   cleanup_temp_files "$raw_file" "$filtered_file"
 }
@@ -554,6 +666,8 @@ cmd_seed_test() {
   local seed_file
   local seed_count
   local topic_count_before
+  local seed_payload
+  local seed_key
 
   if [[ "$SOURCE_TOPIC" != *.dlq ]]; then
     printf 'seed-test expects a .dlq topic, got %s\n' "$SOURCE_TOPIC" >&2
@@ -562,10 +676,16 @@ cmd_seed_test() {
 
   seed_file="$(mktemp)"
   if [[ -n "$SEED_MESSAGE" ]]; then
-    printf '%s\n' "$SEED_MESSAGE" > "$seed_file"
+    seed_payload="$SEED_MESSAGE"
   else
-    default_seed_message > "$seed_file"
+    seed_payload="$(default_seed_message)"
   fi
+  if [[ -n "$SEED_KEY" ]]; then
+    seed_key="$SEED_KEY"
+  else
+    seed_key="$(default_seed_key)"
+  fi
+  printf '%s\t%s\n' "$seed_key" "$seed_payload" > "$seed_file"
 
   topic_count_before=0
   ensure_topic "$SOURCE_TOPIC"
@@ -573,11 +693,86 @@ cmd_seed_test() {
   produce_file_to_topic "$SOURCE_TOPIC" "$seed_file"
   seed_count="$(file_message_count "$seed_file")"
   wait_for_minimum_count "$SOURCE_TOPIC" "$((topic_count_before + seed_count))"
+  append_audit_entry "seed_test" "$SOURCE_TOPIC" "" "$seed_count" "" "$seed_key"
   printf '[PASS] Seeded %s message(s) into %s\n' "$seed_count" "$SOURCE_TOPIC"
   cleanup_temp_files "$seed_file"
 }
 
-main() {
+cmd_purge_devtest() {
+  if [[ "$SOURCE_TOPIC" != *".devtest."* ]]; then
+    printf 'purge-devtest only supports topics containing .devtest., got %s\n' "$SOURCE_TOPIC" >&2
+    exit 1
+  fi
+
+  if topic_exists "$SOURCE_TOPIC"; then
+    docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
+      --bootstrap-server "$BOOTSTRAP_SERVER" \
+      --delete \
+      --topic "$SOURCE_TOPIC" </dev/null >/dev/null
+    wait_for_topic_absent "$SOURCE_TOPIC"
+  fi
+
+  ensure_topic "$SOURCE_TOPIC"
+  append_audit_entry "purge_devtest" "$SOURCE_TOPIC" "$SOURCE_TOPIC" 0 "" ""
+  printf '[PASS] Purged and recreated %s\n' "$SOURCE_TOPIC"
+}
+
+cmd_audit() {
+  if [[ ! -f "$AUDIT_FILE" ]]; then
+    printf '[PASS] Audit file not found: %s\n' "$AUDIT_FILE"
+    return 0
+  fi
+
+  AUDIT_FILE="$AUDIT_FILE" \
+  AUDIT_LIMIT="$AUDIT_LIMIT" \
+  AUDIT_ACTION_FILTER="$AUDIT_ACTION_FILTER" \
+  AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
+  python3 - <<'PY'
+from pathlib import Path
+import json
+import os
+import sys
+
+path = Path(os.environ["AUDIT_FILE"])
+limit = int(os.environ["AUDIT_LIMIT"])
+action_filter = os.environ["AUDIT_ACTION_FILTER"]
+topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
+
+entries = []
+with path.open("r", encoding="utf-8", errors="ignore") as handle:
+    for line in handle:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if action_filter and entry.get("action") != action_filter:
+            continue
+        if topic_filter:
+            source = entry.get("sourceTopic") or ""
+            target = entry.get("targetTopic") or ""
+            if topic_filter not in source and topic_filter not in target:
+                continue
+        entries.append(entry)
+
+if limit >= 0:
+    entries = entries[-limit:]
+
+print(f"Audit file: {path}")
+print(f"Entries shown: {len(entries)}")
+if action_filter:
+    print(f"Action filter: {action_filter}")
+if topic_filter:
+    print(f"Topic filter: {topic_filter}")
+print("")
+for entry in entries:
+    print(json.dumps(entry, separators=(",", ":")))
+PY
+}
+
+require_kafka_runtime() {
   require_cmd docker
   require_cmd python3
 
@@ -585,23 +780,40 @@ main() {
     printf 'Kafka is not running; start the compose stack first.\n' >&2
     exit 1
   fi
+}
+
+main() {
+  require_cmd python3
 
   case "$COMMAND" in
     list)
+      require_kafka_runtime
       parse_list_args "$@"
       cmd_list
       ;;
     sample)
+      require_kafka_runtime
       parse_sample_args "$@"
       cmd_sample
       ;;
     replay)
+      require_kafka_runtime
       parse_replay_args "$@"
       cmd_replay
       ;;
     seed-test)
+      require_kafka_runtime
       parse_seed_args "$@"
       cmd_seed_test
+      ;;
+    purge-devtest)
+      require_kafka_runtime
+      parse_purge_args "$@"
+      cmd_purge_devtest
+      ;;
+    audit)
+      parse_audit_args "$@"
+      cmd_audit
       ;;
     *)
       usage
