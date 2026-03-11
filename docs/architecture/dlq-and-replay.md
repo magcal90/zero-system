@@ -69,6 +69,7 @@ Behavior:
 - `purge-devtest <topic>` safely resets a dev-only topic containing `.devtest.` so replay verification can restart from an empty topic.
 - `audit` reads the local replay audit file and supports bounded filtering without requiring Kafka.
 - `audit --summary` prints grouped counts by action and topic with the latest recorded timestamp.
+- `audit --since <ISO-8601>` filters entries to a recent time window.
 - Audit entries include the local repo revision and operator username for provenance.
 
 Local-only limitation:
@@ -96,5 +97,6 @@ Inspect the local audit trail with:
 tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --limit 20
 ./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --summary --limit 50
 ```

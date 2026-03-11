@@ -25,6 +25,7 @@ AUDIT_LIMIT=20
 AUDIT_ACTION_FILTER=""
 AUDIT_TOPIC_FILTER=""
 AUDIT_SUMMARY=0
+AUDIT_SINCE=""
 
 usage() {
   cat <<'EOF' >&2
@@ -34,7 +35,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--summary]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--summary]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -47,6 +48,7 @@ Notes:
   - Successful execute-mode writes append a local audit record to $DLQ_REPLAY_AUDIT_FILE or /tmp/zero-dlq-replay-audit.ndjson.
   - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
   - audit --summary prints grouped counts instead of raw entries.
+  - audit --since filters by recordedAt timestamp.
 EOF
   exit 1
 }
@@ -495,6 +497,11 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_TOPIC_FILTER="$1"
         ;;
+      --since)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_SINCE="$1"
+        ;;
       --summary)
         AUDIT_SUMMARY=1
         ;;
@@ -741,6 +748,7 @@ cmd_audit() {
   AUDIT_ACTION_FILTER="$AUDIT_ACTION_FILTER" \
   AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
+  AUDIT_SINCE="$AUDIT_SINCE" \
   python3 - <<'PY'
 from pathlib import Path
 import json
@@ -751,6 +759,7 @@ path = Path(os.environ["AUDIT_FILE"])
 limit = int(os.environ["AUDIT_LIMIT"])
 action_filter = os.environ["AUDIT_ACTION_FILTER"]
 topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
+since_filter = os.environ["AUDIT_SINCE"]
 
 entries = []
 with path.open("r", encoding="utf-8", errors="ignore") as handle:
@@ -769,6 +778,10 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
             target = entry.get("targetTopic") or ""
             if topic_filter not in source and topic_filter not in target:
                 continue
+        if since_filter:
+            recorded_at = entry.get("recordedAt") or ""
+            if recorded_at < since_filter:
+                continue
         entries.append(entry)
 
 if limit >= 0:
@@ -780,6 +793,8 @@ if action_filter:
     print(f"Action filter: {action_filter}")
 if topic_filter:
     print(f"Topic filter: {topic_filter}")
+if since_filter:
+    print(f"Since filter: {since_filter}")
 print("")
 if os.environ.get("AUDIT_SUMMARY") == "1":
     action_counts = {}
