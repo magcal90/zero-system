@@ -3,6 +3,7 @@ package com.zero.pool.domain.application.service;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.common.domain.events.race.RaceClosedData;
+import com.zero.pool.domain.core.PoolDefinition;
 import com.zero.pool.domain.core.PoolLedger;
 
 import org.slf4j.Logger;
@@ -10,6 +11,7 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -45,9 +47,9 @@ public class PoolLifecycleService {
 
     public void lockPools(RaceClosedData raceClosed) {
         Instant snapshotAt = Optional.ofNullable(raceClosed.closedAt()).orElseGet(() -> Instant.now(clock));
-        List<String> poolIds = raceClosed.poolIds();
+        List<String> poolIds = resolvePoolIds(raceClosed);
         if (poolIds.isEmpty()) {
-            LOGGER.debug("Race {} closed with no pools listed", raceClosed.raceId());
+            LOGGER.debug("Race {} closed with no pools available in pool-service", raceClosed.raceId());
             return;
         }
         for (String poolId : poolIds) {
@@ -60,6 +62,17 @@ public class PoolLifecycleService {
                 definitionRepository.save(definition);
             });
         }
+    }
+
+    private List<String> resolvePoolIds(RaceClosedData raceClosed) {
+        if (!raceClosed.poolIds().isEmpty()) {
+            return raceClosed.poolIds();
+        }
+        return definitionRepository.findByRaceId(raceClosed.raceId()).stream()
+                .map(PoolDefinition::poolId)
+                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
+                .stream()
+                .toList();
     }
 
     private void publishSnapshot(RaceClosedData raceClosed,

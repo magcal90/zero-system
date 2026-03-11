@@ -81,6 +81,38 @@ class PoolLifecycleServiceTest {
         assertThat(definitionRepository.findByPoolId("pool-1").orElseThrow().status()).isEqualTo(PoolStatus.LOCKED);
     }
 
+    @Test
+    void resolvesPoolsByRaceIdWhenRaceClosedEventOmitsPoolIds() {
+        PoolDefinition definition = PoolDefinition.create("pool-1", "race-1", BetPoolType.WIN, new BigDecimal("0.18"), new BigDecimal("5.00"), "HKD");
+        definition.activate();
+        definitionRepository.save(definition);
+
+        repository.saved = PoolLedger.restore(
+                "pool-1",
+                "WIN",
+                BigDecimal.valueOf(100),
+                Map.of(1, BigDecimal.valueOf(100)),
+                5L,
+                PoolStatus.ACTIVE,
+                null,
+                "HKD",
+                new BigDecimal("0.18"),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                null
+        );
+
+        service.lockPools(new RaceClosedData(
+                "race-1",
+                List.of(),
+                Instant.parse("2025-01-01T00:05:00Z"),
+                "SCHEDULED"
+        ));
+
+        assertThat(gateway.lastSnapshotEnvelope).isNotNull();
+        assertThat(gateway.lastSnapshotEnvelope.payload().poolId()).isEqualTo("pool-1");
+        assertThat(definitionRepository.findByPoolId("pool-1").orElseThrow().status()).isEqualTo(PoolStatus.LOCKED);
+    }
+
     private static final class RecordingRepository implements PoolRepository {
 
         private PoolLedger saved;
@@ -142,6 +174,14 @@ class PoolLifecycleServiceTest {
         @Override
         public Optional<PoolDefinition> findByPoolId(String poolId) {
             return Optional.ofNullable(definition).filter(def -> def.poolId().equals(poolId));
+        }
+
+        @Override
+        public List<PoolDefinition> findByRaceId(String raceId) {
+            return Optional.ofNullable(definition)
+                    .filter(def -> def.raceId().equals(raceId))
+                    .stream()
+                    .toList();
         }
     }
 }

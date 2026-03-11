@@ -3,7 +3,6 @@ package com.zero.pool.dataaccess;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
@@ -16,8 +15,10 @@ class PendingBetEntity {
     @Column(name = "bet_id", nullable = false, length = 64)
     private String betId;
 
-    @Lob
-    @Column(nullable = false)
+    @Column(name = "ticket_id", nullable = false, length = 64)
+    private String ticketId;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String payload;
 
     @Column(name = "created_at", nullable = false)
@@ -26,14 +27,19 @@ class PendingBetEntity {
     protected PendingBetEntity() {
     }
 
-    PendingBetEntity(String betId, String payload, Instant createdAt) {
+    PendingBetEntity(String betId, String ticketId, String payload, Instant createdAt) {
         this.betId = betId;
+        this.ticketId = ticketId;
         this.payload = payload;
         this.createdAt = createdAt;
     }
 
     String getBetId() {
         return betId;
+    }
+
+    String getTicketId() {
+        return ticketId;
     }
 
     String getPayload() {

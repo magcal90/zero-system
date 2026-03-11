@@ -233,6 +233,7 @@ public final class Race {
                 raceId,
                 meetingId,
                 raceNumber,
+                pools.values().stream().map(Pool::poolId).toList(),
                 occurredAt,
                 metadata
         ));

@@ -1,6 +1,7 @@
 package com.zero.pool.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.bets.BetRejectedData;
@@ -19,12 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OutboxPublishingPoolEventGatewayTest {
 
     private RecordingOutboxWriter outboxWriter;
+    private RecordingKafkaEventPublisher kafkaEventPublisher;
     private OutboxPublishingPoolEventGateway gateway;
 
     @BeforeEach
     void setUp() {
         outboxWriter = new RecordingOutboxWriter();
-        gateway = new OutboxPublishingPoolEventGateway(outboxWriter);
+        kafkaEventPublisher = new RecordingKafkaEventPublisher();
+        gateway = new OutboxPublishingPoolEventGateway(outboxWriter, kafkaEventPublisher);
     }
 
     @Test
@@ -48,7 +51,7 @@ class OutboxPublishingPoolEventGatewayTest {
 
         gateway.publishPoolUpdated(envelope);
 
-        verifyPersisted(KafkaTopics.POOL_EVENTS, "pool-1", envelope);
+        verifyPersistedWithoutKafkaPublish(KafkaTopics.POOL_EVENTS, "pool-1", envelope);
     }
 
     @Test
@@ -133,13 +136,23 @@ class OutboxPublishingPoolEventGatewayTest {
 
         gateway.publishBetRejected(envelope);
 
-        verifyPersisted(KafkaTopics.POOL_EVENTS, "bet-2", envelope);
+        verifyPersistedWithoutKafkaPublish(KafkaTopics.POOL_EVENTS, "bet-2", envelope);
     }
 
     private void verifyPersisted(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
         assertThat(outboxWriter.aggregateType).isEqualTo(aggregateType);
         assertThat(outboxWriter.aggregateId).isEqualTo(aggregateId);
         assertThat(outboxWriter.envelope).isSameAs(envelope);
+        assertThat(kafkaEventPublisher.topic).isEqualTo(aggregateType);
+        assertThat(kafkaEventPublisher.envelope).isSameAs(envelope);
+    }
+
+    private void verifyPersistedWithoutKafkaPublish(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
+        assertThat(outboxWriter.aggregateType).isEqualTo(aggregateType);
+        assertThat(outboxWriter.aggregateId).isEqualTo(aggregateId);
+        assertThat(outboxWriter.envelope).isSameAs(envelope);
+        assertThat(kafkaEventPublisher.topic).isNull();
+        assertThat(kafkaEventPublisher.envelope).isNull();
     }
 
     private static final class RecordingOutboxWriter extends OutboxMessageWriter {
@@ -155,6 +168,21 @@ class OutboxPublishingPoolEventGatewayTest {
         public void persist(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
             this.aggregateType = aggregateType;
             this.aggregateId = aggregateId;
+            this.envelope = envelope;
+        }
+    }
+
+    private static final class RecordingKafkaEventPublisher extends KafkaEventPublisher {
+        private String topic;
+        private EventEnvelope<?> envelope;
+
+        RecordingKafkaEventPublisher() {
+            super(null, null);
+        }
+
+        @Override
+        public <T> void publish(String topic, EventEnvelope<T> envelope) {
+            this.topic = topic;
             this.envelope = envelope;
         }
     }

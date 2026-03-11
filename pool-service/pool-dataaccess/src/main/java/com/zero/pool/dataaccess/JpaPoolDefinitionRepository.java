@@ -6,6 +6,7 @@ import com.zero.pool.domain.core.PoolDefinition;
 import com.zero.pool.domain.core.PoolStatus;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -36,6 +37,13 @@ class JpaPoolDefinitionRepository implements PoolDefinitionRepository {
     @Override
     public Optional<PoolDefinition> findByPoolId(String poolId) {
         return jpaRepository.findById(poolId).map(this::toDomain);
+    }
+
+    @Override
+    public List<PoolDefinition> findByRaceId(String raceId) {
+        return jpaRepository.findByRaceId(raceId).stream()
+                .map(this::toDomain)
+                .toList();
     }
 
     private PoolDefinition toDomain(PoolDefinitionEntity entity) {

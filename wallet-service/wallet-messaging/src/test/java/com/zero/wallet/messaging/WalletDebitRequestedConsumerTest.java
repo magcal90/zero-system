@@ -1,5 +1,7 @@
 package com.zero.wallet.messaging;
 
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -24,11 +26,13 @@ class WalletDebitRequestedConsumerTest {
     private RecordingWalletApplicationService walletApplicationService;
     private RecordingDeadLetterPublisher deadLetterPublisher;
     private WalletDebitRequestedConsumer consumer;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
         walletApplicationService = new RecordingWalletApplicationService();
         deadLetterPublisher = new RecordingDeadLetterPublisher();
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {
@@ -37,6 +41,7 @@ class WalletDebitRequestedConsumerTest {
         };
         consumer = new WalletDebitRequestedConsumer(
                 walletApplicationService,
+                envelopeMapper,
                 new EnvelopeValidator(),
                 payloadValidator,
                 deadLetterPublisher
@@ -66,7 +71,7 @@ class WalletDebitRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(walletApplicationService.lastCommand).isNotNull();
         assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-123");
@@ -98,7 +103,7 @@ class WalletDebitRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(deadLetterPublisher.published).isFalse();
     }
@@ -127,10 +132,13 @@ class WalletDebitRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(deadLetterPublisher.published).isTrue();
-        assertThat(deadLetterPublisher.lastEnvelope).isSameAs(envelope);
+        assertThat(deadLetterPublisher.lastEnvelope.eventType()).isEqualTo(envelope.eventType());
+        assertThat(deadLetterPublisher.lastEnvelope.correlationId()).isEqualTo(envelope.correlationId());
+        assertThat(deadLetterPublisher.lastEnvelope.payload()).isInstanceOf(WalletDebitRequestedData.class);
+        assertThat(((WalletDebitRequestedData) deadLetterPublisher.lastEnvelope.payload()).requestId()).isEqualTo("req-500");
     }
 
     private static final class RecordingWalletApplicationService extends WalletApplicationService {

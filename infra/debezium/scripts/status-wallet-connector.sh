@@ -2,7 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONNECT_URL="${CONNECT_URL:-http://localhost:8083}"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
 CONNECTOR_FILE="${CONNECTOR_FILE:-${SCRIPT_DIR}/../connectors/wallet-outbox.json}"
 
 if [[ ! -f "${CONNECTOR_FILE}" ]]; then
@@ -18,4 +19,9 @@ print(data['name'])
 PY
 )"
 
-curl -fsS "${CONNECT_URL}/connectors/${CONNECTOR_NAME}/status" | python3 -m json.tool
+if curl -fsS "${CONNECT_URL}/connectors/${CONNECTOR_NAME}/status" | python3 -m json.tool; then
+  exit 0
+fi
+
+docker compose -f "${ROOT_DIR}/docker-compose.yml" exec -T connect \
+  curl -fsS "http://localhost:8083/connectors/${CONNECTOR_NAME}/status" | python3 -m json.tool

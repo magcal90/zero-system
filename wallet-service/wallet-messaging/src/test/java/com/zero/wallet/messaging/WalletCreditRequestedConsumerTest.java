@@ -1,5 +1,8 @@
 package com.zero.wallet.messaging;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -17,13 +20,13 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WalletCreditRequestedConsumerTest {
 
     private RecordingWalletApplicationService walletApplicationService;
     private WalletCreditRequestedConsumer consumer;
     private RecordingDeadLetterPublisher deadLetterPublisher;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
@@ -35,7 +38,15 @@ class WalletCreditRequestedConsumerTest {
             }
         };
         deadLetterPublisher = new RecordingDeadLetterPublisher();
-        consumer = new WalletCreditRequestedConsumer(walletApplicationService, new EnvelopeValidator(), payloadValidator, deadLetterPublisher);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        consumer = new WalletCreditRequestedConsumer(
+                walletApplicationService,
+                envelopeMapper,
+                new ObjectMapper().findAndRegisterModules(),
+                new EnvelopeValidator(),
+                payloadValidator,
+                deadLetterPublisher
+        );
     }
 
     @Test
@@ -61,7 +72,7 @@ class WalletCreditRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(walletApplicationService.lastCommand).isNotNull();
         assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-99");
@@ -92,7 +103,7 @@ class WalletCreditRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(walletApplicationService.lastCommand).isNotNull();
         assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-101");
@@ -122,10 +133,13 @@ class WalletCreditRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(deadLetterPublisher.published).isTrue();
-        assertThat(deadLetterPublisher.lastEnvelope).isSameAs(envelope);
+        assertThat(deadLetterPublisher.lastEnvelope.eventType()).isEqualTo(envelope.eventType());
+        assertThat(deadLetterPublisher.lastEnvelope.correlationId()).isEqualTo(envelope.correlationId());
+        assertThat(deadLetterPublisher.lastEnvelope.payload()).isInstanceOf(WalletCreditRequestedData.class);
+        assertThat(((WalletCreditRequestedData) deadLetterPublisher.lastEnvelope.payload()).requestId()).isEqualTo("req-100");
         assertThat(deadLetterPublisher.lastIdempotencyKey).isEqualTo("req-100");
     }
 
@@ -152,9 +166,47 @@ class WalletCreditRequestedConsumerTest {
                 payload
         );
 
-        assertThatThrownBy(() -> consumer.onMessage(envelope))
-                .hasMessageContaining("correlationId must not be blank");
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+
+        assertThat(deadLetterPublisher.published).isFalse();
         assertThat(walletApplicationService.lastCommand).isNull();
+    }
+
+    @Test
+    void consumesDebeziumJsonWalletCreditRequest() throws Exception {
+        byte[] payload = ("""
+                {
+                  "schema": {"type":"struct"},
+                  "payload": {
+                    "eventType": "account.wallet.credit.requested.v1",
+                    "eventVersion": "v1",
+                    "occurredAt": "2025-01-12T00:00:00Z",
+                    "source": "settlement-service",
+                    "payload": {
+                      "requestId": "req-json-1",
+                      "walletId": "wallet-json-1",
+                      "accountId": "acct-json-1",
+                      "amount": 8.0,
+                      "currency": "HKD",
+                      "referenceId": "bet-json-1",
+                      "reason": "SETTLEMENT_PAYOUT",
+                      "requestedAt": "2025-01-12T00:00:00Z",
+                      "correlationId": "corr-json-1"
+                    },
+                    "correlationId": "corr-json-1",
+                    "producedAt": "2025-01-12T00:00:01Z",
+                    "partitionKey": "wallet-json-1",
+                    "metadata": {}
+                  }
+                }
+                """).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+        consumer.onMessage(payload);
+
+        assertThat(walletApplicationService.lastCommand).isNotNull();
+        assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-json-1");
+        assertThat(walletApplicationService.lastCommand.amount()).isEqualByComparingTo("8.0");
+        assertThat(walletApplicationService.lastCommand.referenceId()).isEqualTo("bet-json-1");
     }
 
     private static final class RecordingWalletApplicationService extends WalletApplicationService {

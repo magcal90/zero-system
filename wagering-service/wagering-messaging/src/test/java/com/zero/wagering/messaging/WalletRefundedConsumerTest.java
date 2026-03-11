@@ -1,5 +1,7 @@
 package com.zero.wagering.messaging;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
@@ -41,16 +43,19 @@ class WalletRefundedConsumerTest {
     private RecordingPlaceBetApplicationService applicationService;
     private WalletRefundedConsumer consumer;
     private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
         envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         consumer = new WalletRefundedConsumer(
                 sagaRepository,
                 applicationService,
                 envelopeMapper,
+                objectMapper,
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -98,6 +103,29 @@ class WalletRefundedConsumerTest {
         assertEquals(payload.reasonCode(), applicationService.lastRefund.reasonCode());
     }
 
+    @Test
+    void finalizesSagaWhenRefundEventArrivesViaConnectJson() throws Exception {
+        BetPlacementSaga saga = sampleSaga();
+        sagaRepository.save(saga);
+
+        WalletRefundedData payload = new WalletRefundedData(
+                "wallet-1",
+                saga.accountId(),
+                "txn-123",
+                BigDecimal.valueOf(5),
+                BigDecimal.valueOf(95),
+                "HKD",
+                saga.ticketId(),
+                "POOL_CLOSED",
+                Instant.parse("2025-01-01T00:00:05Z")
+        );
+
+        consumer.onMessage(walletRefundedOutboxPayload(payload, Instant.parse("2025-01-01T00:00:06Z"), "corr-1"));
+
+        assertTrue(applicationService.finalizeCalled);
+        assertEquals(saga.ticketId(), applicationService.lastSaga.ticketId());
+    }
+
     private BetPlacementSaga sampleSaga() {
         BetSelectionDescriptor selectionDescriptor = new BetSelectionDescriptor(
                 com.zero.common.domain.bets.BetPoolType.WIN,
@@ -131,6 +159,23 @@ class WalletRefundedConsumerTest {
                 null,
                 "POOL_CLOSED"
         );
+    }
+
+    private byte[] walletRefundedOutboxPayload(WalletRefundedData payload, Instant occurredAt, String correlationId) throws Exception {
+        ObjectNode root = objectMapper.createObjectNode();
+        root.put("eventType", "account.wallet.refunded.v1");
+        root.put("eventVersion", "v1");
+        root.put("occurredAt", occurredAt.toString());
+        root.put("source", "wallet-service");
+        root.set("payload", objectMapper.valueToTree(payload));
+        root.put("correlationId", correlationId);
+        root.put("producedAt", occurredAt.toString());
+        root.put("partitionKey", correlationId);
+
+        ObjectNode connectEnvelope = objectMapper.createObjectNode();
+        connectEnvelope.set("schema", objectMapper.createObjectNode());
+        connectEnvelope.set("payload", root);
+        return objectMapper.writeValueAsBytes(connectEnvelope);
     }
 
     private static final class RecordingSagaRepository implements BetPlacementSagaRepository {

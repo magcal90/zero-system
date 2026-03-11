@@ -1,5 +1,7 @@
 package com.zero.settlement.messaging;
 
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -18,6 +21,7 @@ class BetRegisteredConsumerTest {
 
     private SettlementProcessingService processingService;
     private BetRegisteredConsumer consumer;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
@@ -28,7 +32,8 @@ class BetRegisteredConsumerTest {
                 // skip schema validation for unit test
             }
         };
-        consumer = new BetRegisteredConsumer(processingService, new EnvelopeValidator(), payloadValidator);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        consumer = new BetRegisteredConsumer(processingService, envelopeMapper, new EnvelopeValidator(), payloadValidator);
     }
 
     @Test
@@ -55,8 +60,19 @@ class BetRegisteredConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
-        verify(processingService).recordRegisteredBet(payload);
+        verify(processingService).recordRegisteredBet(argThat(actual ->
+                actual != null
+                        && actual.betId().equals(payload.betId())
+                        && actual.ticketId().equals(payload.ticketId())
+                        && actual.poolId().equals(payload.poolId())
+                        && actual.accountId().equals(payload.accountId())
+                        && actual.stake().compareTo(payload.stake()) == 0
+                        && actual.selectionIndex() == payload.selectionIndex()
+                        && actual.poolTotal().compareTo(payload.poolTotal()) == 0
+                        && actual.selectionTotal().compareTo(payload.selectionTotal()) == 0
+                        && actual.currency().equals(payload.currency())
+                        && actual.registeredAt().equals(payload.registeredAt())));
     }
 }

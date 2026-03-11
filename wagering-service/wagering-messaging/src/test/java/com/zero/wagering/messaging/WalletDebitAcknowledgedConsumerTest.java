@@ -1,5 +1,7 @@
 package com.zero.wagering.messaging;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
@@ -41,16 +43,19 @@ class WalletDebitAcknowledgedConsumerTest {
     private RecordingPlaceBetApplicationService applicationService;
     private WalletDebitAcknowledgedConsumer consumer;
     private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
         envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         consumer = new WalletDebitAcknowledgedConsumer(
                 sagaRepository,
                 applicationService,
                 envelopeMapper,
+                objectMapper,
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -93,6 +98,28 @@ class WalletDebitAcknowledgedConsumerTest {
         assertTrue(applicationService.lastSaga.ticketId().equals(saga.ticketId()));
     }
 
+    @Test
+    void completesSagaWhenWalletDebitAcknowledgedViaJsonOutbox() throws Exception {
+        BetPlacementSaga saga = sampleSaga();
+        sagaRepository.save(saga);
+
+        WalletDebitedData payload = new WalletDebitedData(
+                "wallet-1",
+                "acct-1",
+                "txn-1",
+                BigDecimal.valueOf(12.5),
+                BigDecimal.valueOf(87.5),
+                "HKD",
+                saga.ticketId(),
+                Instant.parse("2025-01-01T00:00:01Z")
+        );
+
+        consumer.onMessage(walletDebitedOutboxPayload(payload, Instant.parse("2025-01-01T00:00:02Z"), "corr-1"));
+
+        assertTrue(applicationService.completeCalled);
+        assertTrue(applicationService.lastSaga.ticketId().equals(saga.ticketId()));
+    }
+
     private BetPlacementSaga sampleSaga() {
         BetSelectionDescriptor selectionDescriptor = new BetSelectionDescriptor(
                 com.zero.common.domain.bets.BetPoolType.WIN,
@@ -126,6 +153,22 @@ class WalletDebitAcknowledgedConsumerTest {
                 null,
                 null
         );
+    }
+
+    private byte[] walletDebitedOutboxPayload(WalletDebitedData payload, Instant occurredAt, String correlationId) throws Exception {
+        ObjectNode root = objectMapper.createObjectNode();
+        root.put("eventType", "account.wallet.debited.v1");
+        root.put("eventVersion", "v1");
+        root.put("occurredAt", occurredAt.toString());
+        root.put("source", "wallet-service");
+        root.set("payload", objectMapper.valueToTree(payload));
+        root.put("correlationId", correlationId);
+        root.put("producedAt", occurredAt.toString());
+        root.put("partitionKey", correlationId);
+        ObjectNode connectEnvelope = objectMapper.createObjectNode();
+        connectEnvelope.set("schema", objectMapper.createObjectNode());
+        connectEnvelope.set("payload", root);
+        return objectMapper.writeValueAsBytes(connectEnvelope);
     }
 
     private static final class RecordingSagaRepository implements BetPlacementSagaRepository {

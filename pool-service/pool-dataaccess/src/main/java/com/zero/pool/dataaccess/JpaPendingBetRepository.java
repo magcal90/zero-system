@@ -37,6 +37,7 @@ class JpaPendingBetRepository implements PendingBetRepository {
         String payload = writePayload(betPlacedData);
         PendingBetEntity entity = new PendingBetEntity(
                 betPlacedData.betId(),
+                betPlacedData.ticketId(),
                 payload,
                 Instant.now()
         );
@@ -49,6 +50,15 @@ class JpaPendingBetRepository implements PendingBetRepository {
             return Optional.empty();
         }
         return jpaRepository.findById(betId)
+                .map(this::readPayload);
+    }
+
+    @Override
+    public Optional<BetPlacedData> findByTicketId(String ticketId) {
+        if (ticketId == null || ticketId.isBlank()) {
+            return Optional.empty();
+        }
+        return jpaRepository.findByTicketId(ticketId)
                 .map(this::readPayload);
     }
 

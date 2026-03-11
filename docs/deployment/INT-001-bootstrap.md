@@ -1,0 +1,70 @@
+# INT-001 Minimum Bootstrap
+
+## Scope
+This bootstrap covers only the INT-001 minimum stack:
+- `event-service`
+- `wallet-service`
+- `wagering-service`
+- `pool-service`
+- `dividend-service`
+- `settlement-service`
+- `postgres`
+- `kafka`
+- `connect`
+
+Out of scope for this slice:
+- `event-info-service`
+- `orchestrator-service`
+- `notification-service`
+- rectification test paths
+
+## Startup Order
+1. `postgres`
+2. `kafka`
+3. `connect`
+4. register and verify the wallet Debezium connector
+5. create canonical topics (idempotent)
+6. `event-service`
+7. `pool-service`
+8. `wallet-service`
+9. `wagering-service`
+10. `dividend-service`
+11. `settlement-service`
+
+Kafka Connect is mandatory for a complete INT-001 run. Without it, CDC/outbox verification is incomplete and the run is partial only.
+
+## One-command Happy Path
+Run:
+
+```bash
+./scripts/run_int001_happy_path.sh
+```
+
+What the script does:
+1. Starts infra and service subset with `docker compose`, including Kafka Connect.
+2. Waits for Kafka Connect readiness.
+3. Registers the wallet Debezium outbox connector and verifies it is `RUNNING`.
+4. Creates required canonical Kafka topics (idempotent).
+5. Waits for service health endpoints.
+6. Seeds one wallet account directly in `wallet_service` DB.
+7. Creates and opens one race.
+8. Creates and activates one pool.
+9. Places one remote/account-wallet bet.
+10. Closes race and publishes result.
+11. Waits for settlement projection.
+12. Verifies wallet shows both debit and credit transactions.
+
+Artifacts produced:
+- `/tmp/int001-wallet.json`
+- `/tmp/int001-settlement.json`
+
+## Troubleshooting
+- If service health checks timeout, run:
+  - `docker compose logs <service-name> --tail=200`
+- If Kafka Connect is not reachable or the connector is not `RUNNING`:
+  - run `docker compose logs connect --tail=200`
+  - run `./infra/debezium/scripts/status-wallet-connector.sh`
+- If wallet debit/credit is missing:
+  - inspect `wallet-service`, `wagering-service`, `pool-service`, `dividend-service`, and `settlement-service` logs.
+- If re-running with the same IDs causes conflicts:
+  - remove containers + volumes (`docker compose down -v`) and rerun.

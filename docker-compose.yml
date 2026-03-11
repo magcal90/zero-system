@@ -75,7 +75,7 @@ services:
       - VALUE_CONVERTER_SCHEMAS_ENABLE=false
       - REST_ADVERTISED_HOST_NAME=connect
     ports:
-      - "8083:8083"
+      - "18083:8083"
     depends_on:
       kafka:
         condition: service_healthy

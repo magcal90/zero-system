@@ -29,9 +29,11 @@ docker compose up -d
 
 ## 2) Wait for Kafka Connect
 ```bash
-curl -fsS http://localhost:8083/connectors
+curl -fsS http://localhost:18083/connectors
 ```
 Expected: `[]` or a JSON connector list.
+
+Kafka Connect is mandatory for a complete INT-001 run. Without it, CDC/outbox verification is incomplete and the run is partial only.
 
 ## 3) Register wallet outbox connector
 ```bash
@@ -93,7 +95,7 @@ Expected output (example):
 
 Optional override:
 ```bash
-CONNECT_URL=http://localhost:8083 ./infra/debezium/scripts/status-wallet-connector.sh
+CONNECT_URL=http://localhost:18083 ./infra/debezium/scripts/status-wallet-connector.sh
 ```
 
 ## Notes and assumptions

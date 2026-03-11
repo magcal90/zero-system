@@ -1,5 +1,7 @@
 package com.zero.wallet.messaging;
 
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -17,13 +19,13 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WalletRefundRequestedConsumerTest {
 
     private RecordingWalletApplicationService walletApplicationService;
     private WalletRefundRequestedConsumer consumer;
     private RecordingDeadLetterPublisher deadLetterPublisher;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
@@ -35,7 +37,14 @@ class WalletRefundRequestedConsumerTest {
             }
         };
         deadLetterPublisher = new RecordingDeadLetterPublisher();
-        consumer = new WalletRefundRequestedConsumer(walletApplicationService, new EnvelopeValidator(), payloadValidator, deadLetterPublisher);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        consumer = new WalletRefundRequestedConsumer(
+                walletApplicationService,
+                envelopeMapper,
+                new EnvelopeValidator(),
+                payloadValidator,
+                deadLetterPublisher
+        );
     }
 
     @Test
@@ -61,7 +70,7 @@ class WalletRefundRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(walletApplicationService.lastCommand).isNotNull();
         assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-77");
@@ -91,7 +100,7 @@ class WalletRefundRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(walletApplicationService.lastCommand).isNotNull();
         assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-78");
@@ -121,10 +130,13 @@ class WalletRefundRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(deadLetterPublisher.published).isTrue();
-        assertThat(deadLetterPublisher.lastEnvelope).isSameAs(envelope);
+        assertThat(deadLetterPublisher.lastEnvelope.eventType()).isEqualTo(envelope.eventType());
+        assertThat(deadLetterPublisher.lastEnvelope.correlationId()).isEqualTo(envelope.correlationId());
+        assertThat(deadLetterPublisher.lastEnvelope.payload()).isInstanceOf(WalletRefundRequestedData.class);
+        assertThat(((WalletRefundRequestedData) deadLetterPublisher.lastEnvelope.payload()).requestId()).isEqualTo("req-79");
         assertThat(deadLetterPublisher.lastIdempotencyKey).isEqualTo("req-79");
     }
 
@@ -151,8 +163,9 @@ class WalletRefundRequestedConsumerTest {
                 payload
         );
 
-        assertThatThrownBy(() -> consumer.onMessage(envelope))
-                .hasMessageContaining("correlationId must not be blank");
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+
+        assertThat(deadLetterPublisher.published).isFalse();
         assertThat(walletApplicationService.lastCommand).isNull();
     }
 

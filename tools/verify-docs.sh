@@ -460,6 +460,77 @@ else
   pass "TODO baseline check (current=$todo_count baseline=$todo_baseline)"
 fi
 
+# 8) AI-assisted engineering workspace checks
+ai_tmp="$(mktemp)"
+python3 - <<'PY' > "$ai_tmp"
+from pathlib import Path
+import re
+
+required_files = [
+    Path('README_AI.md'),
+    Path('.codex/README.md'),
+    Path('.codex/bootstrap.md'),
+    Path('.codex/autonomous-runner.md'),
+    Path('docs/ai/AI_ASSISTED_DEVELOPER_WORKFLOW.md'),
+    Path('scripts/start_codex.sh'),
+    Path('scripts/run_tasks.sh'),
+    Path('scripts/check_event_pipeline.sh'),
+    Path('scripts/db_debugger.sh'),
+    Path('scripts/bet_trace.sh'),
+    Path('scripts/bet_timeline.sh'),
+    Path('scripts/debug_system.sh'),
+    Path('scripts/generate_event_topology.py'),
+    Path('tasks/README.md'),
+    Path('tasks/001-int001-happy-path.md'),
+    Path('tasks/002-int002-runtime-stability.md'),
+    Path('docs/architecture/kafka-topology.puml'),
+]
+
+errors = []
+for path in required_files:
+    if not path.exists():
+        errors.append(f'Missing AI workspace file: {path.as_posix()}')
+
+for md in [
+    Path('README_AI.md'),
+    Path('.codex/README.md'),
+    Path('.codex/bootstrap.md'),
+    Path('.codex/autonomous-runner.md'),
+    Path('docs/ai/AI_ASSISTED_DEVELOPER_WORKFLOW.md'),
+    Path('docs/ai/ZERO_AI_ENGINEERING_GUIDE.md'),
+    Path('docs/PROMPTS.md'),
+]:
+    if not md.exists():
+        continue
+    text = md.read_text(encoding='utf-8', errors='ignore')
+    for rel in re.findall(r'`([^`]+)`', text):
+        rel = rel.strip()
+        if '\n' in rel:
+            continue
+        if rel in {'bash', 'text'}:
+            continue
+        if rel.startswith(('http://', 'https://')):
+            continue
+        if ' ' in rel:
+            continue
+        if '/' not in rel:
+            continue
+        target = Path(rel.rstrip('/'))
+        if rel.endswith('/') and not target.is_dir():
+            errors.append(f'{md.as_posix()}: referenced directory missing: {rel}')
+        elif not rel.endswith('/') and '.' in target.name and not target.exists():
+            errors.append(f'{md.as_posix()}: referenced file missing: {rel}')
+
+print('\n'.join(errors))
+PY
+
+if [[ -s "$ai_tmp" && -n "$(tr -d '[:space:]' < "$ai_tmp")" ]]; then
+  fail "AI-assisted engineering workspace checks"
+  cat "$ai_tmp"
+else
+  pass "AI-assisted engineering workspace checks"
+fi
+
 if [[ "$errors" -ne 0 ]]; then
   echo
   echo "Docs verification failed with $errors issue(s) and $warnings warning(s)."
