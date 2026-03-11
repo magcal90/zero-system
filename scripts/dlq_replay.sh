@@ -36,6 +36,7 @@ AUDIT_LATEST=0
 AUDIT_OLDEST=0
 AUDIT_OPERATOR_FILTER=""
 AUDIT_REVISION_FILTER=""
+AUDIT_TARGET_TOPIC_FILTER=""
 
 usage() {
   cat <<'EOF' >&2
@@ -45,7 +46,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--target-topic TOPIC] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -63,6 +64,7 @@ Notes:
   - audit --message-count-only prints only the summed messageCount across matched entries.
   - audit --latest returns only the newest matching entry.
   - audit --oldest returns only the earliest matching entry.
+  - audit --target-topic filters by exact targetTopic.
   - audit --operator filters by audit record operator username.
   - audit --repo-revision filters by audit record repo revision.
   - audit --since filters by recordedAt timestamp.
@@ -517,6 +519,11 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_TOPIC_FILTER="$1"
         ;;
+      --target-topic)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_TARGET_TOPIC_FILTER="$1"
+        ;;
       --operator)
         shift
         [[ $# -gt 0 ]] || usage
@@ -805,6 +812,7 @@ cmd_audit() {
   AUDIT_LIMIT="$AUDIT_LIMIT" \
   AUDIT_ACTION_FILTER="$AUDIT_ACTION_FILTER" \
   AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
+  AUDIT_TARGET_TOPIC_FILTER="$AUDIT_TARGET_TOPIC_FILTER" \
   AUDIT_OPERATOR_FILTER="$AUDIT_OPERATOR_FILTER" \
   AUDIT_REVISION_FILTER="$AUDIT_REVISION_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
@@ -828,6 +836,7 @@ path = Path(os.environ["AUDIT_FILE"])
 limit = int(os.environ["AUDIT_LIMIT"])
 action_filter = os.environ["AUDIT_ACTION_FILTER"]
 topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
+target_topic_filter = os.environ["AUDIT_TARGET_TOPIC_FILTER"]
 operator_filter = os.environ["AUDIT_OPERATOR_FILTER"]
 revision_filter = os.environ["AUDIT_REVISION_FILTER"]
 since_filter = os.environ["AUDIT_SINCE"]
@@ -881,6 +890,8 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
             target = entry.get("targetTopic") or ""
             if topic_filter not in source and topic_filter not in target:
                 continue
+        if target_topic_filter and entry.get("targetTopic") != target_topic_filter:
+            continue
         if operator_filter and entry.get("operator") != operator_filter:
             continue
         if revision_filter and entry.get("repoRevision") != revision_filter:
@@ -934,6 +945,8 @@ else:
         print(f"Action filter: {action_filter}")
     if topic_filter:
         print(f"Topic filter: {topic_filter}")
+    if target_topic_filter:
+        print(f"Target-topic filter: {target_topic_filter}")
     if operator_filter:
         print(f"Operator filter: {operator_filter}")
     if revision_filter:
