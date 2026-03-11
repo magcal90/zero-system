@@ -7,6 +7,7 @@ cd "$ROOT_DIR"
 BOOTSTRAP_SERVER="${BOOTSTRAP_SERVER:-kafka:9092}"
 CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
 MAX_MESSAGES="${MAX_MESSAGES:-10}"
+AUDIT_FILE="${DLQ_REPLAY_AUDIT_FILE:-/tmp/zero-dlq-replay-audit.ndjson}"
 
 COMMAND="${1:-}"
 shift || true
@@ -36,6 +37,7 @@ Notes:
   - This local tool preserves Kafka keys when present; headers are not preserved.
   - --match performs substring filtering on the sampled key/value line.
   - seed-test writes a bounded JSON fixture into a local DLQ topic for verification.
+  - Successful execute-mode writes append a local audit record to $DLQ_REPLAY_AUDIT_FILE or /tmp/zero-dlq-replay-audit.ndjson.
 EOF
   exit 1
 }
@@ -281,6 +283,51 @@ PY
 
 cleanup_temp_files() {
   rm -f "$@"
+}
+
+append_audit_entry() {
+  local action="$1"
+  local source_topic="$2"
+  local target_topic="$3"
+  local message_count="$4"
+  local match_text="$5"
+  local seed_key="$6"
+  local audit_dir
+
+  audit_dir="$(dirname "$AUDIT_FILE")"
+  mkdir -p "$audit_dir"
+
+  ACTION="$action" \
+  SOURCE_TOPIC="$source_topic" \
+  TARGET_TOPIC="$target_topic" \
+  MESSAGE_COUNT="$message_count" \
+  ENTRY_MATCH_TEXT="$match_text" \
+  ENTRY_SEED_KEY="$seed_key" \
+  AUDIT_FILE="$AUDIT_FILE" \
+  TARGET_MODE="$TARGET_MODE" \
+  python3 - <<'PY'
+from datetime import datetime, timezone
+from pathlib import Path
+import json
+import os
+
+entry = {
+    "recordedAt": datetime.now(timezone.utc).isoformat(),
+    "action": os.environ["ACTION"],
+    "sourceTopic": os.environ["SOURCE_TOPIC"],
+    "targetTopic": os.environ["TARGET_TOPIC"] or None,
+    "targetMode": os.environ["TARGET_MODE"] or None,
+    "messageCount": int(os.environ["MESSAGE_COUNT"]),
+    "matchText": os.environ["ENTRY_MATCH_TEXT"] or None,
+    "seedKey": os.environ["ENTRY_SEED_KEY"] or None,
+    "preservesKeys": True,
+    "preservesHeaders": False,
+}
+
+path = Path(os.environ["AUDIT_FILE"])
+with path.open("a", encoding="utf-8") as handle:
+    handle.write(json.dumps(entry, separators=(",", ":")) + "\n")
+PY
 }
 
 show_connect_status() {
@@ -558,6 +605,7 @@ cmd_replay() {
   target_count_before="$(topic_message_count "$TARGET_TOPIC")"
   produce_file_to_topic "$TARGET_TOPIC" "$filtered_file"
   wait_for_minimum_count "$TARGET_TOPIC" "$((target_count_before + filtered_count))"
+  append_audit_entry "replay_execute" "$SOURCE_TOPIC" "$TARGET_TOPIC" "$filtered_count" "$MATCH_TEXT" ""
   printf '[PASS] Replayed %s message(s) from %s to %s\n' "$filtered_count" "$SOURCE_TOPIC" "$TARGET_TOPIC"
   cleanup_temp_files "$raw_file" "$filtered_file"
 }
@@ -593,6 +641,7 @@ cmd_seed_test() {
   produce_file_to_topic "$SOURCE_TOPIC" "$seed_file"
   seed_count="$(file_message_count "$seed_file")"
   wait_for_minimum_count "$SOURCE_TOPIC" "$((topic_count_before + seed_count))"
+  append_audit_entry "seed_test" "$SOURCE_TOPIC" "" "$seed_count" "" "$seed_key"
   printf '[PASS] Seeded %s message(s) into %s\n' "$seed_count" "$SOURCE_TOPIC"
   cleanup_temp_files "$seed_file"
 }

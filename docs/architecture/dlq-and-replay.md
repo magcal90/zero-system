@@ -65,6 +65,7 @@ Behavior:
 - `--match <text>` filters by substring across the sampled `key<TAB>value` line so local replay can target a specific correlation id, request id, bet id, or key.
 - `--to quarantine` targets `<dlq-topic>.quarantine`.
 - `--to original` strips the trailing `.dlq` suffix and republishes to the original topic.
+- Successful `seed-test` and `replay --execute` runs append a local NDJSON audit record to `/tmp/zero-dlq-replay-audit.ndjson` by default. Override with `DLQ_REPLAY_AUDIT_FILE`.
 
 Local-only limitation:
 - The helper preserves Kafka keys when present.
@@ -82,3 +83,9 @@ To validate replay against a non-empty DLQ without polluting the expected runtim
 ```
 
 The dev-only topic pattern avoids turning strict DLQ health checks red during replay verification.
+
+Inspect the local audit trail with:
+
+```bash
+tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
+```

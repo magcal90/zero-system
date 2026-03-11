@@ -115,6 +115,7 @@ Notes:
 - Quarantine targets `<dlq-topic>.quarantine`.
 - `--match <text>` narrows sampling or replay to records containing a known identifier in the sampled `key<TAB>value` line.
 - This helper is intended for local diagnostics, preserves Kafka keys, and does not preserve headers.
+- Successful `seed-test` and `replay --execute` runs append a local audit record to `/tmp/zero-dlq-replay-audit.ndjson` by default. Override with `DLQ_REPLAY_AUDIT_FILE`.
 
 For end-to-end local verification against a non-empty DLQ, prefer a temporary dev-only topic:
 ```bash
@@ -125,6 +126,11 @@ For end-to-end local verification against a non-empty DLQ, prefer a temporary de
 ```
 
 This keeps the expected `.dlq` topics used by strict health checks empty while replay behavior is being validated.
+
+Inspect recent replay decisions locally with:
+```bash
+tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
+```
 
 ## 6) Connector management scripts
 ```bash
