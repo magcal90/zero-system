@@ -27,3 +27,21 @@ Idempotent; bounded retries (e.g., 5), then DLQ; schema validation.
 
 ## Observability
 Lag dashboards, DLQ alerts, traceId propagation.
+
+## Local Diagnostics
+Use the local Kafka diagnostics to validate active topics and expected DLQs:
+
+```bash
+./scripts/check_event_pipeline.sh --strict
+```
+
+For the INT-001 bounded workflow:
+
+```bash
+./scripts/check_event_pipeline.sh --int001
+```
+
+These checks derive expected topics from `docs/contracts/events/event-catalog.yaml` or the INT-001 subset, then report:
+- connector health
+- expected `.dlq` topic existence
+- whether any expected `.dlq` topic has accumulated messages
