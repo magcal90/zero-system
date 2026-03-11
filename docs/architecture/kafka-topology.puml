@@ -1,0 +1,113 @@
+@startuml
+left to right direction
+skinparam componentStyle rectangle
+skinparam wrapWidth 240
+skinparam maxMessageSize 240
+legend top
+|= Source |= Meaning |
+| event-catalog | canonical producer/consumer mapping |
+| code scan | @KafkaListener consumer discovered from implementation |
+| event-topology.yaml | descriptive fallback only |
+endlegend
+
+component "dividend-service" as DIVIDEND_SERVICE
+component "event-info-service" as EVENT_INFO_SERVICE
+component "event-service" as EVENT_SERVICE
+component "notification-service" as NOTIFICATION_SERVICE
+component "orchestrator-service" as ORCHESTRATOR_SERVICE
+component "pool-service" as POOL_SERVICE
+component "settlement-service" as SETTLEMENT_SERVICE
+component "wagering-service" as WAGERING_SERVICE
+component "wallet-service" as WALLET_SERVICE
+queue "zero.dividend.evt.v1" as ZERO_DIVIDEND_EVT_V1
+queue "zero.event.evt.v1" as ZERO_EVENT_EVT_V1
+queue "zero.orchestrator.evt.v1" as ZERO_ORCHESTRATOR_EVT_V1
+queue "zero.pool.evt.v1" as ZERO_POOL_EVT_V1
+queue "zero.settlement.evt.v1" as ZERO_SETTLEMENT_EVT_V1
+queue "zero.wagering.evt.v1" as ZERO_WAGERING_EVT_V1
+queue "zero.wallet.cmd.v1" as ZERO_WALLET_CMD_V1
+queue "zero.wallet.evt.v1" as ZERO_WALLET_EVT_V1
+
+EVENT_SERVICE --> ZERO_EVENT_EVT_V1 : race-opened
+ZERO_EVENT_EVT_V1 --> DIVIDEND_SERVICE : race-opened
+ZERO_EVENT_EVT_V1 --> EVENT_INFO_SERVICE : race-opened
+ZERO_EVENT_EVT_V1 --> NOTIFICATION_SERVICE : race-opened
+ZERO_EVENT_EVT_V1 --> POOL_SERVICE : race-opened
+ZERO_EVENT_EVT_V1 --> SETTLEMENT_SERVICE : race-opened
+ZERO_EVENT_EVT_V1 --> WAGERING_SERVICE : race-opened
+EVENT_SERVICE --> ZERO_EVENT_EVT_V1 : race-result-published
+ZERO_EVENT_EVT_V1 --> DIVIDEND_SERVICE : race-result-published
+ZERO_EVENT_EVT_V1 --> EVENT_INFO_SERVICE : race-result-published
+ZERO_EVENT_EVT_V1 --> NOTIFICATION_SERVICE : race-result-published
+ZERO_EVENT_EVT_V1 --> POOL_SERVICE : race-result-published
+ZERO_EVENT_EVT_V1 --> SETTLEMENT_SERVICE : race-result-published
+ZERO_EVENT_EVT_V1 --> WAGERING_SERVICE : race-result-published
+EVENT_SERVICE --> ZERO_EVENT_EVT_V1 : race-result-corrected
+ZERO_EVENT_EVT_V1 --> DIVIDEND_SERVICE : race-result-corrected
+ZERO_EVENT_EVT_V1 --> EVENT_INFO_SERVICE : race-result-corrected
+ZERO_EVENT_EVT_V1 --> NOTIFICATION_SERVICE : race-result-corrected
+ZERO_EVENT_EVT_V1 --> POOL_SERVICE : race-result-corrected
+ZERO_EVENT_EVT_V1 --> SETTLEMENT_SERVICE : race-result-corrected
+ZERO_EVENT_EVT_V1 --> WAGERING_SERVICE : race-result-corrected
+WAGERING_SERVICE --> ZERO_WAGERING_EVT_V1 : bet-placed
+ZERO_WAGERING_EVT_V1 --> EVENT_INFO_SERVICE : bet-placed
+ZERO_WAGERING_EVT_V1 --> POOL_SERVICE : bet-placed
+ZERO_WAGERING_EVT_V1 --> SETTLEMENT_SERVICE : bet-placed
+POOL_SERVICE --> ZERO_POOL_EVT_V1 : bet-registered
+ZERO_POOL_EVT_V1 --> DIVIDEND_SERVICE : bet-registered
+ZERO_POOL_EVT_V1 --> EVENT_INFO_SERVICE : bet-registered
+ZERO_POOL_EVT_V1 --> SETTLEMENT_SERVICE : bet-registered
+ZERO_POOL_EVT_V1 --> WAGERING_SERVICE : bet-registered
+ZERO_POOL_EVT_V1 --> WALLET_SERVICE : bet-registered
+POOL_SERVICE --> ZERO_POOL_EVT_V1 : pool-snapshot
+ZERO_POOL_EVT_V1 --> DIVIDEND_SERVICE : pool-snapshot
+ZERO_POOL_EVT_V1 --> SETTLEMENT_SERVICE : pool-snapshot
+ZERO_POOL_EVT_V1 --> WAGERING_SERVICE : pool-snapshot
+ZERO_POOL_EVT_V1 --> WALLET_SERVICE : pool-snapshot
+DIVIDEND_SERVICE --> ZERO_DIVIDEND_EVT_V1 : dividend-declared
+ZERO_DIVIDEND_EVT_V1 --> EVENT_INFO_SERVICE : dividend-declared
+ZERO_DIVIDEND_EVT_V1 --> SETTLEMENT_SERVICE : dividend-declared
+SETTLEMENT_SERVICE --> ZERO_SETTLEMENT_EVT_V1 : settlement-completed
+ZERO_SETTLEMENT_EVT_V1 --> EVENT_INFO_SERVICE : settlement-completed
+ZERO_SETTLEMENT_EVT_V1 --> WALLET_SERVICE : settlement-completed
+SETTLEMENT_SERVICE --> ZERO_SETTLEMENT_EVT_V1 : bet-adjustment-computed
+ZERO_SETTLEMENT_EVT_V1 --> WALLET_SERVICE : bet-adjustment-computed
+WAGERING_SERVICE --> ZERO_WALLET_CMD_V1 : wallet-debit-requested
+ZERO_WALLET_CMD_V1 --> WALLET_SERVICE : wallet-debit-requested
+WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : wallet-debited
+ZERO_WALLET_EVT_V1 --> POOL_SERVICE : wallet-debited
+ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : wallet-debited
+WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : wallet-credited
+ZERO_WALLET_EVT_V1 --> POOL_SERVICE : wallet-credited
+ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : wallet-credited
+WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : wallet-debit-failed
+ZERO_WALLET_EVT_V1 --> ORCHESTRATOR_SERVICE : wallet-debit-failed
+ZERO_WALLET_EVT_V1 --> POOL_SERVICE : wallet-debit-failed
+ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : wallet-debit-failed
+SETTLEMENT_SERVICE --> ZERO_WALLET_CMD_V1 : wallet-credit-requested
+ZERO_WALLET_CMD_V1 --> WALLET_SERVICE : wallet-credit-requested
+WAGERING_SERVICE --> ZERO_WALLET_CMD_V1 : wallet-refund-requested
+ZERO_WALLET_CMD_V1 --> WALLET_SERVICE : wallet-refund-requested
+WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : wallet-refunded
+ZERO_WALLET_EVT_V1 --> POOL_SERVICE : wallet-refunded
+ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : wallet-refunded
+WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : receivable-created
+ZERO_WALLET_EVT_V1 --> POOL_SERVICE : receivable-created
+ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : receivable-created
+WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : receivable-reduced
+ZERO_WALLET_EVT_V1 --> POOL_SERVICE : receivable-reduced
+ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : receivable-reduced
+WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : receivable-settled
+ZERO_WALLET_EVT_V1 --> POOL_SERVICE : receivable-settled
+ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : receivable-settled
+WAGERING_SERVICE --> ZERO_WAGERING_EVT_V1 : roll-bet-placed
+ZERO_WAGERING_EVT_V1 --> ORCHESTRATOR_SERVICE : roll-bet-placed
+ZERO_WAGERING_EVT_V1 --> POOL_SERVICE : roll-bet-placed
+ZERO_WAGERING_EVT_V1 --> SETTLEMENT_SERVICE : roll-bet-placed
+ORCHESTRATOR_SERVICE --> ZERO_ORCHESTRATOR_EVT_V1 : roll-bet-continued
+ZERO_ORCHESTRATOR_EVT_V1 --> NOTIFICATION_SERVICE : roll-bet-continued
+ZERO_ORCHESTRATOR_EVT_V1 --> WAGERING_SERVICE : roll-bet-continued
+ORCHESTRATOR_SERVICE --> ZERO_ORCHESTRATOR_EVT_V1 : roll-bet-completed
+ZERO_ORCHESTRATOR_EVT_V1 --> EVENT_INFO_SERVICE : roll-bet-completed
+ZERO_ORCHESTRATOR_EVT_V1 --> NOTIFICATION_SERVICE : roll-bet-completed
+@enduml

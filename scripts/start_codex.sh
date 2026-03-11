@@ -8,6 +8,9 @@ print_section() {
   printf '\n=== %s ===\n\n' "$1"
 }
 
+print_section 'AI BOOTSTRAP'
+cat README_AI.md
+
 print_section 'AGENTS'
 cat AGENTS.md
 
@@ -17,7 +20,7 @@ cat CONTRIBUTING.md
 print_section 'PROMPTS'
 cat docs/PROMPTS.md
 
-# Replace codex-cli with the command you use to launch the Codex session.
-# exec codex-cli "$@"
-exec codex --full-auto --model 'gpt-5-codex' resume  0199d422-4151-72f3-884f-f3dc948dee72
+print_section 'CODEX BOOTSTRAP'
+cat .codex/bootstrap.md
 
+exec codex "$@"

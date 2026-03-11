@@ -10,6 +10,7 @@ This bootstrap covers only the INT-001 minimum stack:
 - `settlement-service`
 - `postgres`
 - `kafka`
+- `connect`
 
 Out of scope for this slice:
 - `event-info-service`
@@ -20,13 +21,17 @@ Out of scope for this slice:
 ## Startup Order
 1. `postgres`
 2. `kafka`
-3. create canonical topics (idempotent)
-4. `event-service`
-5. `pool-service`
-6. `wallet-service`
-7. `wagering-service`
-8. `dividend-service`
-9. `settlement-service`
+3. `connect`
+4. register and verify the wallet Debezium connector
+5. create canonical topics (idempotent)
+6. `event-service`
+7. `pool-service`
+8. `wallet-service`
+9. `wagering-service`
+10. `dividend-service`
+11. `settlement-service`
+
+Kafka Connect is mandatory for a complete INT-001 run. Without it, CDC/outbox verification is incomplete and the run is partial only.
 
 ## One-command Happy Path
 Run:
@@ -36,16 +41,18 @@ Run:
 ```
 
 What the script does:
-1. Starts infra and service subset with `docker compose`.
-2. Creates required canonical Kafka topics (idempotent).
-3. Waits for service health endpoints.
-4. Seeds one wallet account directly in `wallet_service` DB.
-5. Creates and opens one race.
-6. Creates and activates one pool.
-7. Places one remote/account-wallet bet.
-8. Closes race and publishes result.
-9. Waits for settlement projection.
-10. Verifies wallet shows both debit and credit transactions.
+1. Starts infra and service subset with `docker compose`, including Kafka Connect.
+2. Waits for Kafka Connect readiness.
+3. Registers the wallet Debezium outbox connector and verifies it is `RUNNING`.
+4. Creates required canonical Kafka topics (idempotent).
+5. Waits for service health endpoints.
+6. Seeds one wallet account directly in `wallet_service` DB.
+7. Creates and opens one race.
+8. Creates and activates one pool.
+9. Places one remote/account-wallet bet.
+10. Closes race and publishes result.
+11. Waits for settlement projection.
+12. Verifies wallet shows both debit and credit transactions.
 
 Artifacts produced:
 - `/tmp/int001-wallet.json`
@@ -54,6 +61,9 @@ Artifacts produced:
 ## Troubleshooting
 - If service health checks timeout, run:
   - `docker compose logs <service-name> --tail=200`
+- If Kafka Connect is not reachable or the connector is not `RUNNING`:
+  - run `docker compose logs connect --tail=200`
+  - run `./infra/debezium/scripts/status-wallet-connector.sh`
 - If wallet debit/credit is missing:
   - inspect `wallet-service`, `wagering-service`, `pool-service`, `dividend-service`, and `settlement-service` logs.
 - If re-running with the same IDs causes conflicts:

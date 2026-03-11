@@ -1,189 +1,92 @@
-# ZERO PROJECT – AI ENGINEERING GUIDE
+# ZERO PROJECT - AI ENGINEERING GUIDE
 
-This document explains how the Zero Project repository is structured to support AI-assisted development using Codex CLI.
+This document explains the repository structure and working model for Codex-assisted engineering.
 
----
+## Canonical Entry Points
+- `README_AI.md`
+- `AGENTS.md`
+- `.codex/bootstrap.md`
+- `.codex/autonomous-runner.md`
+- `docs/ai/AI_ASSISTED_DEVELOPER_WORKFLOW.md`
 
-# Repository Structure
+## Repository Structure
+Relevant AI-assisted workflow files:
 
-.agent/
-AGENT_RULES.md
-START_PROMPT.md
-SYSTEM_MAP.md
-
-.codex/skills/
-build-all
-start-stack
-run-int001
-check-events
-check-db
-bet-trace
-generate-topology
-verify-system
+```text
+.codex/
+  README.md
+  bootstrap.md
+  autonomous-runner.md
+  config.yaml
+  prompt.md
 
 scripts/
-check_event_pipeline.sh
-db_debugger.sh
-bet_trace.sh
-bet_timeline.sh
-debug_system.sh
-generate_event_topology.py
-run_tasks.sh
+  start_codex.sh
+  run_tasks.sh
+  check_event_pipeline.sh
+  db_debugger.sh
+  bet_trace.sh
+  bet_timeline.sh
+  debug_system.sh
+  generate_event_topology.py
 
 tasks/
-001-int001-happy-path.md
-002-int002-runtime-stability.md
+  README.md
+  001-int001-happy-path.md
+  002-int002-runtime-stability.md
 
-docs/
-architecture/
-adr/
+docs/ai/
+  AI_ASSISTED_DEVELOPER_WORKFLOW.md
+  codex-master-slice-prompt.md
+  codex-continuous-slice-runner-prompt.md
+```
 
----
+## Architecture Guardrails
+- Services are isolated by database ownership.
+- Cross-service messaging follows the outbox plus Debezium pattern where documented.
+- Kafka topic naming and versioning follow ADR-010.
+- Domain logic should not bypass documented messaging boundaries.
+- Contracts and OpenAPI specs must be updated in the same slice when interfaces change.
 
-# AI Task Execution Flow
+## Autonomous Coding Support
+The repository supports bounded autonomous coding through:
 
-tasks  
-↓  
-codex exec  
-↓  
-code changes  
-↓  
-build and integration tests  
-↓  
-event + database diagnostics  
-↓  
-next task
+- task files under `tasks/`
+- bootstrap context under `.codex/`
+- post-slice verification using `tools/verify-docs.sh` and `scripts/run_contract_tests.sh`
+- local diagnostics for Kafka and database workflows
+- generated topology in `docs/architecture/kafka-topology.puml`
 
----
+## Task Runner
+Run all queued tasks:
 
-# Architecture Guardrails
-
-Agents must follow these rules:
-
-- Services are isolated (database-per-service)
-- Events must use Outbox + Debezium
-- Kafka is the communication layer
-- Saga orchestration coordinates cross-service workflows
-- Domain logic must not publish Kafka events directly
-
----
-
-# Debugging Toolkit
-
-The repository includes multiple debugging tools.
-
-### Event pipeline debugger
-
-scripts/check_event_pipeline.sh
-
-Checks Kafka topics to ensure events flow through services.
-
----
-
-### Database debugger
-
-scripts/db_debugger.sh
-
-Inspects key tables:
-
-- outbox_event
-- wallet_transaction
-- pool_bet
-- settlement
-
----
-
-### Bet timeline viewer
-
-scripts/bet_timeline.sh <bet_id>
-
-Reconstructs the lifecycle of a bet across services.
-
----
-
-### Full system diagnostics
-
-scripts/debug_system.sh
-
-Runs event and database checks together.
-
----
-
-# Kafka Topology Generator
-
-scripts/generate_event_topology.py
-
-Scans the repository to detect:
-
-- Kafka publishers
-- Kafka listeners
-
-Outputs a PlantUML diagram showing:
-
-service → topic → consumer
-
-Usage:
-
-python scripts/generate_event_topology.py > docs/architecture/kafka-topology.puml
-
----
-
-# Autonomous Task Runner
-
+```bash
 scripts/run_tasks.sh
+```
 
-Executes tasks sequentially:
+Run a single task:
 
-for task in tasks/[0-9]*.md
-do
-codex exec "Read .agent/START_PROMPT.md and implement $task"
-./scripts/debug_system.sh
-done
+```bash
+scripts/run_tasks.sh tasks/001-int001-happy-path.md
+```
 
-This enables semi-autonomous engineering.
+## Debugging Toolkit
+- `scripts/check_event_pipeline.sh` inspects documented Kafka topics and connector status.
+- `scripts/db_debugger.sh` inspects wagering, pool, settlement, and wallet persistence state.
+- `scripts/bet_trace.sh <identifier>` traces a business identifier across local databases.
+- `scripts/bet_timeline.sh <identifier>` combines DB tracing with Kafka sampling.
+- `scripts/debug_system.sh [identifier]` runs event and database diagnostics together.
 
----
+For INT-001 specifically, Kafka Connect is mandatory for a complete run. Without it, CDC/outbox verification is incomplete and the run is partial only.
 
-# Typical Workflow
+## Event Topology Generator
+Generate the current PlantUML topology file:
 
-1. Add a task
+```bash
+python3 scripts/generate_event_topology.py
+```
 
-tasks/003-new-feature.md
+The generator uses `docs/contracts/events/event-catalog.yaml` as the canonical input and augments it with code-level consumer discovery.
 
-2. Run Codex
-
-codex exec "Implement tasks/003-new-feature.md"
-
-3. Verify system
-
-scripts/debug_system.sh
-
-4. Inspect event pipeline
-
-scripts/check_event_pipeline.sh
-
-5. Trace a bet
-
-scripts/bet_timeline.sh <bet_id>
-
----
-
-# Benefits
-
-This setup enables:
-
-- AI-assisted development
-- faster debugging of distributed workflows
-- architecture consistency
-- easier developer onboarding
-
----
-
-# Future Enhancements
-
-Possible improvements:
-
-- Saga state visualizer
-- Race jump load simulator
-- Event replay tooling
-- Automated integration pipelines
+## Next Reference
+For the day-to-day workflow, use `docs/ai/AI_ASSISTED_DEVELOPER_WORKFLOW.md`.

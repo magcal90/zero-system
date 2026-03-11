@@ -21,6 +21,16 @@ Notes:
 ## Current Files
 - `event-catalog.yaml` - canonical event contract index.
 - `EVENT-GOVERNANCE.md` - naming, envelope, and versioning rules.
+- `../../architecture/event-topology.yaml` - descriptive topology input.
+- `../../architecture/kafka-topology.puml` - generated topology output.
+
+## Topology Generation
+- Canonical source: `event-catalog.yaml`
+- Descriptive fallback: `docs/architecture/event-topology.yaml`
+- Generated output: `docs/architecture/kafka-topology.puml`
+- Generator: `python3 scripts/generate_event_topology.py`
+
+The generated PlantUML diagram is a derived artifact for visualization and must not override the canonical contract catalog.
 
 ## RECT-001 Correction Foundation
 - `RECT-001` established governance alignment and no-op runtime mode while correction contracts were still planned.
@@ -49,3 +59,4 @@ Activation guardrails:
 - Major breaking changes require a new topic version suffix (`.v2`, `.v3`, ...).
 - Keep envelope metadata aligned with `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`.
 - Keep delivery and naming aligned with ADR-010.
+- Regenerate `docs/architecture/kafka-topology.puml` when producer or consumer mappings change.

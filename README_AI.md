@@ -1,36 +1,43 @@
-# README_AI.md
+# README_AI
 
 ## Purpose
-This file is the operating guide for AI-assisted work in this repository.
-It defines where source-of-truth documentation lives and how updates should be made.
+This file is the canonical onboarding guide for AI-assisted engineering in this repository.
+Use it together with [AGENTS.md](/home/magcyh/projects/zero-system/AGENTS.md) and the docs under `docs/`.
 
-## Documentation Source of Truth
-- Core docs root: `docs/`
-- Agent model and RACI: `AGENTS.md`
-- ADRs: `docs/adr/`
-- OpenAPI specs: `docs/specs/openapi/`
-- Event contracts: `docs/contracts/events/`
-- Event payload schemas: `docs/schemas/events/`
+## Source Of Truth
+Read these sources in this order before making changes:
 
-## Required Workflow for AI Changes
-1. Read affected specs first (`docs/design`, `docs/adr`, `docs/schemas`).
-2. Apply code or docs changes in small, reviewable slices.
-3. Update related contracts when behavior changes:
-   - REST/API changes -> `docs/specs/openapi/`
-   - Kafka/event changes -> `docs/contracts/events/` and `docs/schemas/events/`
-4. Add or update ADR when the architecture decision changes.
-5. Verify links and naming conventions before finalizing.
+1. `docs/adr/`
+2. `docs/contracts/events/event-catalog.yaml`
+3. `docs/specs/openapi/`
+4. `docs/services/`
+5. `common-proto/`
+6. `docs/architecture/`
 
-## Quality Gates for Documentation
-- Paths and links resolve from their file location.
-- Topic names and versions follow ADR-010.
-- API paths and response semantics match controllers.
-- Event contracts reference an existing schema file.
-- ADR index remains aligned with the ADR files in `docs/adr/`.
+If two sources conflict, stop and report the conflict instead of guessing.
 
-## Suggested Commands
+## Required Workflow
+1. Read the affected specs, ADRs, and contracts first.
+2. Keep changes bounded to one reviewable slice.
+3. Update related docs in the same change when behavior or interfaces move.
+4. Run verification before finishing the slice.
+5. Stop for missing specifications, contract conflicts, approval-required actions, or unrepairable test failures.
+
+## Core Guardrails
+- Preserve Clean Architecture and service boundaries.
+- Preserve outbox + Debezium event flow rules.
+- Do not invent new topics, event types, or API paths without updating canonical contracts.
+- Treat `docs/contracts/events/` and `docs/specs/openapi/` as normative.
+- Prefer targeted tests and diagnostics for the modules you changed.
+
+## Bootstrap Entry Points
+- Launcher: `scripts/start_codex.sh`
+- Codex bootstrap: `.codex/bootstrap.md`
+- Prompt catalog: `docs/PROMPTS.md`
+- AI engineering guide: `docs/ai/ZERO_AI_ENGINEERING_GUIDE.md`
+
+## Verification Commands
 ```bash
-rg --files docs
-rg -n "@RequestMapping|@GetMapping|@PostMapping|@PatchMapping" -S --glob '*Controller.java' .
-rg -n "^# ADR-|^\*\*Status:\*\*|^## Status" docs/adr/*.md
+tools/verify-docs.sh
+scripts/run_contract_tests.sh
 ```

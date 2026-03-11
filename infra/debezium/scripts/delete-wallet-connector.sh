@@ -2,7 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONNECT_URL="${CONNECT_URL:-http://localhost:8083}"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
 CONNECTOR_FILE="${CONNECTOR_FILE:-${SCRIPT_DIR}/../connectors/wallet-outbox.json}"
 
 if [[ ! -f "${CONNECTOR_FILE}" ]]; then
@@ -18,7 +19,12 @@ print(data['name'])
 PY
 )"
 
-STATUS_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "${CONNECT_URL}/connectors/${CONNECTOR_NAME}")"
+if STATUS_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "${CONNECT_URL}/connectors/${CONNECTOR_NAME}")"; then
+  :
+else
+  STATUS_CODE="$(docker compose -f "${ROOT_DIR}/docker-compose.yml" exec -T connect \
+    curl -s -o /dev/null -w '%{http_code}' -X DELETE "http://localhost:8083/connectors/${CONNECTOR_NAME}")"
+fi
 
 if [[ "${STATUS_CODE}" == "204" || "${STATUS_CODE}" == "200" ]]; then
   echo "Connector ${CONNECTOR_NAME} deleted."

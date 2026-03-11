@@ -2,7 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONNECT_URL="${CONNECT_URL:-http://localhost:8083}"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
 CONNECTOR_FILE="${CONNECTOR_FILE:-${SCRIPT_DIR}/../connectors/wallet-outbox.json}"
 
 if [[ ! -f "${CONNECTOR_FILE}" ]]; then
@@ -18,13 +19,25 @@ print(data['name'])
 PY
 )"
 
-if curl -fsS "${CONNECT_URL}/connectors/${CONNECTOR_NAME}" >/dev/null; then
+connect_curl() {
+  local args=("$@")
+  local last_index=$((${#args[@]} - 1))
+  local url="${args[$last_index]}"
+  if curl -fsS "${args[@]}"; then
+    return 0
+  fi
+  args[$last_index]="${url/${CONNECT_URL}/http://localhost:8083}"
+  docker compose -f "${ROOT_DIR}/docker-compose.yml" exec -T connect \
+    curl -fsS "${args[@]}"
+}
+
+if connect_curl "${CONNECT_URL}/connectors/${CONNECTOR_NAME}" >/dev/null; then
   echo "Connector ${CONNECTOR_NAME} already exists. Updating config."
   "${SCRIPT_DIR}/update-wallet-connector.sh"
   exit 0
 fi
 
-curl -fsS -X POST \
+connect_curl -X POST \
   -H 'Content-Type: application/json' \
   --data @"${CONNECTOR_FILE}" \
   "${CONNECT_URL}/connectors" >/dev/null

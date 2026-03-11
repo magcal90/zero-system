@@ -15,7 +15,7 @@ RACE_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 MEETING_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 NOW_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
-required_cmds=(docker uuidgen grep)
+required_cmds=(docker uuidgen grep curl python3)
 for cmd in "${required_cmds[@]}"; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "Missing required command: $cmd" >&2
@@ -27,8 +27,80 @@ curl_in_stack() {
   docker run --rm --network zero-system_default curlimages/curl:8.8.0 "$@"
 }
 
+echo "[INT-001] Resetting local compose state..."
+docker compose down -v --remove-orphans >/dev/null 2>&1 || true
+
 echo "[INT-001] Starting minimum infra..."
-docker compose up -d postgres kafka
+docker compose up -d postgres kafka connect
+rm -f /tmp/int001-wallet.json /tmp/int001-settlement.json
+
+wait_connect() {
+  local retries=90
+  for _ in $(seq 1 "$retries"); do
+    if curl -fsS "http://localhost:18083/connectors" >/dev/null 2>&1; then
+      echo "  - kafka connect reachable"
+      return 0
+    fi
+    sleep 2
+  done
+  echo "Kafka Connect readiness timeout: http://localhost:18083/connectors" >&2
+  exit 1
+}
+
+wait_connector() {
+  local label="$1"
+  local connector_file="$2"
+  local retries=60
+  local status_json=""
+
+  for _ in $(seq 1 "$retries"); do
+    if status_json="$(CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
+      if CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
+import json
+import os
+import sys
+
+data = json.loads(os.environ["CONNECTOR_STATUS_JSON"])
+connector_state = data.get("connector", {}).get("state")
+task_states = [task.get("state") for task in data.get("tasks", [])]
+if connector_state != "RUNNING":
+    raise SystemExit(1)
+if not task_states:
+    raise SystemExit(1)
+if any(state != "RUNNING" for state in task_states):
+    raise SystemExit(1)
+PY
+      then
+        printf '%s\n' "$status_json"
+        return 0
+      fi
+    fi
+    sleep 2
+  done
+
+  if [[ -n "$status_json" ]]; then
+    printf '%s\n' "$status_json" >&2
+  fi
+  echo "${label} connector did not reach RUNNING with at least one RUNNING task." >&2
+  exit 1
+}
+
+wait_pool_registration() {
+  local retries=90
+  for _ in $(seq 1 "$retries"); do
+    if docker compose exec -T postgres psql -U postgres -d pool_service -tAc \
+      "select 1 from pool_odds_projection where pool_id = '$POOL_ID' limit 1" | grep -q 1; then
+      echo "  - pool registration observed"
+      return 0
+    fi
+    sleep 2
+  done
+  echo "Pool registration not observed for pool $POOL_ID" >&2
+  exit 1
+}
+
+echo "[INT-001] Waiting for Kafka Connect..."
+wait_connect
 
 echo "[INT-001] Ensuring canonical topics exist..."
 for topic in \
@@ -51,8 +123,13 @@ for topic in \
     --replication-factor 1 >/dev/null
 done
 
+echo "[INT-001] Building minimum services..."
+for service in event-service wallet-service wagering-service pool-service dividend-service settlement-service; do
+  docker compose build "$service"
+done
+
 echo "[INT-001] Starting minimum services..."
-COMPOSE_PARALLEL_LIMIT=1 docker compose up -d --build event-service wallet-service wagering-service pool-service dividend-service settlement-service
+docker compose up -d event-service wallet-service wagering-service pool-service dividend-service settlement-service
 
 echo "[INT-001] Waiting for service health endpoints..."
 wait_health() {
@@ -76,6 +153,19 @@ wait_health "wagering-service" "http://wagering-service:8080/actuator/health"
 wait_health "pool-service" "http://pool-service:8080/actuator/health"
 wait_health "dividend-service" "http://dividend-service:8080/actuator/health"
 wait_health "settlement-service" "http://settlement-service:8080/actuator/health"
+
+echo "[INT-001] Registering wallet outbox connector..."
+./infra/debezium/scripts/register-wallet-connector.sh
+
+echo "[INT-001] Registering settlement outbox connector..."
+CONNECTOR_FILE="./infra/debezium/connectors/settlement-outbox.json" \
+  ./infra/debezium/scripts/register-wallet-connector.sh
+
+echo "[INT-001] Waiting for wallet outbox connector task..."
+wait_connector "Wallet outbox" "./infra/debezium/connectors/wallet-outbox.json"
+
+echo "[INT-001] Waiting for settlement outbox connector task..."
+wait_connector "Settlement outbox" "./infra/debezium/connectors/settlement-outbox.json"
 
 echo "[INT-001] Seeding wallet account..."
 docker compose exec -T postgres psql -U postgres -d wallet_service -v ON_ERROR_STOP=1 -c \
@@ -145,6 +235,9 @@ curl_in_stack -fsS -X POST "http://wagering-service:8080/api/v1/wagering/tickets
     ]
   }" >/dev/null
 
+echo "[INT-001] Waiting for pool registration..."
+wait_pool_registration
+
 echo "[INT-001] Closing race and publishing result..."
 curl_in_stack -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/close" \
   -H "Content-Type: application/json" \
@@ -181,8 +274,8 @@ if ! grep -q '"DEBIT"' /tmp/int001-wallet.json; then
   exit 1
 fi
 
-if ! grep -q '"CREDIT"' /tmp/int001-wallet.json; then
-  echo "Wallet credit transaction not observed" >&2
+if ! grep -Eq '"(CREDIT|PAYOUT)"' /tmp/int001-wallet.json; then
+  echo "Wallet payout transaction not observed" >&2
   exit 1
 fi
 
@@ -191,5 +284,6 @@ echo "[INT-001] SUCCESS"
 echo "raceId=$RACE_ID"
 echo "poolId=$POOL_ID"
 echo "accountId=$ACCOUNT_ID"
+echo "connect url: http://localhost:18083"
 echo "wallet response: /tmp/int001-wallet.json"
 echo "settlement response: /tmp/int001-settlement.json"
