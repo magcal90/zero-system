@@ -34,7 +34,9 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
     - Expand BOX/BANKER/SYSTEM/DOUBLE_BANKER, compute `numCombinations`, `unitPrice`, `totalStake`.
     - Use **mask encoding** per design decisions (single `BIGINT` mask for WIN/PLACE; JSON hex array for exotics).
 3. **PlaceBet Saga**
-    - Debit wallet → register bet in pool → emit `TicketIssued` **or** compensate with `WalletRefundRequested` on rejection/timeout.
+    - Debit wallet → register bet in pool → emit `TicketIssued` on accept.
+    - Compensate with `WalletRefundRequested` on explicit rejection.
+    - For stale `POOL_REQUESTED` timeouts after debit, treat replay/trace as the first recovery path until pool acceptance is ruled out.
 4. **Ticketing**
     - Create `Ticket` with accepted bets only; rejected bets captured under `BetBatch` history.
 5. **Observability & Audit**
@@ -138,7 +140,8 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
     - Await `PoolRegisterAccepted` / `PoolRegisterRejected`.
 4. **Outcome**
     - On accept → issue **Ticket**, emit `ticket-issued.v1`.
-    - On reject or timeout → emit `wallet-refund-requested.v1` and mark bets REJECTED; no ticket.
+    - On explicit reject → emit `wallet-refund-requested.v1` and mark bets REJECTED; no ticket.
+    - On stale timeout after debit with no final pool event visible yet → classify the saga for replay/trace versus refund review; do not auto-refund purely on timeout.
 5. **Idempotency**
     - Every step stores **saga state**; duplicate `clientRequestId` returns prior outcome.
 
@@ -188,7 +191,7 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
 
 - **Pool Closed during saga** → reject + `wallet-refund-requested`.
 - **Wallet timeout** → retry with backoff; final fail → reject.
-- **Pool timeout** → queue DLQ with alert; after max attempts, compensate.
+- **Pool timeout** → queue DLQ with alert; classify stuck `POOL_REQUESTED` sagas for replay-first recovery before any compensation.
 - **Poison messages** → send to DLQ with envelope & reason; SRE runbook link.
 - **Partial acceptance** → only accepted bets make it to Ticket; others rejected + comment.
 

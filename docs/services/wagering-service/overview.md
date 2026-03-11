@@ -26,8 +26,8 @@
 - **Expected behavior (governance):** On pool rejection or timeout after wallet debit, issue wallet refund compensation.
   - Reference: [ADR-014](../../adr/ADR-014-resilience-and-error-handling-strategy.md) section "Compensation & Sagas".
 - **Current implementation status:** Refund is triggered on explicit `betting.bet.rejected.v1`; no automated timeout compensator is implemented for sagas stuck in `POOL_REQUESTED`.
-- **Planned handling:** Add timeout watcher/reconciler to issue `account.wallet.refund-requested.v1` idempotently and transition ticket/saga to terminal rejected state.
-- **Interim operations:** Monitor stale `POOL_REQUESTED` sagas and run manual refund/recovery runbook.
+- **Hardening direction:** Add a timeout watcher/reconciler that first distinguishes replay-safe stuck accepts from genuine reject/timeout cases. Automatic refund is unsafe when the pool has already accepted the bet and the acceptance event is only stuck in DLQ or downstream consumption.
+- **Interim operations:** Monitor stale `POOL_REQUESTED` sagas with [`scripts/reconcile_pool_requested_sagas.sh`](../../../scripts/reconcile_pool_requested_sagas.sh) and use replay-first recovery for debited bets whose pool request is no longer pending. Only issue a manual refund after explicit reject evidence or after replay/trace rules out an accepted-bet path.
 
 ### 2) Related cross-service resilience/governance items (tracked)
 - **Settlement rectification activation:** corrected-result contracts are now active in the event catalog; runtime activation still depends on the documented rectification prerequisites and recovery flow.
