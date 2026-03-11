@@ -1334,6 +1334,9 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_topic_groups > 0:
             print(f"  ... {omitted_topic_groups} more topic group(s) omitted")
+        if summary_no_header:
+            print("")
+            print(f"Summary groups total: actions={total_action_groups} topics={total_topic_groups}")
     else:
         ordered_groups, total_group_count, omitted_group_count = ordered_group_items(group_counts)
         print(f"Summary counts by {summary_by}:")
@@ -1343,6 +1346,9 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             print(f"  {key}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_group_count > 0:
             print(f"  ... {omitted_group_count} more {summary_by} group(s) omitted")
+        if summary_no_header:
+            print("")
+            print(f"Summary groups total: {summary_by}={total_group_count}")
     print("")
     if not summary_hide_global_latest:
         print(f"Latest entry: {latest or 'n/a'}")
