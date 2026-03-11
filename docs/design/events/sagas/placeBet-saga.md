@@ -25,6 +25,7 @@ This document describes the Saga workflow for bet placement across Wagering, Wal
 6. **Wagering Service** consumes pool response:
     - If `BetAccepted` → issues **Ticket**.
     - If `BetRejected` → publishes `WalletRefundRequested`.
+    - If no pool outcome arrives and the saga stays in `POOL_REQUESTED` after wallet debit → reconcile as a replay/trace incident before refunding.
 7. **Wallet Service** refunds funds → publishes `WalletRefunded`.
 8. Final outcome:
     - **Accepted** → Ticket issued.
@@ -35,4 +36,5 @@ This document describes the Saga workflow for bet placement across Wagering, Wal
 ## Key Notes
 - Saga ensures no bet remains debited without being placed.
 - Compensation flow handles rejections after wallet debit.
+- Stale timeout cases are not auto-refunded; they require reconciliation so an accepted bet in DLQ is not refunded incorrectly.
 - Prevents phantom bets or stuck wallet debits.

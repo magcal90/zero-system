@@ -41,7 +41,7 @@ It publishes lifecycle events consumed by Wagering, Pool, Settlement, Sale Termi
 
 ## 7) Validation & Policies
 - Enforce legal **open/close** windows; prevent reopen after **JUMPED/CLOSED** unless correction path.  
-- Scratches before/after close follow jurisdiction policy (impacts settlement via reduction/refund later).  
+- Scratches before/after close follow the published product rules: single-leg products refund, while multi-leg products substitute or roll forward at settlement time as applicable.  
 - Result corrections create a new internal `result` version; `race-result-corrected` is an active canonical contract in `docs/contracts/events/event-catalog.yaml`.
 
 ## 8) Persistence & Outbox

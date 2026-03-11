@@ -32,9 +32,10 @@
 
 ## 6) Non-starters, scratches, substitutions & brackets
 
-* **Scratched/non-starter** selections: the **bet on the scratched horse** is void/refunded **unless** the bet type specifies otherwise. General scratch/refund rules are set out in Clause 5.2 and the Appendices; reserve/emergency acceptors may be used by the overseas club.
+* **Single-leg products**: scratched/non-starter selections are void/refunded. This covers Win, Place, Forecast-family, Tierce, Trio, Quartet, and Quadro unless the Appendix says otherwise.
 * **Bracketed starters**: settlement is by **starter number**; if one horse in a bracket is a non-starter, bets on the **remaining horse(s)** in that bracket continue.
-* For **multi-leg bet types** (e.g., Double, Double Forecast, Double Trio), non-starter selections are **substituted** by the **favourite** (or next available favourite(s)) in that leg as defined in the Rules; specific substitution mechanics appear in each bet type’s Appendix.
+* **Favourite-substitution multi-leg products** (e.g., Double, Double Forecast, Double Trio, Triple Trio): non-starter selections are **substituted** by the **favourite** (or next available favourite(s)) in that leg as defined in the Rules; specific substitution mechanics appear in each bet type’s Appendix.
+* **Roll-style multi-leg products**: scratch or void-leg refunds are carried forward to the next eligible leg rather than paid out immediately.
 
 ## 7) Void races, false starts, re-runs & insufficient finishers
 

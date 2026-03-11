@@ -23,5 +23,6 @@ Handles bet intake from customers and coordinates the PlaceBet Saga across Walle
 
 
 ## 4. Error Handling
-- Compensating Saga for debit failure.
+- Compensating Saga for explicit pool rejection after debit.
+- Stale `POOL_REQUESTED` cases are reconciled by replay/trace before any refund action.
 - Duplicate betId prevention via outbox idempotency.

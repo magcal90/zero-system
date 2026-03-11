@@ -40,7 +40,7 @@ Adopt a **layered resilience strategy** covering timeouts, retries with backoff/
 
 ### 5) Compensation & Sagas
 
-* **PlaceBet saga**: on pool rejection or timeout after wallet debit, issue `WalletRefundRequested` (ADR-000/084 notes) and mark bet rejected; ticket not issued.
+* **PlaceBet saga**: on pool rejection after wallet debit, issue `WalletRefundRequested` and mark bet rejected; ticket not issued. For stale `POOL_REQUESTED` timeouts after debit, use replay/trace reconciliation first and only compensate after acceptance has been ruled out.
 * **Roll bet orchestration**: if next leg submission fails, retry with backoff; after max attempts, mark roll bet as **Paused** and alert operator; allow manual resume.
 * **Idempotent compensation**: refunds and settlement credits keyed by `(walletId, referenceId)` to avoid double money movement.
 
