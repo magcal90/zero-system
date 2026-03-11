@@ -70,6 +70,7 @@ AUDIT_HAS_MATCH_TEXT_FILTER=""
 AUDIT_HAS_SEED_KEY_FILTER=""
 AUDIT_SUMMARY_INCLUDE_SHARE=0
 AUDIT_SUMMARY_JSON=0
+AUDIT_SUMMARY_JSONL=0
 
 usage() {
   cat <<'EOF' >&2
@@ -79,7 +80,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-json] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-min-entries N] [--summary-max-entries N] [--summary-min-messages N] [--summary-max-messages N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-include-share] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-separator TEXT] [--summary-plain-values] [--summary-value-delimiter TEXT] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-json] [--summary-jsonl] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-min-entries N] [--summary-max-entries N] [--summary-min-messages N] [--summary-max-messages N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-include-share] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-separator TEXT] [--summary-plain-values] [--summary-value-delimiter TEXT] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -93,6 +94,7 @@ Notes:
   - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
   - audit --summary prints grouped counts instead of raw entries.
   - audit --summary-json prints grouped summary output as JSON.
+  - audit --summary-jsonl prints grouped summary rows as newline-delimited JSON.
   - audit --csv prints filtered entries as CSV with a header row.
   - audit --count-only prints only the matched entry count.
   - audit --message-count-only prints only the summed messageCount across matched entries.
@@ -677,6 +679,10 @@ parse_audit_args() {
         AUDIT_SUMMARY=1
         AUDIT_SUMMARY_JSON=1
         ;;
+      --summary-jsonl)
+        AUDIT_SUMMARY=1
+        AUDIT_SUMMARY_JSONL=1
+        ;;
       --summary-by)
         shift
         [[ $# -gt 0 ]] || usage
@@ -1034,6 +1040,7 @@ cmd_audit() {
   AUDIT_REVISION_FILTER="$AUDIT_REVISION_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
   AUDIT_SUMMARY_JSON="$AUDIT_SUMMARY_JSON" \
+  AUDIT_SUMMARY_JSONL="$AUDIT_SUMMARY_JSONL" \
   AUDIT_SUMMARY_BY="$AUDIT_SUMMARY_BY" \
   AUDIT_SUMMARY_SORT="$AUDIT_SUMMARY_SORT" \
   AUDIT_SUMMARY_TOP="$AUDIT_SUMMARY_TOP" \
@@ -1074,6 +1081,7 @@ import sys
 path = Path(os.environ["AUDIT_FILE"])
 limit = int(os.environ["AUDIT_LIMIT"])
 summary_json = os.environ["AUDIT_SUMMARY_JSON"] == "1"
+summary_jsonl = os.environ["AUDIT_SUMMARY_JSONL"] == "1"
 action_filter = os.environ["AUDIT_ACTION_FILTER"]
 topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
 source_topic_filter = os.environ["AUDIT_SOURCE_TOPIC_FILTER"]
@@ -1291,6 +1299,12 @@ if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ.get("AUDIT_CSV") == "1"
 if summary_json and os.environ.get("AUDIT_CSV") == "1":
     print("Cannot use --summary-json with --csv.", file=sys.stderr)
     sys.exit(1)
+if summary_jsonl and os.environ.get("AUDIT_CSV") == "1":
+    print("Cannot use --summary-jsonl with --csv.", file=sys.stderr)
+    sys.exit(1)
+if summary_json and summary_jsonl:
+    print("Cannot use --summary-json with --summary-jsonl.", file=sys.stderr)
+    sys.exit(1)
 if os.environ.get("AUDIT_COUNT_ONLY") == "1" and os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     print("Cannot use --count-only with --message-count-only.", file=sys.stderr)
     sys.exit(1)
@@ -1304,7 +1318,7 @@ if os.environ.get("AUDIT_COUNT_ONLY") == "1":
 elif os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     print(sum(int(entry.get("messageCount") or 0) for entry in entries))
 else:
-    if not ((os.environ.get("AUDIT_SUMMARY") == "1" and summary_no_header) or summary_json):
+    if not ((os.environ.get("AUDIT_SUMMARY") == "1" and summary_no_header) or summary_json or summary_jsonl):
         print(f"Audit file: {path}")
         print(f"Entries shown: {len(entries)}")
         if action_filter:
@@ -1490,7 +1504,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             row["messageSharePct"] = round(0.0 if total_messages == 0 else (stats["messages"] / total_messages) * 100.0, 1)
         return row
 
-    if summary_json:
+    if summary_json or summary_jsonl:
         payload = {
             "summaryBy": summary_by,
             "summarySort": summary_sort,
@@ -1559,7 +1573,49 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
                 "omittedGroups": omitted_group_count,
                 "rows": [summary_row_dict(label, stats) for label, stats in ordered_groups],
             }
-        print(json.dumps(payload, separators=(",", ":")))
+        if summary_jsonl:
+            metadata = {
+                "type": "summaryMeta",
+                "summaryBy": payload["summaryBy"],
+                "summarySort": payload["summarySort"],
+                "entriesShown": payload["entriesShown"],
+                "latestEntry": payload["latestEntry"],
+            }
+            for key in ("summaryTop", "summaryMinEntries", "summaryMaxEntries", "summaryMinMessages", "summaryMaxMessages"):
+                if key in payload:
+                    metadata[key] = payload[key]
+            print(json.dumps(metadata, separators=(",", ":")))
+            if summary_by == "default":
+                for section_name in ("actions", "topics"):
+                    section = payload["sections"][section_name]
+                    for row in section["rows"]:
+                        print(json.dumps({
+                            "type": "summaryRow",
+                            "section": section_name,
+                            "summaryBy": section_name[:-1],
+                            "shownGroups": section["shownGroups"],
+                            "eligibleGroups": section["eligibleGroups"],
+                            "totalGroups": section["totalGroups"],
+                            "filteredOutGroups": section["filteredOutGroups"],
+                            "omittedGroups": section["omittedGroups"],
+                            **row,
+                        }, separators=(",", ":")))
+            else:
+                section = payload["groups"]
+                for row in section["rows"]:
+                    print(json.dumps({
+                        "type": "summaryRow",
+                        "section": "groups",
+                        "summaryBy": payload["summaryBy"],
+                        "shownGroups": section["shownGroups"],
+                        "eligibleGroups": section["eligibleGroups"],
+                        "totalGroups": section["totalGroups"],
+                        "filteredOutGroups": section["filteredOutGroups"],
+                        "omittedGroups": section["omittedGroups"],
+                        **row,
+                    }, separators=(",", ":")))
+        else:
+            print(json.dumps(payload, separators=(",", ":")))
         sys.exit(0)
 
     if summary_by == "default":
