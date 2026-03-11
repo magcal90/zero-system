@@ -28,6 +28,7 @@ AUDIT_SUMMARY=0
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
 AUDIT_FAIL_IF_FOUND=0
+AUDIT_CSV=0
 
 usage() {
   cat <<'EOF' >&2
@@ -37,7 +38,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--summary] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--summary] [--csv] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -50,6 +51,7 @@ Notes:
   - Successful execute-mode writes append a local audit record to $DLQ_REPLAY_AUDIT_FILE or /tmp/zero-dlq-replay-audit.ndjson.
   - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
   - audit --summary prints grouped counts instead of raw entries.
+  - audit --csv prints filtered entries as CSV with a header row.
   - audit --since filters by recordedAt timestamp.
   - audit --until filters by an upper recordedAt timestamp bound.
   - audit --fail-if-found exits non-zero when any filtered entries remain.
@@ -514,6 +516,9 @@ parse_audit_args() {
       --summary)
         AUDIT_SUMMARY=1
         ;;
+      --csv)
+        AUDIT_CSV=1
+        ;;
       --fail-if-found)
         AUDIT_FAIL_IF_FOUND=1
         ;;
@@ -760,6 +765,7 @@ cmd_audit() {
   AUDIT_ACTION_FILTER="$AUDIT_ACTION_FILTER" \
   AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
+  AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_SINCE="$AUDIT_SINCE" \
   AUDIT_UNTIL="$AUDIT_UNTIL" \
   AUDIT_FAIL_IF_FOUND="$AUDIT_FAIL_IF_FOUND" \
@@ -815,7 +821,7 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
         if since_dt and (recorded_at_dt is None or recorded_at_dt < since_dt):
             continue
         if until_dt and (recorded_at_dt is None or recorded_at_dt > until_dt):
-                continue
+            continue
         entries.append(entry)
 
 if limit >= 0:
@@ -832,6 +838,9 @@ if since_filter:
 if until_filter:
     print(f"Until filter: {until_filter}")
 print("")
+if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ.get("AUDIT_CSV") == "1":
+    print("Cannot use --summary and --csv together.", file=sys.stderr)
+    sys.exit(1)
 if os.environ.get("AUDIT_SUMMARY") == "1":
     action_counts = {}
     topic_counts = {}
@@ -861,6 +870,28 @@ if os.environ.get("AUDIT_SUMMARY") == "1":
         print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}")
     print("")
     print(f"Latest entry: {latest or 'n/a'}")
+elif os.environ.get("AUDIT_CSV") == "1":
+    columns = [
+        "recordedAt",
+        "action",
+        "sourceTopic",
+        "targetTopic",
+        "targetMode",
+        "messageCount",
+        "matchText",
+        "seedKey",
+        "repoRevision",
+        "operator",
+    ]
+    print(",".join(columns))
+    for entry in entries:
+        values = []
+        for column in columns:
+            value = entry.get(column)
+            text = "" if value is None else str(value)
+            text = text.replace('"', '""')
+            values.append(f'"{text}"')
+        print(",".join(values))
 else:
     for entry in entries:
         print(json.dumps(entry, separators=(",", ":")))
