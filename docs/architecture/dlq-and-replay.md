@@ -74,6 +74,7 @@ Behavior:
 - `audit --summary-top <N>` limits grouped summary rows after sorting.
 - `audit --summary-min-entries <N>` suppresses summary groups below the given entry count.
 - `audit --summary-min-messages <N>` suppresses summary groups below the given message total.
+- `audit --summary-max-messages <N>` suppresses summary groups above the given message total.
 - `audit --summary-include-latest` adds each group's latest `recordedAt` to summary rows.
 - `audit --summary-include-oldest` adds each group's earliest `recordedAt` to summary rows.
 - `audit --summary-include-span` adds each group's `oldest..latest` window to summary rows.
@@ -166,6 +167,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --summary-top 3 --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-min-entries 2 --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-min-messages 5 --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-max-messages 5 --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-latest --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-oldest --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-span --limit 50
