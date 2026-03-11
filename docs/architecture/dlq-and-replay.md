@@ -71,6 +71,7 @@ Behavior:
 - `audit --summary` prints grouped entry counts and message totals by action and topic with the latest recorded timestamp.
 - `audit --summary-json` prints the grouped summary view as machine-readable JSON.
 - `audit --summary-jsonl` prints the grouped summary view as newline-delimited JSON rows.
+- `audit --summary-json-pretty` indents JSON emitted by `--summary-json` or `--summary-jsonl`.
 - `audit --summary-by action|topic|operator|target-mode|repo-revision` changes the grouping used by `--summary`.
 - `audit --summary-sort key|entries|messages` changes the ordering used by `--summary`.
 - `audit --summary-top <N>` limits grouped summary rows after sorting.
@@ -170,6 +171,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --summary-top 3 --limit 50
 ./scripts/dlq_replay.sh audit --summary-json --summary-by operator --summary-sort messages --summary-top 3 --limit 50
+./scripts/dlq_replay.sh audit --summary-json --summary-json-pretty --summary-by operator --summary-sort messages --summary-top 3 --limit 50
 ./scripts/dlq_replay.sh audit --summary-jsonl --summary-by operator --summary-sort messages --summary-top 3 --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-min-entries 2 --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-max-entries 2 --limit 50
