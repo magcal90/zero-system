@@ -64,6 +64,7 @@ AUDIT_MESSAGE_COUNT_MAX=""
 AUDIT_HAS_TARGET_TOPIC_FILTER=""
 AUDIT_HAS_MATCH_TEXT_FILTER=""
 AUDIT_HAS_SEED_KEY_FILTER=""
+AUDIT_SUMMARY_INCLUDE_SHARE=0
 
 usage() {
   cat <<'EOF' >&2
@@ -73,7 +74,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-separator TEXT] [--summary-plain-values] [--summary-value-delimiter TEXT] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-include-share] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-separator TEXT] [--summary-plain-values] [--summary-value-delimiter TEXT] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -115,6 +116,7 @@ Notes:
   - audit --summary-include-latest prints each group's latest recordedAt timestamp.
   - audit --summary-include-oldest prints each group's earliest recordedAt timestamp.
   - audit --summary-include-span prints each group's oldest..latest window.
+  - audit --summary-include-share prints each group's matched entry/message share.
   - audit --summary-no-header omits the audit metadata preamble for summary output.
   - audit --summary-hide-footer suppresses the compact summary footer.
   - audit --summary-hide-group-counts suppresses the groups shown line in summary output.
@@ -685,6 +687,9 @@ parse_audit_args() {
       --summary-include-span)
         AUDIT_SUMMARY_INCLUDE_SPAN=1
         ;;
+      --summary-include-share)
+        AUDIT_SUMMARY_INCLUDE_SHARE=1
+        ;;
       --summary-no-header)
         AUDIT_SUMMARY_NO_HEADER=1
         ;;
@@ -1000,6 +1005,7 @@ cmd_audit() {
   AUDIT_SUMMARY_INCLUDE_LATEST="$AUDIT_SUMMARY_INCLUDE_LATEST" \
   AUDIT_SUMMARY_INCLUDE_OLDEST="$AUDIT_SUMMARY_INCLUDE_OLDEST" \
   AUDIT_SUMMARY_INCLUDE_SPAN="$AUDIT_SUMMARY_INCLUDE_SPAN" \
+  AUDIT_SUMMARY_INCLUDE_SHARE="$AUDIT_SUMMARY_INCLUDE_SHARE" \
   AUDIT_SUMMARY_NO_HEADER="$AUDIT_SUMMARY_NO_HEADER" \
   AUDIT_SUMMARY_HIDE_FOOTER="$AUDIT_SUMMARY_HIDE_FOOTER" \
   AUDIT_SUMMARY_HIDE_GROUP_COUNTS="$AUDIT_SUMMARY_HIDE_GROUP_COUNTS" \
@@ -1053,6 +1059,7 @@ summary_top_raw = os.environ["AUDIT_SUMMARY_TOP"]
 summary_include_latest = os.environ["AUDIT_SUMMARY_INCLUDE_LATEST"] == "1"
 summary_include_oldest = os.environ["AUDIT_SUMMARY_INCLUDE_OLDEST"] == "1"
 summary_include_span = os.environ["AUDIT_SUMMARY_INCLUDE_SPAN"] == "1"
+summary_include_share = os.environ["AUDIT_SUMMARY_INCLUDE_SHARE"] == "1"
 summary_no_header = os.environ["AUDIT_SUMMARY_NO_HEADER"] == "1"
 summary_hide_footer = os.environ["AUDIT_SUMMARY_HIDE_FOOTER"] == "1"
 summary_hide_group_counts = os.environ["AUDIT_SUMMARY_HIDE_GROUP_COUNTS"] == "1"
@@ -1293,6 +1300,8 @@ else:
             print("Summary-include-oldest: true")
         if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_span:
             print("Summary-include-span: true")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_share:
+            print("Summary-include-share: true")
         if os.environ.get("AUDIT_SUMMARY") == "1" and summary_no_header:
             print("Summary-no-header: true")
         if os.environ.get("AUDIT_SUMMARY") == "1" and summary_hide_footer:
@@ -1320,6 +1329,9 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
     group_counts = {}
     latest = None
 
+    total_entries = len(entries)
+    total_messages = sum(int(entry.get("messageCount") or 0) for entry in entries)
+
     def summary_suffix(stats):
         latest_value = stats.get("latest") or "n/a"
         oldest_value = stats.get("oldest") or "n/a"
@@ -1330,6 +1342,11 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             parts.append(f"oldest={oldest_value}")
         if summary_include_span:
             parts.append(f"span={oldest_value}..{latest_value}")
+        if summary_include_share:
+            entry_share = 0.0 if total_entries == 0 else (stats["entries"] / total_entries) * 100.0
+            message_share = 0.0 if total_messages == 0 else (stats["messages"] / total_messages) * 100.0
+            parts.append(f"entry-share={entry_share:.1f}%")
+            parts.append(f"message-share={message_share:.1f}%")
         return f" {' '.join(parts)}" if parts else ""
 
     row_prefix = "" if summary_hide_indent else "  "
