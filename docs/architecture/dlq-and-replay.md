@@ -72,6 +72,7 @@ Behavior:
 - `audit --summary-by action|topic|operator|target-mode|repo-revision` changes the grouping used by `--summary`.
 - `audit --summary-sort key|entries|messages` changes the ordering used by `--summary`.
 - `audit --summary-top <N>` limits grouped summary rows after sorting.
+- `audit --summary-include-latest` adds each group's latest `recordedAt` to summary rows.
 - When `--summary-top` truncates output, the summary reports how many groups were omitted.
 - Summary output now includes a `groups shown: X of Y` line for each grouped section.
 - `audit --csv` prints filtered entries as CSV for quick export.
@@ -146,4 +147,5 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --summary-top 3 --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-latest --limit 50
 ```
