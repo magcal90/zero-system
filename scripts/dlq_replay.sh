@@ -28,6 +28,7 @@ AUDIT_SUMMARY=0
 AUDIT_SUMMARY_BY=""
 AUDIT_SUMMARY_SORT=""
 AUDIT_SUMMARY_TOP=""
+AUDIT_SUMMARY_MIN_ENTRIES=""
 AUDIT_SUMMARY_MIN_MESSAGES=""
 AUDIT_SUMMARY_INCLUDE_LATEST=0
 AUDIT_SUMMARY_INCLUDE_OLDEST=0
@@ -75,7 +76,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-min-messages N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-include-share] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-separator TEXT] [--summary-plain-values] [--summary-value-delimiter TEXT] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-min-entries N] [--summary-min-messages N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-include-share] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-separator TEXT] [--summary-plain-values] [--summary-value-delimiter TEXT] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -114,6 +115,7 @@ Notes:
   - audit --summary-by changes the grouping used by --summary.
   - audit --summary-sort changes the ordering used by --summary.
   - audit --summary-top limits grouped summary rows after sorting.
+  - audit --summary-min-entries suppresses summary groups below an entry-count threshold.
   - audit --summary-min-messages suppresses summary groups below a message-volume threshold.
   - audit --summary-include-latest prints each group's latest recordedAt timestamp.
   - audit --summary-include-oldest prints each group's earliest recordedAt timestamp.
@@ -680,6 +682,11 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_SUMMARY_TOP="$1"
         ;;
+      --summary-min-entries)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_SUMMARY_MIN_ENTRIES="$1"
+        ;;
       --summary-min-messages)
         shift
         [[ $# -gt 0 ]] || usage
@@ -1009,6 +1016,7 @@ cmd_audit() {
   AUDIT_SUMMARY_BY="$AUDIT_SUMMARY_BY" \
   AUDIT_SUMMARY_SORT="$AUDIT_SUMMARY_SORT" \
   AUDIT_SUMMARY_TOP="$AUDIT_SUMMARY_TOP" \
+  AUDIT_SUMMARY_MIN_ENTRIES="$AUDIT_SUMMARY_MIN_ENTRIES" \
   AUDIT_SUMMARY_MIN_MESSAGES="$AUDIT_SUMMARY_MIN_MESSAGES" \
   AUDIT_SUMMARY_INCLUDE_LATEST="$AUDIT_SUMMARY_INCLUDE_LATEST" \
   AUDIT_SUMMARY_INCLUDE_OLDEST="$AUDIT_SUMMARY_INCLUDE_OLDEST" \
@@ -1064,6 +1072,7 @@ last_hours_filter = os.environ["AUDIT_LAST_HOURS"]
 summary_by = os.environ["AUDIT_SUMMARY_BY"] or "default"
 summary_sort = os.environ["AUDIT_SUMMARY_SORT"] or "key"
 summary_top_raw = os.environ["AUDIT_SUMMARY_TOP"]
+summary_min_entries_raw = os.environ["AUDIT_SUMMARY_MIN_ENTRIES"]
 summary_min_messages_raw = os.environ["AUDIT_SUMMARY_MIN_MESSAGES"]
 summary_include_latest = os.environ["AUDIT_SUMMARY_INCLUDE_LATEST"] == "1"
 summary_include_oldest = os.environ["AUDIT_SUMMARY_INCLUDE_OLDEST"] == "1"
@@ -1147,6 +1156,7 @@ summary_top = parse_non_negative_int(summary_top_raw, "--summary-top")
 if summary_top == 0:
     print("Invalid --summary-top value: 0", file=sys.stderr)
     sys.exit(1)
+summary_min_entries = parse_non_negative_int(summary_min_entries_raw, "--summary-min-entries")
 summary_min_messages = parse_non_negative_int(summary_min_messages_raw, "--summary-min-messages")
 message_count_min = parse_non_negative_int(message_count_min_filter, "--message-count-min")
 message_count_max = parse_non_negative_int(message_count_max_filter, "--message-count-max")
@@ -1304,6 +1314,8 @@ else:
             print(f"Summary-sort: {summary_sort}")
         if os.environ.get("AUDIT_SUMMARY") == "1" and summary_top_raw:
             print(f"Summary-top: {summary_top_raw}")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_min_entries_raw:
+            print(f"Summary-min-entries: {summary_min_entries_raw}")
         if os.environ.get("AUDIT_SUMMARY") == "1" and summary_min_messages_raw:
             print(f"Summary-min-messages: {summary_min_messages_raw}")
         if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_latest:
@@ -1398,6 +1410,8 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
 
     def ordered_group_items(mapping):
         items = list(mapping.items())
+        if summary_min_entries is not None:
+            items = [item for item in items if item[1]["entries"] >= summary_min_entries]
         if summary_min_messages is not None:
             items = [item for item in items if item[1]["messages"] >= summary_min_messages]
         total_groups = len(items)
