@@ -1003,6 +1003,8 @@ summary_include_oldest = os.environ["AUDIT_SUMMARY_INCLUDE_OLDEST"] == "1"
 summary_include_span = os.environ["AUDIT_SUMMARY_INCLUDE_SPAN"] == "1"
 summary_no_header = os.environ["AUDIT_SUMMARY_NO_HEADER"] == "1"
 summary_hide_global_latest = os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1"
+if summary_no_header and os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] != "1":
+    summary_hide_global_latest = True
 
 allowed_summary_by = {"default", "action", "topic", "operator", "target-mode", "repo-revision"}
 if summary_by not in allowed_summary_by:
@@ -1233,7 +1235,7 @@ else:
             print("Summary-include-span: true")
         if os.environ.get("AUDIT_SUMMARY") == "1" and summary_no_header:
             print("Summary-no-header: true")
-        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_hide_global_latest:
+        if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1":
             print("Summary-hide-global-latest: true")
         print("")
 if os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":

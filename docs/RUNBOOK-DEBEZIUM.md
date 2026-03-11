@@ -168,6 +168,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 When `--summary-top` truncates output, the summary prints how many grouped rows were omitted.
 Summary output also prints `groups shown: X of Y` for each grouped section.
 Headerless summary mode prints a compact `Summary groups total:` footer instead of the full audit preamble.
+Headerless summary mode also suppresses the trailing global latest line by default.
 
 ## 6) Connector management scripts
 ```bash

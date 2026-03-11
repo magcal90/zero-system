@@ -76,6 +76,7 @@ Behavior:
 - `audit --summary-include-oldest` adds each group's earliest `recordedAt` to summary rows.
 - `audit --summary-include-span` adds each group's `oldest..latest` window to summary rows.
 - `audit --summary-no-header` omits the audit metadata preamble for summary output.
+- `audit --summary-no-header` also suppresses the trailing global latest line unless `--summary-hide-global-latest` is set explicitly for clarity in logs.
 - Headerless summaries print a compact `Summary groups total:` footer instead of the full audit preamble.
 - `audit --summary-hide-global-latest` suppresses the trailing global latest line.
 - When `--summary-top` truncates output, the summary reports how many groups were omitted.
