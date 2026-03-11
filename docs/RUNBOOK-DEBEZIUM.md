@@ -163,6 +163,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-span --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-latest --summary-hide-global-latest --limit 50
 ```
 
