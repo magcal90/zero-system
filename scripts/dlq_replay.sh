@@ -33,6 +33,7 @@ AUDIT_COUNT_ONLY=0
 AUDIT_LAST_HOURS=""
 AUDIT_MESSAGE_COUNT_ONLY=0
 AUDIT_LATEST=0
+AUDIT_OLDEST=0
 
 usage() {
   cat <<'EOF' >&2
@@ -42,7 +43,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -59,6 +60,7 @@ Notes:
   - audit --count-only prints only the matched entry count.
   - audit --message-count-only prints only the summed messageCount across matched entries.
   - audit --latest returns only the newest matching entry.
+  - audit --oldest returns only the earliest matching entry.
   - audit --since filters by recordedAt timestamp.
   - audit --until filters by an upper recordedAt timestamp bound.
   - audit --last-hours derives a recent time window without typing timestamps.
@@ -541,6 +543,9 @@ parse_audit_args() {
       --latest)
         AUDIT_LATEST=1
         ;;
+      --oldest)
+        AUDIT_OLDEST=1
+        ;;
       --fail-if-found)
         AUDIT_FAIL_IF_FOUND=1
         ;;
@@ -791,6 +796,7 @@ cmd_audit() {
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
   AUDIT_MESSAGE_COUNT_ONLY="$AUDIT_MESSAGE_COUNT_ONLY" \
   AUDIT_LATEST="$AUDIT_LATEST" \
+  AUDIT_OLDEST="$AUDIT_OLDEST" \
   AUDIT_SINCE="$AUDIT_SINCE" \
   AUDIT_UNTIL="$AUDIT_UNTIL" \
   AUDIT_LAST_HOURS="$AUDIT_LAST_HOURS" \
@@ -868,16 +874,21 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
 if limit >= 0:
     entries = entries[-limit:]
 
-if os.environ.get("AUDIT_LATEST") == "1" and (
+if os.environ.get("AUDIT_LATEST") == "1" and os.environ.get("AUDIT_OLDEST") == "1":
+    print("Cannot combine --latest with --oldest.", file=sys.stderr)
+    sys.exit(1)
+if (os.environ.get("AUDIT_LATEST") == "1" or os.environ.get("AUDIT_OLDEST") == "1") and (
     os.environ.get("AUDIT_SUMMARY") == "1"
     or os.environ.get("AUDIT_CSV") == "1"
     or os.environ.get("AUDIT_COUNT_ONLY") == "1"
     or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1"
 ):
-    print("Cannot combine --latest with summary or count-only modes.", file=sys.stderr)
+    print("Cannot combine latest/oldest modes with summary or count-only modes.", file=sys.stderr)
     sys.exit(1)
 if os.environ.get("AUDIT_LATEST") == "1" and entries:
     entries = [max(entries, key=lambda entry: entry.get("recordedAt") or "")]
+if os.environ.get("AUDIT_OLDEST") == "1" and entries:
+    entries = [min(entries, key=lambda entry: entry.get("recordedAt") or "")]
 
 if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ.get("AUDIT_CSV") == "1":
     print("Cannot use --summary and --csv together.", file=sys.stderr)
