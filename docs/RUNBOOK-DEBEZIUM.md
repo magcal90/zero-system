@@ -157,6 +157,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --summary --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --summary-top 3 --limit 50
 ```
 
 ## 6) Connector management scripts

@@ -27,6 +27,7 @@ AUDIT_TOPIC_FILTER=""
 AUDIT_SUMMARY=0
 AUDIT_SUMMARY_BY=""
 AUDIT_SUMMARY_SORT=""
+AUDIT_SUMMARY_TOP=""
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
 AUDIT_FAIL_IF_FOUND=0
@@ -59,7 +60,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -97,6 +98,7 @@ Notes:
   - audit --fail-if-found exits non-zero when any filtered entries remain.
   - audit --summary-by changes the grouping used by --summary.
   - audit --summary-sort changes the ordering used by --summary.
+  - audit --summary-top limits grouped summary rows after sorting.
 EOF
   exit 1
 }
@@ -643,6 +645,11 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_SUMMARY_SORT="$1"
         ;;
+      --summary-top)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_SUMMARY_TOP="$1"
+        ;;
       --csv)
         AUDIT_CSV=1
         ;;
@@ -920,6 +927,7 @@ cmd_audit() {
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
   AUDIT_SUMMARY_BY="$AUDIT_SUMMARY_BY" \
   AUDIT_SUMMARY_SORT="$AUDIT_SUMMARY_SORT" \
+  AUDIT_SUMMARY_TOP="$AUDIT_SUMMARY_TOP" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
   AUDIT_MESSAGE_COUNT_ONLY="$AUDIT_MESSAGE_COUNT_ONLY" \
@@ -959,6 +967,7 @@ until_filter = os.environ["AUDIT_UNTIL"]
 last_hours_filter = os.environ["AUDIT_LAST_HOURS"]
 summary_by = os.environ["AUDIT_SUMMARY_BY"] or "default"
 summary_sort = os.environ["AUDIT_SUMMARY_SORT"] or "key"
+summary_top_raw = os.environ["AUDIT_SUMMARY_TOP"]
 
 allowed_summary_by = {"default", "action", "topic", "operator", "target-mode", "repo-revision"}
 if summary_by not in allowed_summary_by:
@@ -1021,6 +1030,10 @@ preserves_headers_expected = parse_boolean_filter(preserves_headers_filter, "--p
 has_target_topic_expected = parse_boolean_filter(has_target_topic_filter, "--has-target-topic")
 has_match_text_expected = parse_boolean_filter(has_match_text_filter, "--has-match-text")
 has_seed_key_expected = parse_boolean_filter(has_seed_key_filter, "--has-seed-key")
+summary_top = parse_non_negative_int(summary_top_raw, "--summary-top")
+if summary_top == 0:
+    print("Invalid --summary-top value: 0", file=sys.stderr)
+    sys.exit(1)
 message_count_min = parse_non_negative_int(message_count_min_filter, "--message-count-min")
 message_count_max = parse_non_negative_int(message_count_max_filter, "--message-count-max")
 if message_count_min is not None and message_count_max is not None and message_count_min > message_count_max:
@@ -1174,6 +1187,8 @@ else:
         print(f"Summary-by: {summary_by}")
     if os.environ.get("AUDIT_SUMMARY") == "1" and summary_sort != "key":
         print(f"Summary-sort: {summary_sort}")
+    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_top_raw:
+        print(f"Summary-top: {summary_top_raw}")
     print("")
 if os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     pass
@@ -1209,6 +1224,8 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             items.sort(key=lambda item: (-item[1]["entries"], item[0]))
         else:
             items.sort(key=lambda item: (-item[1]["messages"], item[0]))
+        if summary_top is not None:
+            items = items[:summary_top]
         return items
 
     if summary_by == "default":
