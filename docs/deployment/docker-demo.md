@@ -8,7 +8,7 @@ This guide explains how to run the Zero System locally with Docker Compose and h
 
 **Prerequisites**
 - Docker Desktop or the Docker Engine + Compose Plugin (v2.24+ recommended)
-- 8 GB RAM available (Kafka + 5 services + Postgres)
+- 8 GB RAM available (Kafka, Kafka Connect, Postgres, and the 6-service INT-001 stack)
 - Maven is not required locally because images are built via multi-stage Dockerfiles
 
 **Steps**
@@ -56,7 +56,7 @@ Publishing the build artifacts lets you reproduce the demo in any environment wi
    ```
 3. Tag each image (example namespace `ghcr.io/your-org/zero`):
    ```sh
-   for svc in wagering-service pool-service dividend-service settlement-service wallet-service; do
+   for svc in event-service wagering-service pool-service dividend-service settlement-service wallet-service; do
      docker tag zero-system-${svc} ghcr.io/your-org/zero/${svc}:latest
      docker push ghcr.io/your-org/zero/${svc}:latest
    done
@@ -102,6 +102,7 @@ You can run the same Compose file on any VM (AWS EC2, Azure VM, GCP Compute Engi
 
 **Notes**
 - Remote Docker contexts let you run Compose without copying files manually; they are ideal for short-lived demo environments.
+- The current Compose stack covers the INT-001 services (`event-service`, `wagering-service`, `pool-service`, `dividend-service`, `settlement-service`, `wallet-service`) plus Kafka, Kafka Connect, Postgres, and Kafka UI. `orchestrator-service`, `notification-service`, and `event-info-service` are not part of this local demo stack.
 - If you prefer a managed service, the published images from section 2 can be used directly with AWS ECS/Fargate, Azure Container Apps, Google Cloud Run jobs, or any orchestration layer that supports multi-container deployments. Map the service environment variables from `docker-compose.yml` when creating tasks.
 
 ---
