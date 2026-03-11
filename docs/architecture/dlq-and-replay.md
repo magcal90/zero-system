@@ -78,6 +78,7 @@ Behavior:
 - `audit --summary-no-header` omits the audit metadata preamble for summary output.
 - `audit --summary-hide-footer` suppresses the compact summary footer in headerless mode.
 - `audit --summary-hide-group-counts` suppresses the `groups shown` line in summary output.
+- `audit --summary-hide-title` suppresses summary section titles.
 - `audit --summary-no-header` also suppresses the trailing global latest line unless `--summary-hide-global-latest` is set explicitly for clarity in logs.
 - Headerless summaries print a compact `Summary groups total:` footer instead of the full audit preamble.
 - `audit --summary-hide-global-latest` suppresses the trailing global latest line.
@@ -161,5 +162,6 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --summary-hide-title --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-latest --summary-hide-global-latest --limit 50
 ```
