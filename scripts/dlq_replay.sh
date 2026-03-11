@@ -30,6 +30,7 @@ AUDIT_SUMMARY_SORT=""
 AUDIT_SUMMARY_TOP=""
 AUDIT_SUMMARY_INCLUDE_LATEST=0
 AUDIT_SUMMARY_INCLUDE_OLDEST=0
+AUDIT_SUMMARY_INCLUDE_SPAN=0
 AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=0
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
@@ -63,7 +64,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -104,6 +105,7 @@ Notes:
   - audit --summary-top limits grouped summary rows after sorting.
   - audit --summary-include-latest prints each group's latest recordedAt timestamp.
   - audit --summary-include-oldest prints each group's earliest recordedAt timestamp.
+  - audit --summary-include-span prints each group's oldest..latest window.
   - audit --summary-hide-global-latest suppresses the trailing Latest entry line.
 EOF
   exit 1
@@ -662,6 +664,9 @@ parse_audit_args() {
       --summary-include-oldest)
         AUDIT_SUMMARY_INCLUDE_OLDEST=1
         ;;
+      --summary-include-span)
+        AUDIT_SUMMARY_INCLUDE_SPAN=1
+        ;;
       --summary-hide-global-latest)
         AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=1
         ;;
@@ -945,6 +950,7 @@ cmd_audit() {
   AUDIT_SUMMARY_TOP="$AUDIT_SUMMARY_TOP" \
   AUDIT_SUMMARY_INCLUDE_LATEST="$AUDIT_SUMMARY_INCLUDE_LATEST" \
   AUDIT_SUMMARY_INCLUDE_OLDEST="$AUDIT_SUMMARY_INCLUDE_OLDEST" \
+  AUDIT_SUMMARY_INCLUDE_SPAN="$AUDIT_SUMMARY_INCLUDE_SPAN" \
   AUDIT_SUMMARY_HIDE_GLOBAL_LATEST="$AUDIT_SUMMARY_HIDE_GLOBAL_LATEST" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
@@ -988,6 +994,7 @@ summary_sort = os.environ["AUDIT_SUMMARY_SORT"] or "key"
 summary_top_raw = os.environ["AUDIT_SUMMARY_TOP"]
 summary_include_latest = os.environ["AUDIT_SUMMARY_INCLUDE_LATEST"] == "1"
 summary_include_oldest = os.environ["AUDIT_SUMMARY_INCLUDE_OLDEST"] == "1"
+summary_include_span = os.environ["AUDIT_SUMMARY_INCLUDE_SPAN"] == "1"
 summary_hide_global_latest = os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1"
 
 allowed_summary_by = {"default", "action", "topic", "operator", "target-mode", "repo-revision"}
@@ -1214,6 +1221,8 @@ else:
         print("Summary-include-latest: true")
     if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_oldest:
         print("Summary-include-oldest: true")
+    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_span:
+        print("Summary-include-span: true")
     if os.environ.get("AUDIT_SUMMARY") == "1" and summary_hide_global_latest:
         print("Summary-hide-global-latest: true")
     print("")
@@ -1222,6 +1231,19 @@ if os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_CO
 elif os.environ.get("AUDIT_SUMMARY") == "1":
     group_counts = {}
     latest = None
+
+    def summary_suffix(stats):
+        latest_value = stats.get("latest") or "n/a"
+        oldest_value = stats.get("oldest") or "n/a"
+        parts = []
+        if summary_include_latest:
+            parts.append(f"latest={latest_value}")
+        if summary_include_oldest:
+            parts.append(f"oldest={oldest_value}")
+        if summary_include_span:
+            parts.append(f"span={oldest_value}..{latest_value}")
+        return f" {' '.join(parts)}" if parts else ""
+
     for entry in entries:
         message_count = int(entry.get("messageCount") or 0)
         if summary_by == "default":
@@ -1268,6 +1290,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         for entry in entries:
             action = entry.get("action") or "unknown"
             message_count = int(entry.get("messageCount") or 0)
+            recorded_at = entry.get("recordedAt")
             action_stats = action_counts.setdefault(action, {"entries": 0, "messages": 0, "latest": None, "oldest": None})
             action_stats["entries"] += 1
             action_stats["messages"] += message_count
@@ -1288,12 +1311,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         ordered_actions, total_action_groups, omitted_action_groups = ordered_group_items(action_counts)
         print(f"  groups shown: {len(ordered_actions)} of {total_action_groups}")
         for action, stats in ordered_actions:
-            suffix_parts = []
-            if summary_include_latest:
-                suffix_parts.append(f"latest={stats['latest'] or 'n/a'}")
-            if summary_include_oldest:
-                suffix_parts.append(f"oldest={stats['oldest'] or 'n/a'}")
-            suffix = f" {' '.join(suffix_parts)}" if suffix_parts else ""
+            suffix = summary_suffix(stats)
             print(f"  {action}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_action_groups > 0:
             print(f"  ... {omitted_action_groups} more action group(s) omitted")
@@ -1302,12 +1320,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         ordered_topics, total_topic_groups, omitted_topic_groups = ordered_group_items(topic_counts)
         print(f"  groups shown: {len(ordered_topics)} of {total_topic_groups}")
         for topic, stats in ordered_topics:
-            suffix_parts = []
-            if summary_include_latest:
-                suffix_parts.append(f"latest={stats['latest'] or 'n/a'}")
-            if summary_include_oldest:
-                suffix_parts.append(f"oldest={stats['oldest'] or 'n/a'}")
-            suffix = f" {' '.join(suffix_parts)}" if suffix_parts else ""
+            suffix = summary_suffix(stats)
             print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_topic_groups > 0:
             print(f"  ... {omitted_topic_groups} more topic group(s) omitted")
@@ -1316,12 +1329,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         print(f"Summary counts by {summary_by}:")
         print(f"  groups shown: {len(ordered_groups)} of {total_group_count}")
         for key, stats in ordered_groups:
-            suffix_parts = []
-            if summary_include_latest:
-                suffix_parts.append(f"latest={stats['latest'] or 'n/a'}")
-            if summary_include_oldest:
-                suffix_parts.append(f"oldest={stats['oldest'] or 'n/a'}")
-            suffix = f" {' '.join(suffix_parts)}" if suffix_parts else ""
+            suffix = summary_suffix(stats)
             print(f"  {key}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_group_count > 0:
             print(f"  ... {omitted_group_count} more {summary_by} group(s) omitted")
