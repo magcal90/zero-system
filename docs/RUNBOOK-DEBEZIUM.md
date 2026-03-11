@@ -160,6 +160,8 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --summary-top 3 --limit 50
 ```
 
+When `--summary-top` truncates output, the summary prints how many grouped rows were omitted.
+
 ## 6) Connector management scripts
 ```bash
 ./infra/debezium/scripts/register-wallet-connector.sh

@@ -1218,6 +1218,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
 
     def ordered_group_items(mapping):
         items = list(mapping.items())
+        total_groups = len(items)
         if summary_sort == "key":
             items.sort(key=lambda item: item[0])
         elif summary_sort == "entries":
@@ -1226,7 +1227,8 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             items.sort(key=lambda item: (-item[1]["messages"], item[0]))
         if summary_top is not None:
             items = items[:summary_top]
-        return items
+        omitted_groups = total_groups - len(items)
+        return items, total_groups, omitted_groups
 
     if summary_by == "default":
         action_counts = {}
@@ -1243,16 +1245,25 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             topic_stats["messages"] += message_count
 
         print("Action counts:")
-        for action, stats in ordered_group_items(action_counts):
+        ordered_actions, total_action_groups, omitted_action_groups = ordered_group_items(action_counts)
+        for action, stats in ordered_actions:
             print(f"  {action}: entries={stats['entries']} messages={stats['messages']}")
+        if omitted_action_groups > 0:
+            print(f"  ... {omitted_action_groups} more action group(s) omitted")
         print("")
         print("Topic counts:")
-        for topic, stats in ordered_group_items(topic_counts):
+        ordered_topics, total_topic_groups, omitted_topic_groups = ordered_group_items(topic_counts)
+        for topic, stats in ordered_topics:
             print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}")
+        if omitted_topic_groups > 0:
+            print(f"  ... {omitted_topic_groups} more topic group(s) omitted")
     else:
+        ordered_groups, total_group_count, omitted_group_count = ordered_group_items(group_counts)
         print(f"Summary counts by {summary_by}:")
-        for key, stats in ordered_group_items(group_counts):
+        for key, stats in ordered_groups:
             print(f"  {key}: entries={stats['entries']} messages={stats['messages']}")
+        if omitted_group_count > 0:
+            print(f"  ... {omitted_group_count} more {summary_by} group(s) omitted")
     print("")
     print(f"Latest entry: {latest or 'n/a'}")
 elif os.environ.get("AUDIT_CSV") == "1":

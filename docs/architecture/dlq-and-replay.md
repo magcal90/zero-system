@@ -72,6 +72,7 @@ Behavior:
 - `audit --summary-by action|topic|operator|target-mode|repo-revision` changes the grouping used by `--summary`.
 - `audit --summary-sort key|entries|messages` changes the ordering used by `--summary`.
 - `audit --summary-top <N>` limits grouped summary rows after sorting.
+- When `--summary-top` truncates output, the summary reports how many groups were omitted.
 - `audit --csv` prints filtered entries as CSV for quick export.
 - `audit --count-only` prints only the matched entry count for shell checks.
 - `audit --message-count-only` prints the summed message volume for matched entries.
