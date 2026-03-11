@@ -47,14 +47,16 @@ What the script does:
 4. Creates required canonical Kafka topics and matching `.dlq` topics (idempotent).
 5. Waits for service health endpoints.
 6. Seeds one wallet account directly in `wallet_service` DB.
-7. Creates and opens one race.
-8. Creates and activates one pool.
+7. Creates one race in `event-service` with a `WIN` pool reference and opens it.
+8. Creates and activates the matching `WIN` pool in `pool-service`.
 9. Places one remote/account-wallet bet.
 10. Closes race and publishes result.
-11. Waits for settlement projection.
-12. Verifies wallet shows both debit and credit transactions.
+11. Verifies the race result view reflects the published outcome.
+12. Waits for settlement projection and verifies the winning bet payout.
+13. Verifies wallet shows both the ticket debit and the winning credit/payout, and that the final balance increased above the seeded amount.
 
 Artifacts produced:
+- `/tmp/int001-race.json`
 - `/tmp/int001-wallet.json`
 - `/tmp/int001-settlement.json`
 

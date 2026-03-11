@@ -16,7 +16,7 @@ This spec captures the **standalone** split from Settlement (per ADR §85 future
 ## 3) Responsibilities
 - Validate inputs and compute **dividend per unit** for each product in a pool.  
 - Handle **dead heats**, **non-runners**, **void pools**, **insufficient finishers**.  
-- Manage **carry-over** and **commission** treatments by jurisdiction.  
+- Manage **carry-over**, **commission**, and **breakage** treatments by jurisdiction.  
 - Publish `DividendDeclared` and support corrections with supersession semantics.
 
 ## 4) Inputs
@@ -51,6 +51,7 @@ This spec captures the **standalone** split from Settlement (per ADR §85 future
 - **RuleSet** encapsulates calculator formulae per product & jurisdiction, versioned (`win-1.0.0`, `trio-2.1.0`).  
 - Each run records: rule id, parameters (commission %, takeout rounding, min payout), and **input hashes**.  
 - Rounding policy is defined in `docs/contracts/dividends/ROUNDING-POLICY.md`: dividend-per-unit rounds to nearest `0.10` using `HALF_UP`.
+- `Breakage` is tracked as the pool-level remainder between the net pool and the declared payout total after dividend rounding. It is distinct from commission/deductions.
 
 ## 7) Persistence
 - `dividend` (id, poolId, product, ruleVersion, dividendPerUnit, currency, declaredAt, basisId, supersedesId, status)  

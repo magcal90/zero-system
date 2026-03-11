@@ -19,6 +19,33 @@ Where:
 
 All dividends are **expressed per base unit stake** (e.g., per $1).
 
+### 1.1 Breakage
+
+`Breakage` is the residual amount left in the already-net pool after the declared dividend is rounded and multiplied back across all winning units.
+
+- **Commission** and other deductions are removed first to produce the **net pool**.
+- **Breakage** is calculated afterwards from the payout declaration step.
+
+Pool-level formula:
+
+- `Breakage = Net Pool - Declared Payout Total`
+
+Where:
+- **Declared Payout Total** = rounded dividend per unit × total winning units
+- **Breakage** is not commission; it is a separate operator-retained amount created by the declared dividend precision
+
+Example:
+- Net Pool = `820.00`
+- Winning Units = `19`
+- Raw Dividend = `820 / 19 = 43.1578947368...`
+- If the declared dividend policy publishes `43.20` per unit, then:
+  - Declared Payout Total = `43.20 × 19 = 820.80` and the dividend is invalid because it exceeds the net pool
+- If the declared dividend policy publishes `43.10` per unit, then:
+  - Declared Payout Total = `43.10 × 19 = 818.90`
+  - Breakage = `820.00 - 818.90 = 1.10`
+
+The important rule is that breakage is evaluated at the **pool total** level. It should not be described as “rounding the fractional tail of one unit” in isolation.
+
 ---
 
 ## 2. Dead Heat Handling
@@ -67,6 +94,7 @@ All dividends are **expressed per base unit stake** (e.g., per $1).
 - All dividends are rounded to the **nearest $0.10** (banker’s rounding).
 - Payouts are then computed as:  
 - Payout = Dividend × Stake Units
+- Any remainder left in the net pool after declared payouts is **breakage**.
 
 - Refunds are exact (no rounding).
 

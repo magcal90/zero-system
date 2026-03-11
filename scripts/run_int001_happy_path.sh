@@ -11,6 +11,7 @@ POOL_ID="pool-int001-1"
 BET_ID="bet-int001-1"
 TICKET_ID="ticket-int001-1"
 REQUEST_ID="req-int001-1"
+POOL_REF_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 RACE_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 MEETING_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 NOW_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
@@ -32,7 +33,7 @@ docker compose down -v --remove-orphans >/dev/null 2>&1 || true
 
 echo "[INT-001] Starting minimum infra..."
 docker compose up -d postgres kafka connect
-rm -f /tmp/int001-wallet.json /tmp/int001-settlement.json
+rm -f /tmp/int001-wallet.json /tmp/int001-settlement.json /tmp/int001-race.json
 
 wait_connect() {
   local retries=90
@@ -192,8 +193,27 @@ curl_in_stack -fsS -X POST "http://event-service:8080/api/v1/races" \
     \"raceNumber\":1,
     \"scheduledStartTime\":\"$NOW_UTC\",
     \"meetingName\":\"INT-001 Meeting\",
-    \"venue\":\"INT-001 Venue\"
-  }" >/dev/null
+    \"venue\":\"INT-001 Venue\",
+    \"pools\":[
+      {
+        \"poolId\":\"$POOL_REF_ID\",
+        \"poolCode\":\"WIN\"
+      }
+    ]
+  }" >/tmp/int001-race.json
+
+RACE_ID="$RACE_ID" POOL_REF_ID="$POOL_REF_ID" python3 - <<'PY'
+import json
+import os
+from pathlib import Path
+
+race = json.loads(Path("/tmp/int001-race.json").read_text())
+if race.get("raceId") != os.environ["RACE_ID"]:
+    raise SystemExit("Created race response missing expected raceId")
+pools = race.get("pools") or []
+if not any(pool.get("poolId") == os.environ["POOL_REF_ID"] and pool.get("poolCode") == "WIN" for pool in pools):
+    raise SystemExit("Created race response missing expected WIN pool reference")
+PY
 
 echo "[INT-001] Opening race..."
 curl_in_stack -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/open" \
@@ -262,6 +282,22 @@ curl_in_stack -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/resu
     \"remarks\":\"happy path\"
   }" >/dev/null
 
+echo "[INT-001] Verifying race result view..."
+curl_in_stack -fsS "http://event-service:8080/api/v1/races/$RACE_ID" >/tmp/int001-race.json
+
+RACE_ID="$RACE_ID" python3 - <<'PY'
+import json
+import os
+from pathlib import Path
+
+race = json.loads(Path("/tmp/int001-race.json").read_text())
+if race.get("raceId") != os.environ["RACE_ID"]:
+    raise SystemExit("Race lookup returned unexpected raceId")
+result = race.get("result") or {}
+if result.get("officialOutcome") != "1-2-3":
+    raise SystemExit("Race result view missing expected official outcome")
+PY
+
 echo "[INT-001] Waiting for settlement projection..."
 for _ in $(seq 1 90); do
   if curl_in_stack -fsS "http://settlement-service:8080/api/v1/settlements/pools/$POOL_ID" >/tmp/int001-settlement.json 2>/dev/null; then
@@ -275,19 +311,45 @@ if [[ ! -s /tmp/int001-settlement.json ]]; then
   exit 1
 fi
 
+POOL_ID="$POOL_ID" BET_ID="$BET_ID" python3 - <<'PY'
+import json
+import os
+from pathlib import Path
+
+settlement = json.loads(Path("/tmp/int001-settlement.json").read_text())
+if settlement.get("poolId") != os.environ["POOL_ID"]:
+    raise SystemExit("Settlement view missing expected poolId")
+if settlement.get("currency") != "HKD":
+    raise SystemExit("Settlement view missing expected currency")
+if settlement.get("totalBets") != 1:
+    raise SystemExit("Settlement view missing expected totalBets=1")
+if float(settlement.get("totalPayout") or 0) <= 0:
+    raise SystemExit("Settlement totalPayout must be positive")
+bets = settlement.get("bets") or []
+if not any(bet.get("betId") == os.environ["BET_ID"] and float(bet.get("payout") or 0) > 0 for bet in bets):
+    raise SystemExit("Settlement bet view missing expected winning bet payout")
+PY
+
 echo "[INT-001] Fetching wallet transactions..."
 curl_in_stack -fsS "http://wallet-service:8080/api/v1/wallets/$WALLET_ID" \
   -H "X-Account-Id: $ACCOUNT_ID" >/tmp/int001-wallet.json
 
-if ! grep -q '"DEBIT"' /tmp/int001-wallet.json; then
-  echo "Wallet debit transaction not observed" >&2
-  exit 1
-fi
+WALLET_ID="$WALLET_ID" TICKET_ID="$TICKET_ID" python3 - <<'PY'
+import json
+import os
+from pathlib import Path
 
-if ! grep -Eq '"(CREDIT|PAYOUT)"' /tmp/int001-wallet.json; then
-  echo "Wallet payout transaction not observed" >&2
-  exit 1
-fi
+wallet = json.loads(Path("/tmp/int001-wallet.json").read_text())
+if wallet.get("walletId") != os.environ["WALLET_ID"]:
+    raise SystemExit("Wallet lookup returned unexpected walletId")
+if float(wallet.get("balance") or 0) <= 100.0:
+    raise SystemExit("Wallet balance did not increase after winning payout")
+transactions = wallet.get("transactions") or []
+if not any(txn.get("type") == "DEBIT" and txn.get("referenceId") == os.environ["TICKET_ID"] for txn in transactions):
+    raise SystemExit("Wallet debit transaction not observed for ticket")
+if not any(txn.get("type") in {"CREDIT", "PAYOUT"} and txn.get("referenceId") == os.environ["TICKET_ID"] for txn in transactions):
+    raise SystemExit("Wallet payout transaction not observed for ticket")
+PY
 
 echo
 echo "[INT-001] SUCCESS"
