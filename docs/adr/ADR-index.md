@@ -30,5 +30,6 @@ This index summarizes architecture decision records under `docs/adr/`.
 - ADR files are append-only historical records.
 - Use `docs/adr/README.md` for authoring rules and template.
 - Keep this index synchronized when ADR status changes.
+- Historical ADR gap analyses belong under `docs/reviews/`, not `docs/adr/`.
 
-Last updated: 2026-02-22
+Last updated: 2026-03-11
