@@ -1449,8 +1449,8 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             items = [item for item in items if item[1]["messages"] >= summary_min_messages]
         if summary_max_messages is not None:
             items = [item for item in items if item[1]["messages"] <= summary_max_messages]
-        total_groups = len(items)
-        filtered_out_groups = original_total_groups - total_groups
+        eligible_groups = len(items)
+        filtered_out_groups = original_total_groups - eligible_groups
         if summary_sort == "key":
             items.sort(key=lambda item: item[0])
         elif summary_sort == "entries":
@@ -1459,8 +1459,8 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             items.sort(key=lambda item: (-item[1]["messages"], item[0]))
         if summary_top is not None:
             items = items[:summary_top]
-        truncated_groups = total_groups - len(items)
-        return items, total_groups, filtered_out_groups, truncated_groups
+        truncated_groups = eligible_groups - len(items)
+        return items, eligible_groups, original_total_groups, filtered_out_groups, truncated_groups
 
     if summary_by == "default":
         action_counts = {}
@@ -1487,9 +1487,9 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
 
         if not summary_hide_title:
             print("Action counts:")
-        ordered_actions, total_action_groups, filtered_action_groups, omitted_action_groups = ordered_group_items(action_counts)
+        ordered_actions, eligible_action_groups, total_action_groups, filtered_action_groups, omitted_action_groups = ordered_group_items(action_counts)
         if not summary_hide_group_counts:
-            print(f"{row_prefix}groups shown: {len(ordered_actions)} of {total_action_groups}")
+            print(f"{row_prefix}groups shown: {len(ordered_actions)} of {eligible_action_groups} eligible ({total_action_groups} total)")
         for action, stats in ordered_actions:
             print(format_row(action, stats))
         if filtered_action_groups > 0:
@@ -1500,9 +1500,9 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             print("")
         if not summary_hide_title:
             print("Topic counts:")
-        ordered_topics, total_topic_groups, filtered_topic_groups, omitted_topic_groups = ordered_group_items(topic_counts)
+        ordered_topics, eligible_topic_groups, total_topic_groups, filtered_topic_groups, omitted_topic_groups = ordered_group_items(topic_counts)
         if not summary_hide_group_counts:
-            print(f"{row_prefix}groups shown: {len(ordered_topics)} of {total_topic_groups}")
+            print(f"{row_prefix}groups shown: {len(ordered_topics)} of {eligible_topic_groups} eligible ({total_topic_groups} total)")
         for topic, stats in ordered_topics:
             print(format_row(topic, stats))
         if filtered_topic_groups > 0:
@@ -1512,13 +1512,13 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         if summary_no_header and not summary_hide_footer:
             if not summary_hide_breaks:
                 print("")
-            print(f"Summary groups total: actions={total_action_groups} topics={total_topic_groups}")
+            print(f"Summary groups total: actions={eligible_action_groups} eligible/{total_action_groups} total topics={eligible_topic_groups} eligible/{total_topic_groups} total")
     else:
-        ordered_groups, total_group_count, filtered_group_count, omitted_group_count = ordered_group_items(group_counts)
+        ordered_groups, eligible_group_count, total_group_count, filtered_group_count, omitted_group_count = ordered_group_items(group_counts)
         if not summary_hide_title:
             print(f"Summary counts by {summary_by}:")
         if not summary_hide_group_counts:
-            print(f"{row_prefix}groups shown: {len(ordered_groups)} of {total_group_count}")
+            print(f"{row_prefix}groups shown: {len(ordered_groups)} of {eligible_group_count} eligible ({total_group_count} total)")
         for key, stats in ordered_groups:
             print(format_row(key, stats))
         if filtered_group_count > 0:
@@ -1528,7 +1528,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         if summary_no_header and not summary_hide_footer:
             if not summary_hide_breaks:
                 print("")
-            print(f"Summary groups total: {summary_by}={total_group_count}")
+            print(f"Summary groups total: {summary_by}={eligible_group_count} eligible/{total_group_count} total")
     if not summary_hide_breaks:
         print("")
     if not summary_hide_global_latest:

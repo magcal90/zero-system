@@ -180,7 +180,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 
 When `--summary-top` truncates output, the summary prints how many grouped rows were omitted.
 When summary thresholds remove groups before rendering, the summary prints how many groups were filtered out by those thresholds.
-Summary output also prints `groups shown: X of Y` for each grouped section.
+Summary output also prints `groups shown: X of Y eligible (Z total)` for each grouped section.
 Headerless summary mode prints a compact `Summary groups total:` footer instead of the full audit preamble.
 Headerless summary mode also suppresses the trailing global latest line by default.
 
