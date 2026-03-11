@@ -127,7 +127,7 @@ settlement:
 
 ## 16) Open Questions
 - Split Resulting into a separate service when commingling/scale demands (§85).  
-- Jurisdiction-specific *reduction* vs *refund* on non-runners per product.  
+- Confirm favourite-ranking source and tie-breaker for multi-leg substitution products.  
 - Exact **place rules** variants (2-place, 3-place based on starters).
 
 **References**: ADRs §72, §80, §85; SYSTEM-DESIGN.md; WAGERING-SERVICE.md; POOL-SERVICE.md.

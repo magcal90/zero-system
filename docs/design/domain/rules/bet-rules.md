@@ -162,6 +162,14 @@ Selections can be structured in different ways:
 - **Leg limits**: winnings from each leg are converted into unit stakes for the next leg. Failure to win any leg stops the sequence with no further payouts.
 - **Payout calculation**: stake × dividend for leg 1 converts to fractional unit count for leg 2; repeat per leg until the sequence completes. All legs must produce declared dividends before a Roll Win payoff is made.
 - **Non-starters / void legs**: refunds on a leg (scratch, abandonment, void) are rolled forward to the next available leg. If every remaining leg is refunded, pay only the confirmed winnings from completed legs.
+
+## 4.1 Scratch Policy Summary
+
+- **Single-leg bet types**: scratched selections are void and refunded. This includes Win, Place, Forecast-family, Tierce, Trio, Quartet, and Quadro products.
+- **Multi-leg bet types**: scratched selections are not auto-refunded by default.
+  - Triple Trio and other favourite-substitution products replace the scratched selection with the next available favourite for that leg.
+  - Roll-style products carry the refunded leg value forward to the next eligible leg instead of paying out immediately.
+- **Field-size safeguards still apply**: if scratches reduce the field below the minimum required starters, the affected pool or leg is voided according to the product rules above.
 - **Scope**: inherits minimum-starter and dividend rules from the underlying pool (Win or Place).
 
 ---

@@ -182,7 +182,7 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
 ## 10) Validation Matrix
 
 - **Lifecycle**: Race OPEN, Pool OPEN; no **RaceClosed** or **RaceJumped** received.
-- **Selections**: content, size, duplicates, banked positions, scratches (reject/auto-adjust policy configurable).
+- **Selections**: content, size, duplicates, banked positions, scratches (single-leg products refund; multi-leg products substitute or roll forward per product rules).
 - **Stake**: `unitPrice >= minUnit`, total ≤ per-bet and per-account caps; currency consistent.
 - **Risk/Compliance**: velocity per account/IP; AML flags; self-exclusion.
 - **Idempotency**: enforce per `clientRequestId` + `accountId`.
@@ -241,7 +241,7 @@ wagering:
 ## 16) Open Questions / TODO
 
 - Finalize shared **proto/avro** for commands/events (align casing, currency, decimals).
-- Policy for **scratched runners** post-placement (auto-refund vs reduction) per product.
+- Confirm favourite-ranking source and tie-breaker for multi-leg scratch substitutions across imported race feeds.
 - Clarify **SYSTEM** product caps by jurisdiction.
 - Retail variant: printer & offline-safe queueing; ticket serialization format.
 - Commingling integration (future): adaptors & resulting differences.
