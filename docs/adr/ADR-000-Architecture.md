@@ -64,7 +64,7 @@ This ensures strong **encapsulation**, **independent scaling**, and easier **dat
 * Across services: use **eventual consistency** via **Kafka events** and **Sagas**.
 * Critical sequences (e.g., bet placement) handled with **Saga orchestration**:
 
-  * Debit wallet → Register bet in pool → Confirm or compensate.
+  * Debit wallet → Register bet in pool → Confirm, or compensate only after explicit rejection or reconciled timeout recovery.
 
 ### 3. **Read Models and CQRS Projections**
 

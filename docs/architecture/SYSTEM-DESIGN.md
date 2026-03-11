@@ -26,7 +26,7 @@ This system accepts horse-race bets, forms pari-mutuel pools, determines dividen
 - **Bet types** (Win, Place, Evens/Odds, Forecast/Place Forecast, Tierce, Trio, Quartet, Quadro, Double, Double Forecast, Double Trio, Triple Trio, Six Up, All Up, Roll). Bet availability depends on race/leg starter counts and rules (e.g., Win/Place disabled below minimum starters).
 - **Methods**: banker, box, field, system, lucky/computer pick; expand to atomic combinations and unit/flexi units.
 - **Starters/Brackets**: multiple horses may share a starter number (“bracketed starters”). Bets may target bracket numbers.
-- **Scratches & Non-Starters**: refund or substitution per bet-type rule (e.g., some multi-leg bet types substitute “favourite” in the affected leg).
+- **Scratches & Non-Starters**: single-leg products refund scratched selections; multi-leg products substitute favourites or roll value forward per bet-type rule.
 - **Dead heats**: allocate pool using rule-specific partitions by finishing ties (1st/2nd/3rd/4th) and by bet type.
 - **Insufficient finishers / void races / re-runs**: bet-type-specific handling; may refund, re-allocate, or void.
 - **Pool math**: pari-mutuel with tax/commission deductions; unbacked outcomes roll to defined successors/jackpots per zone/meeting.
@@ -84,7 +84,7 @@ This system accepts horse-race bets, forms pari-mutuel pools, determines dividen
 2. Expand **method** (banker/box/field/system) into atomic combinations; compute unit/flexi stakes; present quote.
 3. Reserve funds in WAL; persist Bet; post `BetAccepted` event.
 4. PDE appends stake to **Pool** entries (combination counters).
-5. On scratch updates, apply **refund or favourite substitution** per bet type.
+5. On scratch updates, apply the product rule: single-leg refund, multi-leg favourite substitution, or roll-forward handling.
 
 ### 5.2 Close & Settle Pool
 1. On off-time or “betting closed”, freeze Pool.

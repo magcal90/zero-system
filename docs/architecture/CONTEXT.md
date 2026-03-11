@@ -31,7 +31,7 @@ At its core, the system supports **totalisator betting**, where all bets of a gi
 - `PoolClosed`
 - `DividendDeclared`
 - `SettlementCompleted`
-- `RefundIssued` (for scratches, void races, dead heats)
+- `RefundIssued` (for explicit reject/void/refund outcomes, not for every stale timeout)
 
 ---
 
@@ -53,7 +53,7 @@ At its core, the system supports **totalisator betting**, where all bets of a gi
 
 ## 4. Business Rules Summary
 - Supported bet types include: **Win, Place, Forecast, Place Forecast, Tierce, Trio, Quartet, Quadro, Triple Trio, Roll** (additional pools such as Evens & Odds or Double variants will be phased in later).
-- **Non-starters (scratches)** result in refunds or substitutions depending on bet type.
+- **Non-starters (scratches)** follow product rules: single-leg products refund; multi-leg products substitute or roll stake/value forward as defined by the bet type.
 - **Dead heats** (ties) require pool division rules as per game rules.
 - **Commissions** vary by bet type (e.g., 18% or 25% for exotic bets).
 - **Rule snapshots** are stored to ensure deterministic re-settlement.

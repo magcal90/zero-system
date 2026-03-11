@@ -23,7 +23,7 @@
 ## Planned Hardening Gaps
 
 ### 1) PlaceBet timeout compensation after wallet debit
-- **Expected behavior (governance):** On pool rejection or timeout after wallet debit, issue wallet refund compensation.
+- **Expected behavior (governance):** On pool rejection after wallet debit, issue wallet refund compensation. For timeout cases after debit, reconcile replay-vs-refund first so accepted bets stuck in DLQ or downstream consumption are not refunded incorrectly.
   - Reference: [ADR-014](../../adr/ADR-014-resilience-and-error-handling-strategy.md) section "Compensation & Sagas".
 - **Current implementation status:** Refund is triggered on explicit `betting.bet.rejected.v1`; no automated timeout compensator is implemented for sagas stuck in `POOL_REQUESTED`.
 - **Hardening direction:** Add a timeout watcher/reconciler that first distinguishes replay-safe stuck accepts from genuine reject/timeout cases. Automatic refund is unsafe when the pool has already accepted the bet and the acceptance event is only stuck in DLQ or downstream consumption.
