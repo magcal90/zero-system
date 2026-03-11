@@ -27,6 +27,7 @@ AUDIT_TOPIC_FILTER=""
 AUDIT_SUMMARY=0
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
+AUDIT_FAIL_IF_FOUND=0
 
 usage() {
   cat <<'EOF' >&2
@@ -36,7 +37,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--summary]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--summary] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -51,6 +52,7 @@ Notes:
   - audit --summary prints grouped counts instead of raw entries.
   - audit --since filters by recordedAt timestamp.
   - audit --until filters by an upper recordedAt timestamp bound.
+  - audit --fail-if-found exits non-zero when any filtered entries remain.
 EOF
   exit 1
 }
@@ -512,6 +514,9 @@ parse_audit_args() {
       --summary)
         AUDIT_SUMMARY=1
         ;;
+      --fail-if-found)
+        AUDIT_FAIL_IF_FOUND=1
+        ;;
       *)
         usage
         ;;
@@ -757,6 +762,7 @@ cmd_audit() {
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
   AUDIT_SINCE="$AUDIT_SINCE" \
   AUDIT_UNTIL="$AUDIT_UNTIL" \
+  AUDIT_FAIL_IF_FOUND="$AUDIT_FAIL_IF_FOUND" \
   python3 - <<'PY'
 from datetime import datetime, timezone
 from pathlib import Path
@@ -858,6 +864,9 @@ if os.environ.get("AUDIT_SUMMARY") == "1":
 else:
     for entry in entries:
         print(json.dumps(entry, separators=(",", ":")))
+
+if os.environ.get("AUDIT_FAIL_IF_FOUND") == "1" and entries:
+    sys.exit(1)
 PY
 }
 
