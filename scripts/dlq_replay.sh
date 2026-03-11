@@ -29,6 +29,7 @@ AUDIT_SINCE=""
 AUDIT_UNTIL=""
 AUDIT_FAIL_IF_FOUND=0
 AUDIT_CSV=0
+AUDIT_COUNT_ONLY=0
 
 usage() {
   cat <<'EOF' >&2
@@ -38,7 +39,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--summary] [--csv] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--summary] [--csv] [--count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -52,6 +53,7 @@ Notes:
   - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
   - audit --summary prints grouped counts instead of raw entries.
   - audit --csv prints filtered entries as CSV with a header row.
+  - audit --count-only prints only the matched entry count.
   - audit --since filters by recordedAt timestamp.
   - audit --until filters by an upper recordedAt timestamp bound.
   - audit --fail-if-found exits non-zero when any filtered entries remain.
@@ -519,6 +521,9 @@ parse_audit_args() {
       --csv)
         AUDIT_CSV=1
         ;;
+      --count-only)
+        AUDIT_COUNT_ONLY=1
+        ;;
       --fail-if-found)
         AUDIT_FAIL_IF_FOUND=1
         ;;
@@ -766,6 +771,7 @@ cmd_audit() {
   AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
   AUDIT_CSV="$AUDIT_CSV" \
+  AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
   AUDIT_SINCE="$AUDIT_SINCE" \
   AUDIT_UNTIL="$AUDIT_UNTIL" \
   AUDIT_FAIL_IF_FOUND="$AUDIT_FAIL_IF_FOUND" \
@@ -827,21 +833,31 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
 if limit >= 0:
     entries = entries[-limit:]
 
-print(f"Audit file: {path}")
-print(f"Entries shown: {len(entries)}")
-if action_filter:
-    print(f"Action filter: {action_filter}")
-if topic_filter:
-    print(f"Topic filter: {topic_filter}")
-if since_filter:
-    print(f"Since filter: {since_filter}")
-if until_filter:
-    print(f"Until filter: {until_filter}")
-print("")
 if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ.get("AUDIT_CSV") == "1":
     print("Cannot use --summary and --csv together.", file=sys.stderr)
     sys.exit(1)
-if os.environ.get("AUDIT_SUMMARY") == "1":
+if os.environ.get("AUDIT_COUNT_ONLY") == "1" and (
+    os.environ.get("AUDIT_SUMMARY") == "1" or os.environ.get("AUDIT_CSV") == "1"
+):
+    print("Cannot use --count-only with --summary or --csv.", file=sys.stderr)
+    sys.exit(1)
+if os.environ.get("AUDIT_COUNT_ONLY") == "1":
+    print(len(entries))
+elif True:
+    print(f"Audit file: {path}")
+    print(f"Entries shown: {len(entries)}")
+    if action_filter:
+        print(f"Action filter: {action_filter}")
+    if topic_filter:
+        print(f"Topic filter: {topic_filter}")
+    if since_filter:
+        print(f"Since filter: {since_filter}")
+    if until_filter:
+        print(f"Until filter: {until_filter}")
+    print("")
+if os.environ.get("AUDIT_COUNT_ONLY") == "1":
+    pass
+elif os.environ.get("AUDIT_SUMMARY") == "1":
     action_counts = {}
     topic_counts = {}
     latest = None
