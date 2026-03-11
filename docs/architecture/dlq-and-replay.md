@@ -81,6 +81,8 @@ Behavior:
 - `audit --seed-key <text>` filters by the recorded exact `seedKey` value.
 - `audit --preserves-keys true|false` filters by the recorded key-preservation capability.
 - `audit --preserves-headers true|false` filters by the recorded header-preservation capability.
+- `audit --message-count-min <N>` filters by minimum recorded message volume.
+- `audit --message-count-max <N>` filters by maximum recorded message volume.
 - `audit --operator <user>` filters by the recorded operator.
 - `audit --repo-revision <sha>` filters by the recorded repo revision.
 - `audit --since <ISO-8601>` filters entries to a recent time window.
@@ -120,6 +122,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --match-text manual-corr-seed-1
 ./scripts/dlq_replay.sh audit --seed-key acct-seed-1
 ./scripts/dlq_replay.sh audit --preserves-keys true --preserves-headers false
+./scripts/dlq_replay.sh audit --message-count-min 1 --message-count-max 5
 ./scripts/dlq_replay.sh audit --operator magcyh --repo-revision a7695b0
 ./scripts/dlq_replay.sh audit --last-hours 4 --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
