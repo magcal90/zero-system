@@ -79,6 +79,9 @@ Behavior:
 - `audit --target-mode <mode>` filters by exact target mode.
 - `audit --match-text <text>` filters by the recorded exact `matchText` value.
 - `audit --seed-key <text>` filters by the recorded exact `seedKey` value.
+- `audit --has-target-topic true|false` filters by whether `targetTopic` is present.
+- `audit --has-match-text true|false` filters by whether `matchText` is present.
+- `audit --has-seed-key true|false` filters by whether `seedKey` is present.
 - `audit --preserves-keys true|false` filters by the recorded key-preservation capability.
 - `audit --preserves-headers true|false` filters by the recorded header-preservation capability.
 - `audit --message-count-min <N>` filters by minimum recorded message volume.
@@ -121,6 +124,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --target-mode quarantine
 ./scripts/dlq_replay.sh audit --match-text manual-corr-seed-1
 ./scripts/dlq_replay.sh audit --seed-key acct-seed-1
+./scripts/dlq_replay.sh audit --has-target-topic true --has-match-text true --has-seed-key false
 ./scripts/dlq_replay.sh audit --preserves-keys true --preserves-headers false
 ./scripts/dlq_replay.sh audit --message-count-min 1 --message-count-max 5
 ./scripts/dlq_replay.sh audit --operator magcyh --repo-revision a7695b0

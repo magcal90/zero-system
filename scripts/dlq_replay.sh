@@ -45,6 +45,9 @@ AUDIT_PRESERVES_KEYS_FILTER=""
 AUDIT_PRESERVES_HEADERS_FILTER=""
 AUDIT_MESSAGE_COUNT_MIN=""
 AUDIT_MESSAGE_COUNT_MAX=""
+AUDIT_HAS_TARGET_TOPIC_FILTER=""
+AUDIT_HAS_MATCH_TEXT_FILTER=""
+AUDIT_HAS_SEED_KEY_FILTER=""
 
 usage() {
   cat <<'EOF' >&2
@@ -54,7 +57,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -77,6 +80,9 @@ Notes:
   - audit --target-mode filters by exact targetMode.
   - audit --match-text filters by exact recorded matchText.
   - audit --seed-key filters by exact recorded seedKey.
+  - audit --has-target-topic filters by whether targetTopic is present.
+  - audit --has-match-text filters by whether matchText is present.
+  - audit --has-seed-key filters by whether seedKey is present.
   - audit --preserves-keys filters by the recorded preservesKeys value.
   - audit --preserves-headers filters by the recorded preservesHeaders value.
   - audit --message-count-min filters by a minimum recorded messageCount.
@@ -560,6 +566,21 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_SEED_KEY_FILTER="$1"
         ;;
+      --has-target-topic)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_HAS_TARGET_TOPIC_FILTER="$1"
+        ;;
+      --has-match-text)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_HAS_MATCH_TEXT_FILTER="$1"
+        ;;
+      --has-seed-key)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_HAS_SEED_KEY_FILTER="$1"
+        ;;
       --preserves-keys)
         shift
         [[ $# -gt 0 ]] || usage
@@ -873,6 +894,9 @@ cmd_audit() {
   AUDIT_TARGET_MODE_FILTER="$AUDIT_TARGET_MODE_FILTER" \
   AUDIT_MATCH_TEXT_FILTER="$AUDIT_MATCH_TEXT_FILTER" \
   AUDIT_SEED_KEY_FILTER="$AUDIT_SEED_KEY_FILTER" \
+  AUDIT_HAS_TARGET_TOPIC_FILTER="$AUDIT_HAS_TARGET_TOPIC_FILTER" \
+  AUDIT_HAS_MATCH_TEXT_FILTER="$AUDIT_HAS_MATCH_TEXT_FILTER" \
+  AUDIT_HAS_SEED_KEY_FILTER="$AUDIT_HAS_SEED_KEY_FILTER" \
   AUDIT_PRESERVES_KEYS_FILTER="$AUDIT_PRESERVES_KEYS_FILTER" \
   AUDIT_PRESERVES_HEADERS_FILTER="$AUDIT_PRESERVES_HEADERS_FILTER" \
   AUDIT_MESSAGE_COUNT_MIN="$AUDIT_MESSAGE_COUNT_MIN" \
@@ -905,6 +929,9 @@ target_topic_filter = os.environ["AUDIT_TARGET_TOPIC_FILTER"]
 target_mode_filter = os.environ["AUDIT_TARGET_MODE_FILTER"]
 match_text_filter = os.environ["AUDIT_MATCH_TEXT_FILTER"]
 seed_key_filter = os.environ["AUDIT_SEED_KEY_FILTER"]
+has_target_topic_filter = os.environ["AUDIT_HAS_TARGET_TOPIC_FILTER"]
+has_match_text_filter = os.environ["AUDIT_HAS_MATCH_TEXT_FILTER"]
+has_seed_key_filter = os.environ["AUDIT_HAS_SEED_KEY_FILTER"]
 preserves_keys_filter = os.environ["AUDIT_PRESERVES_KEYS_FILTER"]
 preserves_headers_filter = os.environ["AUDIT_PRESERVES_HEADERS_FILTER"]
 message_count_min_filter = os.environ["AUDIT_MESSAGE_COUNT_MIN"]
@@ -956,6 +983,9 @@ since_dt = parse_timestamp(since_filter, "--since")
 until_dt = parse_timestamp(until_filter, "--until")
 preserves_keys_expected = parse_boolean_filter(preserves_keys_filter, "--preserves-keys")
 preserves_headers_expected = parse_boolean_filter(preserves_headers_filter, "--preserves-headers")
+has_target_topic_expected = parse_boolean_filter(has_target_topic_filter, "--has-target-topic")
+has_match_text_expected = parse_boolean_filter(has_match_text_filter, "--has-match-text")
+has_seed_key_expected = parse_boolean_filter(has_seed_key_filter, "--has-seed-key")
 message_count_min = parse_non_negative_int(message_count_min_filter, "--message-count-min")
 message_count_max = parse_non_negative_int(message_count_max_filter, "--message-count-max")
 if message_count_min is not None and message_count_max is not None and message_count_min > message_count_max:
@@ -1002,6 +1032,12 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
         if match_text_filter and entry.get("matchText") != match_text_filter:
             continue
         if seed_key_filter and entry.get("seedKey") != seed_key_filter:
+            continue
+        if has_target_topic_expected is not None and bool(entry.get("targetTopic")) != has_target_topic_expected:
+            continue
+        if has_match_text_expected is not None and bool(entry.get("matchText")) != has_match_text_expected:
+            continue
+        if has_seed_key_expected is not None and bool(entry.get("seedKey")) != has_seed_key_expected:
             continue
         if preserves_keys_expected is not None and entry.get("preservesKeys") != preserves_keys_expected:
             continue
@@ -1075,6 +1111,12 @@ else:
         print(f"Match-text filter: {match_text_filter}")
     if seed_key_filter:
         print(f"Seed-key filter: {seed_key_filter}")
+    if has_target_topic_filter:
+        print(f"Has-target-topic filter: {has_target_topic_filter}")
+    if has_match_text_filter:
+        print(f"Has-match-text filter: {has_match_text_filter}")
+    if has_seed_key_filter:
+        print(f"Has-seed-key filter: {has_seed_key_filter}")
     if preserves_keys_filter:
         print(f"Preserves-keys filter: {preserves_keys_filter}")
     if preserves_headers_filter:
