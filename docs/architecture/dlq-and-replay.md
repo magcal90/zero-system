@@ -70,6 +70,7 @@ Behavior:
 - `audit` reads the local replay audit file and supports bounded filtering without requiring Kafka.
 - `audit --summary` prints grouped entry counts and message totals by action and topic with the latest recorded timestamp.
 - `audit --since <ISO-8601>` filters entries to a recent time window.
+- `audit --until <ISO-8601>` adds an upper bound for time-window filtering.
 - Audit entries include the local repo revision and operator username for provenance.
 
 Local-only limitation:
@@ -98,5 +99,6 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --limit 20
 ./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
+./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --until 2026-03-12T01:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --summary --limit 50
 ```

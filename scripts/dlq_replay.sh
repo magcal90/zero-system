@@ -26,6 +26,7 @@ AUDIT_ACTION_FILTER=""
 AUDIT_TOPIC_FILTER=""
 AUDIT_SUMMARY=0
 AUDIT_SINCE=""
+AUDIT_UNTIL=""
 
 usage() {
   cat <<'EOF' >&2
@@ -35,7 +36,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--summary]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--summary]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -49,6 +50,7 @@ Notes:
   - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
   - audit --summary prints grouped counts instead of raw entries.
   - audit --since filters by recordedAt timestamp.
+  - audit --until filters by an upper recordedAt timestamp bound.
 EOF
   exit 1
 }
@@ -502,6 +504,11 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_SINCE="$1"
         ;;
+      --until)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_UNTIL="$1"
+        ;;
       --summary)
         AUDIT_SUMMARY=1
         ;;
@@ -749,7 +756,9 @@ cmd_audit() {
   AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
   AUDIT_SINCE="$AUDIT_SINCE" \
+  AUDIT_UNTIL="$AUDIT_UNTIL" \
   python3 - <<'PY'
+from datetime import datetime, timezone
 from pathlib import Path
 import json
 import os
@@ -760,6 +769,23 @@ limit = int(os.environ["AUDIT_LIMIT"])
 action_filter = os.environ["AUDIT_ACTION_FILTER"]
 topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
 since_filter = os.environ["AUDIT_SINCE"]
+until_filter = os.environ["AUDIT_UNTIL"]
+
+def parse_timestamp(value: str | None, label: str):
+    if not value:
+        return None
+    normalized = value.replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError:
+        print(f"Invalid {label} timestamp: {value}", file=sys.stderr)
+        sys.exit(1)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+since_dt = parse_timestamp(since_filter, "--since")
+until_dt = parse_timestamp(until_filter, "--until")
 
 entries = []
 with path.open("r", encoding="utf-8", errors="ignore") as handle:
@@ -778,9 +804,11 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
             target = entry.get("targetTopic") or ""
             if topic_filter not in source and topic_filter not in target:
                 continue
-        if since_filter:
-            recorded_at = entry.get("recordedAt") or ""
-            if recorded_at < since_filter:
+        recorded_at_raw = entry.get("recordedAt") or ""
+        recorded_at_dt = parse_timestamp(recorded_at_raw, "entry recordedAt")
+        if since_dt and (recorded_at_dt is None or recorded_at_dt < since_dt):
+            continue
+        if until_dt and (recorded_at_dt is None or recorded_at_dt > until_dt):
                 continue
         entries.append(entry)
 
@@ -795,6 +823,8 @@ if topic_filter:
     print(f"Topic filter: {topic_filter}")
 if since_filter:
     print(f"Since filter: {since_filter}")
+if until_filter:
+    print(f"Until filter: {until_filter}")
 print("")
 if os.environ.get("AUDIT_SUMMARY") == "1":
     action_counts = {}
