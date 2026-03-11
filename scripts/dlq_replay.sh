@@ -37,6 +37,7 @@ AUDIT_SUMMARY_HIDE_GROUP_COUNTS=0
 AUDIT_SUMMARY_HIDE_TITLE=0
 AUDIT_SUMMARY_HIDE_BREAKS=0
 AUDIT_SUMMARY_HIDE_INDENT=0
+AUDIT_SUMMARY_SEPARATOR=""
 AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=0
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
@@ -70,7 +71,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-separator TEXT] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -118,6 +119,7 @@ Notes:
   - audit --summary-hide-title suppresses summary section titles.
   - audit --summary-hide-breaks suppresses blank separator lines in summary output.
   - audit --summary-hide-indent suppresses the leading indentation on summary rows.
+  - audit --summary-separator appends a fixed separator after each summary row.
   - audit --summary-hide-global-latest suppresses the trailing Latest entry line.
 EOF
   exit 1
@@ -697,6 +699,11 @@ parse_audit_args() {
       --summary-hide-indent)
         AUDIT_SUMMARY_HIDE_INDENT=1
         ;;
+      --summary-separator)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_SUMMARY_SEPARATOR="$1"
+        ;;
       --summary-hide-global-latest)
         AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=1
         ;;
@@ -987,6 +994,7 @@ cmd_audit() {
   AUDIT_SUMMARY_HIDE_TITLE="$AUDIT_SUMMARY_HIDE_TITLE" \
   AUDIT_SUMMARY_HIDE_BREAKS="$AUDIT_SUMMARY_HIDE_BREAKS" \
   AUDIT_SUMMARY_HIDE_INDENT="$AUDIT_SUMMARY_HIDE_INDENT" \
+  AUDIT_SUMMARY_SEPARATOR="$AUDIT_SUMMARY_SEPARATOR" \
   AUDIT_SUMMARY_HIDE_GLOBAL_LATEST="$AUDIT_SUMMARY_HIDE_GLOBAL_LATEST" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
@@ -1037,6 +1045,7 @@ summary_hide_group_counts = os.environ["AUDIT_SUMMARY_HIDE_GROUP_COUNTS"] == "1"
 summary_hide_title = os.environ["AUDIT_SUMMARY_HIDE_TITLE"] == "1"
 summary_hide_breaks = os.environ["AUDIT_SUMMARY_HIDE_BREAKS"] == "1"
 summary_hide_indent = os.environ["AUDIT_SUMMARY_HIDE_INDENT"] == "1"
+summary_separator = os.environ["AUDIT_SUMMARY_SEPARATOR"]
 summary_hide_global_latest = os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1"
 if summary_no_header and os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] != "1":
     summary_hide_global_latest = True
@@ -1280,6 +1289,8 @@ else:
             print("Summary-hide-breaks: true")
         if os.environ.get("AUDIT_SUMMARY") == "1" and summary_hide_indent:
             print("Summary-hide-indent: true")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_separator:
+            print(f"Summary-separator: {summary_separator}")
         if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1":
             print("Summary-hide-global-latest: true")
         print("")
@@ -1302,6 +1313,11 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         return f" {' '.join(parts)}" if parts else ""
 
     row_prefix = "" if summary_hide_indent else "  "
+
+    def format_row(label, stats):
+        suffix = summary_suffix(stats)
+        separator = summary_separator if summary_separator else ""
+        return f"{row_prefix}{label}: entries={stats['entries']} messages={stats['messages']}{suffix}{separator}"
 
     for entry in entries:
         message_count = int(entry.get("messageCount") or 0)
@@ -1372,8 +1388,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         if not summary_hide_group_counts:
             print(f"{row_prefix}groups shown: {len(ordered_actions)} of {total_action_groups}")
         for action, stats in ordered_actions:
-            suffix = summary_suffix(stats)
-            print(f"{row_prefix}{action}: entries={stats['entries']} messages={stats['messages']}{suffix}")
+            print(format_row(action, stats))
         if omitted_action_groups > 0:
             print(f"{row_prefix}... {omitted_action_groups} more action group(s) omitted")
         if not summary_hide_breaks:
@@ -1384,8 +1399,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         if not summary_hide_group_counts:
             print(f"{row_prefix}groups shown: {len(ordered_topics)} of {total_topic_groups}")
         for topic, stats in ordered_topics:
-            suffix = summary_suffix(stats)
-            print(f"{row_prefix}{topic}: entries={stats['entries']} messages={stats['messages']}{suffix}")
+            print(format_row(topic, stats))
         if omitted_topic_groups > 0:
             print(f"{row_prefix}... {omitted_topic_groups} more topic group(s) omitted")
         if summary_no_header and not summary_hide_footer:
@@ -1399,8 +1413,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         if not summary_hide_group_counts:
             print(f"{row_prefix}groups shown: {len(ordered_groups)} of {total_group_count}")
         for key, stats in ordered_groups:
-            suffix = summary_suffix(stats)
-            print(f"{row_prefix}{key}: entries={stats['entries']} messages={stats['messages']}{suffix}")
+            print(format_row(key, stats))
         if omitted_group_count > 0:
             print(f"{row_prefix}... {omitted_group_count} more {summary_by} group(s) omitted")
         if summary_no_header and not summary_hide_footer:
