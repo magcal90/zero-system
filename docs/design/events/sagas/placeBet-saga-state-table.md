@@ -9,3 +9,4 @@
 | COMPENSATING | WalletRefundCompleted | CANCELLED | End saga |
 
 Timeout: 15 seconds for wallet and pool confirmations.
+Pool confirmation timeout handling: stale `POOL_REGISTERING` / `POOL_REQUESTED` cases enter operator reconciliation first; do not trigger automatic refund unless the accept path has been ruled out.
