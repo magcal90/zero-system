@@ -29,6 +29,7 @@ AUDIT_SUMMARY_BY=""
 AUDIT_SUMMARY_SORT=""
 AUDIT_SUMMARY_TOP=""
 AUDIT_SUMMARY_INCLUDE_LATEST=0
+AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=0
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
 AUDIT_FAIL_IF_FOUND=0
@@ -61,7 +62,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -101,6 +102,7 @@ Notes:
   - audit --summary-sort changes the ordering used by --summary.
   - audit --summary-top limits grouped summary rows after sorting.
   - audit --summary-include-latest prints each group's latest recordedAt timestamp.
+  - audit --summary-hide-global-latest suppresses the trailing Latest entry line.
 EOF
   exit 1
 }
@@ -655,6 +657,9 @@ parse_audit_args() {
       --summary-include-latest)
         AUDIT_SUMMARY_INCLUDE_LATEST=1
         ;;
+      --summary-hide-global-latest)
+        AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=1
+        ;;
       --csv)
         AUDIT_CSV=1
         ;;
@@ -934,6 +939,7 @@ cmd_audit() {
   AUDIT_SUMMARY_SORT="$AUDIT_SUMMARY_SORT" \
   AUDIT_SUMMARY_TOP="$AUDIT_SUMMARY_TOP" \
   AUDIT_SUMMARY_INCLUDE_LATEST="$AUDIT_SUMMARY_INCLUDE_LATEST" \
+  AUDIT_SUMMARY_HIDE_GLOBAL_LATEST="$AUDIT_SUMMARY_HIDE_GLOBAL_LATEST" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
   AUDIT_MESSAGE_COUNT_ONLY="$AUDIT_MESSAGE_COUNT_ONLY" \
@@ -975,6 +981,7 @@ summary_by = os.environ["AUDIT_SUMMARY_BY"] or "default"
 summary_sort = os.environ["AUDIT_SUMMARY_SORT"] or "key"
 summary_top_raw = os.environ["AUDIT_SUMMARY_TOP"]
 summary_include_latest = os.environ["AUDIT_SUMMARY_INCLUDE_LATEST"] == "1"
+summary_hide_global_latest = os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1"
 
 allowed_summary_by = {"default", "action", "topic", "operator", "target-mode", "repo-revision"}
 if summary_by not in allowed_summary_by:
@@ -1198,6 +1205,8 @@ else:
         print(f"Summary-top: {summary_top_raw}")
     if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_latest:
         print("Summary-include-latest: true")
+    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_hide_global_latest:
+        print("Summary-hide-global-latest: true")
     print("")
 if os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     pass
@@ -1287,7 +1296,8 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         if omitted_group_count > 0:
             print(f"  ... {omitted_group_count} more {summary_by} group(s) omitted")
     print("")
-    print(f"Latest entry: {latest or 'n/a'}")
+    if not summary_hide_global_latest:
+        print(f"Latest entry: {latest or 'n/a'}")
 elif os.environ.get("AUDIT_CSV") == "1":
     columns = [
         "recordedAt",
