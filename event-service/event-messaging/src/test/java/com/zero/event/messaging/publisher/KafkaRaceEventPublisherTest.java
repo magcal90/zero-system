@@ -86,6 +86,7 @@ class KafkaRaceEventPublisherTest {
                 UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc"),
                 UUID.randomUUID(),
                 7,
+                List.of(UUID.fromString("11111111-1111-1111-1111-111111111111")),
                 Instant.parse("2025-02-01T03:00:00Z"),
                 new LifecycleMetadata(null, null)
         );
@@ -95,6 +96,8 @@ class KafkaRaceEventPublisherTest {
         assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
         assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.closed.v1");
         assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceClosedData.class);
+        RaceClosedData payload = (RaceClosedData) recordingPublisher.envelope.payload();
+        assertThat(payload.poolIds()).containsExactly("11111111-1111-1111-1111-111111111111");
     }
 
     @Test

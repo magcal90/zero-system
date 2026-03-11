@@ -1,6 +1,7 @@
 package com.zero.wagering.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
@@ -25,12 +26,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OutboxPublishingWageringEventGatewayTest {
 
     private RecordingOutboxWriter outboxWriter;
+    private RecordingKafkaEventPublisher kafkaEventPublisher;
     private OutboxPublishingWageringEventGateway gateway;
 
     @BeforeEach
     void setUp() {
         outboxWriter = new RecordingOutboxWriter();
-        gateway = new OutboxPublishingWageringEventGateway(outboxWriter);
+        kafkaEventPublisher = new RecordingKafkaEventPublisher();
+        gateway = new OutboxPublishingWageringEventGateway(outboxWriter, kafkaEventPublisher);
     }
 
     @Test
@@ -227,6 +230,8 @@ class OutboxPublishingWageringEventGatewayTest {
         assertThat(outboxWriter.aggregateType).isEqualTo(aggregateType);
         assertThat(outboxWriter.aggregateId).isEqualTo(aggregateId);
         assertThat(outboxWriter.envelope).isSameAs(envelope);
+        assertThat(kafkaEventPublisher.topic).isEqualTo(aggregateType);
+        assertThat(kafkaEventPublisher.envelope).isSameAs(envelope);
     }
 
     private static final class RecordingOutboxWriter extends OutboxMessageWriter {
@@ -242,6 +247,21 @@ class OutboxPublishingWageringEventGatewayTest {
         public void persist(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
             this.aggregateType = aggregateType;
             this.aggregateId = aggregateId;
+            this.envelope = envelope;
+        }
+    }
+
+    private static final class RecordingKafkaEventPublisher extends KafkaEventPublisher {
+        private String topic;
+        private EventEnvelope<?> envelope;
+
+        private RecordingKafkaEventPublisher() {
+            super(null, null);
+        }
+
+        @Override
+        public <T> void publish(String topic, EventEnvelope<T> envelope) {
+            this.topic = topic;
             this.envelope = envelope;
         }
     }

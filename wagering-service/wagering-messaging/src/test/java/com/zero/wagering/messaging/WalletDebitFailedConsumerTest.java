@@ -1,5 +1,7 @@
 package com.zero.wagering.messaging;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
@@ -39,16 +41,19 @@ class WalletDebitFailedConsumerTest {
     private RecordingPlaceBetApplicationService applicationService;
     private WalletDebitFailedConsumer consumer;
     private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
         envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         consumer = new WalletDebitFailedConsumer(
                 sagaRepository,
                 applicationService,
                 envelopeMapper,
+                objectMapper,
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -81,6 +86,23 @@ class WalletDebitFailedConsumerTest {
         );
 
         consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+
+        assertTrue(applicationService.failureCalled);
+        assertEquals("INSUFFICIENT_FUNDS", applicationService.lastReason);
+    }
+
+    @Test
+    void marksSagaAsFailedWhenWalletDebitFailsViaJsonOutbox() throws Exception {
+        BetPlacementSaga saga = sampleSaga();
+        sagaRepository.save(saga);
+
+        WalletDebitFailedData payload = new WalletDebitFailedData(
+                "wallet-1",
+                BigDecimal.valueOf(12.5),
+                saga.ticketId(),
+                "INSUFFICIENT_FUNDS"
+        );
+        consumer.onMessage(walletDebitFailedOutboxPayload(payload, Instant.parse("2025-01-01T00:00:02Z"), "corr-failed-1"));
 
         assertTrue(applicationService.failureCalled);
         assertEquals("INSUFFICIENT_FUNDS", applicationService.lastReason);
@@ -119,6 +141,22 @@ class WalletDebitFailedConsumerTest {
                 null,
                 null
         );
+    }
+
+    private byte[] walletDebitFailedOutboxPayload(WalletDebitFailedData payload, Instant occurredAt, String correlationId) throws Exception {
+        ObjectNode root = objectMapper.createObjectNode();
+        root.put("eventType", "account.wallet.debit-failed.v1");
+        root.put("eventVersion", "v1");
+        root.put("occurredAt", occurredAt.toString());
+        root.put("source", "wallet-service");
+        root.set("payload", objectMapper.valueToTree(payload));
+        root.put("correlationId", correlationId);
+        root.put("producedAt", occurredAt.toString());
+        root.put("partitionKey", correlationId);
+        ObjectNode connectEnvelope = objectMapper.createObjectNode();
+        connectEnvelope.set("schema", objectMapper.createObjectNode());
+        connectEnvelope.set("payload", root);
+        return objectMapper.writeValueAsBytes(connectEnvelope);
     }
 
     private static final class RecordingSagaRepository implements BetPlacementSagaRepository {

@@ -1,5 +1,7 @@
 package com.zero.wallet.messaging;
 
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
+import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -20,6 +22,7 @@ class BetAdjustmentComputedConsumerTest {
 
     private RecordingWalletRectificationService rectificationService;
     private BetAdjustmentComputedConsumer consumer;
+    private ProtobufEnvelopeMapper envelopeMapper;
 
     @BeforeEach
     void setUp() {
@@ -30,7 +33,8 @@ class BetAdjustmentComputedConsumerTest {
                 // no-op for unit test
             }
         };
-        consumer = new BetAdjustmentComputedConsumer(rectificationService, new EnvelopeValidator(), payloadValidator);
+        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        consumer = new BetAdjustmentComputedConsumer(rectificationService, envelopeMapper, new EnvelopeValidator(), payloadValidator);
     }
 
     @Test
@@ -62,7 +66,7 @@ class BetAdjustmentComputedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(rectificationService.lastCommand).isNotNull();
         assertThat(rectificationService.lastCommand.accountId()).isEqualTo("acct-1");
@@ -100,7 +104,7 @@ class BetAdjustmentComputedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(rectificationService.lastCommand).isNull();
     }
@@ -134,7 +138,7 @@ class BetAdjustmentComputedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelope);
+        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
 
         assertThat(rectificationService.lastCommand).isNotNull();
         assertThat(rectificationService.lastCommand.betId()).isEqualTo("bet-legacy");

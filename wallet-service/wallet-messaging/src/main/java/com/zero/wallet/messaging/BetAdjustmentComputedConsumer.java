@@ -2,6 +2,7 @@ package com.zero.wallet.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.KafkaEventConsumer;
+import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -24,21 +25,32 @@ public class BetAdjustmentComputedConsumer extends KafkaEventConsumer<BetAdjustm
     private static final String LEGACY_EVENT_TYPE = "bet-adjustment.computed.v1";
 
     private final WalletRectificationService rectificationService;
+    private final ProtobufEnvelopeMapper envelopeMapper;
 
     public BetAdjustmentComputedConsumer(WalletRectificationService rectificationService,
+                                         ProtobufEnvelopeMapper envelopeMapper,
                                          EnvelopeValidator envelopeValidator,
                                          PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.rectificationService = rectificationService;
+        this.envelopeMapper = envelopeMapper;
     }
 
     @KafkaListener(topics = KafkaTopics.SETTLEMENT_EVENTS, groupId = "wallet-bet-adjustments")
-    public void onMessage(@Payload EventEnvelope<BetAdjustmentComputedData> envelope) {
-        if (!CANONICAL_EVENT_TYPE.equals(envelope.eventType()) && !LEGACY_EVENT_TYPE.equals(envelope.eventType())) {
-            LOGGER.debug("Ignoring settlement event type {}", envelope.eventType());
-            return;
+    public void onMessage(@Payload byte[] payload) {
+        try {
+            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
+            String eventType = proto.getMetadata().getEventType();
+            if (!CANONICAL_EVENT_TYPE.equals(eventType) && !LEGACY_EVENT_TYPE.equals(eventType)) {
+                LOGGER.debug("Ignoring settlement event type {}", eventType);
+                return;
+            }
+            EventEnvelope<BetAdjustmentComputedData> envelope =
+                    envelopeMapper.fromProto(proto, BetAdjustmentComputedData.class);
+            consume(normalizeEventType(envelope));
+        } catch (Exception ex) {
+            LOGGER.error("Failed to deserialize bet adjustment computed event", ex);
         }
-        consume(normalizeEventType(envelope));
     }
 
     @Override

@@ -76,6 +76,7 @@ class PoolRegistrationCoordinatorTest {
         assertThat(eventGateway.lastRegisterAccepted).isNotNull();
         assertThat(eventGateway.lastTotalsUpdated).isNotNull();
         assertThat(projectionWriter.lastView).isNotNull();
+        assertThat(projectionWriter.lastView.raceId()).isEqualTo("race-1");
         assertThat(projectionWriter.lastView.estimatedDividends()).containsKey(1);
         assertThat(pendingRepository.findByBetId("bet-1"))
                 .map(BetPlacedData::status)
@@ -181,6 +182,13 @@ class PoolRegistrationCoordinatorTest {
         public Optional<PoolDefinition> findByPoolId(String poolId) {
             return Optional.ofNullable(store.get(poolId));
         }
+
+        @Override
+        public java.util.List<PoolDefinition> findByRaceId(String raceId) {
+            return store.values().stream()
+                    .filter(definition -> definition.raceId().equals(raceId))
+                    .toList();
+        }
     }
 
     private static final class RecordingPoolEventGateway implements PoolEventGateway {
@@ -243,6 +251,13 @@ class PoolRegistrationCoordinatorTest {
         @Override
         public Optional<BetPlacedData> findByBetId(String betId) {
             return Optional.ofNullable(store.get(betId));
+        }
+
+        @Override
+        public Optional<BetPlacedData> findByTicketId(String ticketId) {
+            return store.values().stream()
+                    .filter(bet -> ticketId.equals(bet.ticketId()))
+                    .findFirst();
         }
 
         @Override

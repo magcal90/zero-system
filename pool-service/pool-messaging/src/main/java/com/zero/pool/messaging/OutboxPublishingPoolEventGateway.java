@@ -1,6 +1,7 @@
 package com.zero.pool.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.bets.BetRejectedData;
@@ -25,9 +26,12 @@ public class OutboxPublishingPoolEventGateway implements PoolEventGateway {
     private static final String AGGREGATE_TYPE_BET_EVENTS = KafkaTopics.POOL_EVENTS;
 
     private final OutboxMessageWriter outboxWriter;
+    private final KafkaEventPublisher kafkaEventPublisher;
 
-    public OutboxPublishingPoolEventGateway(OutboxMessageWriter outboxWriter) {
+    public OutboxPublishingPoolEventGateway(OutboxMessageWriter outboxWriter,
+                                            KafkaEventPublisher kafkaEventPublisher) {
         this.outboxWriter = outboxWriter;
+        this.kafkaEventPublisher = kafkaEventPublisher;
     }
 
     @Override
@@ -38,11 +42,13 @@ public class OutboxPublishingPoolEventGateway implements PoolEventGateway {
     @Override
     public void publishPoolSnapshot(EventEnvelope<PoolSnapshotData> envelope) {
         outboxWriter.persist(AGGREGATE_TYPE_POOL_EVENTS, envelope.payload().poolId(), envelope);
+        kafkaEventPublisher.publish(KafkaTopics.POOL_EVENTS, envelope);
     }
 
     @Override
     public void publishBetRegistered(EventEnvelope<BetRegisteredData> envelope) {
         outboxWriter.persist(AGGREGATE_TYPE_BET_EVENTS, envelope.payload().betId(), envelope);
+        kafkaEventPublisher.publish(KafkaTopics.POOL_EVENTS, envelope);
     }
 
     @Override
@@ -53,15 +59,18 @@ public class OutboxPublishingPoolEventGateway implements PoolEventGateway {
     @Override
     public void publishPoolRegisterAccepted(EventEnvelope<PoolRegisterAcceptedData> envelope) {
         outboxWriter.persist(AGGREGATE_TYPE_POOL_EVENTS, envelope.payload().poolId(), envelope);
+        kafkaEventPublisher.publish(KafkaTopics.POOL_EVENTS, envelope);
     }
 
     @Override
     public void publishPoolRegisterRejected(EventEnvelope<PoolRegisterRejectedData> envelope) {
         outboxWriter.persist(AGGREGATE_TYPE_POOL_EVENTS, envelope.payload().poolId(), envelope);
+        kafkaEventPublisher.publish(KafkaTopics.POOL_EVENTS, envelope);
     }
 
     @Override
     public void publishPoolTotalsUpdated(EventEnvelope<PoolTotalsUpdatedData> envelope) {
         outboxWriter.persist(AGGREGATE_TYPE_POOL_EVENTS, envelope.payload().poolId(), envelope);
+        kafkaEventPublisher.publish(KafkaTopics.POOL_EVENTS, envelope);
     }
 }

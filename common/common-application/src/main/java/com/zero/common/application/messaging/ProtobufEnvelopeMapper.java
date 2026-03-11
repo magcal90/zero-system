@@ -5,6 +5,7 @@ import com.google.protobuf.Message;
 import com.google.protobuf.Timestamp;
 import com.google.type.Money;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.common.domain.events.bets.BetRejectedData;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
@@ -12,9 +13,14 @@ import com.zero.common.domain.events.race.RaceClosedData;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
 import com.zero.common.domain.events.race.RaceRunnerResult;
+import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
+import com.zero.common.domain.events.settlement.BetAdjustmentReason;
+import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
+import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletRefundedData;
+import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
@@ -29,9 +35,13 @@ import com.zero.events.pool.v1.PoolSnapshot;
 import com.zero.events.race.v1.RaceClosed;
 import com.zero.events.race.v1.RaceResultPublished;
 import com.zero.events.race.v1.RaceRunnerResultOrBuilder;
+import com.zero.events.settlement.v1.BetAdjustmentComputed;
 import com.zero.events.wallet.v1.WalletDebited;
+import com.zero.events.wallet.v1.WalletCreditRequested;
+import com.zero.events.wallet.v1.WalletDebitRequested;
 import com.zero.events.wallet.v1.WalletDebitFailed;
 import com.zero.events.wallet.v1.WalletRefunded;
+import com.zero.events.wallet.v1.WalletRefundRequested;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -149,6 +159,9 @@ public class ProtobufEnvelopeMapper {
                 BetRegistered message = protoEnvelope.getPayload().unpack(BetRegistered.class);
                 return fromBetRegistered(message);
             }
+            if (targetType == BetRejectedData.class) {
+                throw new IllegalArgumentException("BetRejectedData does not have a protobuf contract mapping");
+            }
             if (targetType == PoolRegistrationRequestedData.class) {
                 PoolRegisterRequested message = protoEnvelope.getPayload().unpack(PoolRegisterRequested.class);
                 return fromPoolRegisterRequested(message);
@@ -161,6 +174,18 @@ public class ProtobufEnvelopeMapper {
                 WalletDebited message = protoEnvelope.getPayload().unpack(WalletDebited.class);
                 return fromWalletDebited(message);
             }
+            if (targetType == WalletDebitRequestedData.class) {
+                WalletDebitRequested message = protoEnvelope.getPayload().unpack(WalletDebitRequested.class);
+                return fromWalletDebitRequested(message);
+            }
+            if (targetType == WalletCreditRequestedData.class) {
+                WalletCreditRequested message = protoEnvelope.getPayload().unpack(WalletCreditRequested.class);
+                return fromWalletCreditRequested(message);
+            }
+            if (targetType == WalletRefundRequestedData.class) {
+                WalletRefundRequested message = protoEnvelope.getPayload().unpack(WalletRefundRequested.class);
+                return fromWalletRefundRequested(message);
+            }
             if (targetType == WalletDebitFailedData.class) {
                 WalletDebitFailed message = protoEnvelope.getPayload().unpack(WalletDebitFailed.class);
                 return fromWalletDebitFailed(message);
@@ -168,6 +193,10 @@ public class ProtobufEnvelopeMapper {
             if (targetType == WalletRefundedData.class) {
                 WalletRefunded message = protoEnvelope.getPayload().unpack(WalletRefunded.class);
                 return fromWalletRefunded(message);
+            }
+            if (targetType == BetAdjustmentComputedData.class) {
+                BetAdjustmentComputed message = protoEnvelope.getPayload().unpack(BetAdjustmentComputed.class);
+                return fromBetAdjustmentComputed(message);
             }
         } catch (Exception ex) {
             throw new IllegalArgumentException("Unable to unpack payload for " + targetType.getName(), ex);
@@ -308,6 +337,51 @@ public class ProtobufEnvelopeMapper {
         );
     }
 
+    private WalletDebitRequestedData fromWalletDebitRequested(WalletDebitRequested proto) {
+        String currency = proto.hasAmount() ? proto.getAmount().getCurrencyCode() : null;
+        return new WalletDebitRequestedData(
+                proto.getRequestId(),
+                proto.getWalletId(),
+                proto.getAccountId(),
+                proto.hasAmount() ? fromMoney(proto.getAmount()) : null,
+                emptyToNull(currency),
+                proto.getReferenceId(),
+                proto.getReasonCode(),
+                proto.hasRequestedAt() ? fromTimestamp(proto.getRequestedAt()) : Instant.EPOCH,
+                emptyToNull(proto.getCorrelationId())
+        );
+    }
+
+    private WalletCreditRequestedData fromWalletCreditRequested(WalletCreditRequested proto) {
+        String currency = proto.hasAmount() ? proto.getAmount().getCurrencyCode() : null;
+        return new WalletCreditRequestedData(
+                proto.getRequestId(),
+                emptyToNull(proto.getWalletId()),
+                emptyToNull(proto.getAccountId()),
+                proto.hasAmount() ? fromMoney(proto.getAmount()) : null,
+                emptyToNull(currency),
+                proto.getReferenceId(),
+                proto.getReasonCode(),
+                proto.hasRequestedAt() ? fromTimestamp(proto.getRequestedAt()) : Instant.EPOCH,
+                emptyToNull(proto.getCorrelationId())
+        );
+    }
+
+    private WalletRefundRequestedData fromWalletRefundRequested(WalletRefundRequested proto) {
+        String currency = proto.hasAmount() ? proto.getAmount().getCurrencyCode() : null;
+        return new WalletRefundRequestedData(
+                proto.getRequestId(),
+                emptyToNull(proto.getWalletId()),
+                emptyToNull(proto.getAccountId()),
+                proto.hasAmount() ? fromMoney(proto.getAmount()) : null,
+                emptyToNull(currency),
+                proto.getReferenceId(),
+                proto.getReasonCode(),
+                proto.hasRequestedAt() ? fromTimestamp(proto.getRequestedAt()) : Instant.EPOCH,
+                emptyToNull(proto.getCorrelationId())
+        );
+    }
+
     private WalletDebitFailedData fromWalletDebitFailed(WalletDebitFailed proto) {
         return new WalletDebitFailedData(
                 proto.getWalletId(),
@@ -329,6 +403,33 @@ public class ProtobufEnvelopeMapper {
                 proto.getReferenceId(),
                 emptyToNull(proto.getReasonCode()),
                 proto.hasOccurredAt() ? fromTimestamp(proto.getOccurredAt()) : null
+        );
+    }
+
+    private BetAdjustmentComputedData fromBetAdjustmentComputed(BetAdjustmentComputed proto) {
+        String currency = proto.hasDelta()
+                ? proto.getDelta().getCurrencyCode()
+                : proto.hasNewPayout()
+                ? proto.getNewPayout().getCurrencyCode()
+                : proto.hasOldPayout()
+                ? proto.getOldPayout().getCurrencyCode()
+                : null;
+        return new BetAdjustmentComputedData(
+                proto.getBetId(),
+                emptyToNull(proto.getTicketId()),
+                emptyToNull(proto.getAccountId()),
+                proto.getRaceId(),
+                proto.getPoolId(),
+                proto.getFromDividendVersion(),
+                proto.getToDividendVersion(),
+                proto.hasOldPayout() ? fromMoney(proto.getOldPayout()) : BigDecimal.ZERO,
+                proto.hasNewPayout() ? fromMoney(proto.getNewPayout()) : BigDecimal.ZERO,
+                proto.hasDelta() ? fromMoney(proto.getDelta()) : BigDecimal.ZERO,
+                fromAdjustmentReason(proto.getReason()),
+                proto.hasOccurredAt() ? fromTimestamp(proto.getOccurredAt()) : Instant.EPOCH,
+                emptyToNull(currency),
+                emptyToNull(proto.getPayoutChannel()),
+                emptyToNull(proto.getBettorFinality())
         );
     }
 
@@ -393,6 +494,14 @@ public class ProtobufEnvelopeMapper {
 
     private String fromChannel(com.zero.common.v1.Channel channel) {
         return channel == com.zero.common.v1.Channel.CHANNEL_UNSPECIFIED ? null : channel.name();
+    }
+
+    private BetAdjustmentReason fromAdjustmentReason(BetAdjustmentComputed.AdjustmentReason reason) {
+        return switch (reason) {
+            case RESULT_RECTIFIED -> BetAdjustmentReason.RESULT_RECTIFIED;
+            case OTHER -> BetAdjustmentReason.OTHER;
+            case ADJUSTMENT_REASON_UNSPECIFIED, UNRECOGNIZED -> BetAdjustmentReason.OTHER;
+        };
     }
 
     private BetPoolType parsePoolType(String value) {

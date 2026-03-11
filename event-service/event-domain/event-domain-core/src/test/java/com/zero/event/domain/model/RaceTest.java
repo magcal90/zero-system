@@ -58,7 +58,8 @@ class RaceTest {
 
     @Test
     void closingRaceFromOpenEmitsEvent() {
-        Race race = raceWithPool(Pool.draft(UUID.randomUUID(), "WIN"));
+        Pool pool = Pool.draft(UUID.randomUUID(), "WIN");
+        Race race = raceWithPool(pool);
         race.pullDomainEvents();
         race.open(Instant.now(), LifecycleMetadata.empty());
         race.pullDomainEvents();
@@ -66,7 +67,13 @@ class RaceTest {
         race.close(Instant.now(), LifecycleMetadata.empty());
 
         assertThat(race.status()).isEqualTo(RaceStatus.CLOSED);
-        assertThat(race.pullDomainEvents().stream().anyMatch(RaceClosedEvent.class::isInstance)).isTrue();
+        List<?> events = race.pullDomainEvents();
+        assertThat(events.stream().anyMatch(RaceClosedEvent.class::isInstance)).isTrue();
+        RaceClosedEvent closed = (RaceClosedEvent) events.stream()
+                .filter(RaceClosedEvent.class::isInstance)
+                .findFirst()
+                .orElseThrow();
+        assertThat(closed.poolIds()).containsExactly(pool.poolId());
     }
 
     @Test

@@ -177,6 +177,13 @@ public class PoolRegistrationCoordinatorBenchmark {
         }
 
         @Override
+        public Optional<BetPlacedData> findByTicketId(String ticketId) {
+            return store.values().stream()
+                    .filter(bet -> ticketId.equals(bet.ticketId()))
+                    .findFirst();
+        }
+
+        @Override
         public void delete(String betId) {
             store.remove(betId);
         }

@@ -106,7 +106,7 @@ public class PoolRegistrationCoordinator {
 
         pendingBetRepository.save(withStatus(trackedBet, "REGISTERED"));
 
-        projectionWriter.write(buildOddsView(snapshot));
+        projectionWriter.write(buildOddsView(snapshot, definition));
     }
 
     private void reject(BetPlacedData betPlaced, BetRejectedReason reason, String description) {
@@ -227,7 +227,7 @@ public class PoolRegistrationCoordinator {
                 .toList();
     }
 
-    private PoolOddsView buildOddsView(PoolSnapshot snapshot) {
+    private PoolOddsView buildOddsView(PoolSnapshot snapshot, PoolDefinition definition) {
         BigDecimal gross = snapshot.totalStake();
         BigDecimal commissionRate = snapshot.commissionRate();
         BigDecimal net = commissionRate == null
@@ -240,9 +240,12 @@ public class PoolRegistrationCoordinator {
                 dividends.put(selection, dividend);
             }
         });
+        String raceId = snapshot.raceId() != null && !snapshot.raceId().isBlank()
+                ? snapshot.raceId()
+                : definition.raceId();
         return new PoolOddsView(
                 snapshot.poolId(),
-                snapshot.raceId(),
+                raceId,
                 snapshot.poolType(),
                 gross,
                 net,

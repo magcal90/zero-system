@@ -162,7 +162,7 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
         if (event instanceof RaceClosedEvent closed) {
             RaceClosedData payload = new RaceClosedData(
                     closed.raceId().toString(),
-                    List.of(),
+                    closed.poolIds().stream().map(UUID::toString).toList(),
                     closed.occurredAt(),
                     "RACE_CLOSED"
             );

@@ -3,7 +3,6 @@ package com.zero.wallet.dataaccess;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
@@ -29,12 +28,10 @@ public class OutboxEventEntity {
     @Column(name = "topic", nullable = false)
     private String topic;
 
-    @Lob
-    @Column(name = "payload", nullable = false)
+    @Column(name = "payload", nullable = false, columnDefinition = "text")
     private String payload;
 
-    @Lob
-    @Column(name = "headers")
+    @Column(name = "headers", columnDefinition = "text")
     private String headers;
 
     @Column(name = "created_at", nullable = false)

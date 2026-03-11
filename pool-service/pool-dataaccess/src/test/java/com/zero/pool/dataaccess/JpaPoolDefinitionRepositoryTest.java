@@ -39,6 +39,7 @@ class JpaPoolDefinitionRepositoryTest {
         PoolDefinition loaded = repository.findByPoolId("pool-1").orElseThrow();
         assertThat(loaded.poolId()).isEqualTo("pool-1");
         assertThat(loaded.poolType()).isEqualTo(BetPoolType.WIN);
+        assertThat(repository.findByRaceId("race-1")).extracting(PoolDefinition::poolId).containsExactly("pool-1");
 
         loaded.updateCommission(new BigDecimal("0.15"));
         repository.save(loaded);

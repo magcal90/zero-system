@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -48,6 +49,13 @@ class PoolManagementServiceTest {
         @Override
         public Optional<PoolDefinition> findByPoolId(String poolId) {
             return Optional.ofNullable(store.get(poolId));
+        }
+
+        @Override
+        public List<PoolDefinition> findByRaceId(String raceId) {
+            return store.values().stream()
+                    .filter(definition -> definition.raceId().equals(raceId))
+                    .toList();
         }
     }
 }

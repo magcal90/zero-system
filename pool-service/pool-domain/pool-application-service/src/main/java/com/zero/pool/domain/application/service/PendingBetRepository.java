@@ -10,5 +10,7 @@ public interface PendingBetRepository {
 
     Optional<BetPlacedData> findByBetId(String betId);
 
+    Optional<BetPlacedData> findByTicketId(String ticketId);
+
     void delete(String betId);
 }
