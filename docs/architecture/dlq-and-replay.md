@@ -93,6 +93,7 @@ Behavior:
 - Headerless summaries print a compact `Summary groups total:` footer instead of the full audit preamble.
 - `audit --summary-hide-global-latest` suppresses the trailing global latest line.
 - When `--summary-top` truncates output, the summary reports how many groups were omitted.
+- When summary thresholds remove groups before rendering, the summary reports how many groups were filtered out by those thresholds.
 - Summary output now includes a `groups shown: X of Y` line for each grouped section.
 - `audit --csv` prints filtered entries as CSV for quick export.
 - `audit --count-only` prints only the matched entry count for shell checks.
