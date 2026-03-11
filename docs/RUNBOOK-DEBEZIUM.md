@@ -95,6 +95,19 @@ For the bounded local happy path, use:
 ./scripts/check_event_pipeline.sh --int001
 ```
 
+For the full local runtime/dev MVP smoke path, use:
+```bash
+./scripts/verify_runtime_mvp.sh
+```
+
+This runs:
+- `./scripts/run_int001_happy_path.sh`
+- `./scripts/check_event_pipeline.sh --int001`
+- `./scripts/debug_system.sh --int001`
+- `./scripts/reconcile_pool_requested_sagas.sh --int001`
+
+Use `--skip-happy-path` when the local stack is already up and you only want to re-run the bounded diagnostics.
+
 `--int001` enables strict checks for the INT-001 topic subset and fails if:
 - required Debezium connectors are not `RUNNING`
 - expected `.dlq` topics are missing

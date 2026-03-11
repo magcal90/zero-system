@@ -40,6 +40,18 @@ Run:
 ./scripts/run_int001_happy_path.sh
 ```
 
+For the broader runtime/dev MVP smoke check, run:
+
+```bash
+./scripts/verify_runtime_mvp.sh
+```
+
+That wrapper:
+- executes the INT-001 happy path from a clean local stack
+- runs strict Kafka/DLQ health checks for the bounded topic set
+- runs the existing database/artifact debugger
+- prints the stale `POOL_REQUESTED` reconciliation report for the INT-001 identifiers
+
 What the script does:
 1. Starts infra and service subset with `docker compose`, including Kafka Connect.
 2. Waits for Kafka Connect readiness.
@@ -54,6 +66,11 @@ What the script does:
 11. Verifies the race result view reflects the published outcome.
 12. Waits for settlement projection and verifies the winning bet payout.
 13. Verifies wallet shows both the ticket debit and the winning credit/payout, and that the final balance increased above the seeded amount.
+
+The broader `verify_runtime_mvp.sh` wrapper then:
+14. Confirms required Debezium connectors are `RUNNING` and expected `.dlq` topics are present and empty.
+15. Dumps the bounded INT-001 database/artifact diagnostics.
+16. Runs the report-only stale-saga reconciler for the INT-001 identifiers.
 
 Artifacts produced:
 - `/tmp/int001-race.json`
