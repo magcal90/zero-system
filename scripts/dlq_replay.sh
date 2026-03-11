@@ -18,6 +18,7 @@ SOURCE_TOPIC=""
 TARGET_MODE="quarantine"
 TARGET_TOPIC=""
 MATCH_TEXT=""
+SEED_MESSAGE=""
 
 usage() {
   cat <<'EOF' >&2
@@ -25,6 +26,7 @@ Usage:
   scripts/dlq_replay.sh list [--int001] [--strict]
   scripts/dlq_replay.sh sample <dlq-topic> [--match TEXT] [--max-messages N]
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
+  scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -32,6 +34,7 @@ Notes:
   - Original target strips the trailing .dlq suffix.
   - This local tool replays message values only; keys and headers are not preserved.
   - --match performs substring filtering on message values.
+  - seed-test writes a bounded JSON fixture into a local DLQ topic for verification.
 EOF
   exit 1
 }
@@ -91,7 +94,7 @@ topic_exists() {
     --topic "$topic" </dev/null >/dev/null 2>&1
 }
 
-topic_message_count() {
+raw_topic_message_count() {
   local topic="$1"
   docker compose exec -T kafka /opt/kafka/bin/kafka-get-offsets.sh \
     --bootstrap-server "$BOOTSTRAP_SERVER" \
@@ -110,6 +113,23 @@ for line in sys.stdin:
         pass
 print(total)
 '
+}
+
+topic_message_count() {
+  local topic="$1"
+  local attempt
+  local count
+  local max_count=0
+
+  for attempt in 1 2 3; do
+    count="$(raw_topic_message_count "$topic")"
+    if [[ "$count" -gt "$max_count" ]]; then
+      max_count="$count"
+    fi
+    sleep 1
+  done
+
+  printf '%s\n' "$max_count"
 }
 
 resolve_target_topic() {
@@ -144,6 +164,39 @@ ensure_topic() {
     --topic "$topic" \
     --partitions 3 \
     --replication-factor 1 </dev/null >/dev/null
+
+  wait_for_topic "$topic"
+}
+
+wait_for_topic() {
+  local topic="$1"
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if topic_exists "$topic"; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  printf 'Topic did not become visible: %s\n' "$topic" >&2
+  exit 1
+}
+
+wait_for_minimum_count() {
+  local topic="$1"
+  local expected_min="$2"
+  local attempt
+  local count
+  for attempt in 1 2 3 4 5; do
+    count="$(topic_message_count "$topic")"
+    if [[ "$count" -ge "$expected_min" ]]; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  printf 'Topic %s did not reach expected message count %s\n' "$topic" "$expected_min" >&2
+  exit 1
 }
 
 consume_topic() {
@@ -155,6 +208,13 @@ consume_topic() {
     --from-beginning \
     --timeout-ms 2000 \
     --max-messages "$max_messages" </dev/null 2>/dev/null || true
+}
+
+produce_file_to_topic() {
+  local topic="$1"
+  local input_file="$2"
+  docker compose exec -T kafka bash -lc \
+    "/opt/kafka/bin/kafka-console-producer.sh --bootstrap-server '$BOOTSTRAP_SERVER' --topic '$topic' >/dev/null" < "$input_file"
 }
 
 collect_messages() {
@@ -307,6 +367,58 @@ parse_replay_args() {
   done
 }
 
+parse_seed_args() {
+  [[ $# -ge 1 ]] || usage
+  SOURCE_TOPIC="$1"
+  shift
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --message)
+        shift
+        [[ $# -gt 0 ]] || usage
+        SEED_MESSAGE="$1"
+        ;;
+      *)
+        usage
+        ;;
+    esac
+    shift
+  done
+}
+
+default_seed_message() {
+  python3 - <<'PY'
+import json
+import uuid
+
+payload = {
+    "eventType": "account.wallet.credit.requested.v1",
+    "eventVersion": "v1",
+    "occurredAt": "2026-03-11T23:59:00Z",
+    "source": "dlq-replay-test",
+    "payload": {
+        "requestId": f"seed-{uuid.uuid4()}",
+        "walletId": "acct-seed-1",
+        "accountId": "acct-seed-1",
+        "amount": 8.0,
+        "currency": "HKD",
+        "referenceId": "bet-seed-1",
+        "reason": "DLQ_REPLAY_TEST",
+        "requestedAt": "2026-03-11T23:59:00Z",
+        "correlationId": "manual-corr-seed-1",
+    },
+    "correlationId": "manual-corr-seed-1",
+    "producedAt": "2026-03-11T23:59:00Z",
+    "partitionKey": "acct-seed-1",
+    "metadata": {
+        "seed": "true",
+        "purpose": "dlq-replay-test",
+    },
+}
+print(json.dumps(payload, separators=(",", ":")))
+PY
+}
+
 cmd_list() {
   local failures=0
   local topic
@@ -371,6 +483,7 @@ cmd_replay() {
   local raw_file
   local filtered_file
   local filtered_count
+  local target_count_before
 
   if ! topic_exists "$SOURCE_TOPIC"; then
     printf 'Topic not found: %s\n' "$SOURCE_TOPIC" >&2
@@ -428,11 +541,40 @@ cmd_replay() {
     return 0
   fi
 
+  target_count_before=0
   ensure_topic "$TARGET_TOPIC"
-  docker compose exec -T kafka bash -lc \
-    "/opt/kafka/bin/kafka-console-producer.sh --bootstrap-server '$BOOTSTRAP_SERVER' --topic '$TARGET_TOPIC' >/dev/null" < "$filtered_file"
+  target_count_before="$(topic_message_count "$TARGET_TOPIC")"
+  produce_file_to_topic "$TARGET_TOPIC" "$filtered_file"
+  wait_for_minimum_count "$TARGET_TOPIC" "$((target_count_before + filtered_count))"
   printf '[PASS] Replayed %s message(s) from %s to %s\n' "$filtered_count" "$SOURCE_TOPIC" "$TARGET_TOPIC"
   cleanup_temp_files "$raw_file" "$filtered_file"
+}
+
+cmd_seed_test() {
+  local seed_file
+  local seed_count
+  local topic_count_before
+
+  if [[ "$SOURCE_TOPIC" != *.dlq ]]; then
+    printf 'seed-test expects a .dlq topic, got %s\n' "$SOURCE_TOPIC" >&2
+    exit 1
+  fi
+
+  seed_file="$(mktemp)"
+  if [[ -n "$SEED_MESSAGE" ]]; then
+    printf '%s\n' "$SEED_MESSAGE" > "$seed_file"
+  else
+    default_seed_message > "$seed_file"
+  fi
+
+  topic_count_before=0
+  ensure_topic "$SOURCE_TOPIC"
+  topic_count_before="$(topic_message_count "$SOURCE_TOPIC")"
+  produce_file_to_topic "$SOURCE_TOPIC" "$seed_file"
+  seed_count="$(file_message_count "$seed_file")"
+  wait_for_minimum_count "$SOURCE_TOPIC" "$((topic_count_before + seed_count))"
+  printf '[PASS] Seeded %s message(s) into %s\n' "$seed_count" "$SOURCE_TOPIC"
+  cleanup_temp_files "$seed_file"
 }
 
 main() {
@@ -456,6 +598,10 @@ main() {
     replay)
       parse_replay_args "$@"
       cmd_replay
+      ;;
+    seed-test)
+      parse_seed_args "$@"
+      cmd_seed_test
       ;;
     *)
       usage

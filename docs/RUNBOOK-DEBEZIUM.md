@@ -116,6 +116,16 @@ Notes:
 - `--match <text>` narrows sampling or replay to messages containing a known identifier.
 - This helper is intended for local diagnostics and republishes message values only.
 
+For end-to-end local verification against a non-empty DLQ, prefer a temporary dev-only topic:
+```bash
+./scripts/dlq_replay.sh seed-test zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.devtest.dlq --match manual-corr-seed-1 --max-messages 5
+./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.devtest.dlq --to quarantine --match manual-corr-seed-1 --max-messages 5 --execute
+./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.devtest.dlq.quarantine --match manual-corr-seed-1 --max-messages 5
+```
+
+This keeps the expected `.dlq` topics used by strict health checks empty while replay behavior is being validated.
+
 ## 6) Connector management scripts
 ```bash
 ./infra/debezium/scripts/register-wallet-connector.sh
