@@ -30,6 +30,7 @@ AUDIT_UNTIL=""
 AUDIT_FAIL_IF_FOUND=0
 AUDIT_CSV=0
 AUDIT_COUNT_ONLY=0
+AUDIT_LAST_HOURS=""
 
 usage() {
   cat <<'EOF' >&2
@@ -39,7 +40,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--summary] [--csv] [--count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--summary] [--csv] [--count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -56,6 +57,7 @@ Notes:
   - audit --count-only prints only the matched entry count.
   - audit --since filters by recordedAt timestamp.
   - audit --until filters by an upper recordedAt timestamp bound.
+  - audit --last-hours derives a recent time window without typing timestamps.
   - audit --fail-if-found exits non-zero when any filtered entries remain.
 EOF
   exit 1
@@ -345,7 +347,7 @@ append_audit_entry() {
   REPO_REVISION="$repo_revision" \
   OPERATOR_NAME="$operator_name" \
   python3 - <<'PY'
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import json
 import os
@@ -514,6 +516,11 @@ parse_audit_args() {
         shift
         [[ $# -gt 0 ]] || usage
         AUDIT_UNTIL="$1"
+        ;;
+      --last-hours)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_LAST_HOURS="$1"
         ;;
       --summary)
         AUDIT_SUMMARY=1
@@ -774,9 +781,10 @@ cmd_audit() {
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
   AUDIT_SINCE="$AUDIT_SINCE" \
   AUDIT_UNTIL="$AUDIT_UNTIL" \
+  AUDIT_LAST_HOURS="$AUDIT_LAST_HOURS" \
   AUDIT_FAIL_IF_FOUND="$AUDIT_FAIL_IF_FOUND" \
   python3 - <<'PY'
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import json
 import os
@@ -788,6 +796,7 @@ action_filter = os.environ["AUDIT_ACTION_FILTER"]
 topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
 since_filter = os.environ["AUDIT_SINCE"]
 until_filter = os.environ["AUDIT_UNTIL"]
+last_hours_filter = os.environ["AUDIT_LAST_HOURS"]
 
 def parse_timestamp(value: str | None, label: str):
     if not value:
@@ -804,6 +813,20 @@ def parse_timestamp(value: str | None, label: str):
 
 since_dt = parse_timestamp(since_filter, "--since")
 until_dt = parse_timestamp(until_filter, "--until")
+if last_hours_filter:
+    try:
+        last_hours = float(last_hours_filter)
+    except ValueError:
+        print(f"Invalid --last-hours value: {last_hours_filter}", file=sys.stderr)
+        sys.exit(1)
+    if last_hours < 0:
+        print(f"Invalid --last-hours value: {last_hours_filter}", file=sys.stderr)
+        sys.exit(1)
+    if since_dt is not None or until_dt is not None:
+        print("Cannot combine --last-hours with --since or --until.", file=sys.stderr)
+        sys.exit(1)
+    until_dt = datetime.now(timezone.utc)
+    since_dt = until_dt - timedelta(hours=last_hours)
 
 entries = []
 with path.open("r", encoding="utf-8", errors="ignore") as handle:
@@ -850,11 +873,13 @@ elif True:
         print(f"Action filter: {action_filter}")
     if topic_filter:
         print(f"Topic filter: {topic_filter}")
-    if since_filter:
-        print(f"Since filter: {since_filter}")
-    if until_filter:
-        print(f"Until filter: {until_filter}")
-    print("")
+if since_filter:
+    print(f"Since filter: {since_filter}")
+if until_filter:
+    print(f"Until filter: {until_filter}")
+if last_hours_filter:
+    print(f"Last-hours filter: {last_hours_filter}")
+print("")
 if os.environ.get("AUDIT_COUNT_ONLY") == "1":
     pass
 elif os.environ.get("AUDIT_SUMMARY") == "1":

@@ -73,6 +73,7 @@ Behavior:
 - `audit --count-only` prints only the matched entry count for shell checks.
 - `audit --since <ISO-8601>` filters entries to a recent time window.
 - `audit --until <ISO-8601>` adds an upper bound for time-window filtering.
+- `audit --last-hours <N>` derives a recent time window without typing timestamps.
 - `audit --fail-if-found` exits non-zero when matching entries exist.
 - Audit entries include the local repo revision and operator username for provenance.
 
@@ -101,6 +102,7 @@ Inspect the local audit trail with:
 tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --limit 20
 ./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh audit --last-hours 4 --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --until 2026-03-12T01:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --csv --limit 20

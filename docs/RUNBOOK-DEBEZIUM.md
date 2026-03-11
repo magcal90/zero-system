@@ -136,6 +136,7 @@ Inspect recent replay decisions locally with:
 tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --limit 20
 ./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh audit --last-hours 4 --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --until 2026-03-12T01:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --csv --limit 20
