@@ -45,3 +45,25 @@ These checks derive expected topics from `docs/contracts/events/event-catalog.ya
 - connector health
 - expected `.dlq` topic existence
 - whether any expected `.dlq` topic has accumulated messages
+
+## Local Replay Tooling
+Use the local replay helper for bounded operator recovery flows:
+
+```bash
+./scripts/dlq_replay.sh list --strict
+./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.dlq --max-messages 5
+./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.dlq --to quarantine --max-messages 10
+./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.dlq --to original --max-messages 10 --execute
+```
+
+Behavior:
+- `list` reports expected DLQ topic existence and message counts.
+- `sample` prints a bounded sample from a specific DLQ topic.
+- `replay` is dry-run by default; `--execute` is required to actually publish messages.
+- `--to quarantine` targets `<dlq-topic>.quarantine`.
+- `--to original` strips the trailing `.dlq` suffix and republishes to the original topic.
+
+Local-only limitation:
+- The helper replays **message values only**.
+- Kafka keys and headers are not preserved by this bounded local tool.
+- Use it for local diagnostics and developer recovery only, not as a production replay mechanism.
