@@ -69,6 +69,7 @@ AUDIT_HAS_TARGET_TOPIC_FILTER=""
 AUDIT_HAS_MATCH_TEXT_FILTER=""
 AUDIT_HAS_SEED_KEY_FILTER=""
 AUDIT_SUMMARY_INCLUDE_SHARE=0
+AUDIT_SUMMARY_JSON=0
 
 usage() {
   cat <<'EOF' >&2
@@ -78,7 +79,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-min-entries N] [--summary-max-entries N] [--summary-min-messages N] [--summary-max-messages N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-include-share] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-separator TEXT] [--summary-plain-values] [--summary-value-delimiter TEXT] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-json] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-min-entries N] [--summary-max-entries N] [--summary-min-messages N] [--summary-max-messages N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-include-share] [--summary-no-header] [--summary-hide-footer] [--summary-hide-group-counts] [--summary-hide-title] [--summary-hide-breaks] [--summary-hide-indent] [--summary-separator TEXT] [--summary-plain-values] [--summary-value-delimiter TEXT] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -91,6 +92,7 @@ Notes:
   - Successful execute-mode writes append a local audit record to $DLQ_REPLAY_AUDIT_FILE or /tmp/zero-dlq-replay-audit.ndjson.
   - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
   - audit --summary prints grouped counts instead of raw entries.
+  - audit --summary-json prints grouped summary output as JSON.
   - audit --csv prints filtered entries as CSV with a header row.
   - audit --count-only prints only the matched entry count.
   - audit --message-count-only prints only the summed messageCount across matched entries.
@@ -671,6 +673,10 @@ parse_audit_args() {
       --summary)
         AUDIT_SUMMARY=1
         ;;
+      --summary-json)
+        AUDIT_SUMMARY=1
+        AUDIT_SUMMARY_JSON=1
+        ;;
       --summary-by)
         shift
         [[ $# -gt 0 ]] || usage
@@ -1027,6 +1033,7 @@ cmd_audit() {
   AUDIT_OPERATOR_FILTER="$AUDIT_OPERATOR_FILTER" \
   AUDIT_REVISION_FILTER="$AUDIT_REVISION_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
+  AUDIT_SUMMARY_JSON="$AUDIT_SUMMARY_JSON" \
   AUDIT_SUMMARY_BY="$AUDIT_SUMMARY_BY" \
   AUDIT_SUMMARY_SORT="$AUDIT_SUMMARY_SORT" \
   AUDIT_SUMMARY_TOP="$AUDIT_SUMMARY_TOP" \
@@ -1066,6 +1073,7 @@ import sys
 
 path = Path(os.environ["AUDIT_FILE"])
 limit = int(os.environ["AUDIT_LIMIT"])
+summary_json = os.environ["AUDIT_SUMMARY_JSON"] == "1"
 action_filter = os.environ["AUDIT_ACTION_FILTER"]
 topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
 source_topic_filter = os.environ["AUDIT_SOURCE_TOPIC_FILTER"]
@@ -1280,6 +1288,9 @@ if os.environ.get("AUDIT_OLDEST") == "1" and entries:
 if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ.get("AUDIT_CSV") == "1":
     print("Cannot use --summary and --csv together.", file=sys.stderr)
     sys.exit(1)
+if summary_json and os.environ.get("AUDIT_CSV") == "1":
+    print("Cannot use --summary-json with --csv.", file=sys.stderr)
+    sys.exit(1)
 if os.environ.get("AUDIT_COUNT_ONLY") == "1" and os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     print("Cannot use --count-only with --message-count-only.", file=sys.stderr)
     sys.exit(1)
@@ -1293,7 +1304,7 @@ if os.environ.get("AUDIT_COUNT_ONLY") == "1":
 elif os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     print(sum(int(entry.get("messageCount") or 0) for entry in entries))
 else:
-    if not (os.environ.get("AUDIT_SUMMARY") == "1" and summary_no_header):
+    if not ((os.environ.get("AUDIT_SUMMARY") == "1" and summary_no_header) or summary_json):
         print(f"Audit file: {path}")
         print(f"Entries shown: {len(entries)}")
         if action_filter:
@@ -1461,6 +1472,95 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             items = items[:summary_top]
         truncated_groups = eligible_groups - len(items)
         return items, eligible_groups, original_total_groups, filtered_out_groups, truncated_groups
+
+    def summary_row_dict(label, stats):
+        row = {
+            "key": label,
+            "entries": stats["entries"],
+            "messages": stats["messages"],
+        }
+        if summary_include_latest:
+            row["latest"] = stats.get("latest") or "n/a"
+        if summary_include_oldest:
+            row["oldest"] = stats.get("oldest") or "n/a"
+        if summary_include_span:
+            row["span"] = f"{stats.get('oldest') or 'n/a'}..{stats.get('latest') or 'n/a'}"
+        if summary_include_share:
+            row["entrySharePct"] = round(0.0 if total_entries == 0 else (stats["entries"] / total_entries) * 100.0, 1)
+            row["messageSharePct"] = round(0.0 if total_messages == 0 else (stats["messages"] / total_messages) * 100.0, 1)
+        return row
+
+    if summary_json:
+        payload = {
+            "summaryBy": summary_by,
+            "summarySort": summary_sort,
+            "entriesShown": len(entries),
+            "latestEntry": latest or "n/a",
+        }
+        if summary_top is not None:
+            payload["summaryTop"] = summary_top
+        if summary_min_entries is not None:
+            payload["summaryMinEntries"] = summary_min_entries
+        if summary_max_entries is not None:
+            payload["summaryMaxEntries"] = summary_max_entries
+        if summary_min_messages is not None:
+            payload["summaryMinMessages"] = summary_min_messages
+        if summary_max_messages is not None:
+            payload["summaryMaxMessages"] = summary_max_messages
+        if summary_by == "default":
+            action_counts = {}
+            topic_counts = {}
+            for entry in entries:
+                action = entry.get("action") or "unknown"
+                message_count = int(entry.get("messageCount") or 0)
+                recorded_at = entry.get("recordedAt")
+                action_stats = action_counts.setdefault(action, {"entries": 0, "messages": 0, "latest": None, "oldest": None})
+                action_stats["entries"] += 1
+                action_stats["messages"] += message_count
+                if recorded_at and (action_stats["latest"] is None or recorded_at > action_stats["latest"]):
+                    action_stats["latest"] = recorded_at
+                if recorded_at and (action_stats["oldest"] is None or recorded_at < action_stats["oldest"]):
+                    action_stats["oldest"] = recorded_at
+                topic = entry.get("sourceTopic") or entry.get("targetTopic") or "unknown"
+                topic_stats = topic_counts.setdefault(topic, {"entries": 0, "messages": 0, "latest": None, "oldest": None})
+                topic_stats["entries"] += 1
+                topic_stats["messages"] += message_count
+                if recorded_at and (topic_stats["latest"] is None or recorded_at > topic_stats["latest"]):
+                    topic_stats["latest"] = recorded_at
+                if recorded_at and (topic_stats["oldest"] is None or recorded_at < topic_stats["oldest"]):
+                    topic_stats["oldest"] = recorded_at
+            ordered_actions, eligible_action_groups, total_action_groups, filtered_action_groups, omitted_action_groups = ordered_group_items(action_counts)
+            ordered_topics, eligible_topic_groups, total_topic_groups, filtered_topic_groups, omitted_topic_groups = ordered_group_items(topic_counts)
+            payload["sections"] = {
+                "actions": {
+                    "shownGroups": len(ordered_actions),
+                    "eligibleGroups": eligible_action_groups,
+                    "totalGroups": total_action_groups,
+                    "filteredOutGroups": filtered_action_groups,
+                    "omittedGroups": omitted_action_groups,
+                    "rows": [summary_row_dict(label, stats) for label, stats in ordered_actions],
+                },
+                "topics": {
+                    "shownGroups": len(ordered_topics),
+                    "eligibleGroups": eligible_topic_groups,
+                    "totalGroups": total_topic_groups,
+                    "filteredOutGroups": filtered_topic_groups,
+                    "omittedGroups": omitted_topic_groups,
+                    "rows": [summary_row_dict(label, stats) for label, stats in ordered_topics],
+                },
+            }
+        else:
+            ordered_groups, eligible_group_count, total_group_count, filtered_group_count, omitted_group_count = ordered_group_items(group_counts)
+            payload["groups"] = {
+                "shownGroups": len(ordered_groups),
+                "eligibleGroups": eligible_group_count,
+                "totalGroups": total_group_count,
+                "filteredOutGroups": filtered_group_count,
+                "omittedGroups": omitted_group_count,
+                "rows": [summary_row_dict(label, stats) for label, stats in ordered_groups],
+            }
+        print(json.dumps(payload, separators=(",", ":")))
+        sys.exit(0)
 
     if summary_by == "default":
         action_counts = {}
