@@ -78,8 +78,6 @@ WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : wallet-debited
 ZERO_WALLET_EVT_V1 --> POOL_SERVICE : wallet-debited
 ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : wallet-debited
 WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : wallet-credited
-ZERO_WALLET_EVT_V1 --> POOL_SERVICE : wallet-credited
-ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : wallet-credited
 WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : wallet-debit-failed
 ZERO_WALLET_EVT_V1 --> ORCHESTRATOR_SERVICE : wallet-debit-failed
 ZERO_WALLET_EVT_V1 --> POOL_SERVICE : wallet-debit-failed
@@ -89,7 +87,6 @@ ZERO_WALLET_CMD_V1 --> WALLET_SERVICE : wallet-credit-requested
 WAGERING_SERVICE --> ZERO_WALLET_CMD_V1 : wallet-refund-requested
 ZERO_WALLET_CMD_V1 --> WALLET_SERVICE : wallet-refund-requested
 WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : wallet-refunded
-ZERO_WALLET_EVT_V1 --> POOL_SERVICE : wallet-refunded
 ZERO_WALLET_EVT_V1 --> WAGERING_SERVICE : wallet-refunded
 WALLET_SERVICE --> ZERO_WALLET_EVT_V1 : receivable-created
 ZERO_WALLET_EVT_V1 --> POOL_SERVICE : receivable-created

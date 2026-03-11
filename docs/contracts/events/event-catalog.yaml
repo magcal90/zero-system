@@ -1,5 +1,5 @@
 version: 1
-lastUpdated: 2026-03-07
+lastUpdated: 2026-03-12
 envelopeSchema: ../../../common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto
 contracts:
   - eventName: race-opened
@@ -116,7 +116,7 @@ contracts:
     topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: []
-    status: planned
+    status: active
 
   - eventName: wallet-debit-failed
     schemaVersion: 1
@@ -151,8 +151,8 @@ contracts:
     protoMessage: com.zero.events.wallet.v1.WalletRefunded
     topic: zero.wallet.evt.v1
     producer: wallet-service
-    consumers: []
-    status: planned
+    consumers: [wagering-service]
+    status: active
 
   - eventName: receivable-created
     schemaVersion: 1

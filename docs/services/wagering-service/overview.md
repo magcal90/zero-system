@@ -30,7 +30,5 @@
 - **Interim operations:** Monitor stale `POOL_REQUESTED` sagas and run manual refund/recovery runbook.
 
 ### 2) Related cross-service resilience/governance items (tracked)
-- **Settlement rectification activation:** Service doc describes corrected-result supersede/delta flows, but `race-result-corrected` remains `planned` in active catalog.
+- **Settlement rectification activation:** corrected-result contracts are now active in the event catalog; runtime activation still depends on the documented rectification prerequisites and recovery flow.
   - References: [SETTLEMENT-SERVICE.md](../SETTLEMENT-SERVICE.md), [event-catalog.yaml](../../contracts/events/event-catalog.yaml).
-- **Wallet refunded/credited catalog activation:** `wallet-refunded` and `wallet-credited` are still cataloged as `planned`; downstream compensation/read-model usage should be revalidated during next governance pass.
-  - Reference: [event-catalog.yaml](../../contracts/events/event-catalog.yaml).

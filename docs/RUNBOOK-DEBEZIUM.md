@@ -141,6 +141,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --target-mode quarantine
 ./scripts/dlq_replay.sh audit --match-text manual-corr-seed-1
 ./scripts/dlq_replay.sh audit --seed-key acct-seed-1
+./scripts/dlq_replay.sh audit --has-target-topic true --has-match-text true --has-seed-key false
 ./scripts/dlq_replay.sh audit --preserves-keys true --preserves-headers false
 ./scripts/dlq_replay.sh audit --message-count-min 1 --message-count-max 5
 ./scripts/dlq_replay.sh audit --operator magcyh --repo-revision a7695b0
@@ -154,7 +155,38 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --action replay_execute --message-count-only
 ./scripts/dlq_replay.sh audit --action replay_execute --since 2026-03-12T00:00:00Z --fail-if-found
 ./scripts/dlq_replay.sh audit --summary --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --summary-top 3 --limit 50
+./scripts/dlq_replay.sh audit --summary-json --summary-by operator --summary-sort messages --summary-top 3 --limit 50
+./scripts/dlq_replay.sh audit --summary-json --summary-json-pretty --summary-by operator --summary-sort messages --summary-top 3 --limit 50
+./scripts/dlq_replay.sh audit --summary-jsonl --summary-by operator --summary-sort messages --summary-top 3 --limit 50
+./scripts/dlq_replay.sh audit --summary-jsonl --summary-json-pretty --summary-by operator --summary-sort messages --summary-top 3 --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-min-entries 2 --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-max-entries 2 --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-min-messages 5 --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-max-messages 5 --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-latest --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-oldest --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-span --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-share --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --summary-hide-title --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --summary-hide-title --summary-hide-breaks --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --summary-hide-title --summary-hide-breaks --summary-hide-indent --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --summary-hide-title --summary-hide-breaks --summary-hide-indent --summary-separator ';' --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --summary-hide-title --summary-hide-breaks --summary-hide-indent --summary-plain-values --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --summary-hide-footer --summary-hide-group-counts --summary-hide-title --summary-hide-breaks --summary-hide-indent --summary-plain-values --summary-value-delimiter '|' --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-latest --summary-hide-global-latest --limit 50
 ```
+
+When `--summary-top` truncates output, the summary prints how many grouped rows were omitted.
+When summary thresholds remove groups before rendering, the summary prints how many groups were filtered out by those thresholds.
+Summary output also prints `groups shown: X of Y eligible (Z total)` for each grouped section.
+Headerless summary mode prints a compact `Summary groups total:` footer instead of the full audit preamble.
+Headerless summary mode also suppresses the trailing global latest line by default.
 
 ## 6) Connector management scripts
 ```bash
