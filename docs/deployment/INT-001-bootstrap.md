@@ -44,7 +44,7 @@ What the script does:
 1. Starts infra and service subset with `docker compose`, including Kafka Connect.
 2. Waits for Kafka Connect readiness.
 3. Registers the wallet Debezium outbox connector and verifies it is `RUNNING`.
-4. Creates required canonical Kafka topics (idempotent).
+4. Creates required canonical Kafka topics and matching `.dlq` topics (idempotent).
 5. Waits for service health endpoints.
 6. Seeds one wallet account directly in `wallet_service` DB.
 7. Creates and opens one race.
@@ -64,6 +64,9 @@ Artifacts produced:
 - If Kafka Connect is not reachable or the connector is not `RUNNING`:
   - run `docker compose logs connect --tail=200`
   - run `./infra/debezium/scripts/status-wallet-connector.sh`
+- If `./scripts/check_event_pipeline.sh --int001` reports missing DLQ topics:
+  - rerun `./scripts/run_int001_happy_path.sh` to recreate the bounded topic set
+  - verify `docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list | grep '\.dlq$'`
 - If wallet debit/credit is missing:
   - inspect `wallet-service`, `wagering-service`, `pool-service`, `dividend-service`, and `settlement-service` logs.
 - If re-running with the same IDs causes conflicts:

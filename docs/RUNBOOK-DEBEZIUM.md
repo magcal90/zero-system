@@ -85,6 +85,21 @@ Expected output (example):
 {"eventType":"account.wallet.debited.v1","walletId":"wallet-local-1","amount":15.50}
 ```
 
+Check the active topics, connector state, and expected DLQ topics:
+```bash
+./scripts/check_event_pipeline.sh --strict
+```
+
+For the bounded local happy path, use:
+```bash
+./scripts/check_event_pipeline.sh --int001
+```
+
+`--int001` enables strict checks for the INT-001 topic subset and fails if:
+- required Debezium connectors are not `RUNNING`
+- expected `.dlq` topics are missing
+- any expected `.dlq` topic contains messages
+
 ## 6) Connector management scripts
 ```bash
 ./infra/debezium/scripts/register-wallet-connector.sh

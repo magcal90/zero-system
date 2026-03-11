@@ -105,15 +105,25 @@ wait_connect
 echo "[INT-001] Ensuring canonical topics exist..."
 for topic in \
   zero.event.evt.v1 \
+  zero.event.evt.v1.dlq \
   zero.wagering.cmd.v1 \
+  zero.wagering.cmd.v1.dlq \
   zero.wagering.evt.v1 \
+  zero.wagering.evt.v1.dlq \
   zero.pool.cmd.v1 \
+  zero.pool.cmd.v1.dlq \
   zero.pool.evt.v1 \
+  zero.pool.evt.v1.dlq \
   zero.wallet.cmd.v1 \
+  zero.wallet.cmd.v1.dlq \
   zero.wallet.evt.v1 \
+  zero.wallet.evt.v1.dlq \
   zero.dividend.evt.v1 \
+  zero.dividend.evt.v1.dlq \
   zero.settlement.evt.v1 \
-  zero.ticket.evt.v1; do
+  zero.settlement.evt.v1.dlq \
+  zero.ticket.evt.v1 \
+  zero.ticket.evt.v1.dlq; do
   docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
     --bootstrap-server kafka:9092 \
     --create \
