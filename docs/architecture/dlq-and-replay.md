@@ -75,6 +75,7 @@ Behavior:
 - `audit --summary-include-latest` adds each group's latest `recordedAt` to summary rows.
 - `audit --summary-include-oldest` adds each group's earliest `recordedAt` to summary rows.
 - `audit --summary-include-span` adds each group's `oldest..latest` window to summary rows.
+- `audit --summary-no-header` omits the audit metadata preamble for summary output.
 - `audit --summary-hide-global-latest` suppresses the trailing global latest line.
 - When `--summary-top` truncates output, the summary reports how many groups were omitted.
 - Summary output now includes a `groups shown: X of Y` line for each grouped section.
@@ -153,5 +154,6 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-latest --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-oldest --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-span --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-no-header --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-include-latest --summary-hide-global-latest --limit 50
 ```

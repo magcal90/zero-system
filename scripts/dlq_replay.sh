@@ -31,6 +31,7 @@ AUDIT_SUMMARY_TOP=""
 AUDIT_SUMMARY_INCLUDE_LATEST=0
 AUDIT_SUMMARY_INCLUDE_OLDEST=0
 AUDIT_SUMMARY_INCLUDE_SPAN=0
+AUDIT_SUMMARY_NO_HEADER=0
 AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=0
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
@@ -64,7 +65,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-no-header] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -106,6 +107,7 @@ Notes:
   - audit --summary-include-latest prints each group's latest recordedAt timestamp.
   - audit --summary-include-oldest prints each group's earliest recordedAt timestamp.
   - audit --summary-include-span prints each group's oldest..latest window.
+  - audit --summary-no-header omits the audit metadata preamble for summary output.
   - audit --summary-hide-global-latest suppresses the trailing Latest entry line.
 EOF
   exit 1
@@ -667,6 +669,9 @@ parse_audit_args() {
       --summary-include-span)
         AUDIT_SUMMARY_INCLUDE_SPAN=1
         ;;
+      --summary-no-header)
+        AUDIT_SUMMARY_NO_HEADER=1
+        ;;
       --summary-hide-global-latest)
         AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=1
         ;;
@@ -951,6 +956,7 @@ cmd_audit() {
   AUDIT_SUMMARY_INCLUDE_LATEST="$AUDIT_SUMMARY_INCLUDE_LATEST" \
   AUDIT_SUMMARY_INCLUDE_OLDEST="$AUDIT_SUMMARY_INCLUDE_OLDEST" \
   AUDIT_SUMMARY_INCLUDE_SPAN="$AUDIT_SUMMARY_INCLUDE_SPAN" \
+  AUDIT_SUMMARY_NO_HEADER="$AUDIT_SUMMARY_NO_HEADER" \
   AUDIT_SUMMARY_HIDE_GLOBAL_LATEST="$AUDIT_SUMMARY_HIDE_GLOBAL_LATEST" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
@@ -995,6 +1001,7 @@ summary_top_raw = os.environ["AUDIT_SUMMARY_TOP"]
 summary_include_latest = os.environ["AUDIT_SUMMARY_INCLUDE_LATEST"] == "1"
 summary_include_oldest = os.environ["AUDIT_SUMMARY_INCLUDE_OLDEST"] == "1"
 summary_include_span = os.environ["AUDIT_SUMMARY_INCLUDE_SPAN"] == "1"
+summary_no_header = os.environ["AUDIT_SUMMARY_NO_HEADER"] == "1"
 summary_hide_global_latest = os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1"
 
 allowed_summary_by = {"default", "action", "topic", "operator", "target-mode", "repo-revision"}
@@ -1171,61 +1178,64 @@ if os.environ.get("AUDIT_COUNT_ONLY") == "1":
 elif os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     print(sum(int(entry.get("messageCount") or 0) for entry in entries))
 else:
-    print(f"Audit file: {path}")
-    print(f"Entries shown: {len(entries)}")
-    if action_filter:
-        print(f"Action filter: {action_filter}")
-    if topic_filter:
-        print(f"Topic filter: {topic_filter}")
-    if source_topic_filter:
-        print(f"Source-topic filter: {source_topic_filter}")
-    if target_topic_filter:
-        print(f"Target-topic filter: {target_topic_filter}")
-    if target_mode_filter:
-        print(f"Target-mode filter: {target_mode_filter}")
-    if match_text_filter:
-        print(f"Match-text filter: {match_text_filter}")
-    if seed_key_filter:
-        print(f"Seed-key filter: {seed_key_filter}")
-    if has_target_topic_filter:
-        print(f"Has-target-topic filter: {has_target_topic_filter}")
-    if has_match_text_filter:
-        print(f"Has-match-text filter: {has_match_text_filter}")
-    if has_seed_key_filter:
-        print(f"Has-seed-key filter: {has_seed_key_filter}")
-    if preserves_keys_filter:
-        print(f"Preserves-keys filter: {preserves_keys_filter}")
-    if preserves_headers_filter:
-        print(f"Preserves-headers filter: {preserves_headers_filter}")
-    if message_count_min_filter:
-        print(f"Message-count-min filter: {message_count_min_filter}")
-    if message_count_max_filter:
-        print(f"Message-count-max filter: {message_count_max_filter}")
-    if operator_filter:
-        print(f"Operator filter: {operator_filter}")
-    if revision_filter:
-        print(f"Repo-revision filter: {revision_filter}")
-    if since_filter:
-        print(f"Since filter: {since_filter}")
-    if until_filter:
-        print(f"Until filter: {until_filter}")
-    if last_hours_filter:
-        print(f"Last-hours filter: {last_hours_filter}")
-    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_by != "default":
-        print(f"Summary-by: {summary_by}")
-    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_sort != "key":
-        print(f"Summary-sort: {summary_sort}")
-    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_top_raw:
-        print(f"Summary-top: {summary_top_raw}")
-    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_latest:
-        print("Summary-include-latest: true")
-    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_oldest:
-        print("Summary-include-oldest: true")
-    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_span:
-        print("Summary-include-span: true")
-    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_hide_global_latest:
-        print("Summary-hide-global-latest: true")
-    print("")
+    if not (os.environ.get("AUDIT_SUMMARY") == "1" and summary_no_header):
+        print(f"Audit file: {path}")
+        print(f"Entries shown: {len(entries)}")
+        if action_filter:
+            print(f"Action filter: {action_filter}")
+        if topic_filter:
+            print(f"Topic filter: {topic_filter}")
+        if source_topic_filter:
+            print(f"Source-topic filter: {source_topic_filter}")
+        if target_topic_filter:
+            print(f"Target-topic filter: {target_topic_filter}")
+        if target_mode_filter:
+            print(f"Target-mode filter: {target_mode_filter}")
+        if match_text_filter:
+            print(f"Match-text filter: {match_text_filter}")
+        if seed_key_filter:
+            print(f"Seed-key filter: {seed_key_filter}")
+        if has_target_topic_filter:
+            print(f"Has-target-topic filter: {has_target_topic_filter}")
+        if has_match_text_filter:
+            print(f"Has-match-text filter: {has_match_text_filter}")
+        if has_seed_key_filter:
+            print(f"Has-seed-key filter: {has_seed_key_filter}")
+        if preserves_keys_filter:
+            print(f"Preserves-keys filter: {preserves_keys_filter}")
+        if preserves_headers_filter:
+            print(f"Preserves-headers filter: {preserves_headers_filter}")
+        if message_count_min_filter:
+            print(f"Message-count-min filter: {message_count_min_filter}")
+        if message_count_max_filter:
+            print(f"Message-count-max filter: {message_count_max_filter}")
+        if operator_filter:
+            print(f"Operator filter: {operator_filter}")
+        if revision_filter:
+            print(f"Repo-revision filter: {revision_filter}")
+        if since_filter:
+            print(f"Since filter: {since_filter}")
+        if until_filter:
+            print(f"Until filter: {until_filter}")
+        if last_hours_filter:
+            print(f"Last-hours filter: {last_hours_filter}")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_by != "default":
+            print(f"Summary-by: {summary_by}")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_sort != "key":
+            print(f"Summary-sort: {summary_sort}")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_top_raw:
+            print(f"Summary-top: {summary_top_raw}")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_latest:
+            print("Summary-include-latest: true")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_oldest:
+            print("Summary-include-oldest: true")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_include_span:
+            print("Summary-include-span: true")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_no_header:
+            print("Summary-no-header: true")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_hide_global_latest:
+            print("Summary-hide-global-latest: true")
+        print("")
 if os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     pass
 elif os.environ.get("AUDIT_SUMMARY") == "1":
