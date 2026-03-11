@@ -316,9 +316,13 @@ append_audit_entry() {
   local match_text="$5"
   local seed_key="$6"
   local audit_dir
+  local repo_revision
+  local operator_name
 
   audit_dir="$(dirname "$AUDIT_FILE")"
   mkdir -p "$audit_dir"
+  repo_revision="$(git rev-parse --short HEAD 2>/dev/null || printf 'unknown')"
+  operator_name="${USER:-unknown}"
 
   ACTION="$action" \
   SOURCE_TOPIC="$source_topic" \
@@ -328,6 +332,8 @@ append_audit_entry() {
   ENTRY_SEED_KEY="$seed_key" \
   AUDIT_FILE="$AUDIT_FILE" \
   TARGET_MODE="$TARGET_MODE" \
+  REPO_REVISION="$repo_revision" \
+  OPERATOR_NAME="$operator_name" \
   python3 - <<'PY'
 from datetime import datetime, timezone
 from pathlib import Path
@@ -343,6 +349,8 @@ entry = {
     "messageCount": int(os.environ["MESSAGE_COUNT"]),
     "matchText": os.environ["ENTRY_MATCH_TEXT"] or None,
     "seedKey": os.environ["ENTRY_SEED_KEY"] or None,
+    "repoRevision": os.environ["REPO_REVISION"],
+    "operator": os.environ["OPERATOR_NAME"],
     "preservesKeys": True,
     "preservesHeaders": False,
 }

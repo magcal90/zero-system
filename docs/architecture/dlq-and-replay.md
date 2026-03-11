@@ -69,6 +69,7 @@ Behavior:
 - `purge-devtest <topic>` safely resets a dev-only topic containing `.devtest.` so replay verification can restart from an empty topic.
 - `audit` reads the local replay audit file and supports bounded filtering without requiring Kafka.
 - `audit --summary` prints grouped counts by action and topic with the latest recorded timestamp.
+- Audit entries include the local repo revision and operator username for provenance.
 
 Local-only limitation:
 - The helper preserves Kafka keys when present.

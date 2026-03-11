@@ -117,6 +117,7 @@ Notes:
 - This helper is intended for local diagnostics, preserves Kafka keys, and does not preserve headers.
 - Successful `seed-test` and `replay --execute` runs append a local audit record to `/tmp/zero-dlq-replay-audit.ndjson` by default. Override with `DLQ_REPLAY_AUDIT_FILE`.
 - `purge-devtest <topic>` safely resets a topic containing `.devtest.` so replay verification can restart from a clean local topic.
+- Audit entries include the local repo revision and operator username.
 
 For end-to-end local verification against a non-empty DLQ, prefer a temporary dev-only topic:
 ```bash
