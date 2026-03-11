@@ -66,6 +66,7 @@ Behavior:
 - `--to quarantine` targets `<dlq-topic>.quarantine`.
 - `--to original` strips the trailing `.dlq` suffix and republishes to the original topic.
 - Successful `seed-test` and `replay --execute` runs append a local NDJSON audit record to `/tmp/zero-dlq-replay-audit.ndjson` by default. Override with `DLQ_REPLAY_AUDIT_FILE`.
+- `purge-devtest <topic>` safely resets a dev-only topic containing `.devtest.` so replay verification can restart from an empty topic.
 
 Local-only limitation:
 - The helper preserves Kafka keys when present.
@@ -76,6 +77,8 @@ Local-only limitation:
 To validate replay against a non-empty DLQ without polluting the expected runtime DLQ set, use a temporary dev-only topic:
 
 ```bash
+./scripts/dlq_replay.sh purge-devtest zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh purge-devtest zero.wallet.cmd.v1.devtest.dlq.quarantine
 ./scripts/dlq_replay.sh seed-test zero.wallet.cmd.v1.devtest.dlq --key acct-seed-1
 ./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.devtest.dlq --match manual-corr-seed-1 --max-messages 5
 ./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.devtest.dlq --to quarantine --match manual-corr-seed-1 --max-messages 5 --execute

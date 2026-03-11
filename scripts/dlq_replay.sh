@@ -29,6 +29,7 @@ Usage:
   scripts/dlq_replay.sh sample <dlq-topic> [--match TEXT] [--max-messages N]
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
+  scripts/dlq_replay.sh purge-devtest <topic>
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -37,6 +38,7 @@ Notes:
   - This local tool preserves Kafka keys when present; headers are not preserved.
   - --match performs substring filtering on the sampled key/value line.
   - seed-test writes a bounded JSON fixture into a local DLQ topic for verification.
+  - purge-devtest deletes and recreates a dev-only topic containing .devtest. so seeded verification can start cleanly.
   - Successful execute-mode writes append a local audit record to $DLQ_REPLAY_AUDIT_FILE or /tmp/zero-dlq-replay-audit.ndjson.
 EOF
   exit 1
@@ -182,6 +184,20 @@ wait_for_topic() {
   done
 
   printf 'Topic did not become visible: %s\n' "$topic" >&2
+  exit 1
+}
+
+wait_for_topic_absent() {
+  local topic="$1"
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if ! topic_exists "$topic"; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  printf 'Topic did not disappear: %s\n' "$topic" >&2
   exit 1
 }
 
@@ -441,6 +457,11 @@ parse_seed_args() {
   done
 }
 
+parse_purge_args() {
+  [[ $# -eq 1 ]] || usage
+  SOURCE_TOPIC="$1"
+}
+
 default_seed_message() {
   python3 - <<'PY'
 import json
@@ -646,6 +667,25 @@ cmd_seed_test() {
   cleanup_temp_files "$seed_file"
 }
 
+cmd_purge_devtest() {
+  if [[ "$SOURCE_TOPIC" != *".devtest."* ]]; then
+    printf 'purge-devtest only supports topics containing .devtest., got %s\n' "$SOURCE_TOPIC" >&2
+    exit 1
+  fi
+
+  if topic_exists "$SOURCE_TOPIC"; then
+    docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
+      --bootstrap-server "$BOOTSTRAP_SERVER" \
+      --delete \
+      --topic "$SOURCE_TOPIC" </dev/null >/dev/null
+    wait_for_topic_absent "$SOURCE_TOPIC"
+  fi
+
+  ensure_topic "$SOURCE_TOPIC"
+  append_audit_entry "purge_devtest" "$SOURCE_TOPIC" "$SOURCE_TOPIC" 0 "" ""
+  printf '[PASS] Purged and recreated %s\n' "$SOURCE_TOPIC"
+}
+
 main() {
   require_cmd docker
   require_cmd python3
@@ -671,6 +711,10 @@ main() {
     seed-test)
       parse_seed_args "$@"
       cmd_seed_test
+      ;;
+    purge-devtest)
+      parse_purge_args "$@"
+      cmd_purge_devtest
       ;;
     *)
       usage
