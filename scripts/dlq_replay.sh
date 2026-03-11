@@ -802,20 +802,27 @@ if os.environ.get("AUDIT_SUMMARY") == "1":
     latest = None
     for entry in entries:
         action = entry.get("action") or "unknown"
-        action_counts[action] = action_counts.get(action, 0) + 1
+        message_count = int(entry.get("messageCount") or 0)
+        action_stats = action_counts.setdefault(action, {"entries": 0, "messages": 0})
+        action_stats["entries"] += 1
+        action_stats["messages"] += message_count
         topic = entry.get("sourceTopic") or entry.get("targetTopic") or "unknown"
-        topic_counts[topic] = topic_counts.get(topic, 0) + 1
+        topic_stats = topic_counts.setdefault(topic, {"entries": 0, "messages": 0})
+        topic_stats["entries"] += 1
+        topic_stats["messages"] += message_count
         recorded_at = entry.get("recordedAt")
         if recorded_at and (latest is None or recorded_at > latest):
             latest = recorded_at
 
     print("Action counts:")
     for action in sorted(action_counts):
-        print(f"  {action}: {action_counts[action]}")
+        stats = action_counts[action]
+        print(f"  {action}: entries={stats['entries']} messages={stats['messages']}")
     print("")
     print("Topic counts:")
     for topic in sorted(topic_counts):
-        print(f"  {topic}: {topic_counts[topic]}")
+        stats = topic_counts[topic]
+        print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}")
     print("")
     print(f"Latest entry: {latest or 'n/a'}")
 else:
