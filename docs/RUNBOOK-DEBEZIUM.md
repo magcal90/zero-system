@@ -104,13 +104,16 @@ If a bounded local DLQ requires inspection or replay:
 ```bash
 ./scripts/dlq_replay.sh list --strict
 ./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.dlq --max-messages 5
+./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.dlq --match req-int001-1 --max-messages 5
 ./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.dlq --to quarantine --max-messages 10
+./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.dlq --to quarantine --match req-int001-1 --max-messages 10
 ./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.dlq --to original --max-messages 10 --execute
 ```
 
 Notes:
 - Replay is dry-run by default; `--execute` is required to publish.
 - Quarantine targets `<dlq-topic>.quarantine`.
+- `--match <text>` narrows sampling or replay to messages containing a known identifier.
 - This helper is intended for local diagnostics and republishes message values only.
 
 ## 6) Connector management scripts
