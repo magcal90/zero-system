@@ -9,7 +9,7 @@ This repo uses **specification-driven development**, supported by Codex agents a
 ## Workflow
 
 1. **Start with Specification** → update docs (`.md`, `.yaml`, `.puml`) first.  
-2. **Select Agent Role** → see [docs/AGENTS.md](docs/AGENTS.md).  
+2. **Select Agent Role** → see [AGENTS.md](AGENTS.md).  
 3. **Formulate Prompt** → use templates in [docs/PROMPTS.md](docs/PROMPTS.md).  
 4. **Check Tasks** → see [docs/TASKS.md](docs/TASKS.md).  
 5. **Submit Contribution** → follow Maven structure, docs in `/docs`, tests aligned with tasks.
@@ -36,6 +36,6 @@ This repo uses **specification-driven development**, supported by Codex agents a
 ---
 
 ## Summary
-- [docs/AGENTS.md](docs/AGENTS.md) → Who  
+- [AGENTS.md](AGENTS.md) → Who  
 - [docs/PROMPTS.md](docs/PROMPTS.md) → How  
 - [docs/TASKS.md](docs/TASKS.md) → What  

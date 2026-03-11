@@ -2,7 +2,7 @@
 
 ## Purpose
 This file is the canonical onboarding guide for AI-assisted engineering in this repository.
-Use it together with [AGENTS.md](/home/magcyh/projects/zero-system/AGENTS.md) and the docs under `docs/`.
+Use it together with [AGENTS.md](AGENTS.md) and the docs under `docs/`.
 
 ## Source Of Truth
 Read these sources in this order before making changes:
