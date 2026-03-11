@@ -38,6 +38,7 @@ AUDIT_OPERATOR_FILTER=""
 AUDIT_REVISION_FILTER=""
 AUDIT_TARGET_TOPIC_FILTER=""
 AUDIT_SOURCE_TOPIC_FILTER=""
+AUDIT_TARGET_MODE_FILTER=""
 
 usage() {
   cat <<'EOF' >&2
@@ -47,7 +48,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -67,6 +68,7 @@ Notes:
   - audit --oldest returns only the earliest matching entry.
   - audit --source-topic filters by exact sourceTopic.
   - audit --target-topic filters by exact targetTopic.
+  - audit --target-mode filters by exact targetMode.
   - audit --operator filters by audit record operator username.
   - audit --repo-revision filters by audit record repo revision.
   - audit --since filters by recordedAt timestamp.
@@ -531,6 +533,11 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_TARGET_TOPIC_FILTER="$1"
         ;;
+      --target-mode)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_TARGET_MODE_FILTER="$1"
+        ;;
       --operator)
         shift
         [[ $# -gt 0 ]] || usage
@@ -821,6 +828,7 @@ cmd_audit() {
   AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
   AUDIT_SOURCE_TOPIC_FILTER="$AUDIT_SOURCE_TOPIC_FILTER" \
   AUDIT_TARGET_TOPIC_FILTER="$AUDIT_TARGET_TOPIC_FILTER" \
+  AUDIT_TARGET_MODE_FILTER="$AUDIT_TARGET_MODE_FILTER" \
   AUDIT_OPERATOR_FILTER="$AUDIT_OPERATOR_FILTER" \
   AUDIT_REVISION_FILTER="$AUDIT_REVISION_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
@@ -846,6 +854,7 @@ action_filter = os.environ["AUDIT_ACTION_FILTER"]
 topic_filter = os.environ["AUDIT_TOPIC_FILTER"]
 source_topic_filter = os.environ["AUDIT_SOURCE_TOPIC_FILTER"]
 target_topic_filter = os.environ["AUDIT_TARGET_TOPIC_FILTER"]
+target_mode_filter = os.environ["AUDIT_TARGET_MODE_FILTER"]
 operator_filter = os.environ["AUDIT_OPERATOR_FILTER"]
 revision_filter = os.environ["AUDIT_REVISION_FILTER"]
 since_filter = os.environ["AUDIT_SINCE"]
@@ -902,6 +911,8 @@ with path.open("r", encoding="utf-8", errors="ignore") as handle:
         if source_topic_filter and entry.get("sourceTopic") != source_topic_filter:
             continue
         if target_topic_filter and entry.get("targetTopic") != target_topic_filter:
+            continue
+        if target_mode_filter and entry.get("targetMode") != target_mode_filter:
             continue
         if operator_filter and entry.get("operator") != operator_filter:
             continue
@@ -960,6 +971,8 @@ else:
         print(f"Source-topic filter: {source_topic_filter}")
     if target_topic_filter:
         print(f"Target-topic filter: {target_topic_filter}")
+    if target_mode_filter:
+        print(f"Target-mode filter: {target_mode_filter}")
     if operator_filter:
         print(f"Operator filter: {operator_filter}")
     if revision_filter:

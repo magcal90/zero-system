@@ -76,6 +76,7 @@ Behavior:
 - `audit --oldest` prints only the earliest matching entry.
 - `audit --source-topic <topic>` filters by exact source topic.
 - `audit --target-topic <topic>` filters by exact target topic.
+- `audit --target-mode <mode>` filters by exact target mode.
 - `audit --operator <user>` filters by the recorded operator.
 - `audit --repo-revision <sha>` filters by the recorded repo revision.
 - `audit --since <ISO-8601>` filters entries to a recent time window.
@@ -111,6 +112,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
 ./scripts/dlq_replay.sh audit --source-topic zero.wallet.cmd.v1.devtest.dlq
 ./scripts/dlq_replay.sh audit --target-topic zero.wallet.cmd.v1.devtest.dlq.quarantine
+./scripts/dlq_replay.sh audit --target-mode quarantine
 ./scripts/dlq_replay.sh audit --operator magcyh --repo-revision a7695b0
 ./scripts/dlq_replay.sh audit --last-hours 4 --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
