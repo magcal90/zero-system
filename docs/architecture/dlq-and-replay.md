@@ -52,7 +52,9 @@ Use the local replay helper for bounded operator recovery flows:
 ```bash
 ./scripts/dlq_replay.sh list --strict
 ./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.dlq --max-messages 5
+./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.dlq --match req-int001-1 --max-messages 5
 ./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.dlq --to quarantine --max-messages 10
+./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.dlq --to quarantine --match req-int001-1 --max-messages 10
 ./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.dlq --to original --max-messages 10 --execute
 ```
 
@@ -60,6 +62,7 @@ Behavior:
 - `list` reports expected DLQ topic existence and message counts.
 - `sample` prints a bounded sample from a specific DLQ topic.
 - `replay` is dry-run by default; `--execute` is required to actually publish messages.
+- `--match <text>` filters by substring so local replay can target a specific correlation id, request id, bet id, or other known identifier.
 - `--to quarantine` targets `<dlq-topic>.quarantine`.
 - `--to original` strips the trailing `.dlq` suffix and republishes to the original topic.
 
@@ -67,3 +70,15 @@ Local-only limitation:
 - The helper replays **message values only**.
 - Kafka keys and headers are not preserved by this bounded local tool.
 - Use it for local diagnostics and developer recovery only, not as a production replay mechanism.
+
+## Local Non-Empty Verification
+To validate replay against a non-empty DLQ without polluting the expected runtime DLQ set, use a temporary dev-only topic:
+
+```bash
+./scripts/dlq_replay.sh seed-test zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.devtest.dlq --match manual-corr-seed-1 --max-messages 5
+./scripts/dlq_replay.sh replay zero.wallet.cmd.v1.devtest.dlq --to quarantine --match manual-corr-seed-1 --max-messages 5 --execute
+./scripts/dlq_replay.sh sample zero.wallet.cmd.v1.devtest.dlq.quarantine --match manual-corr-seed-1 --max-messages 5
+```
+
+The dev-only topic pattern avoids turning strict DLQ health checks red during replay verification.
