@@ -72,6 +72,7 @@ Behavior:
 - `audit --csv` prints filtered entries as CSV for quick export.
 - `audit --count-only` prints only the matched entry count for shell checks.
 - `audit --message-count-only` prints the summed message volume for matched entries.
+- `audit --latest` prints only the newest matching entry.
 - `audit --since <ISO-8601>` filters entries to a recent time window.
 - `audit --until <ISO-8601>` adds an upper bound for time-window filtering.
 - `audit --last-hours <N>` derives a recent time window without typing timestamps.
@@ -107,6 +108,7 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --since 2026-03-12T00:00:00Z --until 2026-03-12T01:00:00Z --limit 20
 ./scripts/dlq_replay.sh audit --csv --limit 20
+./scripts/dlq_replay.sh audit --action replay_execute --latest
 ./scripts/dlq_replay.sh audit --action replay_execute --count-only
 ./scripts/dlq_replay.sh audit --action replay_execute --message-count-only
 ./scripts/dlq_replay.sh audit --action replay_execute --since 2026-03-12T00:00:00Z --fail-if-found
