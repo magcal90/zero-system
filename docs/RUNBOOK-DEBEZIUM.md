@@ -188,6 +188,19 @@ Summary output also prints `groups shown: X of Y eligible (Z total)` for each gr
 Headerless summary mode prints a compact `Summary groups total:` footer instead of the full audit preamble.
 Headerless summary mode also suppresses the trailing global latest line by default.
 
+For stale PlaceBet sagas that are stuck in `POOL_REQUESTED`, use the report-only reconciler before issuing any manual refund:
+```bash
+./scripts/reconcile_pool_requested_sagas.sh --older-than-minutes 15
+./scripts/reconcile_pool_requested_sagas.sh --int001
+./scripts/reconcile_pool_requested_sagas.sh --ticket-id ticket-int001-1
+```
+
+Interpret the recommendations conservatively:
+- `REPLAY_OR_TRACE_FIRST`: wallet was debited and the pool request is no longer pending; inspect/replay `zero.pool.evt.v1` or its `.dlq` before refunding.
+- `TRACE_POOL_BACKLOG`: the bet is still present in `pool_pending_bet`; inspect pool processing before compensation.
+- `TRACE_WALLET_FIRST`: saga/ticket drift exists because no matching debit was found for the wallet reference.
+- `INVESTIGATE_STATE_DRIFT`: the ticket already left `PENDING`, so repair wagering state before any money movement.
+
 ## 6) Connector management scripts
 ```bash
 ./infra/debezium/scripts/register-wallet-connector.sh
