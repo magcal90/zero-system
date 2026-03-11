@@ -32,6 +32,7 @@ AUDIT_SUMMARY_INCLUDE_LATEST=0
 AUDIT_SUMMARY_INCLUDE_OLDEST=0
 AUDIT_SUMMARY_INCLUDE_SPAN=0
 AUDIT_SUMMARY_NO_HEADER=0
+AUDIT_SUMMARY_HIDE_FOOTER=0
 AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=0
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
@@ -65,7 +66,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-no-header] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--summary-top N] [--summary-include-latest] [--summary-include-oldest] [--summary-include-span] [--summary-no-header] [--summary-hide-footer] [--summary-hide-global-latest] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -108,6 +109,7 @@ Notes:
   - audit --summary-include-oldest prints each group's earliest recordedAt timestamp.
   - audit --summary-include-span prints each group's oldest..latest window.
   - audit --summary-no-header omits the audit metadata preamble for summary output.
+  - audit --summary-hide-footer suppresses the compact summary footer.
   - audit --summary-hide-global-latest suppresses the trailing Latest entry line.
 EOF
   exit 1
@@ -672,6 +674,9 @@ parse_audit_args() {
       --summary-no-header)
         AUDIT_SUMMARY_NO_HEADER=1
         ;;
+      --summary-hide-footer)
+        AUDIT_SUMMARY_HIDE_FOOTER=1
+        ;;
       --summary-hide-global-latest)
         AUDIT_SUMMARY_HIDE_GLOBAL_LATEST=1
         ;;
@@ -957,6 +962,7 @@ cmd_audit() {
   AUDIT_SUMMARY_INCLUDE_OLDEST="$AUDIT_SUMMARY_INCLUDE_OLDEST" \
   AUDIT_SUMMARY_INCLUDE_SPAN="$AUDIT_SUMMARY_INCLUDE_SPAN" \
   AUDIT_SUMMARY_NO_HEADER="$AUDIT_SUMMARY_NO_HEADER" \
+  AUDIT_SUMMARY_HIDE_FOOTER="$AUDIT_SUMMARY_HIDE_FOOTER" \
   AUDIT_SUMMARY_HIDE_GLOBAL_LATEST="$AUDIT_SUMMARY_HIDE_GLOBAL_LATEST" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
@@ -1002,6 +1008,7 @@ summary_include_latest = os.environ["AUDIT_SUMMARY_INCLUDE_LATEST"] == "1"
 summary_include_oldest = os.environ["AUDIT_SUMMARY_INCLUDE_OLDEST"] == "1"
 summary_include_span = os.environ["AUDIT_SUMMARY_INCLUDE_SPAN"] == "1"
 summary_no_header = os.environ["AUDIT_SUMMARY_NO_HEADER"] == "1"
+summary_hide_footer = os.environ["AUDIT_SUMMARY_HIDE_FOOTER"] == "1"
 summary_hide_global_latest = os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1"
 if summary_no_header and os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] != "1":
     summary_hide_global_latest = True
@@ -1235,6 +1242,8 @@ else:
             print("Summary-include-span: true")
         if os.environ.get("AUDIT_SUMMARY") == "1" and summary_no_header:
             print("Summary-no-header: true")
+        if os.environ.get("AUDIT_SUMMARY") == "1" and summary_hide_footer:
+            print("Summary-hide-footer: true")
         if os.environ.get("AUDIT_SUMMARY") == "1" and os.environ["AUDIT_SUMMARY_HIDE_GLOBAL_LATEST"] == "1":
             print("Summary-hide-global-latest: true")
         print("")
@@ -1336,7 +1345,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_topic_groups > 0:
             print(f"  ... {omitted_topic_groups} more topic group(s) omitted")
-        if summary_no_header:
+        if summary_no_header and not summary_hide_footer:
             print("")
             print(f"Summary groups total: actions={total_action_groups} topics={total_topic_groups}")
     else:
@@ -1348,7 +1357,7 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             print(f"  {key}: entries={stats['entries']} messages={stats['messages']}{suffix}")
         if omitted_group_count > 0:
             print(f"  ... {omitted_group_count} more {summary_by} group(s) omitted")
-        if summary_no_header:
+        if summary_no_header and not summary_hide_footer:
             print("")
             print(f"Summary groups total: {summary_by}={total_group_count}")
     print("")
