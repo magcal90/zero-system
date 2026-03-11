@@ -866,7 +866,7 @@ if os.environ.get("AUDIT_COUNT_ONLY") == "1" and (
     sys.exit(1)
 if os.environ.get("AUDIT_COUNT_ONLY") == "1":
     print(len(entries))
-elif True:
+else:
     print(f"Audit file: {path}")
     print(f"Entries shown: {len(entries)}")
     if action_filter:
