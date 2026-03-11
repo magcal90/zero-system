@@ -43,8 +43,10 @@ failsafe-reports/
 .projector/
 
 # Codex AI configs
-.codex/
+.codex/*
+!.codex/README.md
+!.codex/bootstrap.md
+!.codex/autonomous-runner.md
 
 # Maven cache
 .m2/
-
