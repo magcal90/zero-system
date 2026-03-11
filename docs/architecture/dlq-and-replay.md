@@ -70,6 +70,7 @@ Behavior:
 - `audit` reads the local replay audit file and supports bounded filtering without requiring Kafka.
 - `audit --summary` prints grouped entry counts and message totals by action and topic with the latest recorded timestamp.
 - `audit --summary-by action|topic|operator|target-mode|repo-revision` changes the grouping used by `--summary`.
+- `audit --summary-sort key|entries|messages` changes the ordering used by `--summary`.
 - `audit --csv` prints filtered entries as CSV for quick export.
 - `audit --count-only` prints only the matched entry count for shell checks.
 - `audit --message-count-only` prints the summed message volume for matched entries.
@@ -140,4 +141,5 @@ tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --action replay_execute --since 2026-03-12T00:00:00Z --fail-if-found
 ./scripts/dlq_replay.sh audit --summary --limit 50
 ./scripts/dlq_replay.sh audit --summary --summary-by operator --limit 50
+./scripts/dlq_replay.sh audit --summary --summary-by operator --summary-sort messages --limit 50
 ```

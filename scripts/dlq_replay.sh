@@ -26,6 +26,7 @@ AUDIT_ACTION_FILTER=""
 AUDIT_TOPIC_FILTER=""
 AUDIT_SUMMARY=0
 AUDIT_SUMMARY_BY=""
+AUDIT_SUMMARY_SORT=""
 AUDIT_SINCE=""
 AUDIT_UNTIL=""
 AUDIT_FAIL_IF_FOUND=0
@@ -58,7 +59,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--source-topic TOPIC] [--target-topic TOPIC] [--target-mode MODE] [--match-text TEXT] [--seed-key TEXT] [--has-target-topic true|false] [--has-match-text true|false] [--has-seed-key true|false] [--preserves-keys true|false] [--preserves-headers true|false] [--message-count-min N] [--message-count-max N] [--operator USER] [--repo-revision SHA] [--since ISO-8601] [--until ISO-8601] [--last-hours N] [--latest] [--oldest] [--summary] [--summary-by action|topic|operator|target-mode|repo-revision] [--summary-sort key|entries|messages] [--csv] [--count-only] [--message-count-only] [--fail-if-found]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -95,6 +96,7 @@ Notes:
   - audit --last-hours derives a recent time window without typing timestamps.
   - audit --fail-if-found exits non-zero when any filtered entries remain.
   - audit --summary-by changes the grouping used by --summary.
+  - audit --summary-sort changes the ordering used by --summary.
 EOF
   exit 1
 }
@@ -636,6 +638,11 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_SUMMARY_BY="$1"
         ;;
+      --summary-sort)
+        shift
+        [[ $# -gt 0 ]] || usage
+        AUDIT_SUMMARY_SORT="$1"
+        ;;
       --csv)
         AUDIT_CSV=1
         ;;
@@ -912,6 +919,7 @@ cmd_audit() {
   AUDIT_REVISION_FILTER="$AUDIT_REVISION_FILTER" \
   AUDIT_SUMMARY="$AUDIT_SUMMARY" \
   AUDIT_SUMMARY_BY="$AUDIT_SUMMARY_BY" \
+  AUDIT_SUMMARY_SORT="$AUDIT_SUMMARY_SORT" \
   AUDIT_CSV="$AUDIT_CSV" \
   AUDIT_COUNT_ONLY="$AUDIT_COUNT_ONLY" \
   AUDIT_MESSAGE_COUNT_ONLY="$AUDIT_MESSAGE_COUNT_ONLY" \
@@ -950,12 +958,21 @@ since_filter = os.environ["AUDIT_SINCE"]
 until_filter = os.environ["AUDIT_UNTIL"]
 last_hours_filter = os.environ["AUDIT_LAST_HOURS"]
 summary_by = os.environ["AUDIT_SUMMARY_BY"] or "default"
+summary_sort = os.environ["AUDIT_SUMMARY_SORT"] or "key"
 
 allowed_summary_by = {"default", "action", "topic", "operator", "target-mode", "repo-revision"}
 if summary_by not in allowed_summary_by:
     print(
         "Invalid --summary-by value: "
         f"{summary_by}. Expected one of action, topic, operator, target-mode, repo-revision.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+allowed_summary_sort = {"key", "entries", "messages"}
+if summary_sort not in allowed_summary_sort:
+    print(
+        "Invalid --summary-sort value: "
+        f"{summary_sort}. Expected one of key, entries, messages.",
         file=sys.stderr,
     )
     sys.exit(1)
@@ -1155,6 +1172,8 @@ else:
         print(f"Last-hours filter: {last_hours_filter}")
     if os.environ.get("AUDIT_SUMMARY") == "1" and summary_by != "default":
         print(f"Summary-by: {summary_by}")
+    if os.environ.get("AUDIT_SUMMARY") == "1" and summary_sort != "key":
+        print(f"Summary-sort: {summary_sort}")
     print("")
 if os.environ.get("AUDIT_COUNT_ONLY") == "1" or os.environ.get("AUDIT_MESSAGE_COUNT_ONLY") == "1":
     pass
@@ -1182,6 +1201,16 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
         if recorded_at and (latest is None or recorded_at > latest):
             latest = recorded_at
 
+    def ordered_group_items(mapping):
+        items = list(mapping.items())
+        if summary_sort == "key":
+            items.sort(key=lambda item: item[0])
+        elif summary_sort == "entries":
+            items.sort(key=lambda item: (-item[1]["entries"], item[0]))
+        else:
+            items.sort(key=lambda item: (-item[1]["messages"], item[0]))
+        return items
+
     if summary_by == "default":
         action_counts = {}
         topic_counts = {}
@@ -1197,18 +1226,15 @@ elif os.environ.get("AUDIT_SUMMARY") == "1":
             topic_stats["messages"] += message_count
 
         print("Action counts:")
-        for action in sorted(action_counts):
-            stats = action_counts[action]
+        for action, stats in ordered_group_items(action_counts):
             print(f"  {action}: entries={stats['entries']} messages={stats['messages']}")
         print("")
         print("Topic counts:")
-        for topic in sorted(topic_counts):
-            stats = topic_counts[topic]
+        for topic, stats in ordered_group_items(topic_counts):
             print(f"  {topic}: entries={stats['entries']} messages={stats['messages']}")
     else:
         print(f"Summary counts by {summary_by}:")
-        for key in sorted(group_counts):
-            stats = group_counts[key]
+        for key, stats in ordered_group_items(group_counts):
             print(f"  {key}: entries={stats['entries']} messages={stats['messages']}")
     print("")
     print(f"Latest entry: {latest or 'n/a'}")
