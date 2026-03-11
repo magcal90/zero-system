@@ -24,6 +24,7 @@ SEED_KEY=""
 AUDIT_LIMIT=20
 AUDIT_ACTION_FILTER=""
 AUDIT_TOPIC_FILTER=""
+AUDIT_SUMMARY=0
 
 usage() {
   cat <<'EOF' >&2
@@ -33,7 +34,7 @@ Usage:
   scripts/dlq_replay.sh replay <dlq-topic> [--to quarantine|original|<topic>] [--match TEXT] [--max-messages N] [--execute]
   scripts/dlq_replay.sh seed-test <dlq-topic> [--message TEXT] [--key TEXT]
   scripts/dlq_replay.sh purge-devtest <topic>
-  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC]
+  scripts/dlq_replay.sh audit [--limit N] [--action ACTION] [--topic TOPIC] [--summary]
 
 Notes:
   - Replay is dry-run by default; pass --execute to actually produce messages.
@@ -45,6 +46,7 @@ Notes:
   - purge-devtest deletes and recreates a dev-only topic containing .devtest. so seeded verification can start cleanly.
   - Successful execute-mode writes append a local audit record to $DLQ_REPLAY_AUDIT_FILE or /tmp/zero-dlq-replay-audit.ndjson.
   - audit reads the local NDJSON replay audit trail without requiring Kafka to be running.
+  - audit --summary prints grouped counts instead of raw entries.
 EOF
   exit 1
 }
@@ -485,6 +487,9 @@ parse_audit_args() {
         [[ $# -gt 0 ]] || usage
         AUDIT_TOPIC_FILTER="$1"
         ;;
+      --summary)
+        AUDIT_SUMMARY=1
+        ;;
       *)
         usage
         ;;
@@ -727,6 +732,7 @@ cmd_audit() {
   AUDIT_LIMIT="$AUDIT_LIMIT" \
   AUDIT_ACTION_FILTER="$AUDIT_ACTION_FILTER" \
   AUDIT_TOPIC_FILTER="$AUDIT_TOPIC_FILTER" \
+  AUDIT_SUMMARY="$AUDIT_SUMMARY" \
   python3 - <<'PY'
 from pathlib import Path
 import json
@@ -767,8 +773,31 @@ if action_filter:
 if topic_filter:
     print(f"Topic filter: {topic_filter}")
 print("")
-for entry in entries:
-    print(json.dumps(entry, separators=(",", ":")))
+if os.environ.get("AUDIT_SUMMARY") == "1":
+    action_counts = {}
+    topic_counts = {}
+    latest = None
+    for entry in entries:
+        action = entry.get("action") or "unknown"
+        action_counts[action] = action_counts.get(action, 0) + 1
+        topic = entry.get("sourceTopic") or entry.get("targetTopic") or "unknown"
+        topic_counts[topic] = topic_counts.get(topic, 0) + 1
+        recorded_at = entry.get("recordedAt")
+        if recorded_at and (latest is None or recorded_at > latest):
+            latest = recorded_at
+
+    print("Action counts:")
+    for action in sorted(action_counts):
+        print(f"  {action}: {action_counts[action]}")
+    print("")
+    print("Topic counts:")
+    for topic in sorted(topic_counts):
+        print(f"  {topic}: {topic_counts[topic]}")
+    print("")
+    print(f"Latest entry: {latest or 'n/a'}")
+else:
+    for entry in entries:
+        print(json.dumps(entry, separators=(",", ":")))
 PY
 }
 

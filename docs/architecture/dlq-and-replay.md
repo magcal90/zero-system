@@ -68,6 +68,7 @@ Behavior:
 - Successful `seed-test` and `replay --execute` runs append a local NDJSON audit record to `/tmp/zero-dlq-replay-audit.ndjson` by default. Override with `DLQ_REPLAY_AUDIT_FILE`.
 - `purge-devtest <topic>` safely resets a dev-only topic containing `.devtest.` so replay verification can restart from an empty topic.
 - `audit` reads the local replay audit file and supports bounded filtering without requiring Kafka.
+- `audit --summary` prints grouped counts by action and topic with the latest recorded timestamp.
 
 Local-only limitation:
 - The helper preserves Kafka keys when present.
@@ -94,4 +95,5 @@ Inspect the local audit trail with:
 tail -n 20 /tmp/zero-dlq-replay-audit.ndjson
 ./scripts/dlq_replay.sh audit --limit 20
 ./scripts/dlq_replay.sh audit --action replay_execute --topic zero.wallet.cmd.v1.devtest.dlq
+./scripts/dlq_replay.sh audit --summary --limit 50
 ```
