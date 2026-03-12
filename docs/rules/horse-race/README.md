@@ -26,16 +26,10 @@ All `10-bet-types/*.md` files must include:
 
 Header applied in this pass:
 - `a1-win-betting.md`
-- `a5-place-forecast-betting.md`
-
-Pending header rollout:
 - `a2-place-betting.md`
 - `a3-evens-and-odds-betting.md`
 - `a4-forecast-betting.md`
-- `a6-tierce-betting.md`
-- `a7-trio-betting.md`
-- `a8-quartet-betting.md`
-- `a9-quadro-betting.md`
+- `a5-place-forecast-betting.md`
 - `a10-double-betting.md`
 - `a11-double-forecast-betting.md`
 - `a12-double-trio-betting.md`
@@ -43,3 +37,7 @@ Pending header rollout:
 - `a14-six-up-betting.md`
 - `a15-all-up-betting.md`
 - `a16-roll-betting.md`
+- `a6-tierce-betting.md`
+- `a7-trio-betting.md`
+- `a8-quartet-betting.md`
+- `a9-quadro-betting.md`

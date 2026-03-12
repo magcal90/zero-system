@@ -1,5 +1,9 @@
 # Forecast Betting (A4)
 
+Source: `../../../external/rulebooks/horse-race-betting-game-rules.pdf` (Appendix A4)
+RuleSetVersion: 2025-06-03
+Status: EXTRACTED
+
 ## Key rule blocks (extracted)
 
 ### Bet Type

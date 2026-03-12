@@ -1,5 +1,9 @@
 # Roll Betting (A16)
 
+Source: `../../../external/rulebooks/horse-race-betting-game-rules.pdf` (Appendix A16)
+RuleSetVersion: 2025-06-03
+Status: EXTRACTED
+
 ## Key rule blocks (extracted)
 
 ### Bet Type
