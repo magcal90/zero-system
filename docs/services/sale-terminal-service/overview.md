@@ -6,7 +6,7 @@
 
 ## APIs
 - Canonical API catalog: [OpenAPI specs](../../specs/openapi/README.md)
-- TBD: add dedicated OpenAPI/service spec for sale-terminal-service.
+- No dedicated OpenAPI or messaging contract is published yet. This module currently exists as a placeholder shell in the build and should not be treated as an active external surface until a service spec is added.
 
 ## Events Produced
 - See [event-catalog.yaml](../../contracts/events/event-catalog.yaml).

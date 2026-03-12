@@ -17,3 +17,8 @@ It contains architecture records, design docs, API specs, event contracts, and s
 - [docs/contracts/events/](contracts/events/) - Event contract catalog
 - [docs/schemas/](schemas/) - JSON/YAML schema assets
 - [deployment/docker-demo.md](deployment/docker-demo.md) - Docker and cloud demo guide
+
+Recommended onboarding path:
+1. [README.md](../README.md)
+2. [CONTRIBUTING.md](../CONTRIBUTING.md)
+3. [GOVERNANCE.md](GOVERNANCE.md)

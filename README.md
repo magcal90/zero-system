@@ -42,7 +42,7 @@ zero-project/
 
 ## Docker Demo
 - `make docker-build` compiles all runnable services into container images.
-- `make docker-up` launches Postgres, Kafka, Kafka UI, and the 5 Spring Boot services (ports 8081-8085).
+- `make docker-up` launches Postgres, Kafka, Kafka UI, Kafka Connect, and the Spring Boot services exposed on ports 8081-8086.
 - `make docker-down` stops the stack; data persists in the `zero-postgres-data` volume.
 - See [docs/deployment/docker-demo.md](docs/deployment/docker-demo.md) for registry publishing and cloud demo steps.
 
@@ -51,8 +51,8 @@ zero-project/
 ## Contribution Guidelines
 
 - Follow **spec-first**: update `.md` / `.yaml` / `.puml` before code.  
-- Use **AGENTS.md + PROMPTS.md** with Codex.  
-- Check **TASKS.md** for recurring responsibilities.  
+- Use **AGENTS.md + docs/PROMPTS.md** with Codex.  
+- Check **docs/TASKS.md** for recurring responsibilities.  
 - Follow [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.

@@ -27,10 +27,12 @@ This guide explains how to run the Zero System locally with Docker Compose and h
 4. Access the services:
    - Wagering REST: <http://localhost:8081>
    - Pool REST: <http://localhost:8082>
-   - Dividend REST: <http://localhost:8083>
+   - Event REST: <http://localhost:8083>
    - Settlement REST: <http://localhost:8084>
    - Wallet REST: <http://localhost:8085>
+   - Dividend REST: <http://localhost:8086>
    - Kafka UI: <http://localhost:8088>
+   - Kafka Connect: <http://localhost:18083>
 5. Stop everything:
    ```sh
    make docker-down
@@ -69,7 +71,7 @@ You can run the same Compose file on any VM (AWS EC2, Azure VM, GCP Compute Engi
 
 1. Provision a VM with:
    - Docker Engine + Compose plugin installed
-   - Open inbound ports 22 (SSH), 8081-8085 (REST APIs), 8088 (Kafka UI), 9091 (gRPC), 5432 (if remote DB access needed)
+   - Open inbound ports 22 (SSH), 8081-8086 (REST APIs), 8088 (Kafka UI), 18083 (Kafka Connect), 9091 (gRPC), 5432 (if remote DB access needed)
    - At least 4 vCPUs and 8 GB RAM
 2. Copy the repository (or just `docker-compose.yml` and the `docker` directory) to the VM **OR** keep files locally and use Docker remoting.
 3. (Recommended) Create a Docker context that tunnels over SSH:
@@ -108,6 +110,7 @@ You can run the same Compose file on any VM (AWS EC2, Azure VM, GCP Compute Engi
 
 - Each service uses Spring Boot Actuator; the health endpoint is available at `/actuator/health`.
 - Kafka UI provides topic visibility at `localhost:8088`.
+- Kafka Connect exposes connector status at `localhost:18083/connectors`.
 - Tail combined logs locally with `docker compose logs -f`.
 - For cloud demos, consider piping logs to CloudWatch, Azure Monitor, or Stackdriver; all services write to STDOUT, so integration is straightforward.
 
@@ -117,5 +120,5 @@ You can run the same Compose file on any VM (AWS EC2, Azure VM, GCP Compute Engi
 
 - **Postgres init failures**: remove the `zero-postgres-data` volume and re-run `make docker-up`.
 - **Services restart loop**: double-check Kafka connectivity (`kafka` container healthy) and database credentials (match the defaults in `docker/postgres/init-multi-db.sql`).
-- **Port conflicts**: edit the host bindings in `docker-compose.yml` if 8081-8085 or 8088 are already used locally.
+- **Port conflicts**: edit the host bindings in `docker-compose.yml` if 8081-8088 or 18083 are already used locally.
 - **Low memory**: reduce the stack by commenting out services you do not need in `docker-compose.yml`; the Dockerfiles are generic.
