@@ -21,17 +21,25 @@ Status: NORMALIZED
 - If non-starters reduce the field below 7 starters, all Place Forecast bets are void and refunded.
 
 ### Dead heat
-- Allocate net pool according to A5 dead-heat fractions/tables.
-- TODO: verify all fraction rows against the rulebook table in the authoritative excerpt.
+- Allocate the net pool according to the Appendix A5 fractions reproduced in the authoritative excerpt below.
+- Verified fraction rows from the excerpt:
+  - 2-horse dead heat for 1st: `1st+1st = 1/3`; `1st+3rd = 1/3` for each of the 2 winning combinations.
+  - 3-horse dead heat for 1st: `1st+1st = 1/3` for each of the 3 winning combinations.
+  - 2-horse dead heat for 2nd: `1st+2nd = 1/3` for each of the 2 winning combinations; `2nd+2nd = 1/3`.
+  - 3-horse dead heat for 2nd: `1st+2nd = 1/6` for each of the 3 winning combinations; `2nd+2nd = 1/6` for each of the 3 winning combinations.
+  - 2-horse dead heat for 3rd: `1st+2nd = 1/3`; `1st+3rd = 2/15` for each of the 2 winning combinations; `2nd+3rd = 2/15` for each of the 2 winning combinations; `3rd+3rd = 2/15`.
+  - 3-horse dead heat for 3rd: `1st+2nd = 1/3`; `1st+3rd = 2/27` for each of the 3 winning combinations; `2nd+3rd = 2/27` for each of the 3 winning combinations; `3rd+3rd = 2/27` for each of the 3 winning combinations.
+- For any dead-heat scenario not explicitly tabulated, derive the winning combinations using the same Appendix A5 principles.
 
 ### Insufficient finishers
 - 2 finishers: bets selecting both finishers are winners.
 - 1 finisher: bets containing the finisher are winners.
-- 0 finishers: all bets void and refunded.
-- TODO: verify wording and edge cases against the rulebook section.
+- 0 finishers: all Place Forecast bets are void and refunded.
+- Verified wording from Appendix A5: the 2-finisher rule applies only to bets selecting both finishers, the 1-finisher rule applies to any bet containing that finisher, and the 0-finisher case voids and refunds the race.
 
 ### Winnings
 - Net pool is allocated to backed winning combinations, then divided by unit bets on each winning combination.
+- If one or more winning combinations are backed, only those backed winning combinations share the net pool.
 - If all winning combinations are unbacked, all bets are void and refunded.
 
 ## Acceptance Criteria Stubs
