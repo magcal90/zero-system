@@ -50,6 +50,7 @@ failsafe-reports/
 !.codex/README.md
 !.codex/bootstrap.md
 !.codex/autonomous-runner.md
+!.codex/config.toml
 
 # Maven cache
 .m2/
