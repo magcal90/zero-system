@@ -58,6 +58,7 @@ class JpaSettlementRepositoryTest {
                 "bet-1",
                 "ticket-1",
                 "acct-1",
+                "corr-1",
                 "pool-1",
                 1,
                 new BigDecimal("10.00"),

@@ -6,20 +6,22 @@ Canonical policy is defined in [EVENT-GOVERNANCE.md](EVENT-GOVERNANCE.md).
 
 ## Contract Model
 Each event contract entry should include:
+- contract file path
 - topic name
 - semantic version
 - producer service
 - consumer services
-- payload protobuf path (`common-proto/src/main/proto/com/zero/events/**/*.proto`)
-- payload protobuf message (`com.zero.events.<domain>.v1.<MessageName>`)
+- envelope fields and payload field definitions in YAML
 - compatibility mode and ownership
 
 Notes:
 - `eventName` in `event-catalog.yaml` is a catalog identifier slug.
 - Envelope `event_type` naming is governed by `EVENT-GOVERNANCE.md` (`<domain>.<action>.v<schemaVersion>`).
+- `common-proto` references are compatibility-only for the current migration and are not the canonical Kafka contract source.
 
 ## Current Files
 - `event-catalog.yaml` - canonical event contract index.
+- `event-envelope.yaml` - canonical shared Kafka envelope contract.
 - `EVENT-GOVERNANCE.md` - naming, envelope, and versioning rules.
 - `../../architecture/event-topology.yaml` - descriptive topology input.
 - `../../architecture/kafka-topology.puml` - generated topology output.
@@ -57,6 +59,6 @@ Activation guardrails:
 ## Change Rules
 - Any new Kafka topic or payload change must update this catalog.
 - Major breaking changes require a new topic version suffix (`.v2`, `.v3`, ...).
-- Keep envelope metadata aligned with `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`.
+- Keep envelope metadata aligned with `EVENT-GOVERNANCE.md`.
 - Keep delivery and naming aligned with ADR-010.
 - Regenerate `docs/architecture/kafka-topology.puml` when producer or consumer mappings change.

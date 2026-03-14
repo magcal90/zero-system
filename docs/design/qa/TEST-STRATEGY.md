@@ -24,15 +24,15 @@ It ensures system correctness, resilience, and compliance through structured tes
     - Wallet debit/credit balance updates.
 
 ### Integration Tests
-- Validate service-to-service interactions (REST, gRPC).
+- Validate boundary interactions (REST/gRPC where explicitly approved) and asynchronous service-to-service flows.
 - Examples:
     - Sale Terminal → Wagering (REST).
-    - Wagering → Wallet / Pool (gRPC).
-    - Settlement → Wallet (gRPC rollback).
+    - Wagering publishes bet events that Wallet / Pool consume asynchronously.
+    - Settlement publishes payout/adjustment events that Wallet consumes asynchronously.
 
 ### Contract Tests
-- Validate **Kafka events** match protobuf contracts (`/common-proto/src/main/proto/com/zero/events`).
-- Ensure producers/consumers agree on payload format.
+- Validate **Kafka events** match the governed JSON envelope and payload contracts under `docs/contracts/events/`.
+- Ensure producers/consumers agree on payload format and required envelope metadata.
 - Examples:
     - `zero.wagering.evt.v1` payloads conform to `com.zero.events.bet.v1.BetPlaced`.
     - `zero.settlement.evt.v1` payloads conform to `com.zero.events.settlement.v1.SettlementCompleted`.

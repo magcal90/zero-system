@@ -1,0 +1,25 @@
+schema: BetRegistered
+version: 1
+status: active
+description: >
+  Emitted by Pool Service when a bet is accepted into the authoritative pool totals.
+
+canonical:
+  eventName: bet-registered
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  betId:           { type: string, required: true }
+  ticketId:        { type: string, required: false }
+  poolId:          { type: string, required: true }
+  accountId:       { type: string, required: false }
+  stake:           { type: decimal, required: false }
+  selectionIndex:  { type: integer, required: true }
+  poolTotal:       { type: decimal, required: true }
+  selectionTotal:  { type: decimal, required: true }
+  currency:        { type: string, required: false }
+  registeredAt:    { type: datetime, required: true }
+
+idempotency:
+  key: "betId+poolId"

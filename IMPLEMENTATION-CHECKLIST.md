@@ -46,13 +46,13 @@ This checklist tracks hands-on implementation work needed to bring the Zero Proj
 
 ### Wallet Service (`wallet-service/*`)
 * [x] Domain + application layers (`WalletApplicationService`, `OutboxPublishingWalletEventGateway`) and Kafka consumers exist.
-* [ ] Add POST/PATCH REST endpoints + a gRPC surface so debit/credit/refund flows are accessible over HTTP/gRPC (only GET endpoints exist in `WalletRestController`).
+* [ ] Add POST/PATCH REST endpoints for operator/admin actions; introduce gRPC only if a proven synchronous decision boundary requires it.
 * [ ] Supply datasource/Kafka config plus Flyway migrations for the wallet + transaction tables (currently only `spring.application.name` is configured).
 * [ ] Expand integration tests (Web + Kafka + DB) to cover debit/credit/refund flows and DLQ behaviour for `WalletDebitRequestedConsumer`, `WalletCreditRequestedConsumer`, `WalletRefundRequestedConsumer`, and bet lifecycle listeners.
 * [ ] Apply ADR-013 security (OAuth scopes, header validation) and document rate limits per channel.
 
 ### Wagering Service (`wagering-service/*`)
-* [x] REST + gRPC entry points (`WageringRestController`, `WageringGrpcService`) and rich domain logic (`PlaceBetApplicationService`).
+* [x] REST + bounded synchronous entry points (`WageringRestController`, `WageringGrpcService`) and rich domain logic (`PlaceBetApplicationService`).
 * [ ] Introduce an outbox for bet/ticket events so `KafkaWageringEventGateway` no longer publishes directly, and persist idempotency records via the JPA adapters.
 * [ ] Replace literal Kafka topic names in `application.yml` with `KafkaTopics` and add schema references for produced events (BetPlaced, WalletDebitRequested, PoolRegistrationRequested).
 * [ ] Add Testcontainers suites covering PlaceBet → Wallet Debit → Pool Registration, validating saga state persistence and wallet failure handling.
@@ -111,7 +111,7 @@ This checklist tracks hands-on implementation work needed to bring the Zero Proj
 
 * [ ] Add Schema Registry deployment + health checks to `docker/` and helm charts; wire services to it.
 * [ ] Provide reusable `KafkaTemplate`/`KafkaListener` factories with error handlers and idempotent producer settings.
-* [ ] Build shared configuration processors for Redis (pool/event-info) and gRPC (wagering) so bootstrap code is centralized.
+* [ ] Build shared configuration processors for Redis (pool/event-info) and any remaining approved gRPC decision-boundary clients so bootstrap code is centralized.
 * [ ] Update `docs/design/shared/prompts/` with refreshed Codex prompts for implementation, schema authoring, and CI fixes.
 
 ---
@@ -119,7 +119,7 @@ This checklist tracks hands-on implementation work needed to bring the Zero Proj
 ## 🔒 5. Security & Access (ADR-013)
 
 * [ ] Implement OAuth2 Resource Server across services, providing role-to-scope mappings for wallet, wagering, pool, settlement, event, and notification APIs.
-* [ ] Enforce mTLS for gRPC (wagering) and inter-service REST calls; document certificate rotation.
+* [ ] Enforce mTLS for approved gRPC decision-boundary calls and inter-service REST calls; document certificate rotation.
 * [ ] Add rate limiting + throttling per channel/service, especially on wallet + wagering write endpoints.
 * [ ] Ensure secrets (SMTP, SMS, webhook tokens) are pulled from Vault or sealed `.env` files and never committed in configs.
 

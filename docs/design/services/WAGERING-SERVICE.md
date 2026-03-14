@@ -124,7 +124,7 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
 }
 ```
 
-> **Note:** Field casing & additional attributes should be stabilized in a shared **proto** in `common-proto` (source of truth). JSON examples above illustrate shape, not final schema.
+> **Note:** Kafka contract shape is governed by the JSON/YAML event contracts under `docs/contracts/events/`. Protobuf in `common-proto` remains relevant only for the approved wagering gRPC surface and legacy compatibility paths.
 
 ## 6) PlaceBet Saga (Online)
 
@@ -240,7 +240,7 @@ wagering:
 
 ## 16) Open Questions / TODO
 
-- Finalize shared **proto/avro** for commands/events (align casing, currency, decimals).
+- Complete the JSON Kafka contract set for any remaining wagering command/event gaps and keep gRPC protobuf limited to the approved wagering sync surface.
 - Confirm favourite-ranking source and tie-breaker for multi-leg scratch substitutions across imported race feeds.
 - Clarify **SYSTEM** product caps by jurisdiction.
 - Retail variant: printer & offline-safe queueing; ticket serialization format.

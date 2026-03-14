@@ -16,8 +16,8 @@ class SettlementCalculatorTest {
     @Test
     void paysWinningBetsUsingDividends() {
         List<SettlementBet> bets = List.of(
-                new SettlementBet("bet-1", "ticket-1", "acct-1", "pool-1", 1, new BigDecimal("10.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE"),
-                new SettlementBet("bet-2", "ticket-2", "acct-2", "pool-1", 3, new BigDecimal("5.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE")
+                new SettlementBet("bet-1", "ticket-1", "acct-1", null, "pool-1", 1, new BigDecimal("10.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE"),
+                new SettlementBet("bet-2", "ticket-2", "acct-2", null, "pool-1", 3, new BigDecimal("5.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE")
         );
         Map<Integer, BigDecimal> dividends = Map.of(
                 1, new BigDecimal("12.30")
@@ -37,6 +37,7 @@ class SettlementCalculatorTest {
                 "bet-3",
                 "ticket-3",
                 "acct-3",
+                null,
                 "pool-1",
                 -1,
                 new BigDecimal("12.50"),
@@ -64,6 +65,7 @@ class SettlementCalculatorTest {
                 "bet-4",
                 "ticket-4",
                 "acct-4",
+                null,
                 "pool-1",
                 8,
                 new BigDecimal("7.00"),
@@ -88,7 +90,7 @@ class SettlementCalculatorTest {
     @Test
     void roundsPayoutToMinorUnitsUsingHalfUp() {
         List<SettlementBet> bets = List.of(
-                new SettlementBet("bet-5", "ticket-5", "acct-5", "pool-2", 1, new BigDecimal("1.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE")
+                new SettlementBet("bet-5", "ticket-5", "acct-5", null, "pool-2", 1, new BigDecimal("1.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE")
         );
         Map<Integer, BigDecimal> dividends = Map.of(1, new BigDecimal("1.005"));
 

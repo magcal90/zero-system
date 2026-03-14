@@ -38,11 +38,9 @@ Example:
 - Net Pool = `820.00`
 - Winning Units = `19`
 - Raw Dividend = `820 / 19 = 43.1578947368...`
-- If the declared dividend policy publishes `43.20` per unit, then:
-  - Declared Payout Total = `43.20 × 19 = 820.80` and the dividend is invalid because it exceeds the net pool
-- If the declared dividend policy publishes `43.10` per unit, then:
-  - Declared Payout Total = `43.10 × 19 = 818.90`
-  - Breakage = `820.00 - 818.90 = 1.10`
+- Declared dividend = `43` per unit after rounding down to the nearest whole dollar
+- Declared Payout Total = `43 × 19 = 817`
+- Breakage = `820 - 817 = 3`
 
 The important rule is that breakage is evaluated at the **pool total** level. It should not be described as “rounding the fractional tail of one unit” in isolation.
 
@@ -91,10 +89,11 @@ The important rule is that breakage is evaluated at the **pool total** level. It
 
 ## 5. Rounding Rules
 
-- All dividends are rounded to the **nearest $0.10** (banker’s rounding).
+- All dividends are **rounded down to the nearest whole dollar**.
 - Payouts are then computed as:  
 - Payout = Dividend × Stake Units
 - Any remainder left in the net pool after declared payouts is **breakage**.
+- Payout amounts also follow whole-dollar truncation where needed.
 
 - Refunds are exact (no rounding).
 
@@ -110,9 +109,10 @@ The important rule is that breakage is evaluated at the **pool total** level. It
 - Total Winning Units = 2,000
 
 Dividend:
-- Dividend = 85,000 / 2,000 = $42.50 per $1
+- Raw Dividend = `85,000 / 2,000 = 42.50`
+- Declared Dividend = `$42` per `$1`
 
-$5 bet returns: $42.50 × 5 = $212.50
+`$5` bet returns: `$42 × 5 = $210`
 
 ---
 
@@ -127,9 +127,9 @@ $5 bet returns: $42.50 × 5 = $212.50
     - Horse C: 1,000
 
 Per-horse dividend:
-Horse A = 51,000 / 3 / 1,200 = $14.17
-Horse B = 51,000 / 3 / 800 = $21.25
-Horse C = 51,000 / 3 / 1,000 = $17.00
+- Horse A raw = `51,000 / 3 / 1,200 = 14.166...` -> declared `$14`
+- Horse B raw = `51,000 / 3 / 800 = 21.25` -> declared `$21`
+- Horse C raw = `51,000 / 3 / 1,000 = 17.00` -> declared `$17`
 
 ---
 
@@ -143,7 +143,8 @@ Horse C = 51,000 / 3 / 1,000 = $17.00
 Effective Winning Units = 1,500 × 2 = 3,000
 
 Dividend:
-- Dividend = 34,000 / 3,000 = $11.33 → Rounded to $11.30
+- Raw Dividend = `34,000 / 3,000 = 11.33...`
+- Declared Dividend = `$11`
 
 ---
 
@@ -154,7 +155,8 @@ Dividend:
 - Winning Combination Units = 400
 
 Dividend:
-Dividend = 17,000 / 400 = $42.50 per $1
+- Raw Dividend = `17,000 / 400 = 42.50`
+- Declared Dividend = `$42` per `$1`
 
 ---
 

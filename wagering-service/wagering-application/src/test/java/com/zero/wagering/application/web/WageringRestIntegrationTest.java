@@ -2,7 +2,7 @@ package com.zero.wagering.application.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
+import com.zero.common.dataaccess.outbox.OutboxEventRepository;
 import com.zero.wagering.application.WageringApplication;
 import com.zero.wagering.domain.application.service.PoolAvailabilitySnapshotRepository;
 import com.zero.wagering.domain.application.service.PoolAvailabilityService;
@@ -58,7 +58,7 @@ class WageringRestIntegrationTest {
     private BetPlacementSagaRepository sagaRepository;
 
     @Autowired
-    private OutboxMessageRepository outboxMessageRepository;
+    private OutboxEventRepository outboxEventRepository;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -68,7 +68,7 @@ class WageringRestIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        outboxMessageRepository.deleteAll();
+        outboxEventRepository.deleteAll();
     }
 
     @Test
@@ -128,8 +128,8 @@ class WageringRestIntegrationTest {
         assertThat(saga.betDescriptors()).hasSize(1);
         assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.TEN);
 
-        assertThat(outboxMessageRepository.findAll())
-                .extracting(message -> message.getAggregateType())
+        assertThat(outboxEventRepository.findAll())
+                .extracting(message -> message.getTopic())
                 .contains("zero.wagering.evt.v1", "zero.wallet.cmd.v1");
     }
 
@@ -167,7 +167,7 @@ class WageringRestIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
 
-        assertThat(outboxMessageRepository.findAll()).isEmpty();
+        assertThat(outboxEventRepository.findAll()).isEmpty();
         assertThat(sagaRepository.findByRequestId("req-invalid-1")).isEmpty();
     }
 

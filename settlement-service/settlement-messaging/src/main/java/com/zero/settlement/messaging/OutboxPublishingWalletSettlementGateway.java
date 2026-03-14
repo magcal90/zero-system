@@ -100,7 +100,7 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
                         occurredAt,
                         SOURCE,
                         payload)
-                .correlationId(data.betId())
+                .correlationId(resolveCorrelationId(betSettled, data))
                 .causationId(betSettled.eventId())
                 .partitionKey(determinePartitionKey(payload.walletId(), payload.accountId()))
                 .schemaRef(SCHEMA_WALLET_CREDIT_REQUESTED)
@@ -111,6 +111,16 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
             builder.addMetadata("referenceId", payload.referenceId());
         }
         return builder.build();
+    }
+
+    private String resolveCorrelationId(EventEnvelope<BetSettledData> betSettled, BetSettledData data) {
+        if (betSettled.correlationId() != null && !betSettled.correlationId().isBlank()) {
+            return betSettled.correlationId();
+        }
+        if (data.ticketId() != null && !data.ticketId().isBlank()) {
+            return data.ticketId();
+        }
+        return data.betId();
     }
 
     private void persist(EventEnvelope<?> envelope, String aggregateId) {

@@ -6,9 +6,8 @@ description: >
 
 canonical:
   eventName: receivable-reduced
-  protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/ReceivableReduced.proto
-  protoMessage: com.zero.events.wallet.v1.ReceivableReduced
   catalog: docs/contracts/events/event-catalog.yaml
+  transport: json-envelope
 
 fields:
   eventId:    { type: string, required: true }
@@ -30,5 +29,4 @@ fields:
 activation:
   group: rectification-v1
   requires:
-    - protobuf contract under common-proto
     - event-catalog lifecycle status active

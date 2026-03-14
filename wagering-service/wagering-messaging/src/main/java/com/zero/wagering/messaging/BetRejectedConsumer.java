@@ -1,8 +1,8 @@
 package com.zero.wagering.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -21,27 +21,26 @@ class BetRejectedConsumer extends KafkaEventConsumer<BetRejectedData> {
     private static final String EVENT_TYPE = "betting.bet.rejected.v1";
 
     private final PlaceBetApplicationService placeBetApplicationService;
-    private final ProtobufEnvelopeMapper envelopeMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
 
     BetRejectedConsumer(PlaceBetApplicationService placeBetApplicationService,
-                        ProtobufEnvelopeMapper envelopeMapper,
+                        JsonEventEnvelopeReader jsonEnvelopeReader,
                         EnvelopeValidator envelopeValidator,
                         PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.placeBetApplicationService = placeBetApplicationService;
-        this.envelopeMapper = envelopeMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
     }
 
     @KafkaListener(topics = KafkaTopics.POOL_EVENTS, groupId = "wagering-bet-rejected")
     public void onMessage(@Payload byte[] payload) {
         try {
-            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            String eventType = proto.getMetadata().getEventType();
+            String eventType = jsonEnvelopeReader.eventType(payload);
             if (!EVENT_TYPE.equals(eventType)) {
                 LOGGER.debug("Ignoring bet event type {}", eventType);
                 return;
             }
-            EventEnvelope<BetRejectedData> envelope = envelopeMapper.fromProto(proto, BetRejectedData.class);
+            EventEnvelope<BetRejectedData> envelope = jsonEnvelopeReader.fromJson(payload, BetRejectedData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize bet rejected event", ex);

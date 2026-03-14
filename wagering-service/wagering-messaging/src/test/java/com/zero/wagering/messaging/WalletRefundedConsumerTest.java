@@ -2,10 +2,9 @@ package com.zero.wagering.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
@@ -42,20 +41,17 @@ class WalletRefundedConsumerTest {
     private RecordingSagaRepository sagaRepository;
     private RecordingPlaceBetApplicationService applicationService;
     private WalletRefundedConsumer consumer;
-    private ProtobufEnvelopeMapper envelopeMapper;
     private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         objectMapper = new ObjectMapper().findAndRegisterModules();
         consumer = new WalletRefundedConsumer(
                 sagaRepository,
                 applicationService,
-                envelopeMapper,
-                objectMapper,
+                new JsonEventEnvelopeReader(objectMapper),
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -67,7 +63,7 @@ class WalletRefundedConsumerTest {
     }
 
     @Test
-    void finalizesSagaWhenRefundEventArrives() {
+    void finalizesSagaWhenRefundEventArrives() throws Exception {
         BetPlacementSaga saga = sampleSaga();
         sagaRepository.save(saga);
 
@@ -78,7 +74,7 @@ class WalletRefundedConsumerTest {
                 BigDecimal.valueOf(5),
                 BigDecimal.valueOf(95),
                 "HKD",
-                saga.ticketId(),
+                "refund:%s:%s".formatted(saga.ticketId(), saga.betDescriptors().get(0).betId()),
                 "POOL_CLOSED",
                 Instant.parse("2025-01-01T00:00:05Z")
         );
@@ -93,7 +89,7 @@ class WalletRefundedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertTrue(applicationService.finalizeCalled);
         assertEquals(saga.ticketId(), applicationService.lastSaga.ticketId());
@@ -115,7 +111,7 @@ class WalletRefundedConsumerTest {
                 BigDecimal.valueOf(5),
                 BigDecimal.valueOf(95),
                 "HKD",
-                saga.ticketId(),
+                "refund:%s:%s".formatted(saga.ticketId(), saga.betDescriptors().get(0).betId()),
                 "POOL_CLOSED",
                 Instant.parse("2025-01-01T00:00:05Z")
         );
@@ -163,6 +159,7 @@ class WalletRefundedConsumerTest {
 
     private byte[] walletRefundedOutboxPayload(WalletRefundedData payload, Instant occurredAt, String correlationId) throws Exception {
         ObjectNode root = objectMapper.createObjectNode();
+        root.put("eventId", "event-refund-1");
         root.put("eventType", "account.wallet.refunded.v1");
         root.put("eventVersion", "v1");
         root.put("occurredAt", occurredAt.toString());

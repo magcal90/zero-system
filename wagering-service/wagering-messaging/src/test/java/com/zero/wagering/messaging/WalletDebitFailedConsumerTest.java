@@ -2,10 +2,9 @@ package com.zero.wagering.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.ticket.TicketIssuedData;
@@ -40,20 +39,17 @@ class WalletDebitFailedConsumerTest {
     private RecordingSagaRepository sagaRepository;
     private RecordingPlaceBetApplicationService applicationService;
     private WalletDebitFailedConsumer consumer;
-    private ProtobufEnvelopeMapper envelopeMapper;
     private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         objectMapper = new ObjectMapper().findAndRegisterModules();
         consumer = new WalletDebitFailedConsumer(
                 sagaRepository,
                 applicationService,
-                envelopeMapper,
-                objectMapper,
+                new JsonEventEnvelopeReader(objectMapper),
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -65,7 +61,7 @@ class WalletDebitFailedConsumerTest {
     }
 
     @Test
-    void marksSagaAsFailedWhenWalletDebitFails() {
+    void marksSagaAsFailedWhenWalletDebitFails() throws Exception {
         BetPlacementSaga saga = sampleSaga();
         sagaRepository.save(saga);
 
@@ -85,7 +81,7 @@ class WalletDebitFailedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertTrue(applicationService.failureCalled);
         assertEquals("INSUFFICIENT_FUNDS", applicationService.lastReason);
@@ -145,6 +141,7 @@ class WalletDebitFailedConsumerTest {
 
     private byte[] walletDebitFailedOutboxPayload(WalletDebitFailedData payload, Instant occurredAt, String correlationId) throws Exception {
         ObjectNode root = objectMapper.createObjectNode();
+        root.put("eventId", "event-failed-1");
         root.put("eventType", "account.wallet.debit-failed.v1");
         root.put("eventVersion", "v1");
         root.put("occurredAt", occurredAt.toString());

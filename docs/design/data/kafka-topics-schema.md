@@ -3,20 +3,16 @@
 ## 1. Purpose
 Defines canonical structure, ownership, and consumption for all Kafka topics across Zero Project. Enables schema registry alignment and consistent serialization.
 
+This document is descriptive. Canonical Kafka contracts live under [`docs/contracts/events/`](../../contracts/events/).
+
 ---
 
 ## 2. Serialization
-All events use **Protobuf** messages defined in `common-proto`.
+Kafka events use a JSON envelope and JSON payload defined in the event contract catalog.
 
-```protobuf
-message BaseEvent {
-  string event_id = 1;
-  string source_service = 2;
-  int64 event_version = 3;
-  google.protobuf.Timestamp occurred_at = 4;
-}
-```
-> Each domain event extends `BaseEvent` with additional fields.
+See:
+- [`docs/contracts/events/event-envelope.yaml`](../../contracts/events/event-envelope.yaml)
+- [`docs/contracts/events/event-catalog.yaml`](../../contracts/events/event-catalog.yaml)
 
 ---
 
@@ -60,7 +56,7 @@ message BaseEvent {
 1. Only additive field changes permitted.
 2. Never remove or rename existing fields.
 3. Each version increments `schemaVersion` header.
-4. Validate compatibility via CI using `buf` or `protoc-gen-validate`.
+4. Validate compatibility via CI using `./tools/verify-docs.sh` and the contract tests.
 
 ---
 
@@ -92,41 +88,15 @@ All events embed telemetry data for distributed tracing.
 
 ---
 
-## 9. Example Schemas
-### BetRegisteredEvent
-```protobuf
-message BetRegisteredEvent {
-  BaseEvent base = 1;
-  string bet_id = 2;
-  string race_id = 3;
-  string pool_id = 4;
-  string bettor_id = 5;
-  int64 stake_cents = 6;
-  int32 num_combinations = 7;
-  string selections_json = 8;
-  string currency = 9;
-}
-```
-
-### BetSettledEvent
-```protobuf
-message BetSettledEvent {
-  BaseEvent base = 1;
-  string bet_id = 2;
-  string race_id = 3;
-  string pool_id = 4;
-  int64 payout_cents = 5;
-  string result_status = 6;
-  string rule_set_version = 7;
-  string remarks = 8;
-}
-```
+## 9. Example Contracts
+- [`docs/contracts/events/bet-registered.yaml`](../../contracts/events/bet-registered.yaml)
+- [`docs/contracts/events/settlement-completed.yaml`](../../contracts/events/settlement-completed.yaml)
 
 ---
 
 ## 10. Future Extensions
 - Add compacted audit topic `system.audit`.
 - Integrate schema registry into CI/CD pipelines.
-- Define Avro equivalents for non-Java consumers.
+- Define derived schema artifacts for non-Java consumers if needed.
 
 **End of File – kafka-topics-schema.md**

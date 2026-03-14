@@ -1,0 +1,29 @@
+schema: PoolRegisterRequested
+version: 1
+status: active
+description: >
+  Command event requesting pool-service to register an accepted bet into the target pool after wallet debit succeeds.
+
+canonical:
+  eventName: pool-register-requested
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  ticketId:           { type: string, required: true }
+  betId:              { type: string, required: true }
+  accountId:          { type: string, required: true }
+  poolId:             { type: string, required: true }
+  raceId:             { type: string, required: false }
+  product:            { type: string, required: true }
+  selections:         { type: array<object>, required: true }
+  unitPrice:          { type: decimal, required: true }
+  betUnit:            { type: decimal, required: true }
+  combinationsCount:  { type: integer, required: true }
+  totalStake:         { type: decimal, required: true }
+  channel:            { type: string, required: true }
+  currency:           { type: string, required: true }
+  requestedAt:        { type: datetime, required: true }
+
+idempotency:
+  key: "betId+poolId"

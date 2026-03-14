@@ -133,7 +133,7 @@ Kafka-based **Event-Driven Services** form the asynchronous backbone, connecting
 - **Stable Upstream Contracts:** Event and Pool schemas must be versioned carefully; downstreams conform to avoid cascading refactors.
 - **Isolation via ACL:** Settlement uses ACLs to decouple from external event structures.
 - **Customer–Supplier Negotiations:** Wagering defines functional contracts with Wallet and Pool for operational clarity.
-- **Shared Kernel Governance:** Kafka schemas (Avro/Proto) stored under `/common-proto` serve as the shared kernel foundation.
+- **Shared Kernel Governance:** Kafka contracts are governed under `docs/contracts/events/`; `common-proto` remains only for approved gRPC protobufs and tracked legacy compatibility.
 
 ---
 

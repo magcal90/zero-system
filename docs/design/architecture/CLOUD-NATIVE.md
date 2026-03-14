@@ -11,7 +11,7 @@ It explains how the system is designed for scalability, resilience, and operabil
 - **12-Factor App** adherence.
 - **Containerized microservices** (Docker images).
 - **Immutable deployments** (CI/CD pipelines, GitOps).
-- **API-first** (REST for edge, gRPC for internal).
+- **API-first** (REST for edge, synchronous RPC only for true decision boundaries).
 - **Event-driven** (Kafka as the backbone).
 - **Observability** (logs, metrics, traces).
 
@@ -35,7 +35,7 @@ It explains how the system is designed for scalability, resilience, and operabil
 ---
 
 ## 4. Resilience & Recovery
-- **Circuit breakers** and **retries** on gRPC calls (Wagering → Wallet, Pool, Settlement).
+- **Circuit breakers** and **retries** on the small set of synchronous decision calls that remain.
 - **Idempotent consumers** for Kafka events.
 - **Compensating transactions** (Saga pattern) for rollback.
 - **Multi-zone deployments** for high availability.

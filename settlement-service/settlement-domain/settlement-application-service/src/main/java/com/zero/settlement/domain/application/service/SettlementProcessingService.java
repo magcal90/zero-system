@@ -86,11 +86,16 @@ public class SettlementProcessingService {
     }
 
     public void recordRegisteredBet(BetRegisteredData betRegistered) {
+        recordRegisteredBet(betRegistered, null);
+    }
+
+    public void recordRegisteredBet(BetRegisteredData betRegistered, String correlationId) {
         BigDecimal stake = betRegistered.stake() != null ? betRegistered.stake() : BigDecimal.ZERO;
         SettlementBet bet = new SettlementBet(
                 betRegistered.betId(),
                 betRegistered.ticketId(),
                 betRegistered.accountId(),
+                correlationId,
                 betRegistered.poolId(),
                 betRegistered.selectionIndex(),
                 stake,
@@ -102,12 +107,17 @@ public class SettlementProcessingService {
     }
 
     public void recordBet(BetPlacedData betPlaced) {
+        recordBet(betPlaced, null);
+    }
+
+    public void recordBet(BetPlacedData betPlaced, String correlationId) {
         int selectionIndex = SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
 
         SettlementBet bet = new SettlementBet(
                 betPlaced.betId(),
                 betPlaced.ticketId(),
                 betPlaced.accountId(),
+                correlationId,
                 betPlaced.poolId(),
                 selectionIndex,
                 betPlaced.totalStake() == null ? BigDecimal.ZERO : betPlaced.totalStake(),
@@ -141,10 +151,14 @@ public class SettlementProcessingService {
     @Transactional
     public void settle(EventEnvelope<DividendDeclaredData> dividendEnvelope) {
         Objects.requireNonNull(dividendEnvelope, "dividendEnvelope");
-        settleInternal(dividendEnvelope.payload());
+        settleInternal(dividendEnvelope.payload(), dividendEnvelope.eventId());
     }
 
     private void settleInternal(DividendDeclaredData dividend) {
+        settleInternal(dividend, null);
+    }
+
+    private void settleInternal(DividendDeclaredData dividend, String causationId) {
         if (dividend.dividendVersion() > 1) {
             rectify(dividend);
             return;
@@ -174,8 +188,8 @@ public class SettlementProcessingService {
                 dividend.previousDividendVersion()
         );
 
-        emitBetSettledEvents(settlementId, bets, computation.outcomes(), dividend, currency, settledAt);
-        emitSettlementCompletedEvent(settlementId, dividend, computation, bets.size(), currency, settledAt);
+        emitBetSettledEvents(settlementId, bets, computation.outcomes(), dividend, currency, settledAt, causationId);
+        emitSettlementCompletedEvent(settlementId, dividend, computation, bets.size(), currency, settledAt, causationId);
     }
 
     private void rectify(DividendDeclaredData dividend) {
@@ -259,7 +273,8 @@ public class SettlementProcessingService {
                                       List<BetSettlementOutcome> outcomes,
                                       DividendDeclaredData dividend,
                                       String currency,
-                                      Instant settledAt) {
+                                      Instant settledAt,
+                                      String causationId) {
         Map<String, SettlementBet> betIndex = bets.stream()
                 .collect(java.util.stream.Collectors.toMap(SettlementBet::betId, bet -> bet));
 
@@ -280,15 +295,20 @@ public class SettlementProcessingService {
                     currency,
                     settledAt
             );
-            EventEnvelope<BetSettledData> envelope = new EventEnvelope<>(
+            EventEnvelope.Builder<BetSettledData> envelopeBuilder = EventEnvelope.builder(
                     UUID.randomUUID().toString(),
                     EVENT_TYPE_BET_SETTLED,
                     "v1",
                     settledAt,
-                    bet.poolId(),
                     "settlement-service",
                     payload
-            );
+            ).correlationId(settlementCorrelationId(bet))
+                    .producedAt(settledAt)
+                    .partitionKey(settlementCorrelationId(bet));
+            if (causationId != null && !causationId.isBlank()) {
+                envelopeBuilder.causationId(causationId);
+            }
+            EventEnvelope<BetSettledData> envelope = envelopeBuilder.build();
             publishWalletInstructions(envelope);
             eventGateway.publishBetSettled(envelope);
         }
@@ -299,7 +319,8 @@ public class SettlementProcessingService {
                                                SettlementComputation computation,
                                                int totalBets,
                                                String currency,
-                                               Instant settledAt) {
+                                               Instant settledAt,
+                                               String causationId) {
         SettlementCompletedData payload = new SettlementCompletedData(
                 settlementId,
                 dividend.poolId(),
@@ -310,16 +331,20 @@ public class SettlementProcessingService {
                 currency
         );
 
-        EventEnvelope<SettlementCompletedData> envelope = new EventEnvelope<>(
+        EventEnvelope.Builder<SettlementCompletedData> envelopeBuilder = EventEnvelope.builder(
                 UUID.randomUUID().toString(),
                 EVENT_TYPE_SETTLEMENT_COMPLETED,
                 "v1",
                 settledAt,
-                dividend.poolId(),
                 "settlement-service",
                 payload
-        );
-        eventGateway.publishSettlementCompleted(envelope);
+        ).correlationId(dividend.poolId())
+                .producedAt(settledAt)
+                .partitionKey(dividend.poolId());
+        if (causationId != null && !causationId.isBlank()) {
+            envelopeBuilder.causationId(causationId);
+        }
+        eventGateway.publishSettlementCompleted(envelopeBuilder.build());
     }
 
     private void publishWalletInstructions(EventEnvelope<BetSettledData> envelope) {
@@ -374,6 +399,7 @@ public class SettlementProcessingService {
                 basis.betId(),
                 basis.ticketId(),
                 basis.accountId(),
+                null,
                 basis.poolId(),
                 basis.selectionIndex(),
                 scaleMoney(basis.stake()),
@@ -438,6 +464,16 @@ public class SettlementProcessingService {
     private BigDecimal scaleMoney(BigDecimal value) {
         BigDecimal resolved = value == null ? BigDecimal.ZERO : value;
         return resolved.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private String settlementCorrelationId(SettlementBet bet) {
+        if (bet.correlationId() != null && !bet.correlationId().isBlank()) {
+            return bet.correlationId();
+        }
+        if (bet.ticketId() != null && !bet.ticketId().isBlank()) {
+            return bet.ticketId();
+        }
+        return bet.poolId();
     }
 
     private String resolveCurrency(DividendDeclaredData dividend, List<SettlementBet> bets) {

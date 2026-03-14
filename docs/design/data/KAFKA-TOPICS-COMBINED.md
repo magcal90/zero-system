@@ -44,20 +44,10 @@ This document unifies **topic registry + ACL guidance** and **schema governance*
 
 ## 3. Serialization & Envelope
 
-All messages use Protobuf. Shared types live in `schemas/common/common.proto`:
-
-```protobuf
-message BaseEvent {
-  string event_id = 1;
-  string source_service = 2;
-  int64 event_version = 3;
-  string occurred_at = 4; // RFC3339
-  string traceparent = 5;
-  string x_correlation_id = 6;
-  string x_idempotency_key = 7;
-  int32 x_retry_count = 8;
-}
-```
+Kafka messages use the JSON envelope defined in
+[`docs/contracts/events/event-envelope.yaml`](../../contracts/events/event-envelope.yaml).
+Payload-specific contracts are listed in
+[`docs/contracts/events/event-catalog.yaml`](../../contracts/events/event-catalog.yaml).
 
 ## 4. Retention (defaults)
 
@@ -77,30 +67,13 @@ message BaseEvent {
 | `leg.settled` | `zero.settlement.evt.v1` (`LegSettled`) |
 | `rollbet.continued` | `zero.orchestrator.evt.v1` (`RollBetContinued`) |
 
-## 6. Inline Schema Excerpts
+## 6. Contract References
 
-**Wallet — `WalletRefundRequested`**
-```protobuf
-message WalletRefundRequested {
-  BaseEvent base = 1;
-  string wallet_id = 2;
-  Money amount = 3;
-  string reason = 4; // "BetRejected"
-  string bet_id = 5;
-  string ticket_id = 6;
-}
-```
-
-**Ticket — `TicketUpdated`**
-```protobuf
-message TicketUpdated {
-  BaseEvent base = 1;
-  string ticket_id = 2;
-  string account_id = 3;
-  string bet_id = 4;
-  string status = 5; // ACCEPTED/REJECTED/SETTLED/PAID
-  int64 refund_minor = 6;
-}
-```
-
-> Full definitions in `schemas/<service>/*.proto`.
+- Wallet command/event contracts:
+  - [`docs/contracts/events/wallet-debit-requested.yaml`](../../contracts/events/wallet-debit-requested.yaml)
+  - [`docs/contracts/events/wallet-refund-requested.yaml`](../../contracts/events/wallet-refund-requested.yaml)
+  - [`docs/contracts/events/wallet-refunded.yaml`](../../contracts/events/wallet-refunded.yaml)
+- Ticket and pool flow contracts:
+  - [`docs/contracts/events/bet-placed.yaml`](../../contracts/events/bet-placed.yaml)
+  - [`docs/contracts/events/bet-registered.yaml`](../../contracts/events/bet-registered.yaml)
+  - [`docs/contracts/events/pool-snapshot.yaml`](../../contracts/events/pool-snapshot.yaml)

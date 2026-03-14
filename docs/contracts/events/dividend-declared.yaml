@@ -2,14 +2,13 @@ schema: DividendDeclared
 version: 1
 status: active
 description: >
-  Canonical payload contract is protobuf and event-catalog entry.
-  This file is a compatibility stub to avoid drift with proto fields.
+  Canonical Kafka payload contract is this YAML definition plus the event-catalog entry.
+  Proto references below are compatibility metadata during migration only.
 
 canonical:
   eventName: dividend-declared
-  protoPath: ../../../common-proto/src/main/proto/com/zero/events/dividend/v1/DividendDeclared.proto
-  protoMessage: com.zero.events.dividend.v1.DividendDeclared
   catalog: docs/contracts/events/event-catalog.yaml
+  transport: json-envelope
 
 rectification:
   mode: COMPENSATING_DELTA_OPTION_B
@@ -24,6 +23,9 @@ fields:
   dividends:   { type: map<int,money>, required: true }
   ruleVersion: { type: string, required: true }
   roundingMode: { type: string, required: true }
+  currency:    { type: string, required: false }
+  carryForwardAmount: { type: decimal, required: false }
+  carryForward: { type: boolean, required: false }
   resultVersion:           { type: integer, required: true, min: 1 }
   dividendVersion:         { type: integer, required: true, min: 1 }
   previousDividendVersion: { type: integer, required: true, min: 0 }

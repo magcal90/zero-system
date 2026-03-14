@@ -9,6 +9,7 @@ import java.util.Objects;
 public record SettlementBet(String betId,
                             String ticketId,
                             String accountId,
+                            String correlationId,
                             String poolId,
                             int selectionIndex,
                             BigDecimal stake,

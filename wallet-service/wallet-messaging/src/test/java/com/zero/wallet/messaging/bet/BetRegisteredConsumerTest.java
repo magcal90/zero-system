@@ -1,7 +1,7 @@
 package com.zero.wallet.messaging.bet;
 
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -11,31 +11,38 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 
 class BetRegisteredConsumerTest {
 
     private WalletBetLifecycleHandler handler;
     private BetRegisteredConsumer consumer;
-    private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         handler = mock(WalletBetLifecycleHandler.class);
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {
             }
         };
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
-        consumer = new BetRegisteredConsumer(handler, envelopeMapper, new EnvelopeValidator(), payloadValidator);
+        consumer = new BetRegisteredConsumer(
+                handler,
+                new JsonEventEnvelopeReader(objectMapper),
+                new EnvelopeValidator(),
+                payloadValidator
+        );
     }
 
     @Test
-    void forwardsPayloadToHandler() {
+    void forwardsPayloadToHandler() throws Exception {
         BetRegisteredData payload = new BetRegisteredData(
                 "bet-1",
                 "ticket-1",
@@ -58,7 +65,7 @@ class BetRegisteredConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         verify(handler).onBetRegistered(argThat(actual ->
                 actual != null
@@ -72,5 +79,22 @@ class BetRegisteredConsumerTest {
                         && actual.selectionTotal().compareTo(payload.selectionTotal()) == 0
                         && actual.currency().equals(payload.currency())
                         && actual.registeredAt().equals(payload.registeredAt())));
+    }
+
+    @Test
+    void ignoresUnrelatedPoolEventsWithoutBindingBetPayload() throws Exception {
+        EventEnvelope<Map<String, Object>> envelope = new EventEnvelope<>(
+                "evt-ignored",
+                "pool.updated.v1",
+                "v1",
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "pool-1",
+                "pool-service",
+                Map.of("poolId", "pool-1", "totalStake", 10.0)
+        );
+
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
+
+        verifyNoInteractions(handler);
     }
 }

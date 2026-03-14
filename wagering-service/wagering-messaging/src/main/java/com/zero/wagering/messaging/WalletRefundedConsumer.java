@@ -1,10 +1,8 @@
 package com.zero.wagering.messaging;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -18,9 +16,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 
 @Component
 class WalletRefundedConsumer extends KafkaEventConsumer<WalletRefundedData> {
@@ -30,41 +26,28 @@ class WalletRefundedConsumer extends KafkaEventConsumer<WalletRefundedData> {
 
     private final BetPlacementSagaRepository sagaRepository;
     private final PlaceBetApplicationService placeBetApplicationService;
-    private final ProtobufEnvelopeMapper envelopeMapper;
-    private final ObjectMapper objectMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
 
     WalletRefundedConsumer(BetPlacementSagaRepository sagaRepository,
                            PlaceBetApplicationService placeBetApplicationService,
-                           ProtobufEnvelopeMapper envelopeMapper,
-                           ObjectMapper objectMapper,
+                           JsonEventEnvelopeReader jsonEnvelopeReader,
                            EnvelopeValidator envelopeValidator,
                            PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.sagaRepository = sagaRepository;
         this.placeBetApplicationService = placeBetApplicationService;
-        this.envelopeMapper = envelopeMapper;
-        this.objectMapper = objectMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
     }
 
     @KafkaListener(topics = KafkaTopics.WALLET_EVENTS, groupId = "wagering-wallet-refunded")
     public void onMessage(@Payload byte[] payload) {
         try {
-            EventEnvelope<WalletRefundedData> envelope;
-            if (looksLikeJson(payload)) {
-                envelope = fromJson(payload);
-            } else {
-                com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-                String eventType = proto.getMetadata().getEventType();
-                if (!EVENT_TYPE.equals(eventType)) {
-                    LOGGER.debug("Ignoring wallet event type {}", eventType);
-                    return;
-                }
-                envelope = envelopeMapper.fromProto(proto, WalletRefundedData.class);
-            }
-            if (!EVENT_TYPE.equals(envelope.eventType())) {
-                LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
+            String eventType = jsonEnvelopeReader.eventType(payload);
+            if (!EVENT_TYPE.equals(eventType)) {
+                LOGGER.debug("Ignoring wallet event type {}", eventType);
                 return;
             }
+            EventEnvelope<WalletRefundedData> envelope = jsonEnvelopeReader.fromJson(payload, WalletRefundedData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize wallet refunded event", ex);
@@ -74,82 +57,49 @@ class WalletRefundedConsumer extends KafkaEventConsumer<WalletRefundedData> {
     @Override
     protected void handle(EventEnvelope<WalletRefundedData> envelope) {
         WalletRefundedData payload = envelope.payload();
-        String ticketId = payload.referenceId();
-        if (ticketId == null || ticketId.isBlank()) {
-            LOGGER.warn("Wallet refund missing referenceId; skipping");
-            return;
-        }
-        Optional<BetPlacementSaga> saga = sagaRepository.findByTicketId(ticketId);
+        Optional<BetPlacementSaga> saga = resolveSaga(envelope, payload);
         if (saga.isEmpty()) {
-            LOGGER.warn("No saga found for wallet refund ticketId={}", ticketId);
+            LOGGER.warn("No saga found for wallet refund referenceId={} correlationId={}",
+                    payload.referenceId(),
+                    envelope.correlationId());
             return;
         }
         placeBetApplicationService.finalizeAfterWalletRefund(saga.get(), payload, envelope.timestamp());
     }
 
-    private boolean looksLikeJson(byte[] payload) {
-        for (byte value : payload) {
-            if (!Character.isWhitespace(value)) {
-                return value == '{';
+    private Optional<BetPlacementSaga> resolveSaga(EventEnvelope<WalletRefundedData> envelope,
+                                                   WalletRefundedData payload) {
+        String referenceId = payload.referenceId();
+        if (referenceId == null || referenceId.isBlank()) {
+            LOGGER.warn("Wallet refund missing referenceId; skipping");
+            return Optional.empty();
+        }
+
+        String ticketIdFromReference = extractTicketId(referenceId);
+        if (ticketIdFromReference != null) {
+            Optional<BetPlacementSaga> byTicket = sagaRepository.findByTicketId(ticketIdFromReference);
+            if (byTicket.isPresent()) {
+                return byTicket;
             }
         }
-        return false;
+
+        String correlationId = envelope.correlationId();
+        if (correlationId != null && !correlationId.isBlank()) {
+            Optional<BetPlacementSaga> byRequest = sagaRepository.findByRequestId(correlationId);
+            if (byRequest.isPresent()) {
+                return byRequest;
+            }
+        }
+
+        return sagaRepository.findByTicketId(referenceId);
     }
 
-    private EventEnvelope<WalletRefundedData> fromJson(byte[] payload) throws Exception {
-        JsonNode root = unwrapConnectEnvelope(objectMapper.readTree(payload));
-        WalletRefundedData data = objectMapper.treeToValue(root.path("payload"), WalletRefundedData.class);
-        Instant occurredAt = parseInstant(root.path("occurredAt"),
-                parseInstant(root.path("producedAt"), data.refundedAt()));
-        String correlationId = text(root.path("correlationId"));
-        if (correlationId == null) {
-            correlationId = data.referenceId();
+    private String extractTicketId(String referenceId) {
+        if (referenceId.startsWith("refund:")) {
+            String suffix = referenceId.substring("refund:".length());
+            int separator = suffix.indexOf(':');
+            return separator >= 0 ? suffix.substring(0, separator) : suffix;
         }
-        return EventEnvelope.<WalletRefundedData>builder(
-                        text(root.path("eventId"), UUID.randomUUID().toString()),
-                        text(root.path("eventType"), EVENT_TYPE),
-                        text(root.path("eventVersion"), "v1"),
-                        occurredAt,
-                        text(root.path("source"), "wallet-service"),
-                        data)
-                .correlationId(correlationId)
-                .producedAt(parseInstant(root.path("producedAt"), occurredAt))
-                .partitionKey(text(root.path("partitionKey"), correlationId))
-                .build();
-    }
-
-    private JsonNode unwrapConnectEnvelope(JsonNode root) {
-        JsonNode candidate = root.path("payload");
-        if (root.has("schema") && candidate.isObject() && candidate.has("eventType")) {
-            return candidate;
-        }
-        return root;
-    }
-
-    private Instant parseInstant(JsonNode node, Instant fallback) {
-        if (node == null || node.isNull()) {
-            return fallback;
-        }
-        if (node.isNumber()) {
-            return Instant.ofEpochMilli(Math.round(node.asDouble() * 1000));
-        }
-        String value = text(node);
-        if (value == null) {
-            return fallback;
-        }
-        try {
-            return Instant.parse(value);
-        } catch (RuntimeException ex) {
-            return Instant.ofEpochMilli(Math.round(Double.parseDouble(value) * 1000));
-        }
-    }
-
-    private String text(JsonNode node) {
-        return node == null || node.isNull() || node.asText().isBlank() ? null : node.asText();
-    }
-
-    private String text(JsonNode node, String fallback) {
-        String value = text(node);
-        return value != null ? value : fallback;
+        return null;
     }
 }

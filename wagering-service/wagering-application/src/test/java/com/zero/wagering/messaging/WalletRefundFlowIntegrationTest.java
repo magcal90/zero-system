@@ -1,12 +1,11 @@
 package com.zero.wagering.messaging;
 
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.application.schema.SchemaRegistryResolver;
-import com.zero.common.dataaccess.outbox.OutboxMessageEntity;
-import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
+import com.zero.common.dataaccess.outbox.OutboxEventEntity;
+import com.zero.common.dataaccess.outbox.OutboxEventRepository;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRejectedData;
 import com.zero.common.domain.events.bets.BetRejectedReason;
@@ -46,6 +45,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class WalletRefundFlowIntegrationTest {
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper().findAndRegisterModules();
+
     @Autowired
     private PlaceBetApplicationService placeBetApplicationService;
 
@@ -62,11 +63,11 @@ class WalletRefundFlowIntegrationTest {
     private BetRejectedConsumer betRejectedConsumer;
 
     @Autowired
-    private OutboxMessageRepository outboxMessageRepository;
+    private OutboxEventRepository outboxEventRepository;
 
     @Test
-    void walletRefundCompletionUpdatesTicketAndPublishesNotification() {
-        outboxMessageRepository.deleteAll();
+    void walletRefundCompletionUpdatesTicketAndPublishesNotification() throws Exception {
+        outboxEventRepository.deleteAll();
         PlaceBetCommand command = sampleCommand();
         PlaceBetResult result = placeBetApplicationService.placeBet(command);
 
@@ -92,8 +93,8 @@ class WalletRefundFlowIntegrationTest {
                 betRejected
         );
 
-        ProtobufEnvelopeMapper envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
-        betRejectedConsumer.onMessage(envelopeMapper.toProto(betRejectedEnvelope).toByteArray());
+        betRejectedConsumer.onMessage(OBJECT_MAPPER.writeValueAsBytes(betRejectedEnvelope));
+        String refundReferenceId = "refund:%s:%s".formatted(saga.ticketId(), saga.betDescriptors().get(0).betId());
 
         WalletRefundedData walletRefunded = new WalletRefundedData(
                 saga.walletId(),
@@ -102,7 +103,7 @@ class WalletRefundFlowIntegrationTest {
                 BigDecimal.valueOf(5),
                 BigDecimal.valueOf(95),
                 command.currency(),
-                saga.ticketId(),
+                refundReferenceId,
                 "POOL_CLOSED",
                 Instant.parse("2025-01-01T00:00:10Z")
         );
@@ -117,22 +118,22 @@ class WalletRefundFlowIntegrationTest {
                 walletRefunded
         );
 
-        walletRefundedConsumer.onMessage(envelopeMapper.toProto(walletRefundedEnvelope).toByteArray());
+        walletRefundedConsumer.onMessage(OBJECT_MAPPER.writeValueAsBytes(walletRefundedEnvelope));
 
         WageringTicket ticket = ticketRepository.findByTicketId(result.ticketId()).orElseThrow();
         assertThat(ticket.status()).isEqualTo(TicketStatus.REJECTED);
         assertThat(ticket.acceptedCount()).isZero();
         assertThat(ticket.rejectedCount()).isEqualTo(saga.betDescriptors().size());
 
-        List<OutboxMessageEntity> outboxMessages = outboxMessageRepository.findAll();
+        List<OutboxEventEntity> outboxMessages = outboxEventRepository.findAll();
         assertThat(outboxMessages).isNotEmpty();
 
-        Optional<OutboxMessageEntity> ticketUpdatedEnvelope = outboxMessages.stream()
+        Optional<OutboxEventEntity> ticketUpdatedEnvelope = outboxMessages.stream()
                 .filter(message -> "wagering.ticket.updated.v1".equals(message.getEventType()))
                 .findFirst();
         assertThat(ticketUpdatedEnvelope).isPresent();
 
-        assertThat(ticketUpdatedEnvelope.orElseThrow().getAggregateType()).isEqualTo("zero.ticket.evt.v1");
+        assertThat(ticketUpdatedEnvelope.orElseThrow().getTopic()).isEqualTo("zero.ticket.evt.v1");
         assertThat(ticketUpdatedEnvelope.orElseThrow().getPayload()).contains(result.ticketId());
         assertThat(ticketUpdatedEnvelope.orElseThrow().getPayload()).contains("\"status\":\"REJECTED\"");
         assertThat(ticketUpdatedEnvelope.orElseThrow().getPayload()).contains("\"refundAmount\":5");
@@ -141,7 +142,8 @@ class WalletRefundFlowIntegrationTest {
 
         assertThat(outboxMessages)
                 .anyMatch(message -> "account.wallet.refund-requested.v1".equals(message.getEventType())
-                        && "zero.wallet.cmd.v1".equals(message.getAggregateType()));
+                        && "zero.wallet.cmd.v1".equals(message.getTopic())
+                        && message.getPayload().contains(refundReferenceId));
     }
 
     private PlaceBetCommand sampleCommand() {

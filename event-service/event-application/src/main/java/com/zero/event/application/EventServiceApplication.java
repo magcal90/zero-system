@@ -7,9 +7,9 @@ import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
-@SpringBootApplication(scanBasePackages = "com.zero.event")
-@EnableJpaRepositories(basePackages = "com.zero.event.dataaccess")
-@EntityScan(basePackages = "com.zero.event.dataaccess")
+@SpringBootApplication(scanBasePackages = {"com.zero.event", "com.zero.common"})
+@EnableJpaRepositories(basePackages = {"com.zero.event.dataaccess", "com.zero.common.dataaccess"})
+@EntityScan(basePackages = {"com.zero.event.dataaccess", "com.zero.common.dataaccess"})
 @Import(MessagingAutoConfiguration.class)
 public class EventServiceApplication {
 

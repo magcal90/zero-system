@@ -4,17 +4,17 @@
 > Zero Project · Shared Domain & Contracts · Clean/Hexagonal · DDD · Kafka · Outbox · CQRS
 
 ## 1) Purpose & Scope
-`common-domain` centralizes **shared models**, **value objects**, **enumerations**, **errors**, and **cross-service contracts** (protobuf schemas) used by Wagering, Pool, Settlement, Wallet, Event, and Event Info services. It ensures type safety, schema stability, and reuse across services.
+`common-domain` centralizes **shared models**, **value objects**, **enumerations**, and **errors** used by Wagering, Pool, Settlement, Wallet, Event, and Event Info services. Kafka contract governance now lives under `docs/contracts/events/`; protobuf remains only for approved gRPC surfaces and legacy migration compatibility.
 
 This module provides:
 - **Domain primitives**: Money, Currency, Stake, Percent, Mask, RunnerId, PoolId, RaceId, TicketId, AccountId.
 - **Enums**: Channel, ProductType, SelectionType, BetStatus, PoolStatus, RaceStatus, Currency.
-- **Events/Commands** (protobuf contracts): canonical messages defined in `common-proto` and activated via `docs/contracts/events/event-catalog.yaml`.
+- **Events/Commands**: canonical Kafka contracts are defined in `docs/contracts/events/` and activated via `docs/contracts/events/event-catalog.yaml`.
 - **Errors**: standardized error codes (e.g., `ERR_POOL_CLOSED`, `ERR_WALLET_INSUFFICIENT_FUNDS`).
 
 ## 2) Architecture & Packaging
 - Pure domain + contracts (no frameworks).  
-- Language targets: Java/Kotlin classes + Protobuf/Avro definitions in `common-proto`.  
+- Language targets: Java/Kotlin shared domain types plus contract documentation under `docs/contracts/events/`.
 - Published as a versioned artifact; used as dependency by services.
 
 ```
@@ -54,8 +54,8 @@ All Kafka commands/events share a common **envelope** and headers:
 ```
 Kafka headers: `traceId`, `schemaVersion`, `messageType`, `messageName`, `messageGroup` (e.g., `wagering`, `pool`, `settlement`).
 
-## 6) Protobuf Schemas
-Authoritative source of truth is **Protobuf** in `common-proto`. Integration contracts are active only when listed in `docs/contracts/events/event-catalog.yaml`.
+## 6) Kafka Contract Definitions
+Authoritative source of truth for Kafka contracts is `docs/contracts/events/`. Integration contracts are active only when listed in `docs/contracts/events/event-catalog.yaml`.
 
 Key messages (abbrev):
 - `PlaceBetRequest`, `BetCalculated`  
@@ -78,8 +78,8 @@ Mapped to HTTP 4xx/5xx for read APIs; Kafka DLQ embeds error with envelope snaps
 
 ## 9) Rounding
 - Canonical rounding policy is `docs/contracts/dividends/ROUNDING-POLICY.md`.
-- Dividend per unit: nearest `0.10` using `HALF_UP`.
-- Payout/refund amounts: rounded to currency minor units using `HALF_UP`.
+- Dividend per unit: rounded down to the nearest whole dollar.
+- Payout amounts: rounded down to the nearest whole dollar.
 
 ## 10) Idempotency & Exactly-Once
 - `clientRequestId` (+ account/channel) for idempotent PlaceBet.  
@@ -91,7 +91,7 @@ Mapped to HTTP 4xx/5xx for read APIs; Kafka DLQ embeds error with envelope snaps
 - PII minimization: tickets anonymized for analytics topics.
 
 ## 12) Testing Contracts
-- Schema compatibility enforced via protobuf-test and contract tests.  
+- Schema compatibility for Kafka is enforced through contract docs, catalog governance, and runtime/consumer tests. Protobuf compatibility remains relevant only for approved gRPC APIs.
 - Golden samples under `src/test/resources/contracts` for each message type.
 
 ## 13) Example IDs & Masks

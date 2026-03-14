@@ -1,0 +1,21 @@
+schema: RaceOpened
+version: 1
+status: active
+description: >
+  Emitted when a race is opened for betting and downstream services may unlock dependent pool and notification flows.
+
+canonical:
+  eventName: race-opened
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  raceId:         { type: string, required: true }
+  meetingId:      { type: string, required: true }
+  raceNumber:     { type: integer, required: false }
+  poolIds:        { type: array<string>, required: false }
+  scheduledStart: { type: datetime, required: false }
+  openedAt:       { type: datetime, required: true }
+
+idempotency:
+  key: "raceId+openedAt"

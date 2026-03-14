@@ -4,10 +4,10 @@ import com.zero.common.application.schema.ContractViolationException;
 import com.zero.common.application.schema.DefaultPayloadValidator;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.kafka.core.KafkaTemplate;
 
 /**
  * Auto-configuration for messaging utilities shared across services.
@@ -29,21 +29,8 @@ public class MessagingAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public ProtobufEventMapper protobufEventMapper() {
-        return new ProtobufEventMapper();
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public ProtobufEnvelopeMapper protobufEnvelopeMapper(ProtobufEventMapper eventMapper) {
-        return new ProtobufEnvelopeMapper(eventMapper);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public KafkaEventPublisher kafkaEventPublisher(KafkaTemplate<String, byte[]> kafkaTemplate,
-                                                   ProtobufEnvelopeMapper envelopeMapper) {
-        return new KafkaEventPublisher(kafkaTemplate, envelopeMapper);
+    public JsonEventEnvelopeReader jsonEventEnvelopeReader(ObjectMapper objectMapper) {
+        return new JsonEventEnvelopeReader(objectMapper);
     }
 
     @Bean

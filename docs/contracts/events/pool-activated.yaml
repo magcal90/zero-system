@@ -1,0 +1,19 @@
+schema: PoolActivated
+version: 1
+status: active
+description: >
+  Emitted when a pool is activated for wagering and downstream consumers may treat it as open for bet registration.
+
+canonical:
+  eventName: pool-activated
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  poolId:       { type: string, required: true }
+  raceId:       { type: string, required: true }
+  poolCode:     { type: string, required: true }
+  activatedAt:  { type: datetime, required: true }
+
+idempotency:
+  key: "poolId+activatedAt"

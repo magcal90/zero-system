@@ -3,7 +3,10 @@
 ## Canonical Sources
 - Governance policy: `docs/contracts/events/EVENT-GOVERNANCE.md`
 - Event catalog: `docs/contracts/events/event-catalog.yaml`
-- Envelope contract (canonical): `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`
+- Canonical payload and envelope field definitions: `docs/contracts/events/*.yaml`
+
+Compatibility note:
+- `common-proto` references are legacy traceability artifacts for the current migration and are not the canonical Kafka contract source.
 
 ## Topic Naming Standard
 Use one topic naming scheme for all active topics:
@@ -25,7 +28,7 @@ Every event must include envelope metadata:
 - `correlation_id`
 - `source`
 
-Envelope payload contract is defined in `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto`.
+Envelope payload contract is defined by this governance file plus the event catalog and per-event YAML contract files under `docs/contracts/events/`.
 
 ### Event Type Naming (Envelope `event_type`)
 Canonical style for `event_type` is:
@@ -40,16 +43,15 @@ Rules:
 Legacy non-versioned event types are compatibility-only and must be explicitly documented at consumer boundaries until removed.
 
 `event-catalog.yaml` is the canonical list of active cross-service event contracts.
-`common-proto` may contain additional message definitions that are not active integration contracts until cataloged.
+`common-proto` may contain compatibility definitions for legacy tooling or approved gRPC APIs, but it is not the canonical Kafka contract source.
 
 ## Versioning and Compatibility
 - Breaking payload change: increment major version and publish a new topic suffix `v<newMajor>`.
 - Backward compatible additive change: may remain on same topic major.
 - `event-catalog.yaml` must include for each contract:
   - `eventName`
+  - `contractFile`
   - `topic`
-  - `protoPath`
-  - `protoMessage`
   - `schemaVersion`
   - `producer`
   - `consumers`
@@ -57,7 +59,7 @@ Legacy non-versioned event types are compatibility-only and must be explicitly d
 - Deprecated topics must remain listed with `status: deprecated` and replacement notes before retirement.
 
 ## Change Checklist
-1. Update or add protobuf contract under `common-proto/src/main/proto/com/zero/events/`.
+1. Update or add the Kafka contract entry under `docs/contracts/events/`.
 2. Update `event-catalog.yaml` with matching topic and `schemaVersion`.
 3. Ensure topic matches naming regex in verifier.
 4. Update impacted use cases and service docs.

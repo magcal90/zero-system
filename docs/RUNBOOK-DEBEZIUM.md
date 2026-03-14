@@ -1,13 +1,25 @@
-# Debezium CDC Outbox Runbook (wallet-service)
+# Debezium CDC Outbox Runbook
 
 ## Scope
-This runbook configures local Debezium CDC for `wallet-service` outbox publishing from PostgreSQL to Kafka.
+This runbook defines the local Debezium CDC outbox standard for services that emit integration events from PostgreSQL to Kafka.
 
-- Source table: `public.outbox_event`
+- Canonical source table: `public.outbox_event`
 - Connector: Kafka Connect + Debezium Postgres connector
 - SMT: Debezium Outbox Event Router
 - Event encoding: JSON payload from outbox `payload` column
 - Non-goal: protobuf-over-Kafka for CDC (gRPC/protobuf remains for service-to-service RPC)
+
+Current local connector inventory:
+- `event-service` via [`event-outbox.json`](../infra/debezium/connectors/event-outbox.json)
+- `wagering-service` via [`wagering-outbox.json`](../infra/debezium/connectors/wagering-outbox.json)
+- `pool-service` via [`pool-outbox.json`](../infra/debezium/connectors/pool-outbox.json)
+- `dividend-service` via [`dividend-outbox.json`](../infra/debezium/connectors/dividend-outbox.json)
+- `wallet-service` via [`wallet-outbox.json`](../infra/debezium/connectors/wallet-outbox.json)
+- `settlement-service` via [`settlement-outbox.json`](../infra/debezium/connectors/settlement-outbox.json)
+
+Target rule:
+- Every service that emits integration events must eventually appear in [`infra/debezium/connectors/manifest.yaml`](../infra/debezium/connectors/manifest.yaml) with active Debezium connector wiring.
+- `event-service`, `wagering-service`, `pool-service`, `dividend-service`, `wallet-service`, and `settlement-service` are active in the current local runtime.
 
 ## Prerequisites
 - Docker + Docker Compose plugin
@@ -35,18 +47,28 @@ Expected: `[]` or a JSON connector list.
 
 Kafka Connect is mandatory for a complete INT-001 run. Without it, CDC/outbox verification is incomplete and the run is partial only.
 
-## 3) Register wallet outbox connector
+## 3) Register active outbox connectors
 ```bash
+CONNECTOR_FILE=./infra/debezium/connectors/event-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
+CONNECTOR_FILE=./infra/debezium/connectors/wagering-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
+CONNECTOR_FILE=./infra/debezium/connectors/pool-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
+CONNECTOR_FILE=./infra/debezium/connectors/dividend-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
 ./infra/debezium/scripts/register-wallet-connector.sh
+CONNECTOR_FILE=./infra/debezium/connectors/settlement-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
 ```
 
 Idempotent behavior:
 - Creates connector if missing.
 - Updates connector if it already exists.
 
-## 4) Verify connector is RUNNING
+## 4) Verify connectors are RUNNING
 ```bash
+CONNECTOR_FILE=./infra/debezium/connectors/event-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
+CONNECTOR_FILE=./infra/debezium/connectors/wagering-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
+CONNECTOR_FILE=./infra/debezium/connectors/pool-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
+CONNECTOR_FILE=./infra/debezium/connectors/dividend-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
 ./infra/debezium/scripts/status-wallet-connector.sh
+CONNECTOR_FILE=./infra/debezium/connectors/settlement-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
 ```
 Expected fields include connector/task states as `RUNNING`.
 
@@ -112,6 +134,8 @@ Use `--skip-happy-path` when the local stack is already up and you only want to 
 - required Debezium connectors are not `RUNNING`
 - expected `.dlq` topics are missing
 - any expected `.dlq` topic contains messages
+
+The expected connector list is derived from [`infra/debezium/connectors/manifest.yaml`](../infra/debezium/connectors/manifest.yaml).
 
 If a bounded local DLQ requires inspection or replay:
 ```bash

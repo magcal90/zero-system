@@ -1,43 +1,52 @@
 package com.zero.settlement.messaging;
 
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRegisteredData;
+import com.zero.common.domain.events.pool.PoolTotalsUpdatedData;
 import com.zero.settlement.domain.application.service.SettlementProcessingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class BetRegisteredConsumerTest {
 
     private SettlementProcessingService processingService;
     private BetRegisteredConsumer consumer;
-    private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         processingService = mock(SettlementProcessingService.class);
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {
                 // skip schema validation for unit test
             }
         };
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
-        consumer = new BetRegisteredConsumer(processingService, envelopeMapper, new EnvelopeValidator(), payloadValidator);
+        consumer = new BetRegisteredConsumer(
+                processingService,
+                new JsonEventEnvelopeReader(objectMapper),
+                new EnvelopeValidator(),
+                payloadValidator
+        );
     }
 
     @Test
-    void delegatesToProcessingService() {
+    void delegatesToProcessingService() throws Exception {
         BetRegisteredData payload = new BetRegisteredData(
                 "bet-1",
                 "ticket-1",
@@ -55,12 +64,12 @@ class BetRegisteredConsumerTest {
                 "betting.bet.registered.v1",
                 "v1",
                 payload.registeredAt(),
-                payload.betId(),
+                "corr-registered-1",
                 "pool-service",
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         verify(processingService).recordRegisteredBet(argThat(actual ->
                 actual != null
@@ -73,6 +82,32 @@ class BetRegisteredConsumerTest {
                         && actual.poolTotal().compareTo(payload.poolTotal()) == 0
                         && actual.selectionTotal().compareTo(payload.selectionTotal()) == 0
                         && actual.currency().equals(payload.currency())
-                        && actual.registeredAt().equals(payload.registeredAt())));
+                        && actual.registeredAt().equals(payload.registeredAt())), eq("corr-registered-1"));
+    }
+
+    @Test
+    void ignoresOtherPoolEvents() throws Exception {
+        PoolTotalsUpdatedData payload = new PoolTotalsUpdatedData(
+                "pool-1",
+                "WIN",
+                new BigDecimal("100.00"),
+                new BigDecimal("82.00"),
+                Map.of("1", new BigDecimal("50.00")),
+                "HKD",
+                Instant.parse("2025-01-02T00:00:00Z")
+        );
+        EventEnvelope<PoolTotalsUpdatedData> envelope = new EventEnvelope<>(
+                "event-2",
+                "pool.totals.updated.v1",
+                "v1",
+                payload.updatedAt(),
+                "corr-pool-1",
+                "pool-service",
+                payload
+        );
+
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
+
+        verifyNoInteractions(processingService);
     }
 }

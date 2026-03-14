@@ -1,0 +1,20 @@
+schema: RaceCancelled
+version: 1
+status: active
+description: >
+  Emitted when a race is abandoned or cancelled before settlement, causing dependent pools and downstream workflows to stop or compensate.
+
+canonical:
+  eventName: race-cancelled
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  raceId:        { type: string, required: true }
+  meetingId:     { type: string, required: true }
+  raceNumber:    { type: integer, required: true }
+  reason:        { type: string, required: true }
+  cancelledAt:   { type: datetime, required: true }
+
+idempotency:
+  key: "raceId+cancelledAt"

@@ -13,19 +13,19 @@ It follows Domain-Driven Design (DDD) principles to identify boundaries, respons
 - **Services**: Wagering, Bet Pool, Settlement
 - **Responsibility**: Manage bet placement, pool aggregation, odds, and settlement.
 - **Core Entities**: Bet, Pool, Dividend, Settlement
-- **Interfaces**: REST (Sale Terminal → Wagering), gRPC (Wagering → Pool/Wallet), Kafka events (for example `zero.wagering.evt.v1`, `zero.pool.evt.v1`, `zero.settlement.evt.v1`).
+- **Interfaces**: REST/gRPC at decision boundaries, Kafka events for cross-service state propagation (for example `zero.wagering.evt.v1`, `zero.pool.evt.v1`, `zero.settlement.evt.v1`).
 
 ### Account Context
 - **Services**: Account Sale, Wallet
 - **Responsibility**: Manage customer accounts and wallet balances.
 - **Core Entities**: Account, Wallet, Transaction
-- **Interfaces**: REST (external top-ups), gRPC (Wallet <-> Wagering/Settlement), Kafka (`wallet.debited`, `wallet.credited`).
+- **Interfaces**: REST (external top-ups), narrow synchronous decision APIs where required, Kafka (`wallet.debited`, `wallet.credited`).
 
 ### Event Context
 - **Services**: Event, Event Info
 - **Responsibility**: Race lifecycle management, publishing race info and results.
 - **Core Entities**: Race, Result, RaceStatus
-- **Interfaces**: gRPC (Event <-> Pool/Settlement), Kafka (`race.created`, `race.closed`, `results.declared`).
+- **Interfaces**: command/query APIs for operator decisions, Kafka (`race.created`, `race.closed`, `results.declared`) for downstream propagation.
 
 ### Integration Context
 - **Services**: Workflow Orchestrator, File Processing, Notification, Web Publisher, Data Sync, Logging & Monitoring
@@ -40,12 +40,12 @@ It follows Domain-Driven Design (DDD) principles to identify boundaries, respons
 - **Betting ↔ Account**
     - **Pattern**: Customer–Supplier
     - **Description**: Betting requires Wallet debits/credits to validate bets and process payouts.
-    - **Integration**: Synchronous gRPC + Kafka for audit.
+    - **Integration**: synchronous decision calls only where the bet cannot proceed without an immediate answer; state propagation remains event-driven.
 
 - **Betting ↔ Event**
     - **Pattern**: Upstream–Downstream
     - **Description**: Event provides races and results; Betting consumes this data to close pools and calculate dividends.
-    - **Integration**: gRPC + Kafka (`race.closed`, `results.declared`).
+    - **Integration**: Kafka for lifecycle propagation; synchronous calls only for explicit operator decision boundaries.
 
 - **Betting ↔ Integration**
     - **Pattern**: Published Language
@@ -90,9 +90,11 @@ System_Boundary(integration, "Integration Context") {
   Container(log, "Logging & Monitoring", "Audit, observability")
 }
 
-Rel(wagering, wallet, "Debits/Credits (gRPC)")
-Rel(pool, eventService, "Race status, results (gRPC)")
-Rel(settlement, wallet, "Payouts (gRPC)")
+Rel(wagering, wallet, "Immediate authorization only when required")
+Rel(eventService, wagering, "Race lifecycle facts (Kafka)")
+Rel(eventService, pool, "Race lifecycle facts (Kafka)")
+Rel(pool, settlement, "Pool facts and snapshots (Kafka)")
+Rel(settlement, wallet, "Credit/refund requests (Kafka)")
 Rel(settlement, orchestrator, "SettlementCompleted (Kafka)")
 Rel(wagering, pool, "BetPlaced (Kafka)")
 Rel(eventService, eventInfo, "RaceCreated/Closed (Kafka)")

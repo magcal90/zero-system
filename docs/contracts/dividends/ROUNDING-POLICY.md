@@ -3,16 +3,17 @@
 Status: active canonical policy for current implementation.
 
 This file defines the active rounding policy used by dividend and settlement calculations.
-It supersedes conflicting legacy wording that stated floor/truncate to whole dollars.
+It supersedes older draft wording that described nearest `0.10` rounding.
 
 ## Canonical Rule
 
 1. Internal calculation precision must remain high precision decimal (scale >= 8) until rounding points.
-2. Dividend per unit must be rounded to the nearest `0.10` using `HALF_UP`.
-3. Bet payout and refund monetary amounts must be rounded to currency minor units (`0.01` for SGD/HKD) using `HALF_UP`.
+2. Dividend per unit must be rounded down to the nearest whole dollar.
+3. Bet payout amounts must also be rounded down to the nearest whole dollar because they are derived from whole-dollar declared dividends.
 4. Dead-heat and other pool allocation transforms must be applied before dividend rounding.
-5. No whole-dollar truncation rule is active for the current implementation.
-6. `Breakage` must be treated as a distinct pool-level value:
+5. Refunds remain exact unless a product-specific rule states otherwise.
+6. No nearest `0.10` policy is active for the current implementation.
+7. `Breakage` must be treated as a distinct pool-level value:
    - `Breakage = Net Pool - Declared Payout Total`
    - it is separate from commission/deductions
    - it is assessed after dividend declaration, not by describing the fractional tail of a single winning unit in isolation

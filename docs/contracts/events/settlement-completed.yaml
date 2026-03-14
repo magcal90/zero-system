@@ -1,0 +1,22 @@
+schema: SettlementCompleted
+version: 1
+status: active
+description: >
+  Emitted when a settlement batch completes for a pool and the aggregate payout outcome is known.
+
+canonical:
+  eventName: settlement-completed
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  settlementId:  { type: string, required: true }
+  poolId:        { type: string, required: true }
+  totalPayout:   { type: decimal, required: false }
+  totalBets:     { type: integer, required: false }
+  status:        { type: string, required: false }
+  completedAt:   { type: datetime, required: true }
+  currency:      { type: string, required: false }
+
+idempotency:
+  key: "settlementId"

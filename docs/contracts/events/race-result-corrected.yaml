@@ -2,13 +2,28 @@ schema: RaceResultCorrected
 version: 1
 status: active
 description: >
-  Legacy documentation stub. Canonical payload contract is protobuf and event-catalog entry.
+  Canonical Kafka payload contract is this YAML definition plus the event-catalog entry.
+  Proto references below are retained only for migration traceability.
 
 canonical:
   eventName: race-result-corrected
-  protoPath: ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceResultCorrected.proto
-  protoMessage: com.zero.events.race.v1.RaceResultCorrected
   catalog: docs/contracts/events/event-catalog.yaml
+  transport: json-envelope
+
+fields:
+  raceId:                { type: string, required: true }
+  resultVersion:         { type: integer, required: true }
+  previousResultVersion: { type: integer, required: true }
+  correctedAt:           { type: datetime, required: true }
+  placings:
+    type: array<object>
+    required: true
+    fields:
+      position:      { type: integer, required: true }
+      runnerNumber:  { type: string, required: true }
+      deadHeat:      { type: boolean, required: true }
+  scratchedRunners:      { type: array<string>, required: false }
+  ruleVersion:           { type: string, required: false }
 
 activation:
   group: rectification-v1

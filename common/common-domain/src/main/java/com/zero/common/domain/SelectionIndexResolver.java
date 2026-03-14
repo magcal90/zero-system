@@ -30,6 +30,32 @@ public final class SelectionIndexResolver {
         return resolveFromMasks(selection.placeMasks(), selection.selectionFormat());
     }
 
+    public static OptionalInt resolveSelectionKey(String selectionKey) {
+        if (selectionKey == null || selectionKey.isBlank()) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(stablePositiveHash(selectionKey));
+    }
+
+    public static OptionalInt resolveFromMasks(List<Long> masks, SelectionFormat format) {
+        if (masks == null || masks.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        if (format == SelectionFormat.SIMPLE) {
+            Long first = masks.getFirst();
+            if (first == null || first == 0L) {
+                return OptionalInt.empty();
+            }
+            if (Long.bitCount(first) == 1) {
+                return OptionalInt.of(Long.numberOfTrailingZeros(first) + 1);
+            }
+        }
+        String canonical = format + ":" + masks.stream()
+                .map(mask -> mask == null ? "null" : Long.toUnsignedString(mask, 16))
+                .collect(Collectors.joining(","));
+        return OptionalInt.of(stablePositiveHash(canonical));
+    }
+
     private static OptionalInt resolveFromMetadata(Map<String, String> metadata) {
         if (metadata == null || metadata.isEmpty()) {
             return OptionalInt.empty();
@@ -56,25 +82,6 @@ public final class SelectionIndexResolver {
             return OptionalInt.of(stablePositiveHash(value));
         }
         return OptionalInt.empty();
-    }
-
-    private static OptionalInt resolveFromMasks(List<Long> masks, SelectionFormat format) {
-        if (masks == null || masks.isEmpty()) {
-            return OptionalInt.empty();
-        }
-        if (format == SelectionFormat.SIMPLE) {
-            Long first = masks.getFirst();
-            if (first == null || first == 0L) {
-                return OptionalInt.empty();
-            }
-            if (Long.bitCount(first) == 1) {
-                return OptionalInt.of(Long.numberOfTrailingZeros(first) + 1);
-            }
-        }
-        String canonical = format + ":" + masks.stream()
-                .map(mask -> mask == null ? "null" : Long.toUnsignedString(mask, 16))
-                .collect(Collectors.joining(","));
-        return OptionalInt.of(stablePositiveHash(canonical));
     }
 
     private static int stablePositiveHash(String value) {

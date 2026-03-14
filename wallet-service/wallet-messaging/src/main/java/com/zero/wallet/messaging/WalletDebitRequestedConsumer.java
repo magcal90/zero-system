@@ -1,8 +1,8 @@
 package com.zero.wallet.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -32,30 +32,27 @@ class WalletDebitRequestedConsumer extends KafkaEventConsumer<WalletDebitRequest
 
     private final WalletApplicationService walletApplicationService;
     private final WalletCommandDeadLetterPublisher deadLetterPublisher;
-    private final ProtobufEnvelopeMapper envelopeMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
 
     WalletDebitRequestedConsumer(WalletApplicationService walletApplicationService,
-                                 ProtobufEnvelopeMapper envelopeMapper,
+                                 JsonEventEnvelopeReader jsonEnvelopeReader,
                                  EnvelopeValidator envelopeValidator,
                                  PayloadValidator payloadValidator,
                                  WalletCommandDeadLetterPublisher deadLetterPublisher) {
         super(envelopeValidator, payloadValidator);
         this.walletApplicationService = walletApplicationService;
-        this.envelopeMapper = envelopeMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
         this.deadLetterPublisher = deadLetterPublisher;
     }
 
     @KafkaListener(topics = KafkaTopics.WALLET_COMMANDS, groupId = "wallet-debit-requests")
     public void onMessage(@Payload byte[] payload) {
         try {
-            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            String eventType = proto.getMetadata().getEventType();
-            if (!EVENT_TYPE.equals(eventType)) {
-                LOGGER.debug("Ignoring wallet event type {}", eventType);
+            EventEnvelope<WalletDebitRequestedData> envelope = jsonEnvelopeReader.fromJson(payload, WalletDebitRequestedData.class);
+            if (!EVENT_TYPE.equals(envelope.eventType())) {
+                LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
                 return;
             }
-            EventEnvelope<WalletDebitRequestedData> envelope =
-                    envelopeMapper.fromProto(proto, WalletDebitRequestedData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize wallet debit request", ex);

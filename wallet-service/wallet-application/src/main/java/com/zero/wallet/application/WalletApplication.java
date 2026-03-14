@@ -8,8 +8,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 @SpringBootApplication(scanBasePackages = "com.zero.wallet")
-@EntityScan(basePackages = {"com.zero.wallet", "com.zero.common"})
-@EnableJpaRepositories(basePackages = {"com.zero.wallet", "com.zero.common"})
+@EntityScan(basePackages = "com.zero.wallet")
+@EnableJpaRepositories(basePackages = "com.zero.wallet")
 @Import(MessagingAutoConfiguration.class)
 public class WalletApplication {
 

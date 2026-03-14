@@ -2,7 +2,6 @@ package com.zero.settlement.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
-import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.bets.BetSettlementStatus;
@@ -29,16 +28,14 @@ import static org.mockito.Mockito.when;
 class OutboxPublishingSettlementEventGatewayTest {
 
     private OutboxEventRepository outboxRepository;
-    private KafkaEventPublisher kafkaEventPublisher;
     private OutboxPublishingSettlementEventGateway gateway;
 
     @BeforeEach
     void setup() {
         outboxRepository = mock(OutboxEventRepository.class);
-        kafkaEventPublisher = mock(KafkaEventPublisher.class);
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.findAndRegisterModules();
-        gateway = new OutboxPublishingSettlementEventGateway(outboxRepository, objectMapper, kafkaEventPublisher);
+        gateway = new OutboxPublishingSettlementEventGateway(outboxRepository, objectMapper);
         when(outboxRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -77,7 +74,6 @@ class OutboxPublishingSettlementEventGatewayTest {
         assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
         assertThat(entity.getPayload()).contains("\"eventType\":\"betting.bet.settled.v1\"");
         assertThat(entity.getCreatedAt()).isNotNull();
-        verify(kafkaEventPublisher).publish(eq(KafkaTopics.SETTLEMENT_EVENTS), eq(envelope));
     }
 
     @Test
@@ -111,7 +107,6 @@ class OutboxPublishingSettlementEventGatewayTest {
         assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
         assertThat(entity.getPayload()).contains("\"eventType\":\"betting.settlement.completed.v1\"");
         assertThat(entity.getCreatedAt()).isNotNull();
-        verify(kafkaEventPublisher).publish(eq(KafkaTopics.SETTLEMENT_EVENTS), eq(envelope));
     }
 
     @Test
@@ -152,6 +147,5 @@ class OutboxPublishingSettlementEventGatewayTest {
         assertThat(entity.getEventType()).isEqualTo("bet-adjustment.computed.v1");
         assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
         assertThat(entity.getPayload()).contains("\"eventType\":\"bet-adjustment.computed.v1\"");
-        verify(kafkaEventPublisher).publish(eq(KafkaTopics.SETTLEMENT_EVENTS), eq(envelope));
     }
 }

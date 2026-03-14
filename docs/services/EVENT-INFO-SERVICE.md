@@ -23,13 +23,8 @@
 - The current query surface is the race read model exposed by `RaceInfoController`.
 - GraphQL/SSE are planned and not part of the active canonical contract set.
 
-## Message Name & Schema References
-This document aligns to **actual message names** and **protobuf schemas** included in:
-- `common-proto/src/main/proto/com/zero/events/race/v1/*.proto` (race lifecycle)
-- `common-proto/src/main/proto/com/zero/events/pool/v1/*.proto` (pool and registration events)
-- `common-proto/src/main/proto/com/zero/events/dividend/v1/*.proto` (dividends)
-- `common-proto/src/main/proto/com/zero/events/settlement/v1/*.proto` (settlement outcomes)
-- `common-proto/src/main/proto/com/zero/events/ticket/v1/*.proto` (ticket status)
+## Message Name & Contract References
+This document aligns to the active Kafka contract catalog in `docs/contracts/events/event-catalog.yaml` and the governed JSON envelope rules in `docs/contracts/events/EVENT-GOVERNANCE.md`.
 
 ## Delivery & Retry
 - **At-least-once** consumption through Spring Kafka listeners with application-level validation before projection updates.

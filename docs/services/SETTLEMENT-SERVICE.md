@@ -31,7 +31,7 @@ The **Settlement Service** applies official **race results** and **dividends** t
 - Produces **Dividend** records with:
   - `poolId`, `product`, `ruleVersion`  
   - `winningSelections` (masks)  
-  - `dividendPerUnit` (Money) rounded using canonical policy in `docs/contracts/dividends/ROUNDING-POLICY.md`  
+  - `dividendPerUnit` (Money) rounded down to the nearest whole dollar per `docs/contracts/dividends/ROUNDING-POLICY.md`  
   - `declaredAt`, `basis` (snapshots hashes/ids)
 
 `DividendDeclared` payload excerpt:
@@ -50,8 +50,8 @@ The **Settlement Service** applies official **race results** and **dividends** t
 ## 6) Settlement Engine
 - Consumes `DividendDeclared` → fetches all **accepted bets** from Wagering projection / Bet Pool mapping.  
 - For each bet:
-  - **WIN**: `mask == winningMask` → payout = `unitPrice * dividendPerUnit`, rounded per canonical policy.  
-  - **PLACE**: `(mask & placeMask) != 0` → payout as per rule version, rounded per canonical policy.  
+  - **WIN**: `mask == winningMask` → payout = `unitPrice * dividendPerUnit`, rounded down to the nearest whole dollar if needed.  
+  - **PLACE**: `(mask & placeMask) != 0` → payout as per rule version, rounded down to the nearest whole dollar if needed.  
   - **Exotics**: evaluate combinations per product rules (BANKER/DOUBLE_BANKER/SYSTEM accounted during expansion).  
 - For online accounts: emit `WalletCreditRequested` (batched for efficiency) on `zero.wallet.cmd.v1`.  
 - Additional per-bet or roll-bet settlement events are non-canonical until added to `event-catalog.yaml`.
@@ -95,7 +95,7 @@ Public-facing read access is served by Event Info Service aggregating these proj
 ## 11) Configuration
 ```yaml
 settlement:
-  rounding: HALF_UP_MINOR_UNITS
+  rounding: WHOLE_DOLLAR_DOWN
   batchSize: 5000
   wallet:
     creditTopic: zero.wallet.cmd.v1
@@ -116,7 +116,7 @@ settlement:
 
 ## 14) Testing Strategy
 - **Unit**: dividend calculators per product & dead-heat rules; mask evaluation; rounding; refunds.  
-- **Contract**: protobuf contracts listed in `docs/contracts/events/event-catalog.yaml`.
+- **Contract**: JSON Kafka contracts listed in `docs/contracts/events/event-catalog.yaml`.
 - **Integration**: full pipeline with Wagering+Pool sims; rectification flows.  
 - **Performance**: batch settlement under load; credit batching efficacy.
 

@@ -1,0 +1,26 @@
+schema: PoolSnapshot
+version: 1
+status: active
+description: >
+  Captures the authoritative pool state at lock/result time for dividend and settlement consumers.
+
+canonical:
+  eventName: pool-snapshot
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  poolId:           { type: string, required: true }
+  raceId:           { type: string, required: true }
+  poolType:         { type: string, required: true }
+  grossTotal:       { type: decimal, required: false }
+  netTotal:         { type: decimal, required: false }
+  selectionTotals:  { type: map<int,decimal>, required: false }
+  state:            { type: string, required: false }
+  snapshotAt:       { type: datetime, required: true }
+  totalBets:        { type: integer, required: false }
+  currency:         { type: string, required: false }
+  commissionRate:   { type: decimal, required: false }
+
+idempotency:
+  key: "poolId+snapshotAt"

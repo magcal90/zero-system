@@ -2,10 +2,9 @@ package com.zero.wagering.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
 import com.zero.common.domain.events.bets.BetPlacedData;
@@ -42,20 +41,17 @@ class WalletDebitAcknowledgedConsumerTest {
     private RecordingSagaRepository sagaRepository;
     private RecordingPlaceBetApplicationService applicationService;
     private WalletDebitAcknowledgedConsumer consumer;
-    private ProtobufEnvelopeMapper envelopeMapper;
     private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         objectMapper = new ObjectMapper().findAndRegisterModules();
         consumer = new WalletDebitAcknowledgedConsumer(
                 sagaRepository,
                 applicationService,
-                envelopeMapper,
-                objectMapper,
+                new JsonEventEnvelopeReader(objectMapper),
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -67,7 +63,7 @@ class WalletDebitAcknowledgedConsumerTest {
     }
 
     @Test
-    void completesSagaWhenWalletDebitAcknowledged() {
+    void completesSagaWhenWalletDebitAcknowledged() throws Exception {
         BetPlacementSaga saga = sampleSaga();
         sagaRepository.save(saga);
 
@@ -92,7 +88,7 @@ class WalletDebitAcknowledgedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertTrue(applicationService.completeCalled);
         assertTrue(applicationService.lastSaga.ticketId().equals(saga.ticketId()));

@@ -7,9 +7,8 @@ description: >
 
 canonical:
   eventName: receivable-created
-  protoPath: ../../../common-proto/src/main/proto/com/zero/events/wallet/v1/ReceivableCreated.proto
-  protoMessage: com.zero.events.wallet.v1.ReceivableCreated
   catalog: docs/contracts/events/event-catalog.yaml
+  transport: json-envelope
 
 fields:
   eventId:    { type: string, required: true }
@@ -41,5 +40,4 @@ idempotency:
 activation:
   group: rectification-v1
   requires:
-    - protobuf contract under common-proto
     - event-catalog lifecycle status active

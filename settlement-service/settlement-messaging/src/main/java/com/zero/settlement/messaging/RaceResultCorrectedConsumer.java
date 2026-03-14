@@ -1,7 +1,9 @@
 package com.zero.settlement.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
-import com.zero.events.race.v1.RaceResultCorrected;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.race.RaceResultCorrectedData;
 import com.zero.settlement.domain.application.service.SettlementProcessingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,39 +24,38 @@ class RaceResultCorrectedConsumer {
             "race.result.corrected.v1"
     );
 
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
     private final SettlementProcessingService processingService;
     private final Set<String> processedCorrectionEventIds = ConcurrentHashMap.newKeySet();
 
-    RaceResultCorrectedConsumer(SettlementProcessingService processingService) {
+    RaceResultCorrectedConsumer(JsonEventEnvelopeReader jsonEnvelopeReader,
+                                SettlementProcessingService processingService) {
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
         this.processingService = processingService;
     }
 
     @KafkaListener(topics = KafkaTopics.EVENT_EVENTS, groupId = "settlement-race-result-corrected")
     public void onMessage(@Payload byte[] payload) {
         try {
-            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            String eventType = proto.getMetadata().getEventType();
-            if (!SUPPORTED_EVENT_TYPES.contains(eventType)) {
-                LOGGER.debug("Ignoring race event {}", eventType);
+            EventEnvelope<RaceResultCorrectedData> envelope = jsonEnvelopeReader.fromJson(payload, RaceResultCorrectedData.class);
+            if (!SUPPORTED_EVENT_TYPES.contains(envelope.eventType())) {
+                LOGGER.debug("Ignoring race event {}", envelope.eventType());
                 return;
             }
 
-            String eventId = proto.getMetadata().getEventId();
+            String eventId = envelope.eventId();
             if (!processedCorrectionEventIds.add(eventId)) {
                 LOGGER.debug("Duplicate corrected race result ignored eventId={}", eventId);
                 return;
             }
 
-            RaceResultCorrected corrected = proto.getPayload().unpack(RaceResultCorrected.class);
-            Instant correctedAt = Instant.ofEpochSecond(
-                    corrected.getCorrectedAt().getSeconds(),
-                    corrected.getCorrectedAt().getNanos()
-            );
+            RaceResultCorrectedData corrected = envelope.payload();
+            Instant correctedAt = corrected.correctedAt();
             processingService.recognizeCorrectedResult(
                     eventId,
-                    corrected.getRaceId(),
-                    corrected.getPreviousResultVersion(),
-                    corrected.getCorrectedResultVersion(),
+                    corrected.raceId(),
+                    corrected.previousResultVersion(),
+                    corrected.correctedResultVersion(),
                     correctedAt
             );
         } catch (Exception ex) {

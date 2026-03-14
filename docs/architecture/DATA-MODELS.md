@@ -68,7 +68,7 @@ Schemas are stored under `docs/schemas/` and represent the source of truth for e
 
 ## 5. Events (JSON Schemas)
 
-Defined in **[EVENT-SCHEMA.md](EVENT-SCHEMA.md)** with canonical protobuf contracts under `common-proto/src/main/proto/com/zero/events/`.  
+Defined in **[EVENT-SCHEMA.md](EVENT-SCHEMA.md)** with canonical Kafka contracts under `docs/contracts/events/`.  
 Examples:
 
 - `RaceOpened`, `RaceClosed`, `HorseScratched` (Event Service).

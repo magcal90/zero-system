@@ -46,13 +46,14 @@ class OrchestratorCatalogAlignmentTest {
     }
 
     @Test
-    void rollBetPlacedProtoContainsBetIdField() throws IOException {
-        Path protoPath = Path.of("..", "..", "common-proto", "src", "main", "proto",
-                        "com", "zero", "events", "orchestrator", "v1", "RollBetPlaced.proto")
+    void rollBetPlacedYamlContractContainsCoreWorkflowFields() throws IOException {
+        Path contractPath = Path.of("..", "..", "docs", "contracts", "events", "roll-bet-placed.yaml")
                 .toAbsolutePath()
                 .normalize();
-        String proto = Files.readString(protoPath);
-        assertTrue(proto.contains("string bet_id = 3;"), "RollBetPlaced must define bet_id field");
+        String contract = Files.readString(contractPath);
+        assertTrue(contract.contains("rollBetId"), "roll-bet-placed contract must define rollBetId");
+        assertTrue(contract.contains("betId"), "roll-bet-placed contract must define betId");
+        assertTrue(contract.contains("initialStake"), "roll-bet-placed contract must define initialStake");
     }
 
     private Map<String, Map<String, Object>> contractsByName() throws IOException {

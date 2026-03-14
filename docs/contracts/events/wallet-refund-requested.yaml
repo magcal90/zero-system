@@ -1,0 +1,24 @@
+schema: WalletRefundRequested
+version: 1
+status: active
+description: >
+  Command event requesting Wallet Service to return stake for a rejected or voided bet.
+
+canonical:
+  eventName: wallet-refund-requested
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  requestId:      { type: string, required: true }
+  walletId:       { type: string, required: false }
+  accountId:      { type: string, required: false }
+  amount:         { type: decimal, required: true }
+  currency:       { type: string, required: false }
+  referenceId:    { type: string, required: true }
+  reason:         { type: string, required: true }
+  requestedAt:    { type: datetime, required: true }
+  correlationId:  { type: string, required: false }
+
+idempotency:
+  key: "requestId"

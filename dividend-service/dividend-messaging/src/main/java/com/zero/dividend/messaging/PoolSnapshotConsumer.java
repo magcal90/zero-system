@@ -1,8 +1,8 @@
 package com.zero.dividend.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -26,27 +26,26 @@ public class PoolSnapshotConsumer extends KafkaEventConsumer<PoolSnapshotData> {
     );
 
     private final DividendCalculationService calculationService;
-    private final ProtobufEnvelopeMapper envelopeMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
 
     public PoolSnapshotConsumer(DividendCalculationService calculationService,
-                                ProtobufEnvelopeMapper envelopeMapper,
+                                JsonEventEnvelopeReader jsonEnvelopeReader,
                                 EnvelopeValidator envelopeValidator,
                                 PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.calculationService = calculationService;
-        this.envelopeMapper = envelopeMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
     }
 
     @KafkaListener(topics = KafkaTopics.POOL_EVENTS, groupId = "dividend-pool-snapshots")
     public void onMessage(@Payload byte[] payload) {
         try {
-            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            String eventType = proto.getMetadata().getEventType();
+            String eventType = jsonEnvelopeReader.eventType(payload);
             if (!SUPPORTED_EVENT_TYPES.contains(eventType)) {
                 LOGGER.debug("Ignoring pool event {}", eventType);
                 return;
             }
-            EventEnvelope<PoolSnapshotData> envelope = envelopeMapper.fromProto(proto, PoolSnapshotData.class);
+            EventEnvelope<PoolSnapshotData> envelope = jsonEnvelopeReader.fromJson(payload, PoolSnapshotData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize pool snapshot event", ex);
@@ -55,6 +54,6 @@ public class PoolSnapshotConsumer extends KafkaEventConsumer<PoolSnapshotData> {
 
     @Override
     protected void handle(EventEnvelope<PoolSnapshotData> envelope) {
-        calculationService.storeSnapshot(envelope.payload());
+        calculationService.storeSnapshot(envelope);
     }
 }

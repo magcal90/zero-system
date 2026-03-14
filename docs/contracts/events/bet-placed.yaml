@@ -1,0 +1,33 @@
+schema: BetPlaced
+version: 1
+status: active
+description: >
+  Emitted when a bet has passed validation and entered the accepted wagering flow.
+
+canonical:
+  eventName: bet-placed
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  ticketId:     { type: string, required: false }
+  betId:        { type: string, required: true }
+  accountId:    { type: string, required: false }
+  poolId:       { type: string, required: true }
+  selection:
+    type: object
+    required: true
+    fields:
+      poolType:        { type: string, required: true }
+      selectionFormat: { type: string, required: true }
+      placeMasks:      { type: array<integer>, required: true }
+      lineCount:       { type: integer, required: false }
+      metadata:        { type: map<string,string>, required: false }
+  totalStake:   { type: decimal, required: true }
+  currency:     { type: string, required: false }
+  channel:      { type: string, required: false }
+  status:       { type: string, required: false }
+  placedAt:     { type: datetime, required: true }
+
+idempotency:
+  key: "betId"

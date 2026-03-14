@@ -19,13 +19,12 @@ class RoundingPolicyContractTest {
         String text = Files.readString(policy);
 
         assertThat(text).contains("Status: active canonical policy");
-        assertThat(text).contains("nearest `0.10` using `HALF_UP`");
-        assertThat(text).contains("currency minor units");
-        assertThat(text).doesNotContain("truncate to nearest $1");
+        assertThat(text).contains("rounded down to the nearest whole dollar");
+        assertThat(text).contains("No nearest `0.10` policy is active");
     }
 
     @Test
-    void serviceAndRulesDocsMustNotDeclareWholeDollarTruncation() throws IOException {
+    void serviceAndRulesDocsMustDeclareWholeDollarTruncation() throws IOException {
         List<Path> docs = List.of(
                 support.repoRoot().resolve("docs/services/DIVIDEND-SERVICE.md"),
                 support.repoRoot().resolve("docs/services/SETTLEMENT-SERVICE.md"),
@@ -36,11 +35,13 @@ class RoundingPolicyContractTest {
         for (Path doc : docs) {
             String text = Files.readString(doc).toLowerCase();
             assertThat(text)
-                    .as("legacy whole-dollar truncation wording in %s", doc)
-                    .doesNotContain("truncate to nearest $1")
-                    .doesNotContain("rounded down to nearest dollar")
-                    .doesNotContain("floor payout")
-                    .doesNotContain("floor dividend");
+                    .as("whole-dollar truncation wording in %s", doc)
+                    .containsAnyOf(
+                            "rounded down to the nearest whole dollar",
+                            "round down to nearest whole dollar",
+                            "truncate down to nearest dollar",
+                            "truncated to the nearest whole dollar"
+                    );
         }
     }
 }

@@ -1,10 +1,8 @@
 package com.zero.wallet.messaging;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -19,10 +17,8 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * Consumes wallet credit requests emitted by settlement and triggers wallet payout commands.
@@ -38,37 +34,23 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
 
     private final WalletApplicationService walletApplicationService;
     private final WalletCommandDeadLetterPublisher deadLetterPublisher;
-    private final ProtobufEnvelopeMapper envelopeMapper;
-    private final ObjectMapper objectMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
 
     public WalletCreditRequestedConsumer(WalletApplicationService walletApplicationService,
-                                         ProtobufEnvelopeMapper envelopeMapper,
-                                         ObjectMapper objectMapper,
+                                         JsonEventEnvelopeReader jsonEnvelopeReader,
                                          EnvelopeValidator envelopeValidator,
                                          PayloadValidator payloadValidator,
                                          WalletCommandDeadLetterPublisher deadLetterPublisher) {
         super(envelopeValidator, payloadValidator);
         this.walletApplicationService = walletApplicationService;
-        this.envelopeMapper = envelopeMapper;
-        this.objectMapper = objectMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
         this.deadLetterPublisher = deadLetterPublisher;
     }
 
     @KafkaListener(topics = KafkaTopics.WALLET_COMMANDS, groupId = "wallet-credit-requests")
     public void onMessage(@Payload byte[] payload) {
         try {
-            EventEnvelope<WalletCreditRequestedData> envelope;
-            if (looksLikeJson(payload)) {
-                envelope = fromJson(payload);
-            } else {
-                com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-                String eventType = proto.getMetadata().getEventType();
-                if (!EVENT_TYPES.contains(eventType)) {
-                    LOGGER.debug("Ignoring wallet event type {}", eventType);
-                    return;
-                }
-                envelope = envelopeMapper.fromProto(proto, WalletCreditRequestedData.class);
-            }
+            EventEnvelope<WalletCreditRequestedData> envelope = jsonEnvelopeReader.fromJson(payload, WalletCreditRequestedData.class);
             if (!EVENT_TYPES.contains(envelope.eventType())) {
                 LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
                 return;
@@ -115,74 +97,5 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
             return payload.requestId();
         }
         return payload.referenceId();
-    }
-
-    private boolean looksLikeJson(byte[] payload) {
-        for (byte value : payload) {
-            if (!Character.isWhitespace(value)) {
-                return value == '{';
-            }
-        }
-        return false;
-    }
-
-    private EventEnvelope<WalletCreditRequestedData> fromJson(byte[] payload) throws Exception {
-        JsonNode root = unwrapConnectEnvelope(objectMapper.readTree(payload));
-        WalletCreditRequestedData data = objectMapper.treeToValue(root.path("payload"), WalletCreditRequestedData.class);
-        Instant occurredAt = parseInstant(root.path("occurredAt"),
-                parseInstant(root.path("producedAt"), data.requestedAt()));
-        String correlationId = text(root.path("correlationId"));
-        if (correlationId == null) {
-            correlationId = data.correlationId();
-        }
-        if (correlationId == null) {
-            correlationId = data.requestId();
-        }
-        return EventEnvelope.<WalletCreditRequestedData>builder(
-                        text(root.path("eventId"), UUID.randomUUID().toString()),
-                        text(root.path("eventType"), EVENT_TYPES.iterator().next()),
-                        text(root.path("eventVersion"), "v1"),
-                        occurredAt,
-                        text(root.path("source"), "settlement-service"),
-                        data)
-                .correlationId(correlationId)
-                .producedAt(parseInstant(root.path("producedAt"), occurredAt))
-                .partitionKey(text(root.path("partitionKey"), correlationId))
-                .build();
-    }
-
-    private JsonNode unwrapConnectEnvelope(JsonNode root) {
-        JsonNode candidate = root.path("payload");
-        if (root.has("schema") && candidate.isObject() && candidate.has("eventType")) {
-            return candidate;
-        }
-        return root;
-    }
-
-    private Instant parseInstant(JsonNode node, Instant fallback) {
-        if (node == null || node.isNull()) {
-            return fallback;
-        }
-        if (node.isNumber()) {
-            return Instant.ofEpochMilli(Math.round(node.asDouble() * 1000));
-        }
-        String value = text(node);
-        if (value == null) {
-            return fallback;
-        }
-        try {
-            return Instant.parse(value);
-        } catch (RuntimeException ex) {
-            return Instant.ofEpochMilli(Math.round(Double.parseDouble(value) * 1000));
-        }
-    }
-
-    private String text(JsonNode node) {
-        return node == null || node.isNull() || node.asText().isBlank() ? null : node.asText();
-    }
-
-    private String text(JsonNode node, String fallback) {
-        String value = text(node);
-        return value != null ? value : fallback;
     }
 }

@@ -6,9 +6,8 @@ description: >
 
 canonical:
   eventName: bet-adjustment-computed
-  protoPath: ../../../common-proto/src/main/proto/com/zero/events/settlement/v1/BetAdjustmentComputed.proto
-  protoMessage: com.zero.events.settlement.v1.BetAdjustmentComputed
   catalog: docs/contracts/events/event-catalog.yaml
+  transport: json-envelope
 
 fields:
   eventId:    { type: string, required: true }
@@ -47,5 +46,4 @@ idempotency:
 activation:
   group: rectification-v1
   requires:
-    - protobuf contract under common-proto
     - event-catalog lifecycle status active

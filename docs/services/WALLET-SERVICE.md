@@ -30,7 +30,7 @@
 - Key = `walletId` to ensure ordering per wallet.
 - Replication: 3; Min ISR: 2.
 
-**Schemas (Protobuf)** — see `common-proto/src/main/proto/com/zero/events/wallet/v1/*.proto`.
+**Kafka Contract Source** — see `docs/contracts/events/event-catalog.yaml` and the governed JSON envelope rules in `docs/contracts/events/EVENT-GOVERNANCE.md`.
 
 ## Delivery Guarantees
 - **At-least-once** consumption with **idempotent command handling** (exactly-once semantics per wallet via `IdempotencyKey`).  

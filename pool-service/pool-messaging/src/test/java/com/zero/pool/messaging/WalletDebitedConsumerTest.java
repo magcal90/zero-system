@@ -2,8 +2,7 @@ package com.zero.pool.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.BetSelection;
@@ -33,14 +32,12 @@ class WalletDebitedConsumerTest {
     private PendingBetRepository pendingBetRepository;
     private PoolRegistrationCoordinator coordinator;
     private WalletDebitedConsumer consumer;
-    private ProtobufEnvelopeMapper envelopeMapper;
     private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         pendingBetRepository = mock(PendingBetRepository.class);
         coordinator = mock(PoolRegistrationCoordinator.class);
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         objectMapper = new ObjectMapper().findAndRegisterModules();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
@@ -51,15 +48,14 @@ class WalletDebitedConsumerTest {
         consumer = new WalletDebitedConsumer(
                 pendingBetRepository,
                 coordinator,
-                envelopeMapper,
-                objectMapper,
+                new JsonEventEnvelopeReader(objectMapper),
                 new EnvelopeValidator(),
                 payloadValidator
         );
     }
 
     @Test
-    void completesRegistrationWhenWalletDebitedViaProto() {
+    void completesRegistrationWhenWalletDebitedViaJson() throws Exception {
         BetPlacedData pendingBet = samplePendingBet();
         when(pendingBetRepository.findByBetId("bet-1")).thenReturn(Optional.of(pendingBet));
 
@@ -74,7 +70,7 @@ class WalletDebitedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertCompletedRegistration(pendingBet, payload);
     }
@@ -91,7 +87,7 @@ class WalletDebitedConsumerTest {
     }
 
     @Test
-    void fallsBackToTicketLookupWhenWalletReferenceCarriesTicketId() {
+    void fallsBackToTicketLookupWhenWalletReferenceCarriesTicketId() throws Exception {
         BetPlacedData pendingBet = samplePendingBet();
         WalletDebitedData payload = new WalletDebitedData(
                 "acct-1",
@@ -115,7 +111,7 @@ class WalletDebitedConsumerTest {
         when(pendingBetRepository.findByBetId("ticket-1")).thenReturn(Optional.empty());
         when(pendingBetRepository.findByTicketId("ticket-1")).thenReturn(Optional.of(pendingBet));
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertCompletedRegistration(pendingBet, payload);
     }

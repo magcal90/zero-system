@@ -1,0 +1,26 @@
+schema: EventEnvelope
+version: 1
+status: active
+description: >
+  Canonical JSON envelope for Kafka events published through the CDC Debezium outbox path.
+
+fields:
+  eventId:        { type: string, required: true, description: "Stable event identity UUID." }
+  eventType:      { type: string, required: true, description: "Canonical event type name such as race.opened.v1." }
+  eventVersion:   { type: string, required: true, description: "Envelope version token, typically v1." }
+  occurredAt:     { type: datetime, required: true, description: "Business occurrence time." }
+  producedAt:     { type: datetime, required: false, description: "Publication/outbox serialization time." }
+  correlationId:  { type: string, required: true, description: "Cross-service workflow or request correlation id." }
+  causationId:    { type: string, required: false, description: "Upstream event that caused this event." }
+  tenantId:       { type: string, required: false, description: "Tenant or deployment partition identifier." }
+  partitionKey:   { type: string, required: false, description: "Kafka key / ordering key." }
+  schemaRef:      { type: string, required: false, description: "Legacy compatibility metadata; not required for Kafka governance." }
+  schemaVersion:  { type: string, required: false, description: "Legacy compatibility metadata; not required for Kafka governance." }
+  source:         { type: string, required: true, description: "Producing service identifier." }
+  payload:        { type: object, required: true, description: "Event-specific payload defined by the per-event contract file." }
+  metadata:       { type: map<string,string>, required: false, description: "Optional free-form tracing and routing metadata." }
+
+rules:
+  - "eventType must follow EVENT-GOVERNANCE.md."
+  - "payload shape is defined by the per-event YAML contract referenced from event-catalog.yaml."
+  - "Consumers must tolerate unknown optional fields for additive evolution."

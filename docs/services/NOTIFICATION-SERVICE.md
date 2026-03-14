@@ -17,13 +17,13 @@
 - Canonical source for active subscriptions is `docs/contracts/events/event-catalog.yaml`.
 - Canonical roll-bet envelope `event_type` values are `roll-bet.continued.v1` and `roll-bet.completed.v1`.
 - Temporary compatibility: legacy `roll-bet-continued` / `roll-bet-completed` are accepted during migration.
-- Current implementation consumes JSON `EventEnvelope` messages directly in `KafkaNotificationListener`; it has not yet been migrated to the shared protobuf-first consumer path used by newer services.
+- Current implementation consumes JSON `EventEnvelope` messages directly in `KafkaNotificationListener`; that matches the active CDC Debezium outbox transport.
 
 ## Outputs
 - Current implementation publishes internal notification outcome events on `zero.notification.evt.v1`:
   - `notification-dispatched`
   - `notification-failed`
-- Those outcome events are implementation-level JSON envelopes today and are not yet promoted as active canonical contracts in the event catalog.
+- Those outcome events are implementation-level JSON envelopes persisted through the CDC Debezium outbox today and are not yet promoted as active canonical contracts in the event catalog.
 
 ## Channels
 - **Email**
@@ -46,7 +46,7 @@ Templates are currently simple message strings assembled in the listener. Rich n
 ## Delivery Guarantees
 - **At-least-once** consumption with in-memory duplicate suppression over recent `(eventId, channel, recipient)` combinations in the Kafka listener.
 - Notification rows are persisted before and after dispatch so the service retains outcome state.
-- The current implementation publishes outcome events directly through `KafkaTemplate`; it does not yet use the outbox path described in the broader target architecture.
+- Outcome events are now persisted through the canonical `outbox_event` table for Debezium publication.
 
 ## Retry Policy
 - Retry/backoff matrices and provider-specific circuit breakers are part of the intended target design, but they are not fully implemented in the current code path.

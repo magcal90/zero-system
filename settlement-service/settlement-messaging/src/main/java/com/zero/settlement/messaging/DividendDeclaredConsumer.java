@@ -1,8 +1,8 @@
 package com.zero.settlement.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -21,27 +21,25 @@ public class DividendDeclaredConsumer extends KafkaEventConsumer<DividendDeclare
     private static final String EVENT_TYPE = "betting.dividend.declared.v1";
 
     private final SettlementProcessingService processingService;
-    private final ProtobufEnvelopeMapper envelopeMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
 
     public DividendDeclaredConsumer(SettlementProcessingService processingService,
-                                    ProtobufEnvelopeMapper envelopeMapper,
+                                    JsonEventEnvelopeReader jsonEnvelopeReader,
                                     EnvelopeValidator envelopeValidator,
                                     PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.processingService = processingService;
-        this.envelopeMapper = envelopeMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
     }
 
     @KafkaListener(topics = KafkaTopics.DIVIDEND_EVENTS, groupId = "settlement-dividend-declared")
     public void onMessage(@Payload byte[] payload) {
         try {
-            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            String eventType = proto.getMetadata().getEventType();
-            if (!EVENT_TYPE.equals(eventType)) {
-                LOGGER.debug("Ignoring dividend event {}", eventType);
+            EventEnvelope<DividendDeclaredData> envelope = jsonEnvelopeReader.fromJson(payload, DividendDeclaredData.class);
+            if (!EVENT_TYPE.equals(envelope.eventType())) {
+                LOGGER.debug("Ignoring dividend event {}", envelope.eventType());
                 return;
             }
-            EventEnvelope<DividendDeclaredData> envelope = envelopeMapper.fromProto(proto, DividendDeclaredData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize dividend declared event", ex);

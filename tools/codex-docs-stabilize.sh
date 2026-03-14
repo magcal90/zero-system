@@ -154,7 +154,7 @@ Requirements:
    - For legacy topics: mark deprecated and set replaced_by to the versioned topic
 3) Reconcile coverage:
    - Catalog must cover all ACTIVE event payload definitions.
-   - Prefer proto as authority; if docs/schemas/events JSON exists, explicitly mark whether those are derived and ensure catalog coverage rules are clear.
+   - Prefer docs/contracts/events YAML as authority for Kafka contracts and ensure coverage rules are clear.
 4) Add a "Migration Appendix" to the README describing legacy topic replacements.
 
 Acceptance criteria:
@@ -174,13 +174,12 @@ Edits allowed: documentation files only.
 
 Files to edit:
 - docs/contracts/events/README.md
-- common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto
-- common-proto/src/main/proto/com/zero/events/common/v1/EventMetadata.proto
+- docs/contracts/events/event-envelope.yaml
 - docs/services/COMMON-DOMAIN.md
 - docs/contracts/events/event-catalog.yaml (only if needed to reference canonical envelope)
 
 Requirements:
-1) Decide and declare ONE canonical envelope model (recommend proto-first if repo claims protobuf authoritative).
+1) Decide and declare ONE canonical envelope model for Kafka contracts (recommend JSON envelope if Debezium outbox is authoritative).
 2) Mark the non-canonical envelope as DEPRECATED:
    - Add a banner at top
    - Move to docs/archive/ ONLY if safe and does not break links (otherwise keep in place with DEPRECATED banner)

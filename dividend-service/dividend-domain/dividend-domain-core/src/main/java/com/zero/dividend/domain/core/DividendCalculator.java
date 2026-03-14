@@ -1,5 +1,9 @@
 package com.zero.dividend.domain.core;
 
+import com.zero.common.domain.SelectionIndexResolver;
+import com.zero.common.domain.bets.BetTypeDefinition;
+import com.zero.common.domain.bets.BetSelectionBitmapCodec;
+import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.events.race.RaceRunnerResult;
 
@@ -7,12 +11,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -21,8 +27,7 @@ import java.util.stream.Collectors;
  */
 public final class DividendCalculator {
 
-    private static final BigDecimal TEN_CENTS = new BigDecimal("0.10");
-    private static final String DEFAULT_ROUNDING = "NEAREST_TENTH";
+    private static final String DEFAULT_ROUNDING = "WHOLE_DOLLAR_DOWN";
     private static final int DEFAULT_PLACE_SLOTS = 3;
 
     public DividendDeclaration declare(DividendContext context) {
@@ -32,6 +37,11 @@ public final class DividendCalculator {
         DividendPayout payout = switch (poolType) {
             case PLACE -> computePlaceDividends(context);
             case WIN -> computeWinDividends(context);
+            case FORECAST -> computeForecastDividends(context);
+            case PLACE_FORECAST -> computePlaceForecastDividends(context);
+            case TIERCE -> computeTierceDividends(context);
+            case TRIO -> computeTrioDividends(context);
+            case QUARTET -> computeQuartetDividends(context);
             default -> computeDefaultDividends(context);
         };
 
@@ -91,6 +101,81 @@ public final class DividendCalculator {
         return distributeShare(context.netPool(), winners, context.selectionTotals());
     }
 
+    private DividendPayout computeForecastDividends(DividendContext context) {
+        List<Integer> topTwo = topFinishers(context.placings(), 2);
+        if (topTwo.size() < 2) {
+            return new DividendPayout(Map.of(), context.netPool());
+        }
+        List<Set<Integer>> winningSelections = List.of(Set.copyOf(List.of(
+                encodedSelectionIndex(BetTypeDefinition.FCT, SelectionFormat.SIMPLE, topTwo.get(0) + "-" + topTwo.get(1)),
+                encodedSelectionIndex(BetTypeDefinition.FCT, SelectionFormat.SIMPLE, topTwo.get(1) + "-" + topTwo.get(0)),
+                selectionKeyIndex(sortedKey(topTwo))
+        )));
+        return distributeShareAcrossSelectionIndexes(context.netPool(), winningSelections, context.selectionTotals());
+    }
+
+    private DividendPayout computePlaceForecastDividends(DividendContext context) {
+        List<Integer> topThree = topFinishers(context.placings(), 3);
+        if (topThree.size() < 3) {
+            return new DividendPayout(Map.of(), context.netPool());
+        }
+
+        BigDecimal perShare = safeDivide(context.netPool(), BigDecimal.valueOf(3));
+        BigDecimal carry = BigDecimal.ZERO;
+        Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
+        List<List<Integer>> pairs = List.of(
+                List.of(topThree.get(0), topThree.get(1)),
+                List.of(topThree.get(0), topThree.get(2)),
+                List.of(topThree.get(1), topThree.get(2))
+        );
+        for (List<Integer> pair : pairs) {
+            DividendPayout payout = distributeShareAcrossSelectionIndexes(
+                    perShare,
+                    List.of(unorderedWinnerIndexes(BetTypeDefinition.PFT, pair)),
+                    context.selectionTotals()
+            );
+            dividends.putAll(payout.dividends());
+            carry = carry.add(payout.carryForward());
+        }
+        return new DividendPayout(dividends, carry);
+    }
+
+    private DividendPayout computeTierceDividends(DividendContext context) {
+        List<Integer> topThree = topFinishers(context.placings(), 3);
+        if (topThree.size() < 3) {
+            return new DividendPayout(Map.of(), context.netPool());
+        }
+        return distributeShareAcrossSelectionIndexes(
+                context.netPool(),
+                List.of(orderedWinnerIndexes(BetTypeDefinition.TCE, topThree)),
+                context.selectionTotals()
+        );
+    }
+
+    private DividendPayout computeTrioDividends(DividendContext context) {
+        List<Integer> topThree = topFinishers(context.placings(), 3);
+        if (topThree.size() < 3) {
+            return new DividendPayout(Map.of(), context.netPool());
+        }
+        return distributeShareAcrossSelectionIndexes(
+                context.netPool(),
+                List.of(unorderedWinnerIndexes(BetTypeDefinition.TRI, topThree)),
+                context.selectionTotals()
+        );
+    }
+
+    private DividendPayout computeQuartetDividends(DividendContext context) {
+        List<Integer> topFour = topFinishers(context.placings(), 4);
+        if (topFour.size() < 4) {
+            return new DividendPayout(Map.of(), context.netPool());
+        }
+        return distributeShareAcrossSelectionIndexes(
+                context.netPool(),
+                List.of(orderedWinnerIndexes(BetTypeDefinition.QTT, topFour)),
+                context.selectionTotals()
+        );
+    }
+
     private DividendPayout distributeShare(BigDecimal share,
                                            List<RaceRunnerResult> winners,
                                            Map<Integer, BigDecimal> selectionTotals) {
@@ -126,7 +211,7 @@ public final class DividendCalculator {
         }
 
         BigDecimal rawDividend = safeDivide(share, effectiveUnits);
-        BigDecimal roundedDividend = roundToNearestTenth(rawDividend);
+        BigDecimal roundedDividend = roundDownToWholeDollar(rawDividend);
 
         Map<Integer, BigDecimal> dividends = selectionIndexes.stream()
                 .collect(Collectors.toMap(
@@ -135,6 +220,40 @@ public final class DividendCalculator {
                         (left, right) -> left,
                         LinkedHashMap::new
                 ));
+        return new DividendPayout(dividends, BigDecimal.ZERO);
+    }
+
+    private DividendPayout distributeShareAcrossSelectionIndexes(BigDecimal share,
+                                                                 List<Set<Integer>> winningSelections,
+                                                                 Map<Integer, BigDecimal> selectionTotals) {
+        if (share == null || share.signum() <= 0) {
+            return new DividendPayout(Map.of(), BigDecimal.ZERO);
+        }
+        if (winningSelections == null || winningSelections.isEmpty()) {
+            return new DividendPayout(Map.of(), share);
+        }
+
+        BigDecimal totalUnits = BigDecimal.ZERO;
+        for (Set<Integer> alternatives : winningSelections) {
+            BigDecimal winningUnits = alternatives.stream()
+                    .map(selectionTotals::get)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            totalUnits = totalUnits.add(winningUnits);
+        }
+        if (totalUnits.signum() <= 0) {
+            return new DividendPayout(Map.of(), share);
+        }
+
+        BigDecimal roundedDividend = roundDownToWholeDollar(safeDivide(share, totalUnits));
+        Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
+        for (Set<Integer> alternatives : winningSelections) {
+            for (Integer selectionIndex : alternatives) {
+                if (selectionIndex != null && selectionIndex > 0) {
+                    dividends.put(selectionIndex, roundedDividend);
+                }
+            }
+        }
         return new DividendPayout(dividends, BigDecimal.ZERO);
     }
 
@@ -163,12 +282,64 @@ public final class DividendCalculator {
         }
     }
 
-    private BigDecimal roundToNearestTenth(BigDecimal value) {
+    private List<Integer> topFinishers(List<RaceRunnerResult> placings, int count) {
+        return placings.stream()
+                .filter(result -> result.position() != null && result.position() >= 1 && result.position() <= count)
+                .sorted(java.util.Comparator.comparingInt(RaceRunnerResult::position))
+                .map(this::parseRunnerIndex)
+                .filter(OptionalInt::isPresent)
+                .map(OptionalInt::getAsInt)
+                .limit(count)
+                .toList();
+    }
+
+    private Set<Integer> unorderedWinnerIndexes(BetTypeDefinition type, List<Integer> runners) {
+        List<Integer> sorted = runners.stream().sorted().toList();
+        return winnerIndexes(type, sortedKey(sorted), sorted);
+    }
+
+    private Set<Integer> orderedWinnerIndexes(BetTypeDefinition type, List<Integer> runners) {
+        return winnerIndexes(type, orderedKey(runners), runners);
+    }
+
+    private Set<Integer> winnerIndexes(BetTypeDefinition type, String selectionKey, List<Integer> orderedRunners) {
+        Set<Integer> indexes = new LinkedHashSet<>();
+        indexes.add(selectionKeyIndex(selectionKey));
+        indexes.add(encodedSelectionIndex(type, SelectionFormat.SIMPLE, orderedKey(orderedRunners)));
+        return indexes.stream()
+                .filter(index -> index > 0)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private int selectionKeyIndex(String selectionKey) {
+        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
+    }
+
+    private int encodedSelectionIndex(BetTypeDefinition type, SelectionFormat format, String display) {
+        return SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(type, format, display),
+                format
+        ).orElse(-1);
+    }
+
+    private String orderedKey(List<Integer> runners) {
+        return runners.stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining("-"));
+    }
+
+    private String sortedKey(List<Integer> runners) {
+        return runners.stream()
+                .sorted()
+                .map(String::valueOf)
+                .collect(Collectors.joining("-"));
+    }
+
+    private BigDecimal roundDownToWholeDollar(BigDecimal value) {
         if (value == null) {
             return BigDecimal.ZERO;
         }
-        BigDecimal scaled = value.divide(TEN_CENTS, 0, RoundingMode.HALF_UP);
-        return scaled.multiply(TEN_CENTS).setScale(2, RoundingMode.UNNECESSARY);
+        return value.setScale(0, RoundingMode.DOWN).setScale(2, RoundingMode.UNNECESSARY);
     }
 
     private BigDecimal safeDivide(BigDecimal numerator, BigDecimal denominator) {

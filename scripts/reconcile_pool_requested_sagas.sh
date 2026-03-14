@@ -4,8 +4,6 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-PSQL_BASE=(docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -P pager=off)
-
 OLDER_THAN_MINUTES=15
 LIMIT=20
 REQUEST_ID=""
@@ -38,8 +36,23 @@ require_cmd() {
   fi
 }
 
+if docker compose version >/dev/null 2>&1; then
+  DOCKER_COMPOSE=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+  DOCKER_COMPOSE=(docker-compose)
+else
+  printf 'Missing required command: docker compose or docker-compose\n' >&2
+  exit 1
+fi
+
+compose() {
+  "${DOCKER_COMPOSE[@]}" "$@"
+}
+
+PSQL_BASE=(compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -P pager=off)
+
 compose_running() {
-  docker compose ps --status running "$1" >/dev/null 2>&1
+  compose ps --status running "$1" >/dev/null 2>&1
 }
 
 sql_escape() {

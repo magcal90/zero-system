@@ -1,4 +1,5 @@
 # Non-canonical compatibility stub
-# Canonical dividend event contracts are protobuf files in common-proto.
+# Canonical Kafka contract lives under docs/contracts/events/dividend-declared.yaml.
+# Retained protobuf compatibility is limited to the shared envelope/metadata layer.
 canonical:
-  - ../../../common-proto/src/main/proto/com/zero/events/dividend/v1/DividendDeclared.proto
+  - ../../contracts/events/dividend-declared.yaml

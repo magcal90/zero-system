@@ -1,0 +1,22 @@
+schema: PoolTotalsUpdated
+version: 1
+status: active
+description: >
+  Emitted when aggregate pool totals change and downstream projections need an updated pool-level view.
+
+canonical:
+  eventName: pool-totals-updated
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  poolId:           { type: string, required: true }
+  poolType:         { type: string, required: true }
+  grossPool:        { type: decimal, required: true }
+  netPool:          { type: decimal, required: true }
+  selectionTotals:  { type: map<string,decimal>, required: false }
+  currency:         { type: string, required: false }
+  updatedAt:        { type: datetime, required: true }
+
+idempotency:
+  key: "poolId+updatedAt"

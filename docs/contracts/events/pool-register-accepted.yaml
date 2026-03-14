@@ -1,0 +1,27 @@
+schema: PoolRegisterAccepted
+version: 1
+status: active
+description: >
+  Emitted when pool-service accepts a bet into the authoritative pool totals and publishes the updated aggregate state for that acceptance.
+
+canonical:
+  eventName: pool-register-accepted
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  betId:           { type: string, required: true }
+  ticketId:        { type: string, required: true }
+  poolId:          { type: string, required: true }
+  poolType:        { type: string, required: true }
+  accountId:       { type: string, required: false }
+  currency:        { type: string, required: false }
+  selectionIndex:  { type: integer, required: true }
+  totalStake:      { type: decimal, required: true }
+  grossPool:       { type: decimal, required: true }
+  netPool:         { type: decimal, required: true }
+  registeredAt:    { type: datetime, required: true }
+  topSelections:   { type: array<object>, required: false }
+
+idempotency:
+  key: "betId+poolId"
