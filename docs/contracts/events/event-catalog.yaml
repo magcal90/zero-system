@@ -207,7 +207,7 @@ contracts:
     topic: zero.settlement.evt.v1
     producer: settlement-service
     consumers: [orchestrator-service]
-    status: active
+    status: planned
     compatibilityEventTypes: [leg.settled]
 
   - eventName: wallet-debit-requested

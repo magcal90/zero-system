@@ -6,7 +6,7 @@ This directory holds Codex-specific bootstrap and workflow material for this rep
 ## Files
 - `bootstrap.md` - mandatory context for every Codex session
 - `prompt.md` - long-form implementation prompt
-- `config.yaml` - Codex project configuration
+- `config.toml` - native Codex project configuration (active)
 
 ## Usage
 Start a session with:

@@ -17,7 +17,7 @@ Relevant AI-assisted workflow files:
   README.md
   bootstrap.md
   autonomous-runner.md
-  config.yaml
+  config.toml
   prompt.md
 
 scripts/

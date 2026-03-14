@@ -1,0 +1,8 @@
+model = "gpt-5.3-codex"
+model_reasoning_effort = "medium"
+personality = "pragmatic"
+
+# Local repo defaults for interactive Codex sessions.
+sandbox_mode = "workspace-write"
+ask_for_approval = "on-request"
+search = false
