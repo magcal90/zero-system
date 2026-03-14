@@ -180,6 +180,12 @@ Every MVP demo run should be able to produce:
 - final state evidence from ticket, pool, settlement, and wallet queries
 - log evidence for failure diagnosis when a step breaks
 
+Primary packaged artifacts:
+
+- [HORSE-RACING-MVP-REQUEST-SET.md](/home/magcyh/projects/zero-system/docs/deployment/HORSE-RACING-MVP-REQUEST-SET.md)
+- [HORSE-RACING-MVP-PAYOUT-SHEET.md](/home/magcyh/projects/zero-system/docs/deployment/HORSE-RACING-MVP-PAYOUT-SHEET.md)
+- [HORSE-RACING-MVP-EVIDENCE-CHECKLIST.md](/home/magcyh/projects/zero-system/docs/deployment/HORSE-RACING-MVP-EVIDENCE-CHECKLIST.md)
+
 ## MVP-Supported Query Surface
 The current MVP supports these verification queries:
 
