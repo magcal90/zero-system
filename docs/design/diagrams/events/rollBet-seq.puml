@@ -13,7 +13,7 @@ Wallet -> Kafka: WalletDebited
 Wagering -> Kafka: MultiLegBetPlaced
 
 == Leg 1 Settlement ==
-Settlement -> Kafka: LegSettled (WIN/REFUND/LOSE)
+Settlement -> Kafka: leg.settled.v1 (WIN/REFUND/LOSE)
 Orchestrator -> Kafka: RollBetContinued (if WIN/REFUND)
 Orchestrator -> Wagering: Place next leg bet
 Wagering -> Kafka: BetPlaced (next race leg)

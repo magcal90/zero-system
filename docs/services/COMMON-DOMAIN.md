@@ -59,7 +59,7 @@ Authoritative source of truth for Kafka contracts is `docs/contracts/events/`. I
 
 Key messages (abbrev):
 - `PlaceBetRequest`, `BetCalculated`  
-- `WalletDebitRequested`, `WalletDebitCompleted`, `WalletDebitFailed`  
+- `WalletDebitRequested`, `WalletDebited`, `WalletDebitFailed`  
 - `PoolRegisterRequested`, `PoolRegisterAccepted`, `PoolRegisterRejected` (planned unless cataloged)  
 - `TicketIssued`, `BetRejected`, `WalletRefundRequested`  
 - Active examples include `RaceOpened`; additional race lifecycle/result events are planned unless cataloged in `docs/contracts/events/event-catalog.yaml`.  

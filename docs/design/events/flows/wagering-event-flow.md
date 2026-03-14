@@ -10,7 +10,7 @@ Handles bet intake from customers and coordinates the PlaceBet Saga across Walle
 |--------|--------|----------|-----------|----------|
 | 1 | `BetPlaced` | Wagering | Pool | Initiate bet registration |
 | 2 | `WalletDebitRequested` | Wagering | Wallet | Request fund lock |
-| 3 | `WalletDebitCompleted` | Wallet | Wagering | Confirm funds deducted |
+| 3 | `WalletDebited` | Wallet | Wagering | Confirm funds deducted |
 | 4 | `BetAccepted` | Pool | Wagering | Confirm bet success |
 | 5 | `WalletRefundRequested` | Wagering | Wallet | Compensation on failure |
 
@@ -18,7 +18,7 @@ Handles bet intake from customers and coordinates the PlaceBet Saga across Walle
 ## 3. Kafka Topics
 - `bet.placed`
 - `wallet.debit.requested`
-- `wallet.debit.completed`
+- `account.wallet.debited.v1`
 - `wallet.refund.requested`
 
 

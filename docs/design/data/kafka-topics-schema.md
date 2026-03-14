@@ -31,12 +31,12 @@ See:
 | `bet.cancelled` | Pool | Pool | Settlement | `BetCancelledEvent` | betId | betId | 14d |
 | `bet.settled` | Settlement | Settlement | Wallet, Info | `BetSettledEvent` | betId | betId | 90d |
 | `wallet.debit.requested` | Wagering | Wagering | Wallet | `WalletDebitRequestedEvent` | walletId | walletId | 7d |
-| `wallet.debit.completed` | Wallet | Wallet | Wagering | `WalletDebitCompletedEvent` | walletId | walletId | 7d |
+| `account.wallet.debited.v1` | Wallet | Wallet | Wagering | `WalletDebited` | walletId | walletId | 7d |
 | `wallet.credit.requested` | Settlement | Settlement | Wallet | `WalletCreditRequestedEvent` | walletId | walletId | 14d |
 | `wallet.credit.completed` | Wallet | Wallet | Info | `WalletCreditCompletedEvent` | walletId | walletId | 90d |
 | `transaction.created` | Wallet | Wallet | BI/Accounting | `TransactionCreatedEvent` | transactionId | walletId | compacted |
 | `reconcile.report` | Settlement | Settlement | Ops | `ReconcileReportEvent` | raceId | raceId | 30d |
-| `leg.settled` | Settlement | Settlement | Orchestrator | `LegSettledEvent` | betId | raceId | 30d |
+| `leg.settled.v1` | Settlement | Settlement | Orchestrator | `LegSettled` | betId | raceId | 30d |
 | `rollbet.continued` | Orchestrator | Orchestrator | Wagering | `RollBetContinuedEvent` | rollBetId | rollBetId | 14d |
 | `workflow.completed` | Orchestrator | Orchestrator | Notification/BI | `WorkflowCompletedEvent` | workflowId | workflowId | 30d |
 
@@ -64,12 +64,12 @@ See:
 | Service | Produces | Consumes |
 |----------|-----------|-----------|
 | Event | `race.*`, `pool.*` | — |
-| Wagering | `bet.placed`, `wallet.debit.requested` | `wallet.debit.completed`, `rollbet.continued` |
+| Wagering | `bet.placed`, `wallet.debit.requested` | `account.wallet.debited.v1`, `rollbet.continued` |
 | Bet Pool | `bet.registered`, `bet.cancelled`, `pool.totals` | `bet.placed`, `race.*` |
 | Settlement | `bet.settled`, `reconcile.report` | `bet.registered`, `bet.cancelled`, `race.result` |
 | Wallet | `wallet.*`, `transaction.created` | `wallet.*`, `bet.settled` |
 | Event Info | — | `race.*`, `pool.*`, `bet.settled`, `wallet.credit.completed` |
-| Orchestrator | `rollbet.continued`, `workflow.completed` | `leg.settled` |
+| Orchestrator | `rollbet.continued`, `workflow.completed` | `leg.settled.v1` |
 
 ---
 

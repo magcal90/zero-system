@@ -64,7 +64,7 @@ Payload-specific contracts are listed in
 | `bet.cancelled` | `zero.pool.evt.v1` (value: `BetRejected`) |
 | `bet.settled` | `zero.settlement.evt.v1` (value: `BetSettled` or `DividendDeclared` per model) |
 | `wallet.credit.completed` | `zero.wallet.evt.v1` (`WalletCreditCompleted` or `WalletRefundCompleted`) |
-| `leg.settled` | `zero.settlement.evt.v1` (`LegSettled`) |
+| `leg.settled.v1` | `zero.settlement.evt.v1` (`LegSettled`) |
 | `rollbet.continued` | `zero.orchestrator.evt.v1` (`RollBetContinued`) |
 
 ## 6. Contract References

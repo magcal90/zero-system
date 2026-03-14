@@ -42,11 +42,11 @@ SS --> Q_WAL : wallet.credit.requested\nwallet.adjustment.requested
 Q_WAL --> WAL : credit/adjust wallets
 Q_BET --> INF : update results/payouts
 
-WAL --> Q_WAL : wallet.debit.completed\nwallet.credit.completed
+WAL --> Q_WAL : account.wallet.debited.v1\naccount.wallet.credited.v1
 Q_WAL --> WS
 Q_WAL --> INF
 
-SS --> ORC : leg.settled (optional)
+SS --> ORC : leg.settled.v1 (optional)
 ORC --> Q_ORC : rollbet.continued\nworkflow.completed
 Q_ORC --> WS
 @enduml
