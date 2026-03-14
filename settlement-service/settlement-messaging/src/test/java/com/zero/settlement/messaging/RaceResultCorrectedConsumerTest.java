@@ -1,9 +1,10 @@
 package com.zero.settlement.messaging;
 
-import com.google.protobuf.Any;
-import com.google.protobuf.Timestamp;
-import com.zero.events.common.v1.EventMetadata;
-import com.zero.events.race.v1.RaceResultCorrected;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.race.RaceResultCorrectedData;
+import com.zero.common.domain.events.race.RaceRunnerResult;
 import com.zero.settlement.domain.application.service.SettlementProcessingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,11 +26,15 @@ class RaceResultCorrectedConsumerTest {
     @BeforeEach
     void setUp() {
         processingService = mock(SettlementProcessingService.class);
-        consumer = new RaceResultCorrectedConsumer(processingService);
+        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        consumer = new RaceResultCorrectedConsumer(
+                new JsonEventEnvelopeReader(objectMapper),
+                processingService
+        );
     }
 
     @Test
-    void delegatesRecognizedCorrectedResultToProcessingService() {
+    void delegatesRecognizedCorrectedResultToProcessingService() throws Exception {
         byte[] payload = correctedEventBytes("evt-corrected-1", "race.result.corrected.v1");
 
         consumer.onMessage(payload);
@@ -44,7 +49,7 @@ class RaceResultCorrectedConsumerTest {
     }
 
     @Test
-    void duplicateCorrectedEventIsIgnored() {
+    void duplicateCorrectedEventIsIgnored() throws Exception {
         byte[] payload = correctedEventBytes("evt-corrected-dup", "race-result-corrected");
 
         consumer.onMessage(payload);
@@ -60,7 +65,7 @@ class RaceResultCorrectedConsumerTest {
     }
 
     @Test
-    void ignoresNonCorrectedRaceEvents() {
+    void ignoresNonCorrectedRaceEvents() throws Exception {
         byte[] payload = correctedEventBytes("evt-other", "race.result.published.v1");
 
         consumer.onMessage(payload);
@@ -68,27 +73,27 @@ class RaceResultCorrectedConsumerTest {
         verifyNoInteractions(processingService);
     }
 
-    private static byte[] correctedEventBytes(String eventId, String eventType) {
-        RaceResultCorrected corrected = RaceResultCorrected.newBuilder()
-                .setRaceId("race-1")
-                .setPreviousResultVersion(1)
-                .setCorrectedResultVersion(2)
-                .setCorrectedAt(Timestamp.newBuilder().setSeconds(1746057600).build())
-                .setCorrectionReason("stewards-review")
-                .setRuleVersion("rules-v2")
-                .build();
-
-        com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.newBuilder()
-                .setMetadata(EventMetadata.newBuilder()
-                        .setEventId(eventId)
-                        .setEventType(eventType)
-                        .setEventVersion("v1")
-                        .setOccurredAt(Timestamp.newBuilder().setSeconds(1746057600).build())
-                        .setCorrelationId("corr-1")
-                        .setSource("event-service")
-                        .build())
-                .setPayload(Any.pack(corrected))
-                .build();
-        return proto.toByteArray();
+    private static byte[] correctedEventBytes(String eventId, String eventType) throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        RaceResultCorrectedData corrected = new RaceResultCorrectedData(
+                "race-1",
+                1,
+                2,
+                java.util.List.of(new RaceRunnerResult(1, "5", false)),
+                java.util.List.of(),
+                Instant.parse("2025-05-01T00:00:00Z"),
+                "stewards-review",
+                "rules-v2"
+        );
+        EventEnvelope<RaceResultCorrectedData> envelope = new EventEnvelope<>(
+                eventId,
+                eventType,
+                "v1",
+                Instant.parse("2025-05-01T00:00:00Z"),
+                "corr-1",
+                "event-service",
+                corrected
+        );
+        return objectMapper.writeValueAsBytes(envelope);
     }
 }

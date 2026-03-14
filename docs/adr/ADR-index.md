@@ -25,6 +25,7 @@ This index summarizes architecture decision records under `docs/adr/`.
 | 018 | CDC Outbox Standard | Proposed |
 | 019 | Deductions Are Meeting/Product Configurable with Version Pinning | Proposed |
 | 020 | Rectification Recovery Policy Uses Receivables (Option B) | Accepted |
+| 021 | JSON Kafka Event Contracts | Proposed |
 
 ## Notes
 - ADR files are append-only historical records.
@@ -32,4 +33,4 @@ This index summarizes architecture decision records under `docs/adr/`.
 - Keep this index synchronized when ADR status changes.
 - Historical ADR gap analyses belong under `docs/reviews/`, not `docs/adr/`.
 
-Last updated: 2026-03-11
+Last updated: 2026-03-13

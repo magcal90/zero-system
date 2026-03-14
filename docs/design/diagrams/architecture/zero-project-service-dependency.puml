@@ -45,14 +45,10 @@ package "Infrastructure Layer" #LightGray {
 '========================================================
 ' SYNCHRONOUS DEPENDENCIES (solid arrows)
 '========================================================
-[Sale Terminal Service] -down-> [Wagering Service] : REST/gRPC\n(placeBet, cancelBet)
-[Online Wagering Service] -down-> [Wagering Service] : REST/gRPC\n(placeBet, queryTicket)
+[Sale Terminal Service] -down-> [Wagering Service] : REST / approved sync API\n(placeBet, cancelBet)
+[Online Wagering Service] -down-> [Wagering Service] : REST / approved sync API\n(placeBet, queryTicket)
 
-[Wagering Service] -down-> [Wallet Service] : gRPC / REST\n(Debit, Refund)
-[Wagering Service] -down-> [Pool Service] : gRPC\n(RegisterBet, CancelBet)
-
-[Settlement Service] -down-> [Wallet Service] : gRPC\n(CreditPayout)
-[Settlement Service] -down-> [Pool Service] : gRPC\n(UpdateBetStatus)
+' No default synchronous service-to-service state propagation.
 
 '========================================================
 ' ASYNCHRONOUS DEPENDENCIES (dashed arrows via Kafka)
@@ -63,6 +59,7 @@ Kafka ..> [Dividend Service] : subscribe RaceResultPublished
 
 [Wagering Service] ..> Kafka : publish BetPlaced / BetCancelled
 Kafka ..> [Pool Service] : subscribe BetPlaced / BetCancelled
+Kafka ..> [Wallet Service] : subscribe WalletDebitRequested / WalletRefundRequested
 
 [Pool Service] ..> Kafka : publish PoolLocked / PoolSnapshot / BetSettled
 Kafka ..> [Dividend Service] : subscribe PoolSnapshot
@@ -72,7 +69,7 @@ Kafka ..> [Event Info Service] : subscribe PoolLocked, BetSettled
 Kafka ..> [Settlement Service] : subscribe DividendDeclared
 Kafka ..> [Event Info Service] : subscribe DividendDeclared
 
-[Settlement Service] ..> Kafka : publish SettlementCompleted
+[Settlement Service] ..> Kafka : publish SettlementCompleted / WalletCreditRequested
 Kafka ..> [Wallet Service] : subscribe SettlementCompleted
 Kafka ..> [Pool Service] : subscribe SettlementCompleted
 Kafka ..> [Event Info Service] : subscribe SettlementCompleted

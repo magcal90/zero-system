@@ -2,7 +2,6 @@ package com.zero.infrastructure.kafka.producer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.infrastructure.kafka.config.data.KafkaClusterProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -20,7 +19,6 @@ class KafkaProducerAutoConfigurationTest {
         contextRunner.run(context -> {
             assertThat(context).hasSingleBean(KafkaClusterProperties.class);
             assertThat(context).hasSingleBean(KafkaTemplate.class);
-            assertThat(context).hasSingleBean(KafkaEventPublisher.class);
         });
     }
 }

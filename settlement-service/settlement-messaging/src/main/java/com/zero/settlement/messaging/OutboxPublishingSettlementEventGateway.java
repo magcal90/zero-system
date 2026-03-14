@@ -3,7 +3,6 @@ package com.zero.settlement.messaging;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
-import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
@@ -31,42 +30,34 @@ class OutboxPublishingSettlementEventGateway implements SettlementEventGateway {
 
     private final OutboxEventRepository outboxRepository;
     private final ObjectMapper objectMapper;
-    private final KafkaEventPublisher kafkaEventPublisher;
-
     OutboxPublishingSettlementEventGateway(OutboxEventRepository outboxRepository,
-                                           ObjectMapper objectMapper,
-                                           KafkaEventPublisher kafkaEventPublisher) {
+                                           ObjectMapper objectMapper) {
         this.outboxRepository = outboxRepository;
         this.objectMapper = objectMapper;
-        this.kafkaEventPublisher = kafkaEventPublisher;
     }
 
     @Override
     @Transactional
     public void publishBetSettled(EventEnvelope<BetSettledData> envelope) {
         persist(envelope, envelope.payload().betId(), KafkaTopics.SETTLEMENT_EVENTS);
-        kafkaEventPublisher.publish(KafkaTopics.SETTLEMENT_EVENTS, envelope);
     }
 
     @Override
     @Transactional
     public void publishSettlementCompleted(EventEnvelope<SettlementCompletedData> envelope) {
         persist(envelope, envelope.payload().settlementId(), KafkaTopics.SETTLEMENT_EVENTS);
-        kafkaEventPublisher.publish(KafkaTopics.SETTLEMENT_EVENTS, envelope);
     }
 
     @Override
     @Transactional
     public void publishBetAdjustmentComputed(EventEnvelope<BetAdjustmentComputedData> envelope) {
         persist(envelope, envelope.payload().betId(), KafkaTopics.SETTLEMENT_EVENTS);
-        kafkaEventPublisher.publish(KafkaTopics.SETTLEMENT_EVENTS, envelope);
     }
 
     @Override
     @Transactional
     public void publishDividendDeclared(EventEnvelope<DividendDeclaredData> envelope) {
         persist(envelope, envelope.payload().poolId(), KafkaTopics.DIVIDEND_EVENTS);
-        kafkaEventPublisher.publish(KafkaTopics.DIVIDEND_EVENTS, envelope);
     }
 
     private void persist(EventEnvelope<?> envelope, String aggregateId, String topic) {

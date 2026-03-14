@@ -19,7 +19,7 @@ It ensures that specifications (`.md`, `.yaml`, `.json`) drive the design, and g
 ```
 Generate <language> code for <service/use case> using:
 - Rules: /docs/rules/bet-rules.yaml
-- Events: /common-proto/src/main/proto/com/zero/events/**/*.proto
+- Events: /docs/contracts/events/*.yaml and /docs/contracts/events/event-catalog.yaml
 - Event catalog: /docs/contracts/events/event-catalog.yaml
 - Governance: /docs/contracts/events/EVENT-GOVERNANCE.md
 - Context: /docs/design/architecture/CONTEXT-MAP.md
@@ -31,7 +31,7 @@ Ensure output follows /docs/GOVERNANCE.md.
 Generate <language> tests for <service/use case>.
 Validate against:
 - bet-rules.yaml (business logic)
-- event-catalog.yaml + protobuf contracts (event contracts)
+- event-catalog.yaml + JSON event contract docs
 Use test strategy from TEST-STRATEGY.md.
 ```
 
@@ -41,7 +41,7 @@ Create/update documentation for <feature>.
 Base on:
 - ADRs in /docs/adr/
 - Domain terms in DOMAIN-GLOSSARY.md
-- Event contracts in /common-proto/src/main/proto/com/zero/events/
+- Event contracts in /docs/contracts/events/
 ```
 
 ### d) Generate Diagrams
@@ -61,11 +61,10 @@ Use:
 - **Spec**: `bet-rules.yaml`, `placebet-seq.md`  
 - **Prompt**:  
   ```
-  Generate Java Spring Boot controller and gRPC client for Place Bet.
-  REST: Terminal → Wagering
-  gRPC: Wagering → Wallet, Pool
-  Kafka: Publish BetPlaced on zero.wagering.evt.v1
-  Validate against event-catalog.yaml + protobuf
+  Generate Java Spring Boot controller and wagering decision-boundary API for Place Bet.
+  REST/gRPC: Channel → Wagering only when the caller needs an immediate accept/reject answer.
+  Kafka: Publish BetPlaced on zero.wagering.evt.v1 and propagate downstream state asynchronously.
+  Validate against event-catalog.yaml and the governed event envelope.
   ```
 
 ### Settlement Workflow
@@ -73,9 +72,8 @@ Use:
 - **Prompt**:  
   ```
   Generate Settlement Service logic.
-  gRPC: Pool → Settlement (dividends)
-  gRPC: Wallet → Settlement (credits)
-  Kafka: Publish SettlementCompleted on zero.settlement.evt.v1
+  Consume pool and result events asynchronously.
+  Publish SettlementCompleted on zero.settlement.evt.v1
   Apply rounding rules from rounding-rules.yaml
   ```
 

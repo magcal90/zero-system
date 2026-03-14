@@ -133,7 +133,7 @@ pool:
 
 ## 15) Testing Strategy
 - Unit: acceptance rules, commission math, carry-over, mask hashing.  
-- Contract: protobuf contracts listed in `docs/contracts/events/event-catalog.yaml`.  
+- Contract: JSON Kafka contracts listed in `docs/contracts/events/event-catalog.yaml`.  
 - Integration: high-TPS aggregation, cutover at close, DLQ on late messages.  
 - Performance: run the JMH harness in `pool-service/pool-load` to benchmark CHM vs QUEUE (e.g., `java -jar pool-load/target/pool-load-*-benchmarks.jar`).
 

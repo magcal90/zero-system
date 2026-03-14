@@ -1,8 +1,7 @@
 package com.zero.wallet.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -26,11 +25,12 @@ class WalletCreditRequestedConsumerTest {
     private RecordingWalletApplicationService walletApplicationService;
     private WalletCreditRequestedConsumer consumer;
     private RecordingDeadLetterPublisher deadLetterPublisher;
-    private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         walletApplicationService = new RecordingWalletApplicationService();
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {
@@ -38,11 +38,9 @@ class WalletCreditRequestedConsumerTest {
             }
         };
         deadLetterPublisher = new RecordingDeadLetterPublisher();
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         consumer = new WalletCreditRequestedConsumer(
                 walletApplicationService,
-                envelopeMapper,
-                new ObjectMapper().findAndRegisterModules(),
+                new JsonEventEnvelopeReader(objectMapper),
                 new EnvelopeValidator(),
                 payloadValidator,
                 deadLetterPublisher
@@ -50,7 +48,7 @@ class WalletCreditRequestedConsumerTest {
     }
 
     @Test
-    void convertsEnvelopeIntoCreditCommand() {
+    void convertsEnvelopeIntoCreditCommand() throws Exception {
         WalletCreditRequestedData payload = new WalletCreditRequestedData(
                 "req-99",
                 "wallet-99",
@@ -72,7 +70,7 @@ class WalletCreditRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertThat(walletApplicationService.lastCommand).isNotNull();
         assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-99");
@@ -81,7 +79,7 @@ class WalletCreditRequestedConsumerTest {
     }
 
     @Test
-    void acceptsHyphenatedWalletCreditRequestedEventType() {
+    void acceptsHyphenatedWalletCreditRequestedEventType() throws Exception {
         WalletCreditRequestedData payload = new WalletCreditRequestedData(
                 "req-101",
                 "wallet-101",
@@ -103,14 +101,14 @@ class WalletCreditRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertThat(walletApplicationService.lastCommand).isNotNull();
         assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-101");
     }
 
     @Test
-    void routesUnexpectedCreditErrorsToDeadLetter() {
+    void routesUnexpectedCreditErrorsToDeadLetter() throws Exception {
         walletApplicationService.throwSystemError = true;
         WalletCreditRequestedData payload = new WalletCreditRequestedData(
                 "req-100",
@@ -133,7 +131,7 @@ class WalletCreditRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertThat(deadLetterPublisher.published).isTrue();
         assertThat(deadLetterPublisher.lastEnvelope.eventType()).isEqualTo(envelope.eventType());
@@ -144,7 +142,7 @@ class WalletCreditRequestedConsumerTest {
     }
 
     @Test
-    void rejectsBlankEnvelopeCorrelationIdPerCanonicalEnvelopeRules() {
+    void rejectsBlankEnvelopeCorrelationIdPerCanonicalEnvelopeRules() throws Exception {
         WalletCreditRequestedData payload = new WalletCreditRequestedData(
                 "req-102",
                 "wallet-102",
@@ -166,7 +164,7 @@ class WalletCreditRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertThat(deadLetterPublisher.published).isFalse();
         assertThat(walletApplicationService.lastCommand).isNull();

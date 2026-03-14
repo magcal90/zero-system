@@ -16,6 +16,7 @@ class BetEntity {
 
     private String ticketId;
     private String accountId;
+    private String correlationId;
     private String payoutChannel;
     private String bettorFinality;
 
@@ -37,6 +38,7 @@ class BetEntity {
     BetEntity(String betId,
               String ticketId,
               String accountId,
+              String correlationId,
               String payoutChannel,
               String bettorFinality,
               String poolId,
@@ -46,6 +48,7 @@ class BetEntity {
         this.betId = betId;
         this.ticketId = ticketId;
         this.accountId = accountId;
+        this.correlationId = correlationId;
         this.payoutChannel = payoutChannel;
         this.bettorFinality = bettorFinality;
         this.poolId = poolId;
@@ -64,6 +67,10 @@ class BetEntity {
 
     String getAccountId() {
         return accountId;
+    }
+
+    String getCorrelationId() {
+        return correlationId;
     }
 
     String getPayoutChannel() {

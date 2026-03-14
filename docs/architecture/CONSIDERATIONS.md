@@ -47,8 +47,8 @@ It helps future engineers:
 | **Monolith vs Microservices** | Modular monolith, service mesh, or split microservices | ✅ Microservices | Aligns with Clean/DDD boundaries, scalability. |
 | **Message Broker** | Kafka vs RabbitMQ vs Pulsar | ✅ Kafka | Mature ecosystem, strong exactly-once semantics, partition scalability. |
 | **Saga Implementation** | Choreography vs Orchestration | ✅ Orchestration (Workflow Service) | Better control for Roll Bets & compensations. |
-| **Outbox Implementation** | Debezium CDC vs Application outbox table | ✅ Application outbox | Simpler and more portable. |
-| **API Style** | REST-first vs gRPC-first | ✅ REST for external, gRPC internal | Flexibility for terminals and web APIs. |
+| **Outbox Implementation** | Debezium CDC vs Application outbox table | ✅ Debezium CDC outbox | Standardized repository-wide event publication path. |
+| **API Style** | REST-first vs gRPC-first | ✅ REST at the edge, gRPC only for synchronous decision boundaries | Avoids turning cross-service state propagation into RPC coupling. |
 | **Data Store Choice** | Postgres vs MySQL vs Oracle | ✅ PostgreSQL | Balance of performance, JSONB support, and open licensing. |
 | **Schema Management** | Liquibase vs Flyway | ✅ Flyway | Lightweight and script-friendly for CI/CD. |
 | **Kubernetes vs Docker Compose** | Local Compose, production K8s | ✅ K8s | Cloud-ready with service discovery, autoscaling. |
@@ -60,7 +60,7 @@ It helps future engineers:
 | Concern | Alternatives | Chosen Approach | Rationale |
 |----------|---------------|----------------|------------|
 | **Event Delivery Guarantee** | At-least-once vs Exactly-once | ✅ Exactly-once via Outbox + Kafka Idempotency | Prevent duplicate wallet credits. |
-| **Event Schema** | Avro vs Protobuf | ✅ Protobuf | Shared with gRPC, easier schema evolution. |
+| **Event Schema** | Avro vs Protobuf vs JSON contracts | ✅ JSON for CDC Kafka payloads; protobuf reserved for synchronous RPC contracts | Matches ADR-018 and the active outbox transport. |
 | **Event Replay** | Full log replay vs checkpoint rebuild | ✅ Checkpoint rebuild + snapshot | Faster recovery, audit replays still possible. |
 | **Error Recovery** | Dead-letter topic vs reprocess flag | ✅ DLQ per domain | Simplifies monitoring and manual intervention. |
 
@@ -119,7 +119,7 @@ It helps future engineers:
 
 ✅ Adopt **Clean Architecture + DDD** as foundation.  
 ✅ Prioritize **determinism, auditability, and fault isolation**.  
-✅ Favor **simpler synchronous flows (REST/gRPC)** for core sagas; use **Kafka events** for derived state and projections.  
+✅ Favor **asynchronous event propagation** for cross-service business state; use **synchronous RPC only for true decision boundaries**.  
 ✅ Maintain **single responsibility and bounded context** per service.  
 ✅ Keep **this file alive** — update after every major ADR or post-mortem.
 

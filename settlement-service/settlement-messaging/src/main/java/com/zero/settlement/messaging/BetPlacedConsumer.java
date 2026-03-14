@@ -1,8 +1,8 @@
 package com.zero.settlement.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -21,27 +21,25 @@ public class BetPlacedConsumer extends KafkaEventConsumer<BetPlacedData> {
     private static final String EVENT_TYPE = "betting.bet.placed.v1";
 
     private final SettlementProcessingService processingService;
-    private final ProtobufEnvelopeMapper envelopeMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
 
     public BetPlacedConsumer(SettlementProcessingService processingService,
-                             ProtobufEnvelopeMapper envelopeMapper,
+                             JsonEventEnvelopeReader jsonEnvelopeReader,
                              EnvelopeValidator envelopeValidator,
                              PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.processingService = processingService;
-        this.envelopeMapper = envelopeMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
     }
 
     @KafkaListener(topics = KafkaTopics.WAGERING_EVENTS, groupId = "settlement-bet-placed")
     public void onMessage(@Payload byte[] payload) {
         try {
-            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            String eventType = proto.getMetadata().getEventType();
-            if (!EVENT_TYPE.equals(eventType)) {
-                LOGGER.debug("Ignoring bet event {}", eventType);
+            EventEnvelope<BetPlacedData> envelope = jsonEnvelopeReader.fromJson(payload, BetPlacedData.class);
+            if (!EVENT_TYPE.equals(envelope.eventType())) {
+                LOGGER.debug("Ignoring bet event {}", envelope.eventType());
                 return;
             }
-            EventEnvelope<BetPlacedData> envelope = envelopeMapper.fromProto(proto, BetPlacedData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize bet placed event", ex);
@@ -50,6 +48,6 @@ public class BetPlacedConsumer extends KafkaEventConsumer<BetPlacedData> {
 
     @Override
     protected void handle(EventEnvelope<BetPlacedData> envelope) {
-        processingService.recordBet(envelope.payload());
+        processingService.recordBet(envelope.payload(), envelope.correlationId());
     }
 }

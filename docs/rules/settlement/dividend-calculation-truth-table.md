@@ -22,8 +22,8 @@ rectification (recalculation).
     -   Declares dividend
     -   Handles rectification via versioning
 -   **Rounding Rule (MVP)**:
-    -   Dividend per unit: round to nearest \$0.10 using HALF_UP
-    -   Payout: round to \$0.01 using HALF_UP
+    -   Dividend per unit: round down to nearest whole dollar
+    -   Payout: round down to nearest whole dollar
     -   Canonical source: `docs/contracts/dividends/ROUNDING-POLICY.md`
 
 All internal calculations must use high precision decimal (BigDecimal
@@ -33,15 +33,14 @@ scale ≥ 8).
 
 ## 2. Standard Dividend Formula
 
-DividendPerUnit = RoundTo0.10HalfUp( NetPool / TotalWinningUnits )
-Payout = RoundTo0.01HalfUp( StakeUnits × DividendPerUnit )
+DividendPerUnit = FloorToWholeDollar( NetPool / TotalWinningUnits )
+Payout = FloorToWholeDollar( StakeUnits × DividendPerUnit )
 
 Where:
 
 -   NetPool = PoolClosed.netPool
 -   TotalWinningUnits = sum of all winning combinations
--   `RoundTo0.10HalfUp`: HALF_UP to one decimal place of currency unit
--   `RoundTo0.01HalfUp`: HALF_UP to currency minor units
+-   `FloorToWholeDollar`: truncate fractional currency below the whole unit
 
 ------------------------------------------------------------------------
 
@@ -84,7 +83,7 @@ Dead heat must be applied before rounding.
 If N runners tie for a placing that determines dividend:
 
 EffectiveNetPool = NetPool / N
-DividendPerUnit = RoundTo0.10HalfUp( EffectiveNetPool / WinningUnits )
+DividendPerUnit = FloorToWholeDollar( EffectiveNetPool / WinningUnits )
 
 Notes:
 
@@ -153,9 +152,9 @@ GrossPool\
 → NetPool\
 → DeadHeatSplit\
 → Divide by WinningUnits\
-→ Round dividend to 0.10 (HALF_UP)\
+→ Round dividend down to whole dollar\
 → Multiply by stake\
-→ Round payout to 0.01 (HALF_UP)
+→ Round payout down to whole dollar
 
 Never round before dead heat split.
 

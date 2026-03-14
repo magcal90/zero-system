@@ -19,6 +19,31 @@ Where:
 
 All dividends are **expressed per base unit stake** (e.g., per $1).
 
+### 1.1 Breakage
+
+`Breakage` is the residual amount left in the already-net pool after the declared dividend is rounded and multiplied back across all winning units.
+
+- **Commission** and other deductions are removed first to produce the **net pool**.
+- **Breakage** is calculated afterwards from the payout declaration step.
+
+Pool-level formula:
+
+- `Breakage = Net Pool - Declared Payout Total`
+
+Where:
+- **Declared Payout Total** = rounded dividend per unit × total winning units
+- **Breakage** is not commission; it is a separate operator-retained amount created by the declared dividend precision
+
+Example:
+- Net Pool = `820.00`
+- Winning Units = `19`
+- Raw Dividend = `820 / 19 = 43.1578947368...`
+- Declared dividend = `43` per unit after rounding down to the nearest whole dollar
+- Declared Payout Total = `43 × 19 = 817`
+- Breakage = `820 - 817 = 3`
+
+The important rule is that breakage is evaluated at the **pool total** level. It should not be described as “rounding the fractional tail of one unit” in isolation.
+
 ---
 
 ## 2. Dead Heat Handling
@@ -64,9 +89,11 @@ All dividends are **expressed per base unit stake** (e.g., per $1).
 
 ## 5. Rounding Rules
 
-- All dividends are rounded to the **nearest $0.10** (banker’s rounding).
+- All dividends are **rounded down to the nearest whole dollar**.
 - Payouts are then computed as:  
 - Payout = Dividend × Stake Units
+- Any remainder left in the net pool after declared payouts is **breakage**.
+- Payout amounts also follow whole-dollar truncation where needed.
 
 - Refunds are exact (no rounding).
 
@@ -82,9 +109,10 @@ All dividends are **expressed per base unit stake** (e.g., per $1).
 - Total Winning Units = 2,000
 
 Dividend:
-- Dividend = 85,000 / 2,000 = $42.50 per $1
+- Raw Dividend = `85,000 / 2,000 = 42.50`
+- Declared Dividend = `$42` per `$1`
 
-$5 bet returns: $42.50 × 5 = $212.50
+`$5` bet returns: `$42 × 5 = $210`
 
 ---
 
@@ -99,9 +127,9 @@ $5 bet returns: $42.50 × 5 = $212.50
     - Horse C: 1,000
 
 Per-horse dividend:
-Horse A = 51,000 / 3 / 1,200 = $14.17
-Horse B = 51,000 / 3 / 800 = $21.25
-Horse C = 51,000 / 3 / 1,000 = $17.00
+- Horse A raw = `51,000 / 3 / 1,200 = 14.166...` -> declared `$14`
+- Horse B raw = `51,000 / 3 / 800 = 21.25` -> declared `$21`
+- Horse C raw = `51,000 / 3 / 1,000 = 17.00` -> declared `$17`
 
 ---
 
@@ -115,7 +143,8 @@ Horse C = 51,000 / 3 / 1,000 = $17.00
 Effective Winning Units = 1,500 × 2 = 3,000
 
 Dividend:
-- Dividend = 34,000 / 3,000 = $11.33 → Rounded to $11.30
+- Raw Dividend = `34,000 / 3,000 = 11.33...`
+- Declared Dividend = `$11`
 
 ---
 
@@ -126,7 +155,8 @@ Dividend:
 - Winning Combination Units = 400
 
 Dividend:
-Dividend = 17,000 / 400 = $42.50 per $1
+- Raw Dividend = `17,000 / 400 = 42.50`
+- Declared Dividend = `$42` per `$1`
 
 ---
 

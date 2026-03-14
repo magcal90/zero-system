@@ -94,9 +94,60 @@ class DividendCalculationServiceTest {
 
         service.storeSnapshot(snapshot);
 
-        assertThat(repository.pendingResult).isEmpty();
+        assertThat(repository.pendingResult).isPresent();
         assertThat(eventGateway.lastEnvelope).isNotNull();
         assertThat(eventGateway.lastEnvelope.payload().carryForward()).isFalse();
+    }
+
+    @Test
+    void retainsRaceResultForSnapshotsThatArriveAfterInitialDeclaration() {
+        PoolSnapshotData winSnapshot = new PoolSnapshotData(
+                "pool-win",
+                "race-late",
+                "WIN",
+                new BigDecimal("10000"),
+                new BigDecimal("9200"),
+                Map.of(1, new BigDecimal("9200")),
+                "LOCKED",
+                Instant.parse("2025-01-01T00:00:00Z"),
+                100L,
+                "HKD",
+                new BigDecimal("0.18")
+        );
+        PoolSnapshotData placeSnapshot = new PoolSnapshotData(
+                "pool-place",
+                "race-late",
+                "PLACE",
+                new BigDecimal("12000"),
+                new BigDecimal("9800"),
+                Map.of(1, new BigDecimal("5000"), 2, new BigDecimal("3000"), 3, new BigDecimal("1800")),
+                "LOCKED",
+                Instant.parse("2025-01-01T00:00:10Z"),
+                200L,
+                "HKD",
+                new BigDecimal("0.18")
+        );
+        RaceResultPublishedData result = new RaceResultPublishedData(
+                "race-late",
+                List.of(
+                        new RaceRunnerResult(1, "1", false),
+                        new RaceRunnerResult(2, "2", false),
+                        new RaceRunnerResult(3, "3", false)
+                ),
+                List.of(),
+                Instant.parse("2025-01-01T00:05:00Z"),
+                "rules-v1"
+        );
+
+        service.storeSnapshot(winSnapshot);
+        service.handleRaceResult(result);
+        service.storeSnapshot(placeSnapshot);
+
+        assertThat(repository.pendingResult).isPresent();
+        assertThat(repository.declarations)
+                .extracting(DividendDeclaration::poolId)
+                .containsExactlyInAnyOrder("pool-win", "pool-place");
+        assertThat(eventGateway.publishedCount).isEqualTo(2);
     }
 
     @Test
@@ -130,8 +181,8 @@ class DividendCalculationServiceTest {
         service.handleRaceResult(result);
 
         DividendDeclaredData payload = eventGateway.lastEnvelope.payload();
-        assertThat(payload.dividends()).containsEntry(1, new BigDecimal("11.30"));
-        assertThat(payload.dividends()).containsEntry(2, new BigDecimal("11.30"));
+        assertThat(payload.dividends()).containsEntry(1, new BigDecimal("11.00"));
+        assertThat(payload.dividends()).containsEntry(2, new BigDecimal("11.00"));
         assertThat(payload.resultVersion()).isEqualTo(1);
         assertThat(payload.dividendVersion()).isEqualTo(1);
         assertThat(payload.previousDividendVersion()).isZero();

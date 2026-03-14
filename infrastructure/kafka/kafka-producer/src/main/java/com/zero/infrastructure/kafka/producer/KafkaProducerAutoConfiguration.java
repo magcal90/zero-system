@@ -1,14 +1,5 @@
 package com.zero.infrastructure.kafka.producer;
 
-import java.time.Duration;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-
-import com.zero.common.application.messaging.KafkaEventPublisher;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.infrastructure.kafka.config.data.KafkaClusterProperties;
 import com.zero.infrastructure.kafka.config.data.KafkaClusterProperties.ProducerProperties;
 import com.zero.infrastructure.kafka.config.data.KafkaClusterProperties.SecurityProperties;
@@ -20,15 +11,20 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
 
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
 /**
- * Auto-configuration wiring for Kafka producers and the shared {@link KafkaEventPublisher}.
+ * Auto-configuration wiring for Kafka producer infrastructure.
  */
 @AutoConfiguration
 @ConditionalOnClass(KafkaTemplate.class)
@@ -63,26 +59,6 @@ public class KafkaProducerAutoConfiguration {
     @ConditionalOnMissingBean
     public KafkaTemplate<String, byte[]> kafkaTemplate(ProducerFactory<String, byte[]> producerFactory) {
         return new KafkaTemplate<>(producerFactory);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public ProtobufEventMapper protobufEventMapper() {
-        return new ProtobufEventMapper();
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public ProtobufEnvelopeMapper protobufEnvelopeMapper(ProtobufEventMapper eventMapper) {
-        return new ProtobufEnvelopeMapper(eventMapper);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    @ConditionalOnProperty(prefix = "zero.kafka.producer", name = "enabled", havingValue = "true", matchIfMissing = true)
-    public KafkaEventPublisher kafkaEventPublisher(KafkaTemplate<String, byte[]> kafkaTemplate,
-                                                   ProtobufEnvelopeMapper envelopeMapper) {
-        return new KafkaEventPublisher(kafkaTemplate, envelopeMapper);
     }
 
     private static long toMillis(Duration duration) {

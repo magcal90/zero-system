@@ -1,0 +1,28 @@
+schema: RollBetCompleted
+version: 1
+status: active
+description: >
+  Emitted by Orchestrator when a roll-bet workflow reaches a terminal outcome.
+
+canonical:
+  eventName: roll-bet-completed
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+compatibility:
+  legacyEventTypes: [roll-bet-completed]
+
+fields:
+  rollBetId: { type: string, required: true }
+  status:    { type: string, required: true }
+  finalPayout:
+    type: object
+    required: true
+    fields:
+      units:        { type: integer, required: true }
+      nanos:        { type: integer, required: false }
+      currencyCode: { type: string, required: true }
+  reason:    { type: string, required: false }
+
+idempotency:
+  key: "rollBetId+status"

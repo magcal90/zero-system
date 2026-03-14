@@ -1,0 +1,20 @@
+schema: PoolCancelled
+version: 1
+status: active
+description: >
+  Emitted when a pool is cancelled or abandoned and dependent services must stop accepting or settling bets against it.
+
+canonical:
+  eventName: pool-cancelled
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  poolId:       { type: string, required: true }
+  raceId:       { type: string, required: true }
+  poolCode:     { type: string, required: true }
+  reason:       { type: string, required: false }
+  cancelledAt:  { type: datetime, required: true }
+
+idempotency:
+  key: "poolId+cancelledAt"

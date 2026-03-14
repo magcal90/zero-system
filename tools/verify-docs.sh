@@ -285,8 +285,7 @@ seen_event = set()
 for i, e in enumerate(entries, start=1):
     event_name = e.get('eventName', '')
     schema_version = e.get('schemaVersion', '')
-    proto_path = e.get('protoPath', '')
-    proto_message = e.get('protoMessage', '')
+    contract_file = e.get('contractFile', '')
     topic = e.get('topic', '')
 
     if not event_name:
@@ -299,27 +298,22 @@ for i, e in enumerate(entries, start=1):
     if not re.match(r'^\d+$', str(schema_version)):
         errors.append(f'Entry {i}: schemaVersion missing/invalid for eventName {event_name}')
 
-    if not proto_path:
-        errors.append(f'Entry {i}: missing protoPath for eventName {event_name}')
+    if not contract_file:
+        errors.append(f'Entry {i}: missing contractFile for eventName {event_name}')
     else:
-        if not proto_path.endswith('.proto'):
-            errors.append(f'Entry {i}: protoPath must end with .proto for eventName {event_name}: {proto_path}')
-        p = (catalog.parent / Path(proto_path)).resolve()
+        if not contract_file.endswith('.yaml'):
+            errors.append(f'Entry {i}: contractFile must end with .yaml for eventName {event_name}: {contract_file}')
+        p = (catalog.parent / Path(contract_file)).resolve()
         if not p.exists():
-            errors.append(f'Entry {i}: protoPath file not found: {proto_path}')
+            errors.append(f'Entry {i}: contractFile not found: {contract_file}')
         else:
-            proto_text = p.read_text(encoding='utf-8', errors='ignore')
-            if proto_message:
-                msg_simple = proto_message.split('.')[-1]
-                if not re.search(rf'^\s*message\s+{re.escape(msg_simple)}\b', proto_text, re.MULTILINE):
-                    errors.append(
-                        f'Entry {i}: protoMessage {proto_message} not found in {proto_path}'
-                    )
-
-    if not proto_message:
-        errors.append(f'Entry {i}: missing protoMessage for eventName {event_name}')
-    elif not re.match(r'^[A-Za-z_][A-Za-z0-9_.]*$', proto_message):
-        errors.append(f'Entry {i}: invalid protoMessage format for eventName {event_name}: {proto_message}')
+            contract_text = p.read_text(encoding='utf-8', errors='ignore')
+            if not re.search(rf'^\s*eventName\s*:\s*{re.escape(event_name)}\s*$', contract_text, re.MULTILINE):
+                if not re.search(rf'^\s*eventName\s*:\s*{re.escape(event_name)}\s*$', contract_text, re.MULTILINE):
+                    if not re.search(rf'^\s+eventName\s*:\s*{re.escape(event_name)}\s*$', contract_text, re.MULTILINE):
+                        errors.append(
+                            f'Entry {i}: contractFile {contract_file} does not declare canonical eventName {event_name}'
+                        )
 
     m = topic_re.match(topic)
     if not m:

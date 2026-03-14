@@ -1,0 +1,21 @@
+schema: BetCancelled
+version: 1
+status: active
+description: >
+  Emitted when a previously accepted or pending bet is cancelled and downstream services must invalidate projections or reverse follow-on processing.
+
+canonical:
+  eventName: bet-cancelled
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  ticketId:     { type: string, required: false }
+  betId:        { type: string, required: true }
+  accountId:    { type: string, required: false }
+  poolId:       { type: string, required: true }
+  reasonCode:   { type: string, required: true }
+  cancelledAt:  { type: datetime, required: false }
+
+idempotency:
+  key: "betId+poolId+reasonCode"

@@ -1,7 +1,9 @@
-# Zero Project – Schema Registry Integration Guide
+# Zero Project – Kafka Contract Registry Integration Guide
 
 ## 1. Purpose
-This guide describes how to integrate Zero Project’s Kafka event schemas (Protobuf) with a **Schema Registry** for validation, versioning, and compatibility enforcement.
+This guide describes how to govern Zero Project's Kafka event contracts with a registry-compatible workflow for validation, versioning, and compatibility enforcement.
+
+Kafka contracts are JSON-first and documented under [`docs/contracts/events/`](../../contracts/events/). Protobuf is not the canonical Kafka contract source.
 
 Supported registries:
 - **Confluent Schema Registry**
@@ -11,54 +13,52 @@ Supported registries:
 ---
 
 ## 2. Objectives
-1. Guarantee schema compatibility across deployments.
-2. Prevent breaking changes to published event contracts.
-3. Automate schema registration via CI/CD pipelines.
+1. Guarantee compatibility across published Kafka contracts.
+2. Prevent breaking changes to active JSON event payloads and envelopes.
+3. Automate contract validation via CI/CD pipelines.
 
 ---
 
 ## 3. Directory Structure
-All Protobuf schemas live in `common-proto/events/`.
+Canonical Kafka contracts live under `docs/contracts/events/`.
 
 ```bash
-common-proto/
- └── events/
-     ├── base_event.proto
-     ├── bet_registered_event.proto
-     ├── bet_settled_event.proto
-     ├── wallet_credit_completed_event.proto
-     └── ...
+docs/contracts/events/
+ ├── event-catalog.yaml
+ ├── event-envelope.yaml
+ ├── bet-placed.yaml
+ ├── bet-registered.yaml
+ ├── dividend-declared.yaml
+ └── ...
 ```
 
-Each file defines one message extending `BaseEvent`.
+Each YAML file defines one Kafka payload contract. The catalog maps event names, topics, lifecycle, ownership, and compatibility rules.
 
 ---
 
 ## 4. Local Development Validation
-Use **buf** or **protoc-gen-validate** to lint and check backward compatibility.
+Use the repo contract tests and docs verifier to lint and check contract completeness.
 
 ### Example Commands
 ```bash
-# Lint all .proto files
-buf lint
-
-# Check breaking changes against last release
-buf breaking --against .git#branch=main
+./tools/verify-docs.sh
+mvn -pl tests/contract-tests test
 ```
 
 ### IDE Integration
-- IntelliJ / VS Code plugin: `buf` and `protobuf` support.
-- Configure pre-commit hook to run `buf lint`.
+- IntelliJ / VS Code YAML support is sufficient for the contract docs.
+- Configure pre-commit hooks to run `./tools/verify-docs.sh`.
 
 ---
 
 ## 5. Schema Registry Setup
+If a registry is used, register JSON Schema or equivalent artifacts derived from the canonical YAML contracts.
 
 ### Confluent Schema Registry
-1. Enable Protobuf serializer in producer config:
+1. Use JSON Schema serializers or an equivalent contract registration flow:
    ```properties
-   key.serializer=io.confluent.kafka.serializers.protobuf.KafkaProtobufSerializer
-   value.serializer=io.confluent.kafka.serializers.protobuf.KafkaProtobufSerializer
+   key.serializer=org.apache.kafka.common.serialization.StringSerializer
+   value.serializer=org.springframework.kafka.support.serializer.JsonSerializer
    schema.registry.url=http://schema-registry:8081
    ```
 2. Topic schema auto-registration:
@@ -75,10 +75,10 @@ buf breaking --against .git#branch=main
 
 ### Redpanda Schema Registry
 - Native support via HTTP endpoint `/subjects`.
-- Use `rpk` CLI:
+- Register derived JSON Schema artifacts or registry-compatible JSON contract documents:
    ```bash
-   rpk registry schema register bet_registered_event_v1.proto \
-     --subject bet.registered-value
+   rpk registry schema register build/contracts/events/bet-registered.json \
+     --subject zero.pool.evt.v1-value
    ```
 
 ### Apicurio Registry
@@ -88,45 +88,42 @@ buf breaking --against .git#branch=main
   ```
 - Register schema:
   ```bash
-  curl -X POST http://localhost:8080/apis/registry/v2/groups/zero/events -H 'Content-Type: application/x-protobuf' --data-binary @bet_registered_event.proto
+  curl -X POST http://localhost:8080/apis/registry/v2/groups/zero/events \
+    -H 'Content-Type: application/json' \
+    --data-binary @build/contracts/events/bet-registered.json
   ```
 
 ---
 
 ## 6. CI/CD Integration
-Add a **Schema Validation Stage** to your build pipeline:
+Add a **Contract Validation Stage** to your build pipeline:
 
 ### Example (GitHub Actions)
 ```yaml
 jobs:
-  validate-schema:
+  validate-kafka-contracts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      - name: Setup buf
-        uses: bufbuild/buf-setup-action@v1
-      - name: Validate Protobuf schemas
-        run: buf lint && buf breaking --against .git#branch=main
-      - name: Register schemas to Registry
-        run: |
-          for f in common-proto/events/*.proto; do
-            curl -X POST http://schema-registry:8081/subjects/$(basename $f)-value/versions \
-              -H 'Content-Type: application/vnd.schemaregistry.v1+json' \
-              -d @${f}
-          done
+      - name: Verify docs and contract coverage
+        run: ./tools/verify-docs.sh
+      - name: Run contract tests
+        run: mvn -pl tests/contract-tests test
+      - name: Register derived JSON schemas
+        run: ./scripts/register-json-event-contracts.sh
 ```
 
 ### Example (Jenkins Pipeline)
 ```groovy
-stage('Validate Schemas') {
+stage('Validate Kafka Contracts') {
   steps {
-    sh 'buf lint'
-    sh 'buf breaking --against .git#branch=main'
+    sh './tools/verify-docs.sh'
+    sh 'mvn -pl tests/contract-tests test'
   }
 }
-stage('Publish Schemas') {
+stage('Publish Contract Artifacts') {
   steps {
-    sh './scripts/register-schemas.sh'
+    sh './scripts/register-json-event-contracts.sh'
   }
 }
 ```
@@ -136,10 +133,10 @@ stage('Publish Schemas') {
 ## 7. Schema Naming Convention
 | Event | Subject Name | Versioning |
 |--------|---------------|-------------|
-| BetRegisteredEvent | `bet.registered-value` | v1, v2, ... |
-| BetSettledEvent | `bet.settled-value` | v1, v2, ... |
-| WalletCreditCompletedEvent | `wallet.credit.completed-value` | v1, v2, ... |
-| RaceResultPublishedEvent | `race.result-value` | v1, v2, ... |
+| `bet-registered` | `zero.pool.evt.v1-value` | v1, v2, ... |
+| `settlement-completed` | `zero.settlement.evt.v1-value` | v1, v2, ... |
+| `wallet-credited` | `zero.wallet.evt.v1-value` | v1, v2, ... |
+| `race-result-published` | `zero.event.evt.v1-value` | v1, v2, ... |
 
 ---
 
@@ -154,17 +151,16 @@ stage('Publish Schemas') {
 ---
 
 ## 9. Automation Recommendations
-- Automate schema registration post-build.
-- Add schema diff in pull requests.
+- Automate JSON contract registration post-build if a registry is used.
+- Add contract diff in pull requests.
 - Enforce compatibility via CI gate.
-- Maintain schema documentation in `/docs/system/kafka-topics-schema.md`.
+- Maintain canonical contracts in [`docs/contracts/events/`](../../contracts/events/).
 
 ---
 
 ## 10. Future Enhancements
-- Add Schema Registry health checks to Observability.
-- Implement automated rollback on incompatible schema detection.
-- Generate Type-safe stubs for all consumers.
+- Add registry health checks to observability when a registry is introduced.
+- Implement automated rollback on incompatible contract detection.
+- Generate JSON Schema artifacts from the YAML contract set when needed.
 
 **End of File – schema-registry-integration.md**
-

@@ -5,7 +5,6 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 IDENTIFIER="${1:-}"
-PSQL_BASE=(docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -P pager=off)
 INT001_MODE=0
 
 if [[ "$IDENTIFIER" == "--int001" ]]; then
@@ -15,7 +14,7 @@ fi
 
 INT001_ACCOUNT_ID="acct-int001-1"
 INT001_WALLET_ID="acct-int001-1"
-INT001_POOL_ID="pool-int001-1"
+INT001_POOL_ID="${INT001_POOL_ID:-}"
 INT001_BET_ID="bet-int001-1"
 INT001_TICKET_ID="ticket-int001-1"
 INT001_REQUEST_ID="req-int001-1"
@@ -27,8 +26,23 @@ require_cmd() {
   fi
 }
 
+if docker compose version >/dev/null 2>&1; then
+  DOCKER_COMPOSE=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+  DOCKER_COMPOSE=(docker-compose)
+else
+  printf 'Missing required command: docker compose or docker-compose\n' >&2
+  exit 1
+fi
+
+compose() {
+  "${DOCKER_COMPOSE[@]}" "$@"
+}
+
+PSQL_BASE=(compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -P pager=off)
+
 compose_running() {
-  docker compose ps --status running "$1" >/dev/null 2>&1
+  compose ps --status running "$1" >/dev/null 2>&1
 }
 
 table_exists() {
@@ -54,6 +68,41 @@ count_query() {
   local db="$1"
   local sql="$2"
   "${PSQL_BASE[@]}" -d "$db" -Atqc "$sql"
+}
+
+resolve_int001_pool_id() {
+  local resolved=""
+
+  if [[ -n "$INT001_POOL_ID" ]]; then
+    return 0
+  fi
+
+  if table_exists settlement_service "bet_settlement"; then
+    resolved="$(count_query settlement_service \
+      "SELECT COALESCE(MAX(pool_id::text), '') FROM bet_settlement WHERE bet_id = '$INT001_BET_ID';")"
+    if [[ -n "$resolved" ]]; then
+      INT001_POOL_ID="$resolved"
+      return 0
+    fi
+  fi
+
+  if table_exists pool_service "pool_pending_bet"; then
+    resolved="$(count_query pool_service \
+      "SELECT COALESCE(MAX(payload::json->>'poolId'), '') FROM pool_pending_bet WHERE bet_id = '$INT001_BET_ID' OR payload::text LIKE '%$INT001_BET_ID%';")"
+    if [[ -n "$resolved" ]]; then
+      INT001_POOL_ID="$resolved"
+      return 0
+    fi
+  fi
+
+  if table_exists pool_service "pool_definition"; then
+    resolved="$(count_query pool_service \
+      "SELECT COALESCE(MAX(pool_id::text), '') FROM pool_definition WHERE updated_at = (SELECT MAX(updated_at) FROM pool_definition);")"
+    if [[ -n "$resolved" ]]; then
+      INT001_POOL_ID="$resolved"
+      return 0
+    fi
+  fi
 }
 
 status_line() {
@@ -86,10 +135,10 @@ debug_wagering() {
      ORDER BY updated_at DESC NULLS LAST
      LIMIT 10;"
 
-  table_exists wagering "outbox_message" && run_query \
+  table_exists wagering "outbox_event" && run_query \
     "Wagering outbox" wagering \
-    "SELECT aggregate_id, event_type, status, created_at
-     FROM outbox_message
+    "SELECT aggregate_id, event_type, topic, created_at
+     FROM outbox_event
      ORDER BY created_at DESC
      LIMIT 10;"
 }
@@ -113,6 +162,13 @@ debug_pool() {
     "Pending pool bets" pool_service \
     "SELECT bet_id, created_at
      FROM pool_pending_bet
+     ORDER BY created_at DESC
+     LIMIT 10;"
+
+  table_exists pool_service "outbox_event" && run_query \
+    "Pool outbox" pool_service \
+    "SELECT aggregate_id, event_type, topic, created_at
+     FROM outbox_event
      ORDER BY created_at DESC
      LIMIT 10;"
 }
@@ -225,6 +281,7 @@ debug_identifier() {
 
 debug_int001_summary() {
   printf '\n=== INT-001 Summary ===\n'
+  resolve_int001_pool_id
 
   if table_exists wagering "wagering_ticket"; then
     local ticket_count
@@ -236,15 +293,15 @@ debug_int001_summary() {
   if table_exists pool_service "pool_definition"; then
     local pool_count
     pool_count="$(count_query pool_service "SELECT COUNT(*) FROM pool_definition WHERE pool_id = '$INT001_POOL_ID';")"
-    [[ "$pool_count" -gt 0 ]] && status_line "Pool definition recorded" PASS "poolId=$INT001_POOL_ID" \
-      || status_line "Pool definition recorded" FAIL "poolId=$INT001_POOL_ID"
+    [[ -n "$INT001_POOL_ID" && "$pool_count" -gt 0 ]] && status_line "Pool definition recorded" PASS "poolId=$INT001_POOL_ID" \
+      || status_line "Pool definition recorded" FAIL "poolId=${INT001_POOL_ID:-unknown}"
   fi
 
   if table_exists settlement_service "settlement_summary"; then
     local settlement_count
     settlement_count="$(count_query settlement_service "SELECT COUNT(*) FROM settlement_summary WHERE pool_id = '$INT001_POOL_ID';")"
-    [[ "$settlement_count" -gt 0 ]] && status_line "Settlement summary recorded" PASS "poolId=$INT001_POOL_ID count=$settlement_count" \
-      || status_line "Settlement summary recorded" FAIL "poolId=$INT001_POOL_ID"
+    [[ -n "$INT001_POOL_ID" && "$settlement_count" -gt 0 ]] && status_line "Settlement summary recorded" PASS "poolId=$INT001_POOL_ID count=$settlement_count" \
+      || status_line "Settlement summary recorded" FAIL "poolId=${INT001_POOL_ID:-unknown}"
   fi
 
   if table_exists wallet_service "wallet"; then

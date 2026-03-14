@@ -52,6 +52,8 @@ It ensures consistency across microservices, events, schemas, and documentation.
     - e.g., `WalletService.DebitFunds()`.
 - Messages PascalCase fields camelCase.
     - e.g., `message BetPlaced { string betId; }`.
+- Use gRPC only for synchronous decision boundaries.
+- Do not introduce gRPC for cross-service business state propagation when an event-fed projection or local cache is sufficient.
 
 ### REST
 - Base path = `/api/v1/<resource>`.
@@ -66,7 +68,8 @@ It ensures consistency across microservices, events, schemas, and documentation.
 - `eventType` = Kafka topic.
 - Event keys = `eventId` (UUID).
 - `correlationId` required for workflows (e.g., bet → settlement).
-- Payloads must validate against protobuf contracts (`/common-proto/src/main/proto/com/zero/events/`).
+- CDC outbox events are JSON payloads on Kafka.
+- Events are the default mechanism for cross-service business state propagation.
 
 ---
 

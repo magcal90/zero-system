@@ -1,6 +1,7 @@
 package com.zero.infrastructure.outbox;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.dataaccess.outbox.OutboxEventRepository;
 import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -19,6 +20,15 @@ public class OutboxFrameworkAutoConfiguration {
     @ConditionalOnMissingBean
     public OutboxEventSerializer outboxEventSerializer(ObjectMapper objectMapper) {
         return new JacksonOutboxEventSerializer(objectMapper);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean(OutboxEventRepository.class)
+    public OutboxEventWriter outboxEventWriter(OutboxEventRepository repository,
+                                               OutboxEventSerializer serializer,
+                                               ObjectMapper objectMapper) {
+        return new OutboxEventWriter(repository, serializer, objectMapper);
     }
 
     @Bean

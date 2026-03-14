@@ -1,9 +1,9 @@
 package com.zero.wagering.messaging;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.ticket.TicketIssuedData;
@@ -37,16 +37,16 @@ class BetRegisteredConsumerTest {
     private RecordingSagaRepository sagaRepository;
     private RecordingPlaceBetApplicationService applicationService;
     private BetRegisteredConsumer consumer;
-    private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         consumer = new BetRegisteredConsumer(
                 applicationService,
-                envelopeMapper,
+                new JsonEventEnvelopeReader(objectMapper),
                 new EnvelopeValidator(),
                 new PayloadValidator() {
                     @Override
@@ -58,7 +58,7 @@ class BetRegisteredConsumerTest {
     }
 
     @Test
-    void delegatesHandlingToApplicationService() {
+    void delegatesHandlingToApplicationService() throws Exception {
         BetPlacementSaga saga = sampleSaga();
         sagaRepository.save(saga);
 
@@ -85,7 +85,7 @@ class BetRegisteredConsumerTest {
                 betRegistered
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertTrue(applicationService.handleCalled);
     }

@@ -1,21 +1,18 @@
 package com.zero.dividend.messaging;
 
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.dividend.domain.application.service.DividendCalculationService;
-import com.zero.events.common.v1.EventMetadata;
-import com.zero.events.race.v1.RaceClosed;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -26,12 +23,12 @@ class PoolSnapshotConsumerTest {
 
     private DividendCalculationService calculationService;
     private PoolSnapshotConsumer consumer;
-    private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         calculationService = mock(DividendCalculationService.class);
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {
@@ -44,11 +41,16 @@ class PoolSnapshotConsumerTest {
                 // no-op for unit test
             }
         };
-        consumer = new PoolSnapshotConsumer(calculationService, envelopeMapper, envelopeValidator, payloadValidator);
+        consumer = new PoolSnapshotConsumer(
+                calculationService,
+                new JsonEventEnvelopeReader(objectMapper),
+                envelopeValidator,
+                payloadValidator
+        );
     }
 
     @Test
-    void delegatesSnapshotToCalculationService() {
+    void delegatesSnapshotToCalculationService() throws Exception {
         PoolSnapshotData snapshot = new PoolSnapshotData(
                 "pool-123",
                 "race-123",
@@ -72,19 +74,22 @@ class PoolSnapshotConsumerTest {
                 snapshot
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
-        verify(calculationService).storeSnapshot(argThat(actual ->
-                "pool-123".equals(actual.poolId())
-                        && "race-123".equals(actual.raceId())
-                        && "CLOSED".equals(actual.state())
-                        && snapshot.snapshotAt().equals(actual.snapshotAt())
-                        && Long.valueOf(12L).equals(actual.totalBets())
+        verify(calculationService).storeSnapshot(argThat((EventEnvelope<PoolSnapshotData> actual) ->
+                actual != null
+                        && "evt-1".equals(actual.eventId())
+                        && "pool.snapshot.v1".equals(actual.eventType())
+                        && "pool-123".equals(actual.payload().poolId())
+                        && "race-123".equals(actual.payload().raceId())
+                        && "CLOSED".equals(actual.payload().state())
+                        && snapshot.snapshotAt().equals(actual.payload().snapshotAt())
+                        && Long.valueOf(12L).equals(actual.payload().totalBets())
         ));
     }
 
     @Test
-    void ignoresUnsupportedEventTypes() {
+    void ignoresUnsupportedEventTypes() throws Exception {
         PoolSnapshotData snapshot = new PoolSnapshotData(
                 "pool-234",
                 "race-234",
@@ -108,27 +113,24 @@ class PoolSnapshotConsumerTest {
                 snapshot
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         verifyNoInteractions(calculationService);
     }
 
     @Test
-    void ignoresUnsupportedEventTypesWithoutUnpackingSnapshotPayload() {
-        RaceClosed raceClosed = RaceClosed.newBuilder()
-                .setRaceId("race-closed-1")
-                .build();
-        com.zero.events.common.v1.EventEnvelope protoEnvelope = com.zero.events.common.v1.EventEnvelope.newBuilder()
-                .setMetadata(EventMetadata.newBuilder()
-                        .setEventId(UUID.randomUUID().toString())
-                        .setEventType("race.closed.v1")
-                        .setEventVersion("v1")
-                        .setSource("event-service")
-                        .build())
-                .setPayload(com.google.protobuf.Any.pack(raceClosed))
-                .build();
+    void ignoresUnsupportedEventTypesWithoutUnpackingSnapshotPayload() throws Exception {
+        EventEnvelope<Map<String, String>> envelope = new EventEnvelope<>(
+                "evt-ignored-1",
+                "race.closed.v1",
+                "v1",
+                Instant.parse("2025-03-01T00:00:00Z"),
+                "race-closed-1",
+                "event-service",
+                Map.of("raceId", "race-closed-1")
+        );
 
-        consumer.onMessage(protoEnvelope.toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         verifyNoInteractions(calculationService);
     }

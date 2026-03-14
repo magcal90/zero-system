@@ -1,8 +1,8 @@
 package com.zero.wallet.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -34,30 +34,27 @@ public class WalletRefundRequestedConsumer extends KafkaEventConsumer<WalletRefu
 
     private final WalletApplicationService walletApplicationService;
     private final WalletCommandDeadLetterPublisher deadLetterPublisher;
-    private final ProtobufEnvelopeMapper envelopeMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
 
     public WalletRefundRequestedConsumer(WalletApplicationService walletApplicationService,
-                                         ProtobufEnvelopeMapper envelopeMapper,
+                                         JsonEventEnvelopeReader jsonEnvelopeReader,
                                          EnvelopeValidator envelopeValidator,
                                          PayloadValidator payloadValidator,
                                          WalletCommandDeadLetterPublisher deadLetterPublisher) {
         super(envelopeValidator, payloadValidator);
         this.walletApplicationService = walletApplicationService;
-        this.envelopeMapper = envelopeMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
         this.deadLetterPublisher = deadLetterPublisher;
     }
 
     @KafkaListener(topics = KafkaTopics.WALLET_COMMANDS, groupId = "wallet-refund-requests")
     public void onMessage(@Payload byte[] payload) {
         try {
-            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            String eventType = proto.getMetadata().getEventType();
-            if (!EVENT_TYPES.contains(eventType)) {
-                LOGGER.debug("Ignoring wallet event type {}", eventType);
+            EventEnvelope<WalletRefundRequestedData> envelope = jsonEnvelopeReader.fromJson(payload, WalletRefundRequestedData.class);
+            if (!EVENT_TYPES.contains(envelope.eventType())) {
+                LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
                 return;
             }
-            EventEnvelope<WalletRefundRequestedData> envelope =
-                    envelopeMapper.fromProto(proto, WalletRefundRequestedData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize wallet refund request", ex);

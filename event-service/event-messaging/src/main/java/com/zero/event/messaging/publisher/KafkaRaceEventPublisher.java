@@ -1,6 +1,5 @@
 package com.zero.event.messaging.publisher;
 
-import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.pool.PoolActivatedData;
@@ -21,6 +20,7 @@ import com.zero.event.domain.event.RaceDomainEvent;
 import com.zero.event.domain.event.RaceOpenedEvent;
 import com.zero.event.domain.event.RaceResultPublishedEvent;
 import com.zero.event.domain.model.LifecycleMetadata;
+import com.zero.infrastructure.outbox.OutboxEventWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -38,10 +38,10 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
     private static final String EVENT_VERSION = "v1";
     private static final String EVENT_TOPIC = KafkaTopics.EVENT_EVENTS;
 
-    private final KafkaEventPublisher kafkaEventPublisher;
+    private final OutboxEventWriter outboxEventWriter;
 
-    public KafkaRaceEventPublisher(KafkaEventPublisher kafkaEventPublisher) {
-        this.kafkaEventPublisher = kafkaEventPublisher;
+    public KafkaRaceEventPublisher(OutboxEventWriter outboxEventWriter) {
+        this.outboxEventWriter = outboxEventWriter;
     }
 
     @Override
@@ -222,7 +222,8 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
                 builder.causationId(metadata.causationId());
             }
 
-            kafkaEventPublisher.publish(topic, builder.build());
+            EventEnvelope<T> envelope = builder.build();
+            outboxEventWriter.persist(resolveAggregateType(eventType), partitionKey, topic, envelope);
             log.debug("Published event {} to topic {}", eventId, topic);
         } catch (RuntimeException ex) {
             throw new RaceEventPublishingException(
@@ -237,6 +238,13 @@ public class KafkaRaceEventPublisher implements RaceEventPublisher {
             return metadata.correlationId();
         }
         return fallback;
+    }
+
+    private String resolveAggregateType(String eventType) {
+        if (eventType.startsWith("pool.")) {
+            return "pool";
+        }
+        return "race";
     }
 
     private List<RaceRunnerResult> parsePlacings(String officialOutcome) {

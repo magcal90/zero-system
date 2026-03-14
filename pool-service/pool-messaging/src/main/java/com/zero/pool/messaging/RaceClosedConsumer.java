@@ -1,8 +1,8 @@
 package com.zero.pool.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -26,27 +26,26 @@ public class RaceClosedConsumer extends KafkaEventConsumer<RaceClosedData> {
     private static final Set<String> SUPPORTED_EVENT_TYPES = Set.of("race.closed", "event.race.closed.v1", "race.closed.v1");
 
     private final PoolLifecycleService lifecycleService;
-    private final ProtobufEnvelopeMapper envelopeMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
 
     public RaceClosedConsumer(PoolLifecycleService lifecycleService,
-                              ProtobufEnvelopeMapper envelopeMapper,
+                              JsonEventEnvelopeReader jsonEnvelopeReader,
                               EnvelopeValidator envelopeValidator,
                               PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.lifecycleService = lifecycleService;
-        this.envelopeMapper = envelopeMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
     }
 
     @KafkaListener(topics = KafkaTopics.EVENT_EVENTS, groupId = "pool-race-closed")
     public void onMessage(@Payload byte[] payload) {
         try {
-            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            String eventType = proto.getMetadata().getEventType();
+            String eventType = jsonEnvelopeReader.eventType(payload);
             if (!SUPPORTED_EVENT_TYPES.contains(eventType)) {
                 LOGGER.debug("Ignoring race event {}", eventType);
                 return;
             }
-            EventEnvelope<RaceClosedData> envelope = envelopeMapper.fromProto(proto, RaceClosedData.class);
+            EventEnvelope<RaceClosedData> envelope = jsonEnvelopeReader.fromJson(payload, RaceClosedData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize race closed event", ex);

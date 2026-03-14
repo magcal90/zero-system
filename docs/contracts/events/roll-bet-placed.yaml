@@ -1,0 +1,33 @@
+schema: RollBetPlaced
+version: 1
+status: active
+description: >
+  Emitted from the wagering flow to start a roll-bet workflow in the orchestrator.
+
+canonical:
+  eventName: roll-bet-placed
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+compatibility:
+  legacyEventTypes: [roll-bet-placed]
+
+fields:
+  rollBetId:     { type: string, required: true }
+  betId:         { type: string, required: true }
+  totalLegs:     { type: integer, required: false }
+  legs:
+    type: array<object>
+    required: false
+    fields:
+      legNumber: { type: integer, required: true }
+  initialStake:
+    type: object
+    required: false
+    fields:
+      units:        { type: integer, required: true }
+      nanos:        { type: integer, required: false }
+      currencyCode: { type: string, required: true }
+
+idempotency:
+  key: "rollBetId"

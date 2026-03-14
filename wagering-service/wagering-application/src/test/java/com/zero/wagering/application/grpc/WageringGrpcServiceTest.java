@@ -2,7 +2,7 @@ package com.zero.wagering.application.grpc;
 
 import com.google.protobuf.Timestamp;
 import com.google.type.Money;
-import com.zero.common.dataaccess.outbox.OutboxMessageRepository;
+import com.zero.common.dataaccess.outbox.OutboxEventRepository;
 import com.zero.common.v1.Attribute;
 import com.zero.common.v1.BetId;
 import com.zero.common.v1.Channel;
@@ -49,14 +49,14 @@ class WageringGrpcServiceTest {
     private TicketRepository ticketRepository;
 
     @Autowired
-    private OutboxMessageRepository outboxMessageRepository;
+    private OutboxEventRepository outboxEventRepository;
 
     @Autowired
     private BetPlacementSagaRepository sagaRepository;
 
     @BeforeEach
     void clearEvents() {
-        outboxMessageRepository.deleteAll();
+        outboxEventRepository.deleteAll();
     }
 
     @Test
@@ -73,7 +73,7 @@ class WageringGrpcServiceTest {
 
         assertThat(ticketRepository.findByTicketId("ticket-grpc-1")).isEmpty();
 
-        assertThat(outboxMessageRepository.findAll())
+        assertThat(outboxEventRepository.findAll())
                 .extracting(message -> message.getEventType())
                 .contains("betting.bet.requested.v1", "account.wallet.debit-requested.v1");
     }

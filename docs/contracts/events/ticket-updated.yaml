@@ -1,0 +1,22 @@
+schema: TicketUpdated
+version: 1
+status: active
+description: >
+  Emitted when a ticket changes lifecycle state, including rejection and refund-related transitions.
+
+canonical:
+  eventName: ticket-updated
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  ticketId:      { type: string, required: true }
+  accountId:     { type: string, required: false }
+  status:        { type: string, required: true }
+  refundAmount:  { type: decimal, required: false }
+  currency:      { type: string, required: false }
+  updatedAt:     { type: datetime, required: false }
+  reasonCode:    { type: string, required: false }
+
+idempotency:
+  key: "ticketId+status+updatedAt"

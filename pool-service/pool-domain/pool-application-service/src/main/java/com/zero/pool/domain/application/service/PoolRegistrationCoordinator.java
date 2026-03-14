@@ -41,11 +41,22 @@ public class PoolRegistrationCoordinator {
     }
 
     public void completeRegistration(BetPlacedData betPlaced) {
-        completeRegistration(betPlaced, null);
+        completeRegistration(betPlaced, (WalletDebitedData) null);
     }
 
     public void completeRegistration(BetPlacedData betPlaced, WalletDebitedData walletDebited) {
+        completeRegistration(betPlaced, walletDebited, null);
+    }
+
+    public void completeRegistration(BetPlacedData betPlaced, String correlationId) {
+        completeRegistration(betPlaced, null, correlationId);
+    }
+
+    public void completeRegistration(BetPlacedData betPlaced, WalletDebitedData walletDebited, String correlationId) {
         BetPlacedData trackedBet = pendingBetRepository.findByBetId(betPlaced.betId()).orElse(betPlaced);
+        String effectiveCorrelationId = correlationId != null && !correlationId.isBlank()
+                ? correlationId
+                : trackedBet.betId();
         if (isTerminalStatus(trackedBet.status())) {
             return;
         }
@@ -53,19 +64,19 @@ public class PoolRegistrationCoordinator {
         PoolDefinition definition = definitionRepository.findByPoolId(betPlaced.poolId())
                 .orElse(null);
         if (definition == null) {
-            reject(trackedBet, BetRejectedReason.SYSTEM_ERROR, "Pool definition missing");
+            reject(trackedBet, effectiveCorrelationId, BetRejectedReason.SYSTEM_ERROR, "Pool definition missing");
             return;
         }
         if (definition.status() != PoolStatus.ACTIVE) {
             BetRejectedReason reason = definition.status() == PoolStatus.CANCELLED
                     ? BetRejectedReason.INVALID_SELECTION
                     : BetRejectedReason.POOL_CLOSED;
-            reject(trackedBet, reason, "Pool %s not active (status=%s)".formatted(trackedBet.poolId(), definition.status()));
+            reject(trackedBet, effectiveCorrelationId, reason, "Pool %s not active (status=%s)".formatted(trackedBet.poolId(), definition.status()));
             return;
         }
         if (walletDebited != null && trackedBet.totalStake() != null && walletDebited.amount() != null
                 && trackedBet.totalStake().compareTo(walletDebited.amount()) != 0) {
-            reject(trackedBet, BetRejectedReason.SYSTEM_ERROR, "Wallet debit mismatch for bet %s".formatted(trackedBet.betId()));
+            reject(trackedBet, effectiveCorrelationId, BetRejectedReason.SYSTEM_ERROR, "Wallet debit mismatch for bet %s".formatted(trackedBet.betId()));
             return;
         }
 
@@ -73,7 +84,7 @@ public class PoolRegistrationCoordinator {
         try {
             result = recordingService.record(trackedBet);
         } catch (IllegalStateException | IllegalArgumentException ex) {
-            reject(trackedBet, BetRejectedReason.SYSTEM_ERROR, ex.getMessage());
+            reject(trackedBet, effectiveCorrelationId, BetRejectedReason.SYSTEM_ERROR, ex.getMessage());
             return;
         }
         PoolSnapshot snapshot = result.snapshot();
@@ -96,20 +107,20 @@ public class PoolRegistrationCoordinator {
                 "betting.bet.registered.v1",
                 "v1",
                 betRegistered.registeredAt(),
-                trackedBet.betId(),
+                effectiveCorrelationId,
                 "pool-service",
                 betRegistered
         );
         eventGateway.publishBetRegistered(envelope);
 
-        publishRegistrationEvents(trackedBet, definition, result, snapshot);
+        publishRegistrationEvents(trackedBet, effectiveCorrelationId, definition, result, snapshot);
 
         pendingBetRepository.save(withStatus(trackedBet, "REGISTERED"));
 
         projectionWriter.write(buildOddsView(snapshot, definition));
     }
 
-    private void reject(BetPlacedData betPlaced, BetRejectedReason reason, String description) {
+    private void reject(BetPlacedData betPlaced, String correlationId, BetRejectedReason reason, String description) {
         PoolRegisterRejectedData rejectedEvent = new PoolRegisterRejectedData(
                 betPlaced.betId(),
                 betPlaced.ticketId(),
@@ -123,7 +134,7 @@ public class PoolRegistrationCoordinator {
                 "pool.register.rejected.v1",
                 "v1",
                 rejectedEvent.rejectedAt(),
-                betPlaced.betId(),
+                correlationId,
                 "pool-service",
                 rejectedEvent
         );
@@ -143,7 +154,7 @@ public class PoolRegistrationCoordinator {
                 "betting.bet.rejected.v1",
                 "v1",
                 payload.rejectedAt(),
-                betPlaced.betId(),
+                correlationId,
                 "pool-service",
                 payload
         );
@@ -152,6 +163,7 @@ public class PoolRegistrationCoordinator {
     }
 
     private void publishRegistrationEvents(BetPlacedData betPlaced,
+                                           String correlationId,
                                            PoolDefinition definition,
                                            PoolRecordingService.PoolRecordResult result,
                                            PoolSnapshot snapshot) {
@@ -178,7 +190,7 @@ public class PoolRegistrationCoordinator {
                 "pool.register.accepted.v1",
                 "v1",
                 accepted.registeredAt(),
-                betPlaced.betId(),
+                correlationId,
                 "pool-service",
                 accepted
         );
@@ -203,7 +215,7 @@ public class PoolRegistrationCoordinator {
                 "pool.totals.updated.v1",
                 "v1",
                 snapshot.updatedAt(),
-                betPlaced.betId(),
+                correlationId,
                 "pool-service",
                 totalsUpdated
         );

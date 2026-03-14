@@ -1,0 +1,28 @@
+schema: RollBetContinued
+version: 1
+status: active
+description: >
+  Emitted by Orchestrator when a roll-bet workflow advances to the next leg.
+
+canonical:
+  eventName: roll-bet-continued
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+compatibility:
+  legacyEventTypes: [roll-bet-continued]
+
+fields:
+  rollBetId: { type: string, required: true }
+  fromLeg:   { type: integer, required: true }
+  toLeg:     { type: integer, required: true }
+  stake:
+    type: object
+    required: true
+    fields:
+      units:        { type: integer, required: true }
+      nanos:        { type: integer, required: false }
+      currencyCode: { type: string, required: true }
+
+idempotency:
+  key: "rollBetId+toLeg"

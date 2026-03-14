@@ -1,17 +1,14 @@
 package com.zero.notification.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
+import com.zero.infrastructure.outbox.OutboxEventWriter;
 import com.zero.notification.application.port.out.NotificationEventPublisher;
 import com.zero.notification.domain.event.NotificationDispatchedEvent;
 import com.zero.notification.domain.event.NotificationDomainEvent;
 import com.zero.notification.domain.event.NotificationFailedEvent;
-import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -24,14 +21,12 @@ public class KafkaNotificationEventPublisher implements NotificationEventPublish
 
     private static final Logger log = LoggerFactory.getLogger(KafkaNotificationEventPublisher.class);
     private static final String SOURCE_SERVICE = "notification-service";
+    private static final String AGGREGATE_TYPE = "notification";
 
-    private final KafkaTemplate<String, String> kafkaTemplate;
-    private final ObjectMapper objectMapper;
+    private final OutboxEventWriter outboxEventWriter;
 
-    public KafkaNotificationEventPublisher(KafkaTemplate<String, String> kafkaTemplate,
-                                           ObjectMapper objectMapper) {
-        this.kafkaTemplate = kafkaTemplate;
-        this.objectMapper = objectMapper;
+    public KafkaNotificationEventPublisher(OutboxEventWriter outboxEventWriter) {
+        this.outboxEventWriter = outboxEventWriter;
     }
 
     @Override
@@ -41,13 +36,8 @@ public class KafkaNotificationEventPublisher implements NotificationEventPublish
             if (message == null) {
                 continue;
             }
-            try {
-                String payload = objectMapper.writeValueAsString(message.envelope());
-                kafkaTemplate.send(new ProducerRecord<>(message.topic(), message.key(), payload));
-                log.debug("Published notification event {} to {}", event.getClass().getSimpleName(), message.topic());
-            } catch (JsonProcessingException e) {
-                log.error("Failed to serialize notification event {}", event, e);
-            }
+            outboxEventWriter.persist(AGGREGATE_TYPE, message.key(), message.topic(), message.envelope());
+            log.debug("Persisted notification event {} for topic {}", event.getClass().getSimpleName(), message.topic());
         }
     }
 

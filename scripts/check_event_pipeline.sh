@@ -7,6 +7,7 @@ cd "$ROOT_DIR"
 BOOTSTRAP_SERVER="${BOOTSTRAP_SERVER:-kafka:9092}"
 MAX_MESSAGES="${MAX_MESSAGES:-3}"
 CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
+CONNECTOR_MANIFEST="${CONNECTOR_MANIFEST:-./infra/debezium/connectors/manifest.yaml}"
 INT001_MODE=0
 STRICT_MODE=0
 
@@ -33,8 +34,73 @@ require_cmd() {
   fi
 }
 
+if docker compose version >/dev/null 2>&1; then
+  DOCKER_COMPOSE=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+  DOCKER_COMPOSE=(docker-compose)
+else
+  printf 'Missing required command: docker compose or docker-compose\n' >&2
+  exit 1
+fi
+
+compose() {
+  "${DOCKER_COMPOSE[@]}" "$@"
+}
+
+list_expected_connector_files() {
+  python3 - <<'PY' "$CONNECTOR_MANIFEST" "$INT001_MODE"
+from pathlib import Path
+import sys
+
+manifest = Path(sys.argv[1])
+int001_mode = sys.argv[2] == "1"
+if not manifest.exists():
+    raise SystemExit(f"Missing connector manifest: {manifest}")
+
+items = []
+current = None
+for raw in manifest.read_text(encoding="utf-8").splitlines():
+    line = raw.rstrip()
+    stripped = line.strip()
+    if not stripped or stripped.startswith("#"):
+        continue
+    if stripped == "connectors:":
+        continue
+    if stripped.startswith("- "):
+        if current:
+            items.append(current)
+        current = {}
+        stripped = stripped[2:]
+        if stripped:
+            key, value = [part.strip() for part in stripped.split(":", 1)]
+            current[key] = value
+        continue
+    if current is None or ":" not in stripped:
+        continue
+    key, value = [part.strip() for part in stripped.split(":", 1)]
+    current[key] = value
+if current:
+    items.append(current)
+
+def as_bool(value: str) -> bool:
+    return value.lower() == "true"
+
+for item in items:
+    if not as_bool(item.get("emitsIntegrationEvents", "false")):
+        continue
+    if not as_bool(item.get("cdcDebeziumRequired", "false")):
+        continue
+    active_key = "activeInInt001" if int001_mode else "activeInLocalRuntime"
+    if not as_bool(item.get(active_key, "false")):
+        continue
+    connector_file = item.get("connectorFile", "")
+    if connector_file and connector_file.lower() != "null":
+        print(connector_file)
+PY
+}
+
 compose_running() {
-  docker compose ps --status running "$1" >/dev/null 2>&1
+  compose ps --status running "$1" >/dev/null 2>&1
 }
 
 list_topics() {
@@ -75,7 +141,7 @@ list_dlq_topics() {
 
 topic_exists() {
   local topic="$1"
-  docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
+  compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
     --bootstrap-server "$BOOTSTRAP_SERVER" \
     --describe \
     --topic "$topic" </dev/null >/dev/null 2>&1
@@ -83,7 +149,7 @@ topic_exists() {
 
 topic_message_count() {
   local topic="$1"
-  docker compose exec -T kafka /opt/kafka/bin/kafka-get-offsets.sh \
+  compose exec -T kafka /opt/kafka/bin/kafka-get-offsets.sh \
     --bootstrap-server "$BOOTSTRAP_SERVER" \
     --topic "$topic" \
     --time -1 </dev/null 2>/dev/null | python3 -c '
@@ -114,10 +180,7 @@ show_connector_status() {
 
   printf '\n=== Kafka Connect ===\n'
   if curl -fsS "${CONNECT_URL}/connectors" >/dev/null 2>&1; then
-    local connector_files=("./infra/debezium/connectors/wallet-outbox.json")
-    if [[ "$INT001_MODE" == "1" ]]; then
-      connector_files+=("./infra/debezium/connectors/settlement-outbox.json")
-    fi
+    mapfile -t connector_files < <(list_expected_connector_files)
 
     local connector_file
     local status_json
@@ -149,12 +212,12 @@ PY
 show_topic_sample() {
   local topic="$1"
   printf '\n--- %s ---\n' "$topic"
-  docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
+  compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
     --bootstrap-server "$BOOTSTRAP_SERVER" \
     --describe \
     --topic "$topic" </dev/null || true
 
-  docker compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
     --bootstrap-server "$BOOTSTRAP_SERVER" \
     --topic "$topic" \
     --from-beginning \
@@ -177,7 +240,7 @@ show_dlq_health() {
         printf '[FAIL] %s contains %s message(s)\n' "$topic" "$count"
         non_empty=1
         failures=1
-        docker compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
+        compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
           --bootstrap-server "$BOOTSTRAP_SERVER" \
           --topic "$topic" \
           --from-beginning \

@@ -1,5 +1,9 @@
 # Quadro Betting (A9)
 
+Source: `../../../external/rulebooks/horse-race-betting-game-rules.pdf` (Appendix A9)
+RuleSetVersion: 2025-06-03
+Status: EXTRACTED
+
 ## Key rule blocks (extracted)
 
 ### Bet Type

@@ -1,5 +1,9 @@
 package com.zero.dividend.domain.core;
 
+import com.zero.common.domain.SelectionIndexResolver;
+import com.zero.common.domain.bets.BetSelectionBitmapCodec;
+import com.zero.common.domain.bets.BetTypeDefinition;
+import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.race.RaceRunnerResult;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +39,7 @@ class DividendCalculatorTest {
         DividendDeclaration declaration = calculator.declare(context);
 
         assertThat(declaration.dividends()).containsOnlyKeys(2);
-        assertThat(declaration.dividends().get(2)).isEqualByComparingTo("2.30");
+        assertThat(declaration.dividends().get(2)).isEqualByComparingTo("2.00");
         assertThat(declaration.carryForward()).isFalse();
     }
 
@@ -62,7 +66,7 @@ class DividendCalculatorTest {
     }
 
     @Test
-    void roundsDividendToNearestTenthUsingHalfUp() {
+    void roundsDividendDownToWholeDollar() {
         DividendCalculator.DividendContext context = new DividendCalculator.DividendContext(
                 "pool-round",
                 "race-round",
@@ -78,6 +82,170 @@ class DividendCalculatorTest {
 
         DividendDeclaration declaration = calculator.declare(context);
 
-        assertThat(declaration.dividends().get(1)).isEqualByComparingTo("2.10");
+        assertThat(declaration.dividends().get(1)).isEqualByComparingTo("2.00");
+    }
+
+    @Test
+    void calculatesForecastDividendForAnyOrderWinner() {
+        int forecastMaskIndex = SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(BetTypeDefinition.FCT, SelectionFormat.SIMPLE, "4-7"),
+                SelectionFormat.SIMPLE
+        ).orElseThrow();
+        int reverseForecastMaskIndex = SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(BetTypeDefinition.FCT, SelectionFormat.SIMPLE, "7-4"),
+                SelectionFormat.SIMPLE
+        ).orElseThrow();
+        int forecastSelectionKeyIndex = SelectionIndexResolver.resolveSelectionKey("4-7").orElseThrow();
+
+        DividendDeclaration declaration = calculator.declare(new DividendCalculator.DividendContext(
+                "pool-fct",
+                "race-fct",
+                "FORECAST",
+                new BigDecimal("1500.00"),
+                new BigDecimal("1500.00"),
+                Map.of(
+                        forecastMaskIndex, new BigDecimal("20.00"),
+                        reverseForecastMaskIndex, new BigDecimal("10.00"),
+                        forecastSelectionKeyIndex, new BigDecimal("11.00")
+                ),
+                List.of(
+                        new RaceRunnerResult(1, "4", false),
+                        new RaceRunnerResult(2, "7", false),
+                        new RaceRunnerResult(3, "2", false)
+                ),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "v1",
+                "HKD"
+        ));
+
+        assertThat(declaration.dividends())
+                .containsEntry(forecastMaskIndex, new BigDecimal("36.00"))
+                .containsEntry(reverseForecastMaskIndex, new BigDecimal("36.00"))
+                .containsEntry(forecastSelectionKeyIndex, new BigDecimal("36.00"));
+    }
+
+    @Test
+    void calculatesPlaceForecastDividendsAcrossTopThreePairs() {
+        int pair47MaskIndex = SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(BetTypeDefinition.PFT, SelectionFormat.SIMPLE, "4-7"),
+                SelectionFormat.SIMPLE
+        ).orElseThrow();
+        int pair42MaskIndex = SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(BetTypeDefinition.PFT, SelectionFormat.SIMPLE, "4-2"),
+                SelectionFormat.SIMPLE
+        ).orElseThrow();
+        int pair72MaskIndex = SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(BetTypeDefinition.PFT, SelectionFormat.SIMPLE, "7-2"),
+                SelectionFormat.SIMPLE
+        ).orElseThrow();
+
+        DividendDeclaration declaration = calculator.declare(new DividendCalculator.DividendContext(
+                "pool-pft",
+                "race-pft",
+                "PLACE_FORECAST",
+                new BigDecimal("2100.00"),
+                new BigDecimal("2100.00"),
+                Map.of(
+                        pair47MaskIndex, new BigDecimal("25.00"),
+                        pair42MaskIndex, new BigDecimal("44.00"),
+                        pair72MaskIndex, new BigDecimal("62.00")
+                ),
+                List.of(
+                        new RaceRunnerResult(1, "4", false),
+                        new RaceRunnerResult(2, "7", false),
+                        new RaceRunnerResult(3, "2", false),
+                        new RaceRunnerResult(4, "9", false)
+                ),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "v1",
+                "HKD"
+        ));
+
+        assertThat(declaration.dividends())
+                .containsEntry(pair47MaskIndex, new BigDecimal("28.00"))
+                .containsEntry(pair42MaskIndex, new BigDecimal("15.00"))
+                .containsEntry(pair72MaskIndex, new BigDecimal("11.00"));
+    }
+
+    @Test
+    void calculatesTrioDividendForUnorderedTopThreeWinner() {
+        int trioMaskIndex = SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(BetTypeDefinition.TRI, SelectionFormat.SIMPLE, "2-4-7"),
+                SelectionFormat.SIMPLE
+        ).orElseThrow();
+        int trioSelectionKeyIndex = SelectionIndexResolver.resolveSelectionKey("2-4-7").orElseThrow();
+
+        DividendDeclaration declaration = calculator.declare(new DividendCalculator.DividendContext(
+                "pool-tri",
+                "race-tri",
+                "TRIO",
+                new BigDecimal("1300.00"),
+                new BigDecimal("1300.00"),
+                Map.of(
+                        trioMaskIndex, new BigDecimal("20.00"),
+                        trioSelectionKeyIndex, new BigDecimal("9.00")
+                ),
+                List.of(
+                        new RaceRunnerResult(1, "4", false),
+                        new RaceRunnerResult(2, "7", false),
+                        new RaceRunnerResult(3, "2", false)
+                ),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "v1",
+                "HKD"
+        ));
+
+        assertThat(declaration.dividends())
+                .containsEntry(trioMaskIndex, new BigDecimal("44.00"))
+                .containsEntry(trioSelectionKeyIndex, new BigDecimal("44.00"));
+    }
+
+    @Test
+    void calculatesOrderedDividendsForTierceAndQuartet() {
+        int tierceMaskIndex = SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(BetTypeDefinition.TCE, SelectionFormat.SIMPLE, "4-7-2"),
+                SelectionFormat.SIMPLE
+        ).orElseThrow();
+        int quartetMaskIndex = SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(BetTypeDefinition.QTT, SelectionFormat.SIMPLE, "4-7-2-9"),
+                SelectionFormat.SIMPLE
+        ).orElseThrow();
+
+        DividendDeclaration tierceDeclaration = calculator.declare(new DividendCalculator.DividendContext(
+                "pool-tce",
+                "race-tce",
+                "TIERCE",
+                new BigDecimal("900.00"),
+                new BigDecimal("900.00"),
+                Map.of(tierceMaskIndex, new BigDecimal("17.00")),
+                List.of(
+                        new RaceRunnerResult(1, "4", false),
+                        new RaceRunnerResult(2, "7", false),
+                        new RaceRunnerResult(3, "2", false)
+                ),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "v1",
+                "HKD"
+        ));
+        DividendDeclaration quartetDeclaration = calculator.declare(new DividendCalculator.DividendContext(
+                "pool-qtt",
+                "race-qtt",
+                "QUARTET",
+                new BigDecimal("1600.00"),
+                new BigDecimal("1600.00"),
+                Map.of(quartetMaskIndex, new BigDecimal("11.00")),
+                List.of(
+                        new RaceRunnerResult(1, "4", false),
+                        new RaceRunnerResult(2, "7", false),
+                        new RaceRunnerResult(3, "2", false),
+                        new RaceRunnerResult(4, "9", false)
+                ),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "v1",
+                "HKD"
+        ));
+
+        assertThat(tierceDeclaration.dividends()).containsEntry(tierceMaskIndex, new BigDecimal("52.00"));
+        assertThat(quartetDeclaration.dividends()).containsEntry(quartetMaskIndex, new BigDecimal("145.00"));
     }
 }

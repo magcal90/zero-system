@@ -16,7 +16,7 @@ This spec captures the **standalone** split from Settlement (per ADR §85 future
 ## 3) Responsibilities
 - Validate inputs and compute **dividend per unit** for each product in a pool.  
 - Handle **dead heats**, **non-runners**, **void pools**, **insufficient finishers**.  
-- Manage **carry-over** and **commission** treatments by jurisdiction.  
+- Manage **carry-over**, **commission**, and **breakage** treatments by jurisdiction.  
 - Publish `DividendDeclared` and support corrections with supersession semantics.
 
 ## 4) Inputs
@@ -43,14 +43,15 @@ This spec captures the **standalone** split from Settlement (per ADR §85 future
     "16": { "currencyCode":"SGD", "units":123, "nanos":0 }
   },
   "ruleVersion":"win-1.0.0",
-  "roundingMode":"HALF_UP_NEAREST_0_10"
+  "roundingMode":"WHOLE_DOLLAR_DOWN"
 }
 ```
 
 ## 6) Rule Engine
 - **RuleSet** encapsulates calculator formulae per product & jurisdiction, versioned (`win-1.0.0`, `trio-2.1.0`).  
 - Each run records: rule id, parameters (commission %, takeout rounding, min payout), and **input hashes**.  
-- Rounding policy is defined in `docs/contracts/dividends/ROUNDING-POLICY.md`: dividend-per-unit rounds to nearest `0.10` using `HALF_UP`.
+- Rounding policy is defined in `docs/contracts/dividends/ROUNDING-POLICY.md`: dividend-per-unit is rounded down to the nearest whole dollar.
+- `Breakage` is tracked as the pool-level remainder between the net pool and the declared payout total after dividend rounding. It is distinct from commission/deductions.
 
 ## 7) Persistence
 - `dividend` (id, poolId, product, ruleVersion, dividendPerUnit, currency, declaredAt, basisId, supersedesId, status)  
@@ -65,7 +66,7 @@ This spec captures the **standalone** split from Settlement (per ADR §85 future
 ## 9) Configuration
 ```yaml
 dividend:
-  rounding: HALF_UP_NEAREST_0_10
+  rounding: WHOLE_DOLLAR_DOWN
   calculators:
     defaultRuleSet: v1
   outbox:
@@ -83,7 +84,7 @@ dividend:
 
 ## 12) Testing Strategy
 - Unit: calculators per product, dead-heat scenarios, rounding.  
-- Contract: protobuf contract `com.zero.events.dividend.v1.DividendDeclared`.
+- Contract: JSON Kafka contract `dividend-declared` in `docs/contracts/events/event-catalog.yaml`.
 - Integration: result+pool inputs → declared event; correction flow.  
 - Performance: mass pools on big race days (partition by `poolId`).
 

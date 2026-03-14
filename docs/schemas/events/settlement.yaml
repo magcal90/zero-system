@@ -1,6 +1,7 @@
 # Non-canonical compatibility stub
-# Canonical settlement event contracts are protobuf files in common-proto.
+# Canonical Kafka contracts live under docs/contracts/events/.
+# Retained protobuf compatibility is limited to the shared envelope/metadata layer.
 canonical:
-  - ../../../common-proto/src/main/proto/com/zero/events/settlement/v1/SettlementCompleted.proto
-  - ../../../common-proto/src/main/proto/com/zero/events/settlement/v1/LegSettled.proto
-  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/BetSettled.proto
+  - ../../contracts/events/bet-settled.yaml
+  - ../../contracts/events/settlement-completed.yaml
+  - ../../contracts/events/bet-adjustment-computed.yaml

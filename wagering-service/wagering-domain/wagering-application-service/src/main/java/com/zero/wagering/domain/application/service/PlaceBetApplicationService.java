@@ -235,7 +235,7 @@ public class PlaceBetApplicationService {
         if (result.acceptedBets().isEmpty()) {
             BetPlacementSaga refundSaga = confirmedSaga.markRefundRequested("INVALID_BET_INPUT", occurredAt);
             sagaRepository.save(refundSaga);
-            publishWalletRefundRequested(refundSaga, refundSaga.totalStake(), "INVALID_BET_INPUT", occurredAt);
+            publishWalletRefundRequested(refundSaga, null, refundSaga.totalStake(), "INVALID_BET_INPUT", occurredAt);
             markBetFailed(refundSaga, occurredAt, "INVALID_BET_INPUT");
             return;
         }
@@ -343,7 +343,7 @@ public class PlaceBetApplicationService {
         sagaRepository.save(refundSaga);
 
         BigDecimal refundAmount = resolveRefundAmount(refundSaga, betRejected.betId());
-        publishWalletRefundRequested(refundSaga, refundAmount, betRejected.reason().name(), occurredAt);
+        publishWalletRefundRequested(refundSaga, betRejected.betId(), refundAmount, betRejected.reason().name(), occurredAt);
 
         markBetFailed(refundSaga, occurredAt, betRejected.reason().name());
     }
@@ -576,6 +576,7 @@ public class PlaceBetApplicationService {
     }
 
     private void publishWalletRefundRequested(BetPlacementSaga saga,
+                                              String betId,
                                               BigDecimal amount,
                                               String reason,
                                               Instant requestedAt) {
@@ -585,7 +586,7 @@ public class PlaceBetApplicationService {
                 saga.accountId(),
                 amount,
                 saga.currency(),
-                saga.ticketId(),
+                buildRefundReferenceId(saga.ticketId(), betId),
                 reason,
                 requestedAt,
                 saga.correlationId()
@@ -600,6 +601,13 @@ public class PlaceBetApplicationService {
                 payload
         );
         eventGateway.publishWalletRefundRequested(envelope);
+    }
+
+    private String buildRefundReferenceId(String ticketId, String betId) {
+        if (betId == null || betId.isBlank()) {
+            return "refund:%s".formatted(ticketId);
+        }
+        return "refund:%s:%s".formatted(ticketId, betId);
     }
 
     private BigDecimal resolveRefundAmount(BetPlacementSaga saga, String betId) {

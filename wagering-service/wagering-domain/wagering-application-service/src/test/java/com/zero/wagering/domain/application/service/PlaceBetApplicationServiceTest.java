@@ -288,6 +288,8 @@ class PlaceBetApplicationServiceTest {
         service.handlePoolRegisterRejected(betRejected, NOW.plusSeconds(3));
 
         assertEquals(1, eventGateway.walletRefundRequestedEvents.size());
+        assertEquals("refund:%s:%s".formatted(saga.ticketId(), saga.betDescriptors().get(0).betId()),
+                eventGateway.walletRefundRequestedEvents.get(0).payload().referenceId());
         assertEquals(TicketStatus.REJECTED, ticketRepository.ticketsById.get(pending.ticketId()).status());
         BetPlacementSaga updated = sagaRepository.sagasByRequest.get(command.requestId());
         assertEquals(BetPlacementSagaStatus.DEBIT_FAILED, updated.status());
@@ -318,7 +320,7 @@ class PlaceBetApplicationServiceTest {
                 BigDecimal.valueOf(5),
                 BigDecimal.valueOf(95),
                 "HKD",
-                saga.ticketId(),
+                "refund:%s:%s".formatted(saga.ticketId(), saga.betDescriptors().get(0).betId()),
                 "POOL_CLOSED",
                 NOW.plusSeconds(6)
         );

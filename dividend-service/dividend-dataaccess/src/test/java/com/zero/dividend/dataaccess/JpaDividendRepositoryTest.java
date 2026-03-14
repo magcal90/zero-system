@@ -83,7 +83,7 @@ class JpaDividendRepositoryTest {
                 Instant.parse("2025-01-01T00:10:00Z"),
                 Map.of(1, new BigDecimal("12.30")),
                 "rules-v1",
-                "NEAREST_TENTH",
+                "WHOLE_DOLLAR_DOWN",
                 "HKD",
                 BigDecimal.ZERO,
                 false

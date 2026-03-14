@@ -1,18 +1,18 @@
 package com.zero.wagering.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
-import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
+import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
 import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.common.domain.events.ticket.TicketUpdatedData;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
-import com.zero.infrastructure.outbox.OutboxMessageWriter;
+import com.zero.infrastructure.outbox.OutboxEventWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,14 +26,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OutboxPublishingWageringEventGatewayTest {
 
     private RecordingOutboxWriter outboxWriter;
-    private RecordingKafkaEventPublisher kafkaEventPublisher;
     private OutboxPublishingWageringEventGateway gateway;
 
     @BeforeEach
     void setUp() {
         outboxWriter = new RecordingOutboxWriter();
-        kafkaEventPublisher = new RecordingKafkaEventPublisher();
-        gateway = new OutboxPublishingWageringEventGateway(outboxWriter, kafkaEventPublisher);
+        gateway = new OutboxPublishingWageringEventGateway(outboxWriter);
     }
 
     @Test
@@ -71,7 +69,7 @@ class OutboxPublishingWageringEventGatewayTest {
 
         gateway.publishBetPlaced(envelope);
 
-        verifyPersisted(KafkaTopics.WAGERING_EVENTS, "bet-1", envelope);
+        verifyPersisted("wagering", "bet-1", KafkaTopics.WAGERING_EVENTS, envelope);
     }
 
     @Test
@@ -95,7 +93,46 @@ class OutboxPublishingWageringEventGatewayTest {
 
         gateway.publishBetRequested(envelope);
 
-        verifyPersisted(KafkaTopics.WAGERING_EVENTS, "bet-req-1", envelope);
+        verifyPersisted("wagering", "bet-req-1", KafkaTopics.WAGERING_EVENTS, envelope);
+    }
+
+    @Test
+    void persistsPoolRegistrationRequestedEvents() {
+        PoolRegistrationRequestedData payload = new PoolRegistrationRequestedData(
+                "ticket-1",
+                "bet-1",
+                "acct-1",
+                "pool-1",
+                "race-1",
+                BetPoolType.WIN,
+                List.of(new BetSelection(
+                        BetPoolType.WIN,
+                        SelectionFormat.SIMPLE,
+                        List.of(0x1L),
+                        1,
+                        Map.of("runner", "1")
+                )),
+                BigDecimal.TEN,
+                BigDecimal.ONE,
+                1,
+                BigDecimal.TEN,
+                "ONLINE",
+                "HKD",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+        EventEnvelope<PoolRegistrationRequestedData> envelope = new EventEnvelope<>(
+                "event-pool-1",
+                "pool.register.requested.v1",
+                "v1",
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "corr-pool-1",
+                "wagering-service",
+                payload
+        );
+
+        gateway.publishPoolRegistrationRequested(envelope);
+
+        verifyPersisted("pool", "bet-1", KafkaTopics.POOL_COMMANDS, envelope);
     }
 
     @Test
@@ -123,7 +160,7 @@ class OutboxPublishingWageringEventGatewayTest {
 
         gateway.publishWalletDebitRequested(envelope);
 
-        verifyPersisted(KafkaTopics.WALLET_COMMANDS, "wallet-1", envelope);
+        verifyPersisted("wallet", "wallet-1", KafkaTopics.WALLET_COMMANDS, envelope);
     }
 
     @Test
@@ -151,7 +188,7 @@ class OutboxPublishingWageringEventGatewayTest {
 
         gateway.publishWalletRefundRequested(envelope);
 
-        verifyPersisted(KafkaTopics.WALLET_COMMANDS, "wallet-1", envelope);
+        verifyPersisted("wallet", "wallet-1", KafkaTopics.WALLET_COMMANDS, envelope);
     }
 
     @Test
@@ -197,7 +234,7 @@ class OutboxPublishingWageringEventGatewayTest {
 
         gateway.publishTicketIssued(envelope);
 
-        verifyPersisted(KafkaTopics.TICKET_EVENTS, "ticket-1", envelope);
+        verifyPersisted("ticket", "ticket-1", KafkaTopics.TICKET_EVENTS, envelope);
     }
 
     @Test
@@ -223,44 +260,30 @@ class OutboxPublishingWageringEventGatewayTest {
 
         gateway.publishTicketUpdated(envelope);
 
-        verifyPersisted(KafkaTopics.TICKET_EVENTS, "ticket-2", envelope);
+        verifyPersisted("ticket", "ticket-2", KafkaTopics.TICKET_EVENTS, envelope);
     }
 
-    private void verifyPersisted(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
+    private void verifyPersisted(String aggregateType, String aggregateId, String topic, EventEnvelope<?> envelope) {
         assertThat(outboxWriter.aggregateType).isEqualTo(aggregateType);
         assertThat(outboxWriter.aggregateId).isEqualTo(aggregateId);
+        assertThat(outboxWriter.topic).isEqualTo(topic);
         assertThat(outboxWriter.envelope).isSameAs(envelope);
-        assertThat(kafkaEventPublisher.topic).isEqualTo(aggregateType);
-        assertThat(kafkaEventPublisher.envelope).isSameAs(envelope);
     }
 
-    private static final class RecordingOutboxWriter extends OutboxMessageWriter {
+    private static final class RecordingOutboxWriter extends OutboxEventWriter {
         private String aggregateType;
         private String aggregateId;
-        private EventEnvelope<?> envelope;
-
-        private RecordingOutboxWriter() {
-            super(null, null);
-        }
-
-        @Override
-        public void persist(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
-            this.aggregateType = aggregateType;
-            this.aggregateId = aggregateId;
-            this.envelope = envelope;
-        }
-    }
-
-    private static final class RecordingKafkaEventPublisher extends KafkaEventPublisher {
         private String topic;
         private EventEnvelope<?> envelope;
 
-        private RecordingKafkaEventPublisher() {
-            super(null, null);
+        private RecordingOutboxWriter() {
+            super(null, null, null);
         }
 
         @Override
-        public <T> void publish(String topic, EventEnvelope<T> envelope) {
+        public void persist(String aggregateType, String aggregateId, String topic, EventEnvelope<?> envelope) {
+            this.aggregateType = aggregateType;
+            this.aggregateId = aggregateId;
             this.topic = topic;
             this.envelope = envelope;
         }

@@ -100,6 +100,7 @@ public final class EventEnvelope<T> {
         return new Builder<>(eventId, eventType, eventVersion, occurredAt, source, payload);
     }
 
+    @JsonProperty("eventId")
     public String eventId() {
         return eventId;
     }

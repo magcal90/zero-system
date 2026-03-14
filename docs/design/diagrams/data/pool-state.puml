@@ -26,8 +26,9 @@ Draft --> Active : PoolActivated / RaceOpened
 state Active {
   note right
     Pool accepting bets.
-    Wagering Service places bets via gRPC.
-    Kafka publishes bet.accepted events.
+    Wagering Service publishes bet placement
+    events that Pool Service consumes.
+    Kafka propagates accepted/registered state.
   end note
 }
 

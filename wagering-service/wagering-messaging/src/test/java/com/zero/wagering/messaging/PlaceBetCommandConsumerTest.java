@@ -2,6 +2,7 @@ package com.zero.wagering.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
 import com.zero.wagering.messaging.command.PlaceBetCommandMessage;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -27,7 +28,7 @@ class PlaceBetCommandConsumerTest {
     void setUp() {
         placeBetApplicationService = mock(PlaceBetApplicationService.class);
         objectMapper = new ObjectMapper().findAndRegisterModules();
-        consumer = new PlaceBetCommandConsumer(objectMapper, placeBetApplicationService);
+        consumer = new PlaceBetCommandConsumer(objectMapper, new JsonEventEnvelopeReader(objectMapper), placeBetApplicationService);
     }
 
     @Test
@@ -56,10 +57,9 @@ class PlaceBetCommandConsumerTest {
                         selection
                 ))
         );
-        com.zero.events.common.v1.EventEnvelope proto =
-                PlaceBetCommandConsumer.buildProtoEnvelope("event-1", payload, objectMapper);
+        byte[] message = PlaceBetCommandConsumer.buildJsonEnvelope("event-1", payload, objectMapper);
 
-        consumer.onMessage(proto.toByteArray(), new ConsumerRecord<>("zero.wagering.cmd.v1", 0, 0L, null, proto.toByteArray()));
+        consumer.onMessage(message, new ConsumerRecord<>("zero.wagering.cmd.v1", 0, 0L, null, message));
 
         ArgumentCaptor<com.zero.wagering.domain.application.service.PlaceBetCommand> captor =
                 ArgumentCaptor.forClass(com.zero.wagering.domain.application.service.PlaceBetCommand.class);

@@ -1,9 +1,9 @@
 package com.zero.pool.messaging;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
 import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -32,13 +33,13 @@ class PoolRegistrationConsumerTest {
     private PendingBetRepository pendingBetRepository;
     private PoolRegistrationCoordinator coordinator;
     private PoolRegistrationConsumer consumer;
-    private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         pendingBetRepository = mock(PendingBetRepository.class);
         coordinator = mock(PoolRegistrationCoordinator.class);
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {
@@ -48,14 +49,14 @@ class PoolRegistrationConsumerTest {
         consumer = new PoolRegistrationConsumer(
                 pendingBetRepository,
                 coordinator,
-                envelopeMapper,
+                new JsonEventEnvelopeReader(objectMapper),
                 new EnvelopeValidator(),
                 payloadValidator
         );
     }
 
     @Test
-    void invokesCoordinatorWithPendingBet() {
+    void invokesCoordinatorWithPendingBet() throws Exception {
         PoolRegistrationRequestedData command = sampleCommand("bet-1");
         BetPlacedData pending = new BetPlacedData(
                 command.ticketId(),
@@ -73,18 +74,18 @@ class PoolRegistrationConsumerTest {
 
         consumer.onMessage(envelope(command));
 
-        verify(coordinator).completeRegistration(pending);
+        verify(coordinator).completeRegistration(pending, "corr-bet-1");
     }
 
     @Test
-    void buildsBetPlacedWhenPendingMissing() {
+    void buildsBetPlacedWhenPendingMissing() throws Exception {
         PoolRegistrationRequestedData command = sampleCommand("bet-2");
         when(pendingBetRepository.findByBetId("bet-2")).thenReturn(Optional.empty());
 
         consumer.onMessage(envelope(command));
 
         ArgumentCaptor<BetPlacedData> captor = ArgumentCaptor.forClass(BetPlacedData.class);
-        verify(coordinator).completeRegistration(captor.capture());
+        verify(coordinator).completeRegistration(captor.capture(), eq("corr-bet-2"));
         BetPlacedData captured = captor.getValue();
         assertThat(captured.poolId()).isEqualTo(command.poolId());
         assertThat(captured.selection().poolType()).isEqualTo(BetPoolType.WIN);
@@ -92,17 +93,17 @@ class PoolRegistrationConsumerTest {
         verifyNoMoreInteractions(coordinator);
     }
 
-    private byte[] envelope(PoolRegistrationRequestedData command) {
+    private byte[] envelope(PoolRegistrationRequestedData command) throws Exception {
         EventEnvelope<PoolRegistrationRequestedData> envelope = new EventEnvelope<>(
                 "event-" + command.betId(),
                 "pool.register.requested.v1",
                 "v1",
                 command.requestedAt(),
-                command.betId(),
+                "corr-" + command.betId(),
                 "wagering-service",
                 command
         );
-        return envelopeMapper.toProto(envelope).toByteArray();
+        return objectMapper.writeValueAsBytes(envelope);
     }
 
     private PoolRegistrationRequestedData sampleCommand(String betId) {

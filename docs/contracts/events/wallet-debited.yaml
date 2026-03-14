@@ -1,0 +1,23 @@
+schema: WalletDebited
+version: 1
+status: active
+description: >
+  Emitted when Wallet Service has persisted a debit transaction.
+
+canonical:
+  eventName: wallet-debited
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  walletId:       { type: string, required: true }
+  accountId:      { type: string, required: false }
+  transactionId:  { type: string, required: true }
+  amount:         { type: decimal, required: true }
+  balanceAfter:   { type: decimal, required: false }
+  currency:       { type: string, required: false }
+  referenceId:    { type: string, required: true }
+  debitedAt:      { type: datetime, required: true }
+
+idempotency:
+  key: "transactionId"

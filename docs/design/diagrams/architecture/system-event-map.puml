@@ -29,16 +29,19 @@ Q_RACE --> PS
 Q_RACE --> SS
 Q_RACE --> INF
 
-WS --> PS : REST/gRPC PlaceBet()
-PS --> Q_BET : bet.registered\nbet.cancelled
+WS --> Q_BET : bet.placed\nwallet.debit.requested
+Q_BET --> PS : register pool state
 Q_BET --> SS : build projection
+Q_BET --> WAL : debit wallet
 Q_BET --> WS : confirmations
 
+PS --> Q_POOL : bet.registered\nbet.cancelled\npool.snapshot
+Q_POOL --> SS : pool totals / snapshot
 SS --> Q_BET : bet.settled\nbet.resettled
-Q_BET --> WAL : credit/adjust wallets
+SS --> Q_WAL : wallet.credit.requested\nwallet.adjustment.requested
+Q_WAL --> WAL : credit/adjust wallets
 Q_BET --> INF : update results/payouts
 
-WS --> WAL : wallet.debit.requested
 WAL --> Q_WAL : wallet.debit.completed\nwallet.credit.completed
 Q_WAL --> WS
 Q_WAL --> INF

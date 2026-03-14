@@ -71,9 +71,9 @@ class SettlementProcessingServiceTest {
                 "pool-1",
                 "race-1",
                 Instant.parse("2025-01-01T00:05:00Z"),
-                Map.of(1, new BigDecimal("12.30")),
+                Map.of(1, new BigDecimal("12.00")),
                 "rules-v1",
-                "NEAREST_TENTH",
+                "WHOLE_DOLLAR_DOWN",
                 "HKD",
                 BigDecimal.ZERO,
                 false,
@@ -89,7 +89,8 @@ class SettlementProcessingServiceTest {
         assertThat(eventGateway.betSettledEvents).hasSize(1);
         assertThat(eventGateway.settlementCompletedEvents).hasSize(1);
         BetSettledData payload = eventGateway.betSettledEvents.get(0).payload();
-        assertThat(payload.payoutAmount()).isEqualByComparingTo("123.00");
+        assertThat(payload.payoutAmount()).isEqualByComparingTo("120.00");
+        assertThat(eventGateway.betSettledEvents.get(0).correlationId()).isEqualTo("ticket-1");
         assertThat(walletGateway.payoutRequests).hasSize(1);
         assertThat(walletGateway.refundRequests).isEmpty();
     }
@@ -109,7 +110,7 @@ class SettlementProcessingServiceTest {
                 Instant.parse("2025-01-01T02:00:00Z")
         );
 
-        service.recordRegisteredBet(registered);
+        service.recordRegisteredBet(registered, "corr-registered-42");
 
         assertThat(repository.savedBets)
                 .extracting(SettlementBet::betId)
@@ -117,6 +118,7 @@ class SettlementProcessingServiceTest {
         SettlementBet stored = repository.savedBets.getFirst();
         assertThat(stored.selectionIndex()).isEqualTo(1);
         assertThat(stored.stake()).isEqualByComparingTo("12.50");
+        assertThat(stored.correlationId()).isEqualTo("corr-registered-42");
     }
 
     @Test
@@ -142,7 +144,7 @@ class SettlementProcessingServiceTest {
                 Instant.parse("2025-01-01T01:05:00Z"),
                 Map.of(SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1), BigDecimal.ZERO),
                 "rules-v1",
-                "NEAREST_TENTH",
+                "WHOLE_DOLLAR_DOWN",
                 "HKD",
                 BigDecimal.ZERO,
                 false,
@@ -177,9 +179,9 @@ class SettlementProcessingServiceTest {
                 "pool-dup-1",
                 "race-dup-1",
                 Instant.parse("2025-01-01T02:05:00Z"),
-                Map.of(1, new BigDecimal("7.77")),
+                Map.of(1, new BigDecimal("7.00")),
                 "rules-v1",
-                "NEAREST_TENTH",
+                "WHOLE_DOLLAR_DOWN",
                 "HKD",
                 BigDecimal.ZERO,
                 false,
@@ -213,21 +215,21 @@ class SettlementProcessingServiceTest {
         service.recordRegisteredBet(registered);
         service.settle(new DividendDeclaredData(
                 "pool-rect", "race-rect", Instant.parse("2025-01-01T02:05:00Z"),
-                Map.of(1, new BigDecimal("8.80")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                Map.of(1, new BigDecimal("8.00")),
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 1, 1, 0
         ));
 
         service.settle(new DividendDeclaredData(
                 "pool-rect", "race-rect", Instant.parse("2025-01-01T02:10:00Z"),
-                Map.of(1, new BigDecimal("9.50")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                Map.of(1, new BigDecimal("9.00")),
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 2, 2, 1
         ));
 
         assertThat(eventGateway.betAdjustmentComputedEvents).hasSize(1);
         BetAdjustmentComputedData adjustment = eventGateway.betAdjustmentComputedEvents.getFirst().payload();
-        assertThat(adjustment.delta()).isEqualByComparingTo("7.00");
+        assertThat(adjustment.delta()).isEqualByComparingTo("10.00");
         assertThat(adjustment.fromDividendVersion()).isEqualTo(1);
         assertThat(adjustment.toDividendVersion()).isEqualTo(2);
         assertThat(adjustment.payoutChannel()).isEqualTo("WALLET_ACCOUNT");
@@ -244,19 +246,19 @@ class SettlementProcessingServiceTest {
         service.recordRegisteredBet(registered);
         service.settle(new DividendDeclaredData(
                 "pool-rect-neg", "race-rect-neg", Instant.parse("2025-01-01T02:05:00Z"),
-                Map.of(1, new BigDecimal("9.20")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                Map.of(1, new BigDecimal("9.00")),
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 1, 1, 0
         ));
         service.settle(new DividendDeclaredData(
                 "pool-rect-neg", "race-rect-neg", Instant.parse("2025-01-01T02:10:00Z"),
-                Map.of(1, new BigDecimal("8.40")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                Map.of(1, new BigDecimal("8.00")),
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 2, 2, 1
         ));
 
         assertThat(eventGateway.betAdjustmentComputedEvents).hasSize(1);
-        assertThat(eventGateway.betAdjustmentComputedEvents.getFirst().payload().delta()).isEqualByComparingTo("-8.00");
+        assertThat(eventGateway.betAdjustmentComputedEvents.getFirst().payload().delta()).isEqualByComparingTo("-10.00");
     }
 
     @Test
@@ -269,14 +271,14 @@ class SettlementProcessingServiceTest {
         service.recordRegisteredBet(registered);
         service.settle(new DividendDeclaredData(
                 "pool-rect-zero", "race-rect-zero", Instant.parse("2025-01-01T02:05:00Z"),
-                Map.of(1, new BigDecimal("8.40")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                Map.of(1, new BigDecimal("8.00")),
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 1, 1, 0
         ));
         service.settle(new DividendDeclaredData(
                 "pool-rect-zero", "race-rect-zero", Instant.parse("2025-01-01T02:10:00Z"),
-                Map.of(1, new BigDecimal("8.40")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                Map.of(1, new BigDecimal("8.00")),
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 2, 2, 1
         ));
 
@@ -289,6 +291,7 @@ class SettlementProcessingServiceTest {
                 "bet-retail",
                 "ticket-retail",
                 null,
+                null,
                 "pool-retail",
                 1,
                 new BigDecimal("10.00"),
@@ -299,13 +302,13 @@ class SettlementProcessingServiceTest {
         service.settle(new DividendDeclaredData(
                 "pool-retail", "race-retail", Instant.parse("2025-01-01T02:05:00Z"),
                 Map.of(1, new BigDecimal("9.00")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 1, 1, 0
         ));
         service.settle(new DividendDeclaredData(
                 "pool-retail", "race-retail", Instant.parse("2025-01-01T02:10:00Z"),
                 Map.of(1, new BigDecimal("8.00")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 2, 2, 1
         ));
 
@@ -318,6 +321,7 @@ class SettlementProcessingServiceTest {
                 "bet-retail-acct",
                 "ticket-retail-acct",
                 "acct-retail-acct",
+                null,
                 "pool-retail-acct",
                 1,
                 new BigDecimal("10.00"),
@@ -328,13 +332,13 @@ class SettlementProcessingServiceTest {
         service.settle(new DividendDeclaredData(
                 "pool-retail-acct", "race-retail-acct", Instant.parse("2025-01-01T02:05:00Z"),
                 Map.of(1, new BigDecimal("9.00")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 1, 1, 0
         ));
         service.settle(new DividendDeclaredData(
                 "pool-retail-acct", "race-retail-acct", Instant.parse("2025-01-01T02:10:00Z"),
                 Map.of(1, new BigDecimal("8.00")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 2, 2, 1
         ));
 
@@ -352,13 +356,13 @@ class SettlementProcessingServiceTest {
         service.settle(new DividendDeclaredData(
                 "pool-rect-dup", "race-rect-dup", Instant.parse("2025-01-01T02:05:00Z"),
                 Map.of(1, new BigDecimal("9.00")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 1, 1, 0
         ));
         DividendDeclaredData corrected = new DividendDeclaredData(
                 "pool-rect-dup", "race-rect-dup", Instant.parse("2025-01-01T02:10:00Z"),
                 Map.of(1, new BigDecimal("8.00")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 2, 2, 1
         );
         service.settle(corrected);
@@ -378,13 +382,13 @@ class SettlementProcessingServiceTest {
         service.settle(new DividendDeclaredData(
                 "pool-rect-id", "race-rect-id", Instant.parse("2025-01-01T02:05:00Z"),
                 Map.of(1, new BigDecimal("9.00")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 1, 1, 0
         ));
         service.settle(new DividendDeclaredData(
                 "pool-rect-id", "race-rect-id", Instant.parse("2025-01-01T02:10:00Z"),
                 Map.of(1, new BigDecimal("8.00")),
-                "rules-v1", "NEAREST_TENTH", "HKD", BigDecimal.ZERO, false,
+                "rules-v1", "WHOLE_DOLLAR_DOWN", "HKD", BigDecimal.ZERO, false,
                 2, 2, 1
         ));
 

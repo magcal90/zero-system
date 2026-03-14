@@ -53,10 +53,9 @@ class EventCatalogContractIntegrityTest {
     }
 
     @Test
-    void activeContractsReferenceExistingProtoMessageDefinitions() throws IOException {
+    void activeContractsReferenceExistingYamlContractDefinitions() throws IOException {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         Path catalogDir = support.eventCatalogPath().getParent();
-        Path repoRoot = support.repoRoot();
 
         for (Map<String, Object> contract : contracts) {
             if (!ACTIVE_STATUS.equals(contract.get("status"))) {
@@ -64,37 +63,21 @@ class EventCatalogContractIntegrityTest {
             }
 
             String eventName = asString(contract, "eventName");
-            String protoPathValue = asString(contract, "protoPath");
-            String protoMessage = asString(contract, "protoMessage");
+            String contractFile = asString(contract, "contractFile");
 
-            Path protoPath = catalogDir.resolve(protoPathValue).normalize();
-            assertTrue(protoPath.startsWith(repoRoot),
-                    () -> "protoPath for event " + eventName + " must resolve inside repository: " + protoPathValue);
-            assertTrue(Files.exists(protoPath),
-                    () -> "active event " + eventName + " references missing proto file: " + protoPath);
+            Path contractPath = catalogDir.resolve(contractFile).normalize();
+            assertTrue(contractPath.startsWith(support.repoRoot()),
+                    () -> "contractFile for event " + eventName + " must resolve inside repository: " + contractFile);
+            assertTrue(Files.exists(contractPath),
+                    () -> "active event " + eventName + " references missing contract file: " + contractPath);
 
-            assertProtoMessageDeclared(eventName, protoPath, protoMessage);
+            Map<String, Object> spec = support.loadYaml(contractPath);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> canonical = (Map<String, Object>) spec.get("canonical");
+            assertNotNull(canonical, () -> "contract file for " + eventName + " must define canonical block");
+            assertTrue(eventName.equals(String.valueOf(canonical.get("eventName"))),
+                    () -> "canonical.eventName mismatch for " + eventName + " in " + contractPath);
         }
-    }
-
-    private void assertProtoMessageDeclared(String eventName, Path protoPath, String protoMessage) throws IOException {
-        int lastDot = protoMessage.lastIndexOf('.');
-        assertTrue(lastDot > 0 && lastDot < protoMessage.length() - 1,
-                () -> "protoMessage for event " + eventName + " must be fully qualified: " + protoMessage);
-
-        String expectedPackage = protoMessage.substring(0, lastDot);
-        String expectedMessage = protoMessage.substring(lastDot + 1);
-        String protoText = support.protoText(protoPath);
-
-        Pattern packagePattern = Pattern.compile("(?m)^\\s*package\\s+" + Pattern.quote(expectedPackage) + "\\s*;");
-        Pattern messagePattern = Pattern.compile("(?m)^\\s*message\\s+" + Pattern.quote(expectedMessage) + "\\s*\\{");
-
-        assertTrue(packagePattern.matcher(protoText).find(),
-                () -> "proto package mismatch for event " + eventName + ": expected package " + expectedPackage
-                        + " in " + protoPath);
-        assertTrue(messagePattern.matcher(protoText).find(),
-                () -> "proto message mismatch for event " + eventName + ": expected message " + expectedMessage
-                        + " in " + protoPath);
     }
 
     private String asString(Map<String, Object> contract, String key) {

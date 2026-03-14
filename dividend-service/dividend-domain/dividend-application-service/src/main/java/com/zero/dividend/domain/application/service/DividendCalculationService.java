@@ -44,21 +44,38 @@ public class DividendCalculationService {
         repository.saveSnapshot(snapshot);
 
         repository.findPendingResult(snapshot.raceId()).ifPresent(result -> {
-            declareDividends(snapshot, result);
-            repository.deletePendingResult(result.raceId());
+            declareDividends(snapshot, result, null);
+        });
+    }
+
+    public void storeSnapshot(EventEnvelope<PoolSnapshotData> envelope) {
+        repository.saveSnapshot(envelope.payload());
+
+        repository.findPendingResult(envelope.payload().raceId()).ifPresent(result -> {
+            declareDividends(envelope.payload(), result, envelope.eventId());
         });
     }
 
     public void handleRaceResult(RaceResultPublishedData result) {
+        repository.savePendingResult(result);
         List<PoolSnapshotData> snapshots = repository.findSnapshotsByRaceId(result.raceId());
         if (snapshots.isEmpty()) {
-            repository.savePendingResult(result);
             return;
         }
-        snapshots.forEach(snapshot -> declareDividends(snapshot, result));
+        snapshots.forEach(snapshot -> declareDividends(snapshot, result, null));
     }
 
-    private void declareDividends(PoolSnapshotData snapshot, RaceResultPublishedData result) {
+    public void handleRaceResult(EventEnvelope<RaceResultPublishedData> envelope) {
+        RaceResultPublishedData result = envelope.payload();
+        repository.savePendingResult(result);
+        List<PoolSnapshotData> snapshots = repository.findSnapshotsByRaceId(result.raceId());
+        if (snapshots.isEmpty()) {
+            return;
+        }
+        snapshots.forEach(snapshot -> declareDividends(snapshot, result, envelope.eventId()));
+    }
+
+    private void declareDividends(PoolSnapshotData snapshot, RaceResultPublishedData result, String causationId) {
         if (repository.hasDeclaredDividend(snapshot.poolId(), snapshot.raceId())) {
             repository.deleteSnapshot(snapshot.poolId());
             return;
@@ -99,16 +116,20 @@ public class DividendCalculationService {
                 0
         );
 
-        EventEnvelope<DividendDeclaredData> envelope = new EventEnvelope<>(
+        EventEnvelope.Builder<DividendDeclaredData> envelopeBuilder = EventEnvelope.builder(
                 UUID.randomUUID().toString(),
                 EVENT_TYPE_DIVIDEND_DECLARED,
                 "v1",
                 declaredAt,
-                declaration.poolId(),
                 "dividend-service",
                 payload
-        );
+        ).correlationId(declaration.poolId())
+                .producedAt(declaredAt)
+                .partitionKey(declaration.poolId());
+        if (causationId != null && !causationId.isBlank()) {
+            envelopeBuilder.causationId(causationId);
+        }
 
-        eventGateway.publishDividendDeclared(envelope);
+        eventGateway.publishDividendDeclared(envelopeBuilder.build());
     }
 }

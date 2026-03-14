@@ -46,9 +46,16 @@ Support services that handle background workflows:
 
 ## 4. Communication Patterns
 - **REST API** → Exposed only at the system boundary for bettors/operators (Sales Terminals, Online App). These HTTP endpoints act as the facade into the platform.
-- **gRPC (Protobuf)** → Synchronous calls used for validation and orchestration (e.g., Wagering ↔ Wallet for debits, Wagering ↔ Pool for pool queries, Settlement ↔ Wallet/Pool for payouts).
-- **Kafka Events** → Domain event streams use governed typed topics (`zero.<service>.<type>.v<schemaVersion>`) for asynchronous workflows and read models. Active contracts are defined in `docs/contracts/events/event-catalog.yaml`.
-- **Kafka** → Asynchronous event streaming (roll bet leg results, notification fan-out, audit logs).
+- **gRPC (Protobuf)** → Used only for true synchronous decision boundaries where the caller must know immediately whether the operation may proceed.
+- **Kafka Events** → Domain event streams use governed typed topics (`zero.<service>.<type>.v<schemaVersion>`) for asynchronous business state propagation, workflows, and read models. Active contracts are defined in `docs/contracts/events/event-catalog.yaml`.
+- **Debezium + Outbox** → The default cross-service propagation path for business facts. Services persist business state and outbox rows atomically, then Debezium publishes the resulting JSON event to Kafka.
+
+The practical rule is:
+
+- business state propagation = asynchronous
+- decision boundaries = synchronous
+
+Services should avoid synchronous service-to-service fetches when a projection, cache, or replicated event-fed view is sufficient.
 
 ---
 

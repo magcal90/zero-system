@@ -1,0 +1,50 @@
+connectors:
+  - service: wallet-service
+    connectorFile: ./infra/debezium/connectors/wallet-outbox.json
+    emitsIntegrationEvents: true
+    cdcDebeziumRequired: true
+    activeInLocalRuntime: true
+    activeInInt001: true
+    status: active
+  - service: settlement-service
+    connectorFile: ./infra/debezium/connectors/settlement-outbox.json
+    emitsIntegrationEvents: true
+    cdcDebeziumRequired: true
+    activeInLocalRuntime: true
+    activeInInt001: true
+    status: active
+  - service: wagering-service
+    connectorFile: ./infra/debezium/connectors/wagering-outbox.json
+    emitsIntegrationEvents: true
+    cdcDebeziumRequired: true
+    activeInLocalRuntime: true
+    activeInInt001: true
+    status: active
+  - service: pool-service
+    connectorFile: ./infra/debezium/connectors/pool-outbox.json
+    emitsIntegrationEvents: true
+    cdcDebeziumRequired: true
+    activeInLocalRuntime: true
+    activeInInt001: true
+    status: active
+  - service: event-service
+    connectorFile: ./infra/debezium/connectors/event-outbox.json
+    emitsIntegrationEvents: true
+    cdcDebeziumRequired: true
+    activeInLocalRuntime: true
+    activeInInt001: true
+    status: active
+  - service: dividend-service
+    connectorFile: ./infra/debezium/connectors/dividend-outbox.json
+    emitsIntegrationEvents: true
+    cdcDebeziumRequired: true
+    activeInLocalRuntime: true
+    activeInInt001: true
+    status: active
+  - service: notification-service
+    connectorFile: ./infra/debezium/connectors/notification-outbox.json
+    emitsIntegrationEvents: true
+    cdcDebeziumRequired: true
+    activeInLocalRuntime: false
+    activeInInt001: false
+    status: implemented

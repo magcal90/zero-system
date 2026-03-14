@@ -1,5 +1,9 @@
 # Double Forecast Betting (A11)
 
+Source: `../../../external/rulebooks/horse-race-betting-game-rules.pdf` (Appendix A11)
+RuleSetVersion: 2025-06-03
+Status: EXTRACTED
+
 ## Key rule blocks (extracted)
 
 ### Bet Type

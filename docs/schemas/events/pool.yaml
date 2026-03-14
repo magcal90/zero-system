@@ -1,8 +1,14 @@
 # Non-canonical compatibility stub
-# Canonical pool event contracts are protobuf files in common-proto.
+# Canonical Kafka contracts live under docs/contracts/events/.
+# Retained protobuf compatibility is limited to the shared envelope/metadata layer.
 canonical:
-  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolSnapshot.proto
-  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolTotalsUpdated.proto
-  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolRegisterRequested.proto
-  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolRegisterAccepted.proto
-  - ../../../common-proto/src/main/proto/com/zero/events/pool/v1/PoolRegisterRejected.proto
+  - ../../contracts/events/pool-activated.yaml
+  - ../../contracts/events/pool-cancelled.yaml
+  - ../../contracts/events/pool-snapshot.yaml
+  - ../../contracts/events/pool-register-requested.yaml
+  - ../../contracts/events/pool-register-accepted.yaml
+  - ../../contracts/events/pool-register-rejected.yaml
+  - ../../contracts/events/pool-totals-updated.yaml
+  - ../../contracts/events/bet-registered.yaml
+  - ../../contracts/events/bet-cancelled.yaml
+  - ../../contracts/events/bet-settled.yaml

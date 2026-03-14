@@ -1,0 +1,24 @@
+schema: WalletRefunded
+version: 1
+status: active
+description: >
+  Emitted when Wallet Service has posted a refund transaction.
+
+canonical:
+  eventName: wallet-refunded
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  walletId:       { type: string, required: true }
+  accountId:      { type: string, required: false }
+  transactionId:  { type: string, required: true }
+  amount:         { type: decimal, required: true }
+  balanceAfter:   { type: decimal, required: false }
+  currency:       { type: string, required: false }
+  referenceId:    { type: string, required: true }
+  reasonCode:     { type: string, required: false }
+  refundedAt:     { type: datetime, required: true }
+
+idempotency:
+  key: "transactionId"

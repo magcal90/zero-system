@@ -1,14 +1,14 @@
 package com.zero.dividend.messaging;
 
 import com.zero.common.application.kafka.KafkaTopics;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.race.RaceResultCorrectedData;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
 import com.zero.dividend.domain.application.service.DividendCalculationService;
-import com.zero.events.race.v1.RaceResultCorrected;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -34,32 +34,32 @@ public class RaceResultConsumer extends KafkaEventConsumer<RaceResultPublishedDa
     );
 
     private final DividendCalculationService calculationService;
-    private final ProtobufEnvelopeMapper envelopeMapper;
+    private final JsonEventEnvelopeReader jsonEnvelopeReader;
     private final Set<String> processedCorrectionEventIds = ConcurrentHashMap.newKeySet();
 
     public RaceResultConsumer(DividendCalculationService calculationService,
-                              ProtobufEnvelopeMapper envelopeMapper,
+                              JsonEventEnvelopeReader jsonEnvelopeReader,
                               EnvelopeValidator envelopeValidator,
                               PayloadValidator payloadValidator) {
         super(envelopeValidator, payloadValidator);
         this.calculationService = calculationService;
-        this.envelopeMapper = envelopeMapper;
+        this.jsonEnvelopeReader = jsonEnvelopeReader;
     }
 
     @KafkaListener(topics = KafkaTopics.EVENT_EVENTS, groupId = "dividend-race-results")
     public void onMessage(@Payload byte[] payload) {
         try {
-            com.zero.events.common.v1.EventEnvelope proto = com.zero.events.common.v1.EventEnvelope.parseFrom(payload);
-            String eventType = proto.getMetadata().getEventType();
+            String eventType = jsonEnvelopeReader.eventType(payload);
             if (CORRECTION_EVENT_TYPES.contains(eventType)) {
-                handleCorrectedResultRecognition(proto, eventType);
+                EventEnvelope<RaceResultCorrectedData> corrected = jsonEnvelopeReader.fromJson(payload, RaceResultCorrectedData.class);
+                handleCorrectedResultRecognition(corrected);
                 return;
             }
             if (!SUPPORTED_EVENT_TYPES.contains(eventType)) {
                 LOGGER.debug("Ignoring race event {}", eventType);
                 return;
             }
-            EventEnvelope<RaceResultPublishedData> envelope = envelopeMapper.fromProto(proto, RaceResultPublishedData.class);
+            EventEnvelope<RaceResultPublishedData> envelope = jsonEnvelopeReader.fromJson(payload, RaceResultPublishedData.class);
             consume(envelope);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize race result event", ex);
@@ -68,25 +68,25 @@ public class RaceResultConsumer extends KafkaEventConsumer<RaceResultPublishedDa
 
     @Override
     protected void handle(EventEnvelope<RaceResultPublishedData> envelope) {
-        calculationService.handleRaceResult(envelope.payload());
+        calculationService.handleRaceResult(envelope);
     }
 
-    private void handleCorrectedResultRecognition(com.zero.events.common.v1.EventEnvelope proto, String eventType) {
+    private void handleCorrectedResultRecognition(EventEnvelope<RaceResultCorrectedData> envelope) {
         try {
-            String eventId = proto.getMetadata().getEventId();
+            String eventId = envelope.eventId();
             if (!processedCorrectionEventIds.add(eventId)) {
                 LOGGER.debug("Duplicate corrected race result event ignored eventId={}", eventId);
                 return;
             }
-            RaceResultCorrected corrected = proto.getPayload().unpack(RaceResultCorrected.class);
+            RaceResultCorrectedData corrected = envelope.payload();
             // RECT-002 bounded activation: recognize corrected inputs but keep downstream correction processing gated.
             LOGGER.info("Recognized corrected race result eventType={} eventId={} raceId={} correctedVersion={} (gated no-op)",
-                    eventType,
+                    envelope.eventType(),
                     eventId,
-                    corrected.getRaceId(),
-                    corrected.getCorrectedResultVersion());
+                    corrected.raceId(),
+                    corrected.correctedResultVersion());
         } catch (Exception ex) {
-            LOGGER.error("Failed to unpack corrected race result event payload eventType={}", eventType, ex);
+            LOGGER.error("Failed to unpack corrected race result event payload eventType={}", envelope.eventType(), ex);
         }
     }
 }

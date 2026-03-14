@@ -28,7 +28,7 @@ We will define a **canonical settlement formula standard** for all bet types, ca
 - Minimum starters → pool voided.
 
 4. **Rounding**
-- Round dividends to the nearest $0.10 (banker’s rounding).
+- Round dividends down to the nearest whole dollar.
 
 5. **Examples**
 - Provide worked payout examples for each bet type.

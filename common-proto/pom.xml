@@ -10,7 +10,7 @@
     </parent>
 
     <artifactId>common-proto</artifactId>
-    <name>Zero System Protobuf Contracts</name>
+    <name>Zero System gRPC Protobuf Contracts</name>
     <packaging>jar</packaging>
 
     <properties>

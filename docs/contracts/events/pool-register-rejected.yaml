@@ -1,0 +1,21 @@
+schema: PoolRegisterRejected
+version: 1
+status: active
+description: >
+  Emitted when pool-service rejects registration of a bet and the wagering saga must compensate or mark the ticket accordingly.
+
+canonical:
+  eventName: pool-register-rejected
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  betId:         { type: string, required: true }
+  ticketId:      { type: string, required: true }
+  poolId:        { type: string, required: true }
+  reason:        { type: string, required: true }
+  description:   { type: string, required: false }
+  rejectedAt:    { type: datetime, required: true }
+
+idempotency:
+  key: "betId+poolId+reason"

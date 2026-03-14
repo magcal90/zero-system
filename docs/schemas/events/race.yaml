@@ -1,7 +1,10 @@
 # Non-canonical compatibility stub
-# Canonical race event contracts are protobuf files in common-proto.
+# Canonical Kafka contracts live under docs/contracts/events/.
+# Retained protobuf compatibility is limited to the shared envelope/metadata layer.
 canonical:
-  - ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceOpened.proto
-  - ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceClosed.proto
-  - ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceResultPublished.proto
-  - ../../../common-proto/src/main/proto/com/zero/events/race/v1/RaceCancelled.proto
+  - ../../contracts/events/race-created.yaml
+  - ../../contracts/events/race-opened.yaml
+  - ../../contracts/events/race-closed.yaml
+  - ../../contracts/events/race-cancelled.yaml
+  - ../../contracts/events/race-result-published.yaml
+  - ../../contracts/events/race-result-corrected.yaml

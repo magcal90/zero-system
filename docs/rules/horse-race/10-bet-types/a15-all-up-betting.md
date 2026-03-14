@@ -1,5 +1,9 @@
 # All Up Betting (A15)
 
+Source: `../../../external/rulebooks/horse-race-betting-game-rules.pdf` (Appendix A15)
+RuleSetVersion: 2025-06-03
+Status: EXTRACTED
+
 ## Key rule blocks (extracted)
 
 ### Bet Type

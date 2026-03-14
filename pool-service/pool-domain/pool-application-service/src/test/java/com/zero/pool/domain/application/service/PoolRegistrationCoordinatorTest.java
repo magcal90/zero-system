@@ -70,6 +70,7 @@ class PoolRegistrationCoordinatorTest {
         coordinator.completeRegistration(betPlaced, walletDebited);
 
         assertThat(eventGateway.lastBetRegistered).isNotNull();
+        assertThat(eventGateway.lastBetRegistered.correlationId()).isEqualTo("bet-1");
         BetRegisteredData payload = eventGateway.lastBetRegistered.payload();
         assertThat(payload.betId()).isEqualTo("bet-1");
         assertThat(payload.selectionTotal()).isEqualByComparingTo("10.00");
@@ -152,6 +153,19 @@ class PoolRegistrationCoordinatorTest {
 
         assertThat(afterSecond).isEqualByComparingTo(afterFirst);
         assertThat(eventGateway.betRegisteredCount).isEqualTo(1);
+    }
+
+    @Test
+    void preservesExplicitCorrelationAcrossPoolEvents() {
+        BetPlacedData betPlaced = minimalBetPlaced("bet-corr");
+        pendingRepository.save(betPlaced);
+        WalletDebitedData walletDebited = walletDebited("bet-corr", new BigDecimal("5.00"));
+
+        coordinator.completeRegistration(betPlaced, walletDebited, "req-123");
+
+        assertThat(eventGateway.lastBetRegistered.correlationId()).isEqualTo("req-123");
+        assertThat(eventGateway.lastRegisterAccepted.correlationId()).isEqualTo("req-123");
+        assertThat(eventGateway.lastTotalsUpdated.correlationId()).isEqualTo("req-123");
     }
 
     private static final class RecordingPoolRepository implements PoolRepository {

@@ -22,7 +22,7 @@ Out of scope for this slice:
 1. `postgres`
 2. `kafka`
 3. `connect`
-4. register and verify the wallet Debezium connector
+4. register and verify the active Debezium outbox connectors (`event-service`, `wagering-service`, `pool-service`, `dividend-service`, `wallet-service`, `settlement-service`)
 5. create canonical topics (idempotent)
 6. `event-service`
 7. `pool-service`
@@ -33,6 +33,18 @@ Out of scope for this slice:
 
 Kafka Connect is mandatory for a complete INT-001 run. Without it, CDC/outbox verification is incomplete and the run is partial only.
 
+Current local INT-001 connector scope:
+- `event-service`
+- `wagering-service`
+- `pool-service`
+- `dividend-service`
+- `wallet-service`
+- `settlement-service`
+
+Target architecture scope:
+- every service that emits integration events should use the same CDC Debezium outbox pattern
+- non-INT-001 emitters remain outside the current local connector set until they migrate
+
 ## One-command Happy Path
 Run:
 
@@ -40,21 +52,40 @@ Run:
 ./scripts/run_int001_happy_path.sh
 ```
 
+For the broader runtime/dev MVP smoke check, run:
+
+```bash
+./scripts/verify_runtime_mvp.sh
+```
+
+That wrapper:
+- executes the INT-001 happy path from a clean local stack
+- runs strict Kafka/DLQ health checks for the bounded topic set
+- runs the existing database/artifact debugger
+- prints the stale `POOL_REQUESTED` reconciliation report for the INT-001 identifiers
+
 What the script does:
 1. Starts infra and service subset with `docker compose`, including Kafka Connect.
 2. Waits for Kafka Connect readiness.
-3. Registers the wallet Debezium outbox connector and verifies it is `RUNNING`.
+3. Registers the active Debezium outbox connectors and verifies they are `RUNNING`.
 4. Creates required canonical Kafka topics and matching `.dlq` topics (idempotent).
 5. Waits for service health endpoints.
 6. Seeds one wallet account directly in `wallet_service` DB.
-7. Creates and opens one race.
-8. Creates and activates one pool.
+7. Creates one race in `event-service` with a `WIN` pool reference and opens it.
+8. Creates and activates the matching `WIN` pool in `pool-service`.
 9. Places one remote/account-wallet bet.
 10. Closes race and publishes result.
-11. Waits for settlement projection.
-12. Verifies wallet shows both debit and credit transactions.
+11. Verifies the race result view reflects the published outcome.
+12. Waits for settlement projection and verifies the winning bet payout.
+13. Verifies wallet shows the ticket debit and the winning payout transaction, and that the final balance improved after the payout was applied.
+
+The broader `verify_runtime_mvp.sh` wrapper then:
+14. Confirms the active INT-001 Debezium connectors are `RUNNING` and expected `.dlq` topics are present and empty.
+15. Dumps the bounded INT-001 database/artifact diagnostics.
+16. Runs the report-only stale-saga reconciler for the INT-001 identifiers.
 
 Artifacts produced:
+- `/tmp/int001-race.json`
 - `/tmp/int001-wallet.json`
 - `/tmp/int001-settlement.json`
 

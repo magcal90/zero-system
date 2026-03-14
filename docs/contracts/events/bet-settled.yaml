@@ -1,0 +1,25 @@
+schema: BetSettled
+version: 1
+status: active
+description: >
+  Emitted per bet when settlement determines the winning, losing, or refund outcome and the resulting wallet side effect can be derived.
+
+canonical:
+  eventName: bet-settled
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  betId:         { type: string, required: true }
+  ticketId:      { type: string, required: false }
+  accountId:     { type: string, required: false }
+  poolId:        { type: string, required: true }
+  settlementId:  { type: string, required: false }
+  status:        { type: string, required: true }
+  payoutAmount:  { type: decimal, required: false }
+  refundAmount:  { type: decimal, required: false }
+  currency:      { type: string, required: false }
+  settledAt:     { type: datetime, required: false }
+
+idempotency:
+  key: "betId+settlementId"

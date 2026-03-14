@@ -1,5 +1,9 @@
 # Quartet Betting (A8)
 
+Source: `../../../external/rulebooks/horse-race-betting-game-rules.pdf` (Appendix A8)
+RuleSetVersion: 2025-06-03
+Status: EXTRACTED
+
 ## Key rule blocks (extracted)
 
 ### Bet Type

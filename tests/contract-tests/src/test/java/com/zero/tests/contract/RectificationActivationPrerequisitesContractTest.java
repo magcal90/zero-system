@@ -35,7 +35,7 @@ class RectificationActivationPrerequisitesContractTest {
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void rectificationContractSetExistsWithProtoContracts() throws IOException {
+    void rectificationContractSetExistsWithYamlContracts() throws IOException {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         Map<String, Map<String, Object>> byName = new LinkedHashMap<>();
         for (Map<String, Object> contract : contracts) {
@@ -51,7 +51,7 @@ class RectificationActivationPrerequisitesContractTest {
             }
             assertEquals(GROUP, String.valueOf(contract.get("activationGroup")),
                     () -> eventName + " must be in activationGroup " + GROUP);
-            assertProtoContractResolves(eventName, contract);
+            assertYamlContractResolves(eventName, contract);
 
             String status = String.valueOf(contract.get("status"));
             assertTrue(STATUS_PLANNED.equals(status) || STATUS_ACTIVE.equals(status),
@@ -123,29 +123,14 @@ class RectificationActivationPrerequisitesContractTest {
         assertEquals(expected, actual, "activationRequires mismatch for race-result-corrected");
     }
 
-    private void assertProtoContractResolves(String eventName, Map<String, Object> contract) throws IOException {
-        String protoPathValue = String.valueOf(contract.get("protoPath"));
-        String protoMessage = String.valueOf(contract.get("protoMessage"));
+    private void assertYamlContractResolves(String eventName, Map<String, Object> contract) throws IOException {
+        String contractFile = String.valueOf(contract.get("contractFile"));
         Path catalogDir = support.eventCatalogPath().getParent();
-        Path protoPath = catalogDir.resolve(protoPathValue).normalize();
+        Path contractPath = catalogDir.resolve(contractFile).normalize();
 
-        assertTrue(protoPath.startsWith(support.repoRoot()),
-                () -> "protoPath for " + eventName + " must resolve inside repository");
-        assertTrue(Files.exists(protoPath),
-                () -> "protoPath for " + eventName + " does not exist: " + protoPath);
-
-        int dot = protoMessage.lastIndexOf('.');
-        assertTrue(dot > 0 && dot < protoMessage.length() - 1,
-                () -> "protoMessage for " + eventName + " must be fully-qualified");
-        String expectedPackage = protoMessage.substring(0, dot);
-        String expectedMessage = protoMessage.substring(dot + 1);
-        String protoText = support.protoText(protoPath);
-
-        Pattern packagePattern = Pattern.compile("(?m)^\\s*package\\s+" + Pattern.quote(expectedPackage) + "\\s*;");
-        Pattern messagePattern = Pattern.compile("(?m)^\\s*message\\s+" + Pattern.quote(expectedMessage) + "\\s*\\{");
-        assertTrue(packagePattern.matcher(protoText).find(),
-                () -> "package mismatch for " + eventName + " expected " + expectedPackage);
-        assertTrue(messagePattern.matcher(protoText).find(),
-                () -> "message mismatch for " + eventName + " expected " + expectedMessage);
+        assertTrue(contractPath.startsWith(support.repoRoot()),
+                () -> "contractFile for " + eventName + " must resolve inside repository");
+        assertTrue(Files.exists(contractPath),
+                () -> "contractFile for " + eventName + " does not exist: " + contractPath);
     }
 }

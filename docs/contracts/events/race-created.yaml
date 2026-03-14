@@ -1,0 +1,22 @@
+schema: RaceCreated
+version: 1
+status: active
+description: >
+  Emitted when a race is created and downstream services may seed projections and operational state ahead of opening.
+
+canonical:
+  eventName: race-created
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  raceId:          { type: string, required: true }
+  meetingId:       { type: string, required: true }
+  raceNumber:      { type: integer, required: true }
+  scheduledStart:  { type: datetime, required: true }
+  meetingName:     { type: string, required: false }
+  venue:           { type: string, required: false }
+  createdAt:       { type: datetime, required: true }
+
+idempotency:
+  key: "raceId+createdAt"

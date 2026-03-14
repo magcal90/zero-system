@@ -1,9 +1,13 @@
 # Event Schema Index
 
-This catalog tracks event contract sources for Kafka payloads.
-Canonical source of truth is protobuf under `common-proto/src/main/proto/com/zero/events/`.
+This catalog tracks schema/document sources across Kafka contracts and gRPC protobufs.
 
-- Envelope: [`EventEnvelope.proto`](../../common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto)
-- Metadata: [`EventMetadata.proto`](../../common-proto/src/main/proto/com/zero/events/common/v1/EventMetadata.proto)
+Kafka contract source of truth:
+- [`docs/contracts/events/event-catalog.yaml`](../contracts/events/event-catalog.yaml)
+- [`docs/contracts/events/event-envelope.yaml`](../contracts/events/event-envelope.yaml)
 
-Use [`docs/contracts/events/event-catalog.yaml`](../contracts/events/event-catalog.yaml) for active topic-to-message mapping.
+Protobuf source of truth for approved gRPC APIs:
+- [`common-proto/src/main/proto/com/zero/services/v1/`](../../common-proto/src/main/proto/com/zero/services/v1)
+- [`docs/schemas/grpc/README.md`](grpc/README.md)
+
+Legacy event protobufs may still exist under `common-proto/src/main/proto/com/zero/events/`, but they are compatibility artifacts only.

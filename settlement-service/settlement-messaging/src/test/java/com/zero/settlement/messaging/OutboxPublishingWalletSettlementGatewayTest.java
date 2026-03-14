@@ -70,6 +70,7 @@ class OutboxPublishingWalletSettlementGatewayTest {
         assertThat(saved.getEventType()).isEqualTo("account.wallet.credit.requested.v1");
         assertThat(saved.getTopic()).isEqualTo(KafkaTopics.WALLET_COMMANDS);
         assertThat(saved.getPayload()).contains("\"eventType\":\"account.wallet.credit.requested.v1\"");
+        assertThat(saved.getPayload()).contains("\"correlationId\":\"bet-1\"");
         assertThat(saved.getCreatedAt()).isNotNull();
     }
 
@@ -133,6 +134,37 @@ class OutboxPublishingWalletSettlementGatewayTest {
         OutboxEventEntity saved = captor.getValue();
         assertThat(saved.getEventType()).isEqualTo("account.wallet.credit.requested.v1");
         assertThat(saved.getPayload()).contains("\"reason\":\"SETTLEMENT_REFUND\"");
+    }
+
+    @Test
+    void requestPayoutPreservesUpstreamCorrelationId() {
+        BetSettledData payload = new BetSettledData(
+                "bet-5",
+                "ticket-5",
+                "account-555",
+                "pool-5",
+                "settlement-5",
+                BetSettlementStatus.WON,
+                new BigDecimal("15.00"),
+                BigDecimal.ZERO,
+                "HKD",
+                Instant.parse("2025-01-05T10:15:30Z")
+        );
+        EventEnvelope<BetSettledData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "betting.bet.settled.v1",
+                "v1",
+                payload.settledAt(),
+                "req-555",
+                "settlement-service",
+                payload
+        );
+
+        gateway.requestPayout(envelope);
+
+        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(outboxRepository).save(captor.capture());
+        assertThat(captor.getValue().getPayload()).contains("\"correlationId\":\"req-555\"");
     }
 
     @Test

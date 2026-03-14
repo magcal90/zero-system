@@ -1,0 +1,19 @@
+schema: RaceClosed
+version: 1
+status: active
+description: >
+  Emitted when wagering is closed for a race and dependent pools must lock before result and settlement processing.
+
+canonical:
+  eventName: race-closed
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  raceId:         { type: string, required: true }
+  poolIds:        { type: array<string>, required: false }
+  closedAt:       { type: datetime, required: false }
+  closureReason:  { type: string, required: true }
+
+idempotency:
+  key: "raceId+closureReason"

@@ -80,14 +80,6 @@ class RectificationFoundationContractTest {
         assertFileContains(contractPath, "dividendVersion");
         assertFileContains(contractPath, "previousDividendVersion");
         assertFileContains(contractPath, "raceId+poolId+dividendVersion");
-
-        Path protoPath = support.repoRoot().resolve(
-                "common-proto/src/main/proto/com/zero/events/dividend/v1/DividendDeclared.proto");
-        String proto = Files.readString(protoPath);
-        assertTrue(proto.contains("result_version"), "DividendDeclared proto must include result_version");
-        assertTrue(proto.contains("dividend_version"), "DividendDeclared proto must include dividend_version");
-        assertTrue(proto.contains("previous_dividend_version"),
-                "DividendDeclared proto must include previous_dividend_version");
     }
 
     @Test

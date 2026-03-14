@@ -1,5 +1,9 @@
 # Tierce Betting (A6)
 
+Source: `../../../external/rulebooks/horse-race-betting-game-rules.pdf` (Appendix A6)
+RuleSetVersion: 2025-06-03
+Status: EXTRACTED
+
 ## Key rule blocks (extracted)
 
 ### Bet Type

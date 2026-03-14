@@ -1,6 +1,5 @@
 package com.zero.event.messaging.publisher;
 
-import com.zero.common.application.messaging.KafkaEventPublisher;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.race.RaceCancelledData;
@@ -14,6 +13,7 @@ import com.zero.event.domain.event.RaceCreatedEvent;
 import com.zero.event.domain.event.RaceOpenedEvent;
 import com.zero.event.domain.event.RaceResultPublishedEvent;
 import com.zero.event.domain.model.LifecycleMetadata;
+import com.zero.infrastructure.outbox.OutboxEventWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -27,13 +27,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class KafkaRaceEventPublisherTest {
 
-    private RecordingKafkaEventPublisher recordingPublisher;
+    private RecordingOutboxWriter outboxWriter;
     private KafkaRaceEventPublisher publisher;
 
     @BeforeEach
     void setUp() {
-        recordingPublisher = new RecordingKafkaEventPublisher();
-        publisher = new KafkaRaceEventPublisher(recordingPublisher);
+        outboxWriter = new RecordingOutboxWriter();
+        publisher = new KafkaRaceEventPublisher(outboxWriter);
     }
 
     @Test
@@ -51,11 +51,11 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
-        assertThat(recordingPublisher.envelope).isNotNull();
-        assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.opened.v1");
-        assertThat(recordingPublisher.envelope.partitionKey()).hasValue("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-        assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceOpenedData.class);
+        assertPersisted("race", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", KafkaTopics.EVENT_EVENTS);
+        assertThat(outboxWriter.envelope).isNotNull();
+        assertThat(outboxWriter.envelope.eventType()).isEqualTo("race.opened.v1");
+        assertThat(outboxWriter.envelope.partitionKey()).hasValue("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        assertThat(outboxWriter.envelope.payload()).isInstanceOf(RaceOpenedData.class);
     }
 
     @Test
@@ -74,9 +74,9 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
-        assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.created.v1");
-        assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceCreatedData.class);
+        assertPersisted("race", "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", KafkaTopics.EVENT_EVENTS);
+        assertThat(outboxWriter.envelope.eventType()).isEqualTo("race.created.v1");
+        assertThat(outboxWriter.envelope.payload()).isInstanceOf(RaceCreatedData.class);
     }
 
     @Test
@@ -93,10 +93,10 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
-        assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.closed.v1");
-        assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceClosedData.class);
-        RaceClosedData payload = (RaceClosedData) recordingPublisher.envelope.payload();
+        assertPersisted("race", "cccccccc-cccc-cccc-cccc-cccccccccccc", KafkaTopics.EVENT_EVENTS);
+        assertThat(outboxWriter.envelope.eventType()).isEqualTo("race.closed.v1");
+        assertThat(outboxWriter.envelope.payload()).isInstanceOf(RaceClosedData.class);
+        RaceClosedData payload = (RaceClosedData) outboxWriter.envelope.payload();
         assertThat(payload.poolIds()).containsExactly("11111111-1111-1111-1111-111111111111");
     }
 
@@ -116,9 +116,9 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
-        assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.result.v1");
-        assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceResultPublishedData.class);
+        assertPersisted("race", "dddddddd-dddd-dddd-dddd-dddddddddddd", KafkaTopics.EVENT_EVENTS);
+        assertThat(outboxWriter.envelope.eventType()).isEqualTo("race.result.v1");
+        assertThat(outboxWriter.envelope.payload()).isInstanceOf(RaceResultPublishedData.class);
     }
 
     @Test
@@ -135,21 +135,47 @@ class KafkaRaceEventPublisherTest {
 
         publisher.publishAll(List.of(event));
 
-        assertThat(recordingPublisher.topic).isEqualTo(KafkaTopics.EVENT_EVENTS);
-        assertThat(recordingPublisher.envelope.eventType()).isEqualTo("race.abandoned.v1");
-        assertThat(recordingPublisher.envelope.payload()).isInstanceOf(RaceCancelledData.class);
+        assertPersisted("race", "ffffffff-ffff-ffff-ffff-ffffffffffff", KafkaTopics.EVENT_EVENTS);
+        assertThat(outboxWriter.envelope.eventType()).isEqualTo("race.abandoned.v1");
+        assertThat(outboxWriter.envelope.payload()).isInstanceOf(RaceCancelledData.class);
     }
 
-    private static final class RecordingKafkaEventPublisher extends KafkaEventPublisher {
+    @Test
+    void persistsPoolActivatedUsingTypedEnvelope() {
+        com.zero.event.domain.event.PoolActivatedEvent event = new com.zero.event.domain.event.PoolActivatedEvent(
+                UUID.randomUUID(),
+                UUID.fromString("99999999-8888-7777-6666-555555555555"),
+                UUID.fromString("11111111-2222-3333-4444-555555555555"),
+                "WIN",
+                Instant.parse("2025-05-01T01:00:00Z"),
+                new LifecycleMetadata("corr-pool", "cause-pool")
+        );
+
+        publisher.publishAll(List.of(event));
+
+        assertPersisted("pool", "11111111-2222-3333-4444-555555555555", KafkaTopics.EVENT_EVENTS);
+    }
+
+    private void assertPersisted(String aggregateType, String aggregateId, String topic) {
+        assertThat(outboxWriter.aggregateType).isEqualTo(aggregateType);
+        assertThat(outboxWriter.aggregateId).isEqualTo(aggregateId);
+        assertThat(outboxWriter.topic).isEqualTo(topic);
+    }
+
+    private static final class RecordingOutboxWriter extends OutboxEventWriter {
+        private String aggregateType;
+        private String aggregateId;
         private String topic;
         private EventEnvelope<?> envelope;
 
-        RecordingKafkaEventPublisher() {
-            super(null, null);
+        RecordingOutboxWriter() {
+            super(null, null, null);
         }
 
         @Override
-        public <T> void publish(String topic, EventEnvelope<T> envelope) {
+        public void persist(String aggregateType, String aggregateId, String topic, EventEnvelope<?> envelope) {
+            this.aggregateType = aggregateType;
+            this.aggregateId = aggregateId;
             this.topic = topic;
             this.envelope = envelope;
         }

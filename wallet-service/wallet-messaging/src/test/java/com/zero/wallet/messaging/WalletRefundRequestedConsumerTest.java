@@ -1,7 +1,7 @@
 package com.zero.wallet.messaging;
 
-import com.zero.common.application.messaging.ProtobufEnvelopeMapper;
-import com.zero.common.application.messaging.ProtobufEventMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -25,11 +25,12 @@ class WalletRefundRequestedConsumerTest {
     private RecordingWalletApplicationService walletApplicationService;
     private WalletRefundRequestedConsumer consumer;
     private RecordingDeadLetterPublisher deadLetterPublisher;
-    private ProtobufEnvelopeMapper envelopeMapper;
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         walletApplicationService = new RecordingWalletApplicationService();
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {
@@ -37,10 +38,9 @@ class WalletRefundRequestedConsumerTest {
             }
         };
         deadLetterPublisher = new RecordingDeadLetterPublisher();
-        envelopeMapper = new ProtobufEnvelopeMapper(new ProtobufEventMapper());
         consumer = new WalletRefundRequestedConsumer(
                 walletApplicationService,
-                envelopeMapper,
+                new JsonEventEnvelopeReader(objectMapper),
                 new EnvelopeValidator(),
                 payloadValidator,
                 deadLetterPublisher
@@ -48,7 +48,7 @@ class WalletRefundRequestedConsumerTest {
     }
 
     @Test
-    void convertsEnvelopeIntoRefundCommand() {
+    void convertsEnvelopeIntoRefundCommand() throws Exception {
         WalletRefundRequestedData payload = new WalletRefundRequestedData(
                 "req-77",
                 "wallet-77",
@@ -70,7 +70,7 @@ class WalletRefundRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertThat(walletApplicationService.lastCommand).isNotNull();
         assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-77");
@@ -78,7 +78,7 @@ class WalletRefundRequestedConsumerTest {
     }
 
     @Test
-    void acceptsHyphenatedWalletRefundRequestedEventType() {
+    void acceptsHyphenatedWalletRefundRequestedEventType() throws Exception {
         WalletRefundRequestedData payload = new WalletRefundRequestedData(
                 "req-78",
                 "wallet-78",
@@ -100,14 +100,14 @@ class WalletRefundRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertThat(walletApplicationService.lastCommand).isNotNull();
         assertThat(walletApplicationService.lastCommand.walletId()).isEqualTo("wallet-78");
     }
 
     @Test
-    void routesUnexpectedRefundErrorsToDeadLetterWithRequestId() {
+    void routesUnexpectedRefundErrorsToDeadLetterWithRequestId() throws Exception {
         walletApplicationService.throwSystemError = true;
         WalletRefundRequestedData payload = new WalletRefundRequestedData(
                 "req-79",
@@ -130,7 +130,7 @@ class WalletRefundRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertThat(deadLetterPublisher.published).isTrue();
         assertThat(deadLetterPublisher.lastEnvelope.eventType()).isEqualTo(envelope.eventType());
@@ -141,7 +141,7 @@ class WalletRefundRequestedConsumerTest {
     }
 
     @Test
-    void rejectsBlankEnvelopeCorrelationIdPerCanonicalEnvelopeRules() {
+    void rejectsBlankEnvelopeCorrelationIdPerCanonicalEnvelopeRules() throws Exception {
         WalletRefundRequestedData payload = new WalletRefundRequestedData(
                 "req-80",
                 "wallet-80",
@@ -163,7 +163,7 @@ class WalletRefundRequestedConsumerTest {
                 payload
         );
 
-        consumer.onMessage(envelopeMapper.toProto(envelope).toByteArray());
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
         assertThat(deadLetterPublisher.published).isFalse();
         assertThat(walletApplicationService.lastCommand).isNull();

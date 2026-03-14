@@ -1,0 +1,26 @@
+schema: RaceResultPublished
+version: 1
+status: active
+description: >
+  Emitted when the official race result is published for dividend and settlement processing.
+
+canonical:
+  eventName: race-result-published
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  raceId:            { type: string, required: true }
+  placings:
+    type: array<object>
+    required: true
+    fields:
+      position:      { type: integer, required: true }
+      runnerNumber:  { type: string, required: true }
+      deadHeat:      { type: boolean, required: true }
+  scratchedRunners:  { type: array<string>, required: false }
+  publishedAt:       { type: datetime, required: true }
+  ruleVersion:       { type: string, required: false }
+
+idempotency:
+  key: "raceId+publishedAt"
