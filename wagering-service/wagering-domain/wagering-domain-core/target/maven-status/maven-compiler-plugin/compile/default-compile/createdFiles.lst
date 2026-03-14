@@ -1,8 +1,0 @@
-com/zero/wagering/domain/core/BetDescriptor.class
-com/zero/wagering/domain/core/BetPlacementResult.class
-com/zero/wagering/domain/core/BetPlacementService.class
-com/zero/wagering/domain/core/WageringDomainException.class
-com/zero/wagering/domain/core/DefaultBetPlacementService.class
-com/zero/wagering/domain/core/BetPlacementRequest.class
-com/zero/wagering/domain/core/BetSelectionDescriptor.class
-com/zero/wagering/domain/core/package-info.class

@@ -1,5 +1,6 @@
 # Build output
 target/
+**/target/
 out/
 build/
 
@@ -38,6 +39,8 @@ application-dev.yml
 # Test reports
 surefire-reports/
 failsafe-reports/
+**/surefire-reports/
+**/failsafe-reports/
 
 # JetBrains Fleet / Rider
 .projector/
