@@ -200,6 +200,16 @@ contracts:
     status: active
     activationGroup: rectification-v1
 
+  - eventName: leg-settled
+    contractFile: leg-settled.yaml
+    eventType: leg.settled.v1
+    schemaVersion: 1
+    topic: zero.settlement.evt.v1
+    producer: settlement-service
+    consumers: [orchestrator-service]
+    status: active
+    compatibilityEventTypes: [leg.settled]
+
   - eventName: wallet-debit-requested
     contractFile: wallet-debit-requested.yaml
     schemaVersion: 1

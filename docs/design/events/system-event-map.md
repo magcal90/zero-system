@@ -16,7 +16,7 @@ The diagram illustrates how domain events propagate from origin (source service)
 | ⚖️ Settlement | Settlement Service | `bet.settled`, `reconcile.report` | Final payout computation. |
 | 💳 Wallet | Wallet Service | `wallet.debit.*`, `wallet.credit.*`, `transaction.created` | Monetary ledger and fund movement. |
 | 📊 Event Info | Event Info Service | (consumes) | Read-only aggregation for public APIs. |
-| 🔄 Workflow | Workflow Orchestrator | `leg.settled`, `rollbet.continued`, `workflow.completed` | Automates multi-leg and roll bet processes. |
+| 🔄 Workflow | Workflow Orchestrator | `leg.settled.v1`, `rollbet.continued`, `workflow.completed` | Automates multi-leg and roll bet processes. |
 
 ---
 

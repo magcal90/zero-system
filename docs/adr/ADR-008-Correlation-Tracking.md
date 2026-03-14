@@ -28,6 +28,6 @@ Accepted
 
 ## References
 - `docs/schemas/bets/bet.yaml`, `docs/schemas/bets/betTicket.yaml` — Updated schema fields.
-- `common-proto/src/main/proto/com/zero/events/common/v1/EventEnvelope.proto` — Correlation metadata.
+- `docs/contracts/events/event-envelope.yaml` — Canonical JSON envelope and correlation metadata.
 - `common-proto/src/main/proto/*.proto` — gRPC request/response metadata.
 - `docs/design/USECASES/UC-001-PlaceBet.md` — Narrative on ticket creation and bet lifecycle.

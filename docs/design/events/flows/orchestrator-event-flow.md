@@ -15,7 +15,7 @@ Coordinates multi-leg or roll bets and system workflows (e.g., FTP transfers, AP
 
 
 ## 3. Kafka Topics
-- `leg.settled`
+- `leg.settled.v1`
 - `rollbet.continued`
 - `multiLeg.completed`
 - `workflow.completed`

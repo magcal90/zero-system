@@ -31,6 +31,7 @@
 
 ## Delivery Guarantees
 - Consume with **at-least-once** from Kafka for the initial roll-bet start event.
+- Target async continuation trigger is `leg.settled.v1` on `zero.settlement.evt.v1`; current REST `recordLegSettled` remains a compatibility path until the subscriber is implemented.
 - Persist workflow state durably and treat `workflowId` as the idempotency boundary for `startWorkflow`.
 - Current implementation publishes workflow events through `KafkaTemplate`; the broader command-driving/outbox design remains future work.
 

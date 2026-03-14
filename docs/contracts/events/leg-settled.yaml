@@ -1,0 +1,33 @@
+schema: LegSettled
+version: 1
+status: active
+description: >
+  Emitted by Settlement Service when a single leg in a roll-bet workflow has been settled
+  and downstream orchestration may continue asynchronously.
+
+canonical:
+  eventName: leg-settled
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+compatibility:
+  legacyEventTypes: [leg.settled]
+
+fields:
+  workflowId:          { type: string, required: true }
+  betId:               { type: string, required: true }
+  ticketId:            { type: string, required: false }
+  poolId:              { type: string, required: true }
+  raceId:              { type: string, required: false }
+  legNumber:           { type: integer, required: true }
+  outcome:             { type: string, required: true }
+  carryForwardAmount:  { type: decimal, required: false }
+  payoutAmount:        { type: decimal, required: false }
+  refundAmount:        { type: decimal, required: false }
+  currency:            { type: string, required: false }
+  finalLeg:            { type: boolean, required: true }
+  settledAt:           { type: datetime, required: true }
+  remarks:             { type: string, required: false }
+
+idempotency:
+  key: "workflowId+legNumber+betId"

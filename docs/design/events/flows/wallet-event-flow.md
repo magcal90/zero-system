@@ -9,7 +9,7 @@ Handles debit/credit operations and maintains immutable transaction ledger.
 | Stage | Event | Source | Consumer | Purpose |
 |--------|--------|----------|-----------|----------|
 | 1 | `WalletDebitRequested` | Wagering | Wallet | Request fund hold |
-| 2 | `WalletDebitCompleted` | Wallet | Wagering | Confirm debit |
+| 2 | `WalletDebited` | Wallet | Wagering | Confirm debit |
 | 3 | `WalletCreditRequested` | Settlement | Wallet | Request payout |
 | 4 | `WalletCreditCompleted` | Wallet | Event Info | Acknowledge credit |
 | 5 | `TransactionCreated` | Wallet | Accounting / BI | Ledger sync |
@@ -17,7 +17,7 @@ Handles debit/credit operations and maintains immutable transaction ledger.
 
 ## 3. Kafka Topics
 - `wallet.debit.requested`
-- `wallet.debit.completed`
+- `account.wallet.debited.v1`
 - `wallet.credit.requested`
 - `wallet.credit.completed`
 - `transaction.created`

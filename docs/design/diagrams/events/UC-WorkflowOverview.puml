@@ -16,7 +16,7 @@ participant Kafka
 Bettor -> WageringService : Submit BetSlip
 WageringService -> WalletService : wallet.debit.requested
 WalletService -> WalletService : Debit funds
-WalletService -> Kafka : wallet.debit.completed
+WalletService -> Kafka : account.wallet.debited.v1
 WageringService -> PoolService : Register bet
 PoolService -> Kafka : bet.accepted
 WageringService -> Kafka : bet.accepted / bet.rejected

@@ -54,7 +54,7 @@ The **Settlement Service** applies official **race results** and **dividends** t
   - **PLACE**: `(mask & placeMask) != 0` → payout as per rule version, rounded down to the nearest whole dollar if needed.  
   - **Exotics**: evaluate combinations per product rules (BANKER/DOUBLE_BANKER/SYSTEM accounted during expansion).  
 - For online accounts: emit `WalletCreditRequested` (batched for efficiency) on `zero.wallet.cmd.v1`.  
-- Additional per-bet or roll-bet settlement events are non-canonical until added to `event-catalog.yaml`.
+- Canonical settlement-side async contracts now include `bet-settled`, `settlement-completed`, `bet-adjustment-computed`, and `leg-settled` as governed JSON event contracts.
 
 ## 7) Rectification & Re-Settlement
 - RECT-002 mode: `COMPENSATING_DELTA_OPTION_B` (bounded foundation activation).

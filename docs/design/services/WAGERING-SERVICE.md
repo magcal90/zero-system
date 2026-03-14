@@ -134,7 +134,7 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
     - Persist `BetBatch` (PENDING) + **Idempotency** keyed by `clientRequestId`.
 2. **Wallet Debit**
     - Produce `wallet.debit.requested.v1` (or sync via WalletPort) with `amount = totalStake`.
-    - Await `WalletDebitCompleted` / `WalletDebitFailed` (with timeouts & retry/backoff).
+    - Await `WalletDebited` / `WalletDebitFailed` (with timeouts & retry/backoff).
 3. **Pool Register**
     - On debit success, produce `pool.register.requested.v1` with expanded combinations/masks.
     - Await `PoolRegisterAccepted` / `PoolRegisterRejected`.
@@ -262,7 +262,7 @@ wagering:
 
 1) Client → `wagering.place-bet.request.v1`
 2) Wagering: Validate+Calculate → `wallet.debit.requested.v1`
-3) Wallet → `wallet.debit.completed.v1`
+3) Wallet → `account.wallet.debited.v1`
 4) Wagering → `pool.register.requested.v1`
 5) Pool → `pool.register.accepted.v1`
 6) Wagering → `wagering.ticket-issued.v1`
