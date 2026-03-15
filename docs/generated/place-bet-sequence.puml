@@ -1,0 +1,83 @@
+@startuml
+title Place Bet + Wallet Debit/Refund + Pool Registration (Code Path)
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Client
+participant "Wagering REST/gRPC\nWageringRestController|WageringGrpcService" as Entry
+participant "PlaceBetApplicationService" as WageringApp
+database "Wagering DB\n(ticket + saga + outbox_event)" as WageringDB
+participant "Debezium Connect" as Connect
+queue "Kafka\nzero.wallet.cmd.v1\nzero.pool.cmd.v1\nzero.wagering.evt.v1\nzero.pool.evt.v1\nzero.wallet.evt.v1" as Kafka
+participant "WalletDebitRequestedConsumer" as WalletDebitC
+participant "WalletApplicationService" as WalletApp
+database "Wallet DB\n(wallet + outbox_event)" as WalletDB
+participant "PoolRegistrationConsumer" as PoolRegC
+participant "WalletDebitedConsumer" as PoolWalletC
+participant "PoolRegistrationCoordinator" as PoolCoord
+database "Pool DB\npending + pool + outbox_event)" as PoolDB
+participant "Wagering BetRegisteredConsumer" as WageringRegC
+participant "Wagering BetRejectedConsumer" as WageringRejC
+participant "WalletRefundRequestedConsumer" as WalletRefundC
+participant "Wagering WalletRefundedConsumer" as WageringRefundedC
+
+Client -> Entry : POST /api/v1/wagering/tickets\nor gRPC placeInternalBet
+Entry -> WageringApp : placeBet(command)
+WageringApp -> WageringDB : save saga (PENDING_DEBIT)
+WageringApp -> WageringDB : outbox wallet.debit-requested\n(topic: zero.wallet.cmd.v1)
+WageringApp -> WageringDB : outbox pool.register.requested\n(topic: zero.pool.cmd.v1)
+WageringApp -> WageringDB : outbox betting.bet.placed\n(topic: zero.wagering.evt.v1)
+WageringApp -> WageringDB : update saga status -> POOL_REQUESTED
+WageringApp --> Entry : PlaceBetResult(status=PENDING)
+Entry --> Client : 201 Created (pending ticket)
+
+WageringDB -> Connect : CDC outbox_event
+Connect -> Kafka : publish wallet cmd + pool cmd + wagering evt
+
+Kafka -> WalletDebitC : account.wallet.debit-requested.v1
+WalletDebitC -> WalletApp : debit(command)
+WalletApp -> WalletDB : persist wallet tx
+WalletApp -> WalletDB : outbox account.wallet.debited.v1\nor account.wallet.debit-failed.v1
+WalletDB -> Connect : CDC outbox_event
+Connect -> Kafka : publish zero.wallet.evt.v1
+
+Kafka -> PoolRegC : pool.register.requested.v1
+PoolRegC -> PoolCoord : completeRegistration(...)
+PoolCoord -> PoolDB : read definition + pending bet + record
+PoolCoord -> PoolDB : outbox betting.bet.registered.v1\nor betting.bet.rejected.v1
+PoolDB -> Connect : CDC outbox_event
+Connect -> Kafka : publish zero.pool.evt.v1
+
+Kafka -> PoolWalletC : account.wallet.debited.v1
+PoolWalletC -> PoolCoord : completeRegistration(...) (fallback path)
+note right
+Coordinator guards terminal states\n(REGISTERED/REJECTED), so duplicate triggers are ignored.
+end note
+
+alt Pool accepts bet
+  Kafka -> WageringRegC : betting.bet.registered.v1
+  WageringRegC -> WageringApp : handlePoolRegisterAccepted(...)
+  WageringApp -> WageringDB : save accepted ticket + complete saga
+  WageringApp -> WageringDB : outbox wagering.ticket.updated.v1\n(+ wagering.ticket-issued.v1 when accepted)
+  WageringDB -> Connect : CDC outbox_event
+  Connect -> Kafka : publish zero.ticket.evt.v1 / zero.wagering.evt.v1
+else Pool rejects bet
+  Kafka -> WageringRejC : betting.bet.rejected.v1
+  WageringRejC -> WageringApp : handlePoolRegisterRejected(...)
+  WageringApp -> WageringDB : outbox account.wallet.refund-requested.v1\n(topic: zero.wallet.cmd.v1)
+  WageringDB -> Connect : CDC outbox_event
+  Connect -> Kafka : publish zero.wallet.cmd.v1
+
+  Kafka -> WalletRefundC : account.wallet.refund-requested.v1
+  WalletRefundC -> WalletApp : refund(command)
+  WalletApp -> WalletDB : persist refund tx + outbox account.wallet.refunded.v1
+  WalletDB -> Connect : CDC outbox_event
+  Connect -> Kafka : publish zero.wallet.evt.v1
+
+  Kafka -> WageringRefundedC : account.wallet.refunded.v1
+  WageringRefundedC -> WageringApp : finalizeAfterWalletRefund(...)
+  WageringApp -> WageringDB : mark rejected ticket + complete saga\noutbox wagering.ticket.updated.v1
+end
+
+@enduml

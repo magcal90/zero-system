@@ -1,0 +1,72 @@
+@startuml
+title Zero System - Container Diagram (Inferred from Compose + Config + Wiring)
+
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam defaultTextAlignment center
+
+actor "Customer/Admin Clients" as users
+
+node "Runtime (docker-compose active stack)" as runtime {
+  package "Application Containers" {
+    rectangle "wagering-service\n:8081 (REST)\n:9091 (gRPC)" as wagering
+    rectangle "event-service\n:8083" as event
+    rectangle "pool-service\n:8082" as pool
+    rectangle "dividend-service\n:8086" as dividend
+    rectangle "settlement-service\n:8084" as settlement
+    rectangle "wallet-service\n:8085" as wallet
+  }
+
+  package "Platform Containers" {
+    database "postgres:16\nlogical decoding enabled" as pg
+    queue "kafka:3.7.1\nzero.* topics" as kafka
+    rectangle "connect (Debezium)\n:18083" as connect
+    rectangle "kafka-ui\n:8088" as kafka_ui
+  }
+}
+
+package "Present in repo, not in compose MVP runtime" {
+  rectangle "event-info-service" as event_info
+  rectangle "orchestrator-service" as orchestrator
+  rectangle "notification-service" as notification
+  rectangle "sale-terminal-service" as sale_terminal
+  rectangle "online-sale-service" as online_sale
+}
+
+users --> wagering : REST/gRPC bet flows
+users --> event : race admin/result APIs
+users --> kafka_ui : inspect topics
+
+wagering --> pg : wagering DB
+event --> pg : event_service DB
+pool --> pg : pool_service DB
+dividend --> pg : dividend_service DB
+settlement --> pg : settlement_service DB
+wallet --> pg : wallet_service DB
+
+wagering --> kafka : consume/publish
+event --> kafka : consume/publish
+pool --> kafka : consume/publish
+dividend --> kafka : consume/publish
+settlement --> kafka : consume/publish
+wallet --> kafka : consume/publish
+
+connect --> pg : capture public.outbox_event\nper service DB
+connect --> kafka : EventRouter -> topic from\noutbox_event.topic
+
+kafka_ui --> kafka : metadata/topic browsing
+
+event_info --> kafka : consumes event/pool/settlement/\nwagering/dividend/orchestrator events
+orchestrator --> kafka : consumes wagering events,\npublishes orchestrator events
+notification --> kafka : consumes orchestrator/event,\npublishes notification events
+sale_terminal --> wagering : channel integration (planned/partial)
+online_sale --> wagering : channel integration (planned/partial)
+
+note bottom of runtime
+Outbox + Debezium connector status from manifest:
+active in local runtime: wagering, pool, dividend, settlement, wallet, event
+implemented but not active in local runtime: notification
+end note
+
+@enduml
