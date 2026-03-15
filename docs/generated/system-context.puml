@@ -1,0 +1,53 @@
+@startuml
+title Zero System - System Context (MVP + Adjacent Services)
+
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam defaultTextAlignment center
+
+actor "Customer" as customer
+actor "Admin Operator" as admin
+actor "Ops Engineer" as ops
+
+rectangle "Zero System" as zero {
+  rectangle "Wagering Service\n(REST + gRPC entrypoint)" as wagering
+  rectangle "Event Service\n(race lifecycle admin API)" as event
+  rectangle "Core Bet Processing\nPool + Dividend + Settlement + Wallet" as core
+  rectangle "Read/Workflow Services\nEvent Info + Orchestrator + Notification" as support
+}
+
+database "PostgreSQL (multi DB)\nservice-owned schemas" as pg
+queue "Kafka Cluster\n(zero.* topics)" as kafka
+rectangle "Kafka Connect + Debezium\n(outbox CDC runtime)" as connect
+rectangle "Notification Endpoints\n(email/sms/webhook)" as notify_ext
+
+customer --> wagering : place/review bets
+admin --> event : create/close/result races
+admin --> wagering : terminal/admin bet actions
+ops --> connect : register/check connectors
+ops --> kafka : inspect topics (Kafka UI)
+
+wagering --> core : synchronous app calls + async commands/events
+event --> core : race events (async)
+core --> support : projection/workflow notifications (async)
+support --> notify_ext : dispatch alerts
+
+zero --> pg : transactional writes
+zero --> kafka : publish/consume events
+connect --> pg : logical decoding of outbox_event
+connect --> kafka : route CDC events to canonical topics
+
+note right of connect
+Active outbox connectors from manifest:
+- event-service
+- wagering-service
+- pool-service
+- dividend-service
+- settlement-service
+- wallet-service
+Implemented but not active in local runtime:
+- notification-service
+end note
+
+@enduml

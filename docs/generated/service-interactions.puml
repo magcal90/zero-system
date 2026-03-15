@@ -1,0 +1,74 @@
+@startuml
+title Zero System - Service Interactions (Outbox + Debezium + Kafka)
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor "Client\n(Customer/Admin)" as client
+participant "Wagering Service" as wagering
+participant "Event Service" as event
+database "Service DBs\n(outbox_event)" as db
+participant "Kafka Connect\n(Debezium)" as connect
+queue "Kafka Topics\nzero.*" as kafka
+participant "Wallet Service" as wallet
+participant "Pool Service" as pool
+participant "Dividend Service" as dividend
+participant "Settlement Service" as settlement
+participant "Event Info Service\n(read model)" as eventinfo
+participant "Notification Service" as notify
+
+== Bet Placement Path ==
+client -> wagering : place bet (REST/gRPC)
+wagering -> db : tx write bet + outbox_event\n(pool cmd, wallet cmd, wagering evt)
+db -> connect : CDC capture (outbox_event insert)
+connect -> kafka : publish routed events\n(zero.pool.cmd.v1, zero.wallet.cmd.v1,\nzero.wagering.evt.v1)
+
+kafka -> wallet : consume wallet commands
+wallet -> db : apply debit/refund + outbox_event
+db -> connect : CDC capture
+connect -> kafka : publish wallet events\n(zero.wallet.evt.v1)
+
+kafka -> pool : consume pool command + wallet/wagering events
+pool -> db : register/reject bet + outbox_event
+db -> connect : CDC capture
+connect -> kafka : publish pool events\n(zero.pool.evt.v1)
+
+kafka -> wagering : consume pool/wallet events\n(update ticket state)
+wagering -> db : ticket update + outbox_event
+db -> connect : CDC capture
+connect -> kafka : publish ticket/wagering events
+
+== Resulting + Dividend ==
+client -> event : publish race result/admin action
+event -> db : tx write race state + outbox_event
+db -> connect : CDC capture
+connect -> kafka : publish event events\n(zero.event.evt.v1)
+
+kafka -> dividend : consume pool + event events
+dividend -> db : compute dividend + outbox_event
+db -> connect : CDC capture
+connect -> kafka : publish dividend events\n(zero.dividend.evt.v1)
+
+== Settlement ==
+kafka -> settlement : consume wagering/pool/dividend/event events
+settlement -> db : write settlement + outbox_event\n(settlement evt + wallet cmd)
+db -> connect : CDC capture
+connect -> kafka : publish settlement + wallet command events\n(zero.settlement.evt.v1, zero.wallet.cmd.v1)
+
+kafka -> wallet : consume wallet credit/refund commands
+wallet -> db : credit/refund + outbox_event
+db -> connect : CDC capture
+connect -> kafka : publish wallet events
+
+== Downstream Read/Notification ==
+kafka -> eventinfo : consume event/pool/wagering/\ndividend/settlement/orchestrator topics
+kafka -> notify : consume event + orchestrator topics
+
+note over connect,kafka
+Connector manifest indicates active Debezium outbox connectors for:
+event, wagering, pool, dividend, settlement, wallet
+(notification connector implemented, currently not active in local compose runtime)
+end note
+
+@enduml

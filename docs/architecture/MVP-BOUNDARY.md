@@ -162,6 +162,7 @@ The following items are **not part of the current MVP**, unless separately appro
 | Customer support case UI | Yes | Later operational tooling |
 | Account-wide bet history API | Yes | Later customer/support read-model phase |
 | Full rulebook/product coverage beyond the representative showcase set | Yes | Later expansion after the bounded MVP showcase is stable |
+| Redis/in-memory acceleration for performance optimization | Yes | Planned as a post-MVP performance slice; core MVP remains DB/Kafka authoritative |
 | Fraud / risk engine | Yes | Later enterprise maturity phase |
 | Payment gateway integration | Yes | Later treasury/payment phase |
 | Advanced analytics / warehouse | Yes | Later data platform phase |

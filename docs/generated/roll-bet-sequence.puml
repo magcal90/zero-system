@@ -1,0 +1,60 @@
+@startuml
+title Roll Bet Orchestration (Current Implemented Path)
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+participant "Roll Bet Producer\n(currently external/manual)" as Producer
+queue "Kafka\nzero.wagering.evt.v1" as WageringTopic
+participant "KafkaWorkflowListener" as Listener
+participant "WorkflowService" as WorkflowSvc
+database "WorkflowRepository" as WorkflowDB
+participant "Workflow Aggregate" as Workflow
+participant "KafkaWorkflowEventPublisher" as Publisher
+queue "Kafka\nzero.orchestrator.evt.v1" as OrchestratorTopic
+participant "WorkflowController\n(REST)" as WorkflowApi
+
+== Start Workflow ==
+Producer -> WageringTopic : roll-bet.placed.v1\n(payload: rollBetId, betId, legs/totalLegs, initialStake)
+WageringTopic -> Listener : consume message
+Listener -> Listener : validate envelope/topic/version
+Listener -> WorkflowSvc : startWorkflow(command)
+WorkflowSvc -> WorkflowDB : findById(workflowId)
+alt New workflow
+  WorkflowSvc -> Workflow : Workflow.start(...)
+  Workflow -> WorkflowSvc : domain event RollBetContinuedEvent(fromLeg=0,toLeg=1)
+  WorkflowSvc -> WorkflowDB : save(IN_PROGRESS)
+  WorkflowSvc -> Publisher : publishAll(events)
+  Publisher -> OrchestratorTopic : roll-bet.continued.v1
+else Existing matching workflow
+  WorkflowSvc --> Listener : idempotent return
+end
+
+== Progress Legs (implemented via REST command path) ==
+WorkflowApi -> WorkflowSvc : recordLegSettled(LegSettledCommand)
+WorkflowSvc -> WorkflowDB : load(workflowId)
+WorkflowSvc -> Workflow : recordLegSettled(...)
+alt More legs remain and not loss
+  Workflow -> WorkflowSvc : RollBetContinuedEvent(next leg)
+  WorkflowSvc -> WorkflowDB : save(WAITING_NEXT_LEG)
+  WorkflowSvc -> Publisher : publishAll(events)
+  Publisher -> OrchestratorTopic : roll-bet.continued.v1
+else Final leg or LOSS
+  Workflow -> WorkflowSvc : WorkflowCompletedEvent / WorkflowFailedEvent
+  WorkflowSvc -> WorkflowDB : save(COMPLETED/FAILED)
+  WorkflowSvc -> Publisher : publishAll(events)
+  Publisher -> OrchestratorTopic : roll-bet.completed.v1
+end
+
+note right of Listener
+Listener accepts canonical and legacy types:
+- roll-bet.placed.v1
+- roll-bet-placed
+Source topic is fixed to zero.wagering.evt.v1
+end note
+
+note right of Publisher
+Publisher writes directly with KafkaTemplate\n(no Debezium outbox in this path).
+end note
+
+@enduml

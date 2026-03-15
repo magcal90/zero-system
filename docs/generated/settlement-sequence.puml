@@ -1,0 +1,66 @@
+@startuml
+title Settlement Flow (Pool Snapshot + Result -> Dividend -> Settlement -> Wallet Credit)
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Admin
+participant "Event Service" as EventSvc
+database "Event DB\n(outbox_event)" as EventDB
+participant "Pool RaceClosedConsumer\n+ PoolLifecycleService" as PoolLife
+database "Pool DB\n(ledger + outbox_event)" as PoolDB
+participant "DividendCalculationService" as DividendSvc
+database "Dividend DB\n(snapshot/result/dividend + outbox_event)" as DividendDB
+participant "SettlementProcessingService" as SettlementSvc
+database "Settlement DB\n(bet projection + settlement + outbox_event)" as SettlementDB
+participant "WalletCreditRequestedConsumer" as WalletCreditC
+participant "WalletApplicationService" as WalletSvc
+database "Wallet DB\n(wallet + outbox_event)" as WalletDB
+participant "Debezium Connect" as Connect
+queue "Kafka\nzero.event.evt.v1\nzero.pool.evt.v1\nzero.dividend.evt.v1\nzero.settlement.evt.v1\nzero.wallet.cmd.v1\nzero.wallet.evt.v1" as Kafka
+
+== Race Closure -> Pool Snapshot ==
+Admin -> EventSvc : close race / publish result lifecycle
+EventSvc -> EventDB : outbox race.closed.v1 + race.result.v1
+EventDB -> Connect : CDC outbox_event
+Connect -> Kafka : zero.event.evt.v1
+
+Kafka -> PoolLife : race.closed.v1
+PoolLife -> PoolDB : lock pool(s)
+PoolLife -> PoolDB : outbox pool.snapshot.v1
+PoolDB -> Connect : CDC outbox_event
+Connect -> Kafka : zero.pool.evt.v1
+
+== Dividend Declaration ==
+Kafka -> DividendSvc : pool.snapshot.v1
+DividendSvc -> DividendDB : store snapshot
+Kafka -> DividendSvc : race.result.v1
+DividendSvc -> DividendDB : store pending result
+DividendSvc -> DividendSvc : declareDividends(...)
+DividendSvc -> DividendDB : persist declaration + outbox betting.dividend.declared.v1
+DividendDB -> Connect : CDC outbox_event
+Connect -> Kafka : zero.dividend.evt.v1
+
+== Settlement ==
+Kafka -> SettlementSvc : betting.bet.placed.v1 (projection seed)
+SettlementSvc -> SettlementDB : recordBet(...)
+Kafka -> SettlementSvc : betting.bet.registered.v1 (projection refinement)
+SettlementSvc -> SettlementDB : recordRegisteredBet(...)
+
+Kafka -> SettlementSvc : betting.dividend.declared.v1
+SettlementSvc -> SettlementSvc : calculator.settle(...)
+SettlementSvc -> SettlementDB : record settlement rows
+SettlementSvc -> SettlementDB : outbox betting.bet.settled.v1\n(topic zero.settlement.evt.v1)
+SettlementSvc -> SettlementDB : outbox betting.settlement.completed.v1\n(topic zero.settlement.evt.v1)
+SettlementSvc -> SettlementDB : outbox account.wallet.credit.requested.v1\n(topic zero.wallet.cmd.v1)
+SettlementDB -> Connect : CDC outbox_event
+Connect -> Kafka : zero.settlement.evt.v1 + zero.wallet.cmd.v1
+
+== Wallet Payout ==
+Kafka -> WalletCreditC : account.wallet.credit.requested.v1
+WalletCreditC -> WalletSvc : credit(command)
+WalletSvc -> WalletDB : persist credit txn + outbox account.wallet.credited.v1
+WalletDB -> Connect : CDC outbox_event
+Connect -> Kafka : zero.wallet.evt.v1
+
+@enduml

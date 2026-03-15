@@ -1,6 +1,6 @@
 # Zero System Artifact Status Map
 
-Updated 2025-12-09 — ties each major specification and code asset to its owner (see `AGENTS.md`) so everyone can see what is done, amber, or blocked without traversing the tree.
+Updated 2026-03-15 — snapshot refreshed against current code/runtime wiring (Debezium outbox connectors, canonical Kafka topics, and generated architecture maps).
 
 ## Legend
 - `GREEN` – documented and aligned with the latest implementation.
@@ -10,28 +10,29 @@ Updated 2025-12-09 — ties each major specification and code asset to its owner
 ## Snapshot
 | Artifact | Primary Owner | Key Sources | Status | Highlights |
 |----------|---------------|-------------|--------|------------|
-| ADRs | SAA | `docs/adr/ADR-index.md` | GREEN | ADR-000…ADR-017 exist (ADR-003 still "Proposed"), plus ADR-004b for DB-per-service; decisions match current modules. |
-| Service specs | SDA | `docs/design/services/*.md` | AMBER | Only wagering + settlement have full service briefs; wallet, pool, event, event-info, notification, orchestrator, and sale terminal docs are still missing. |
-| Use cases | DEA | `docs/design/domain/usecases/*.md` | GREEN | UC-001…UC-008 + pool lifecycle captured; narratives align with current flows. |
-| YAML schemas | DSA | `docs/schemas/**`, `docs/schemas/SCHEMAS.md` | AMBER | Schemas exist (events, accounts, racing) but consumer validation still stubbed (`PayloadValidator` only checks for empty payloads). |
-| PlantUML diagrams | SAA / EWA | `docs/design/diagrams/**` | GREEN | Architecture/flow diagrams cover wagering, settlement, workflows, and data paths; keep them synced with new services. |
-| Codex-generated Java | SDA | `wagering-service`, `wallet-service`, `pool-service`, `settlement-service`, `event-service`, `event-info-service`, `notification-service`, `orchestrator-service` | AMBER | Domain + adapters exist for most services, but several (wallet/pool/dividend/event-info/notification/orchestrator) still lack migrations, canonical Kafka wiring, or command APIs. |
-| Kafka topics | EWA | `docs/design/events/system-event-map.md`, `docs/design/events/flows/*.md` | AMBER | Topic catalog documented, but multiple consumers/producers (pool BetCancelled, notification/orchestrator workflow topics) still hard-code names and bypass `KafkaTopics`. |
-| Domain models | DEA | `common/common-domain`, `docs/design/domain/DOMAIN-GLOSSARY.md` | AMBER | Rich domain objects exist, yet duplicates linger inside service modules (wallet/pool). Need canonical diagrams + mapping tables. |
-| Workflow specs | EWA | `docs/design/events/sagas/`, `docs/design/events/flows/` | GREEN | PlaceBet saga + workflow diagrams and Mermaid flows reflect ADR-004 orchestration.
+| ADRs | SAA | `docs/adr/ADR-index.md` | GREEN | ADR catalog is complete and still aligned with module/runtime structure; ADR-003 remains proposed but referenced by settlement behavior. |
+| Service specs | SDA | `docs/design/services/*.md` | AMBER | `WAGERING-SERVICE.md` and `SETTLEMENT-DESIGN.md` are present; other service design briefs are still missing or partial. |
+| Use cases | DEA | `docs/design/domain/usecases/*.md` | GREEN | Core horse-racing MVP use cases remain covered and match implemented place-bet/dividend/settlement flow. |
+| YAML schemas | DSA | `docs/schemas/**`, `docs/schemas/SCHEMAS.md` | AMBER | Schemas exist, and payload validation is type-dispatchable, but full schema-registry enforcement is still not active in consumers. |
+| PlantUML diagrams | SAA / EWA | `docs/design/diagrams/**`, `docs/generated/*.puml` | GREEN | Existing architecture/event diagrams plus generated module/context/container/sequence views now reflect current code paths. |
+| Service implementation | SDA | `wagering-service`, `wallet-service`, `pool-service`, `dividend-service`, `settlement-service`, `event-service` | GREEN | MVP core services have active domain + messaging + outbox flows with Debezium connector manifests in place. |
+| Kafka topics/contracts | EWA | `common/.../KafkaTopics.java`, `docs/contracts/events/**` | AMBER | Most consumers/producers use `KafkaTopics`; notable exception remains pool bet-cancel path (`bet.cancelled`) plus mixed legacy event-type aliases. |
+| CDC Outbox / Debezium | EWA / DOA | `infra/debezium/connectors/manifest.yaml`, `infra/debezium/connectors/*.json` | GREEN | Active local runtime connectors: event, wagering, pool, dividend, settlement, wallet; notification connector is implemented but not active in local compose. |
+| Domain models | DEA | `common/common-domain`, service domain modules | AMBER | Canonical models are centralized, but service-local duplicates/adapters still exist for some bounded contexts. |
+| Workflow orchestration | EWA | `orchestrator-service/**`, `docs/design/events/flows/**` | AMBER | Roll-bet start listener and workflow publisher exist, but leg-settled event ingestion and full end-to-end trigger wiring remain incomplete. |
 
 ## Service Delivery Tracker
 | Service | Domain | Status | Missing | Blockers | Tests | Last Checked |
 |---------|--------|--------|---------|----------|-------|--------------|
-| Wagering Service | Bet, Ticket, Saga | 60% | Outbox + schema-aware Kafka publishing, idempotency persistence, rate-limited APIs | Waiting on shared proto/schema assets | JUnit + slice tests exist; add Testcontainers/Kafka | 2025-12-09 |
-| Wallet Service | Ledger, Transactions | 50% | Write APIs (REST/gRPC), datasource config, Flyway, DLQ tests | Needs security & schema decisions | REST + domain unit tests only | 2025-12-09 |
-| Bet Pool Service | Pool, Odds | 45% | Kafka topic normalization, Flyway scripts, odds projection hardening | None once Kafka constants shipped | Application + dataaccess tests only | 2025-12-09 |
-| Dividend Service | Dividend calc | 35% | Kafka listeners + persistence wiring, protobuf payload mapping | Awaiting pool snapshots + race result feeds | Domain unit tests only | 2025-12-09 |
-| Settlement Service | Settlement, Wallet payout | 55% | Canonical Kafka consumers, migrations, integration tests | Needs dividend events + wallet topic parity | Domain tests only | 2025-12-09 |
-| Event Service | Races, Meetings | 50% | Service design doc, outbox-backed publisher, migrations | None once docs + proto finish | Controller + domain tests exist | 2025-12-09 |
-| Event Info Service | Projections, GraphQL | 30% | GraphQL/SSE, canonical Kafka envelopes, migrations | Dependent on event/event-info schema alignment | REST controller tests only | 2025-12-09 |
-| Notification Service | Alerts, Channels | 35% | Topic normalization, template/secret mgmt, dispatch integration tests | Waiting on workflow topic catalog | Controller tests + mocked dispatcher | 2025-12-09 |
-| Workflow Orchestrator | Roll bets, workflows | 25% | Canonical envelope/topic usage, outbox publisher, saga monitoring | Needs roll-bet schema + shared proto | Controller/domain tests only | 2025-12-09 |
+| Wagering Service | Bet, Ticket, Saga | 80% | Stricter schema policy + operational hardening (rate limits, replay guardrails) | None for MVP core path | Unit + integration coverage on place-bet and refund flows | 2026-03-15 |
+| Wallet Service | Ledger, Transactions | 80% | Broader command/API coverage and stronger operational reconciliation dashboards | None for MVP core path | Unit + messaging + integration tests present | 2026-03-15 |
+| Bet Pool Service | Pool, Odds | 75% | Remove remaining literal `bet.cancelled` topic path; projection/perf hardening | Topic normalization for cancellation flow | Domain/application/messaging tests; load benchmark available | 2026-03-15 |
+| Dividend Service | Dividend calc | 70% | Expanded edge-case coverage (corrections/revisions) and operational reports | Depends on finalized correction workflow | Domain + messaging tests; needs more scenario breadth | 2026-03-15 |
+| Settlement Service | Settlement, Wallet payout | 75% | Expanded rectification + reconciliation automation and negative-path coverage | Depends on correction/leg-settled rollout | Domain + messaging + outbox tests | 2026-03-15 |
+| Event Service | Races, Meetings | 75% | Service doc depth + broader lifecycle API hardening | None for MVP core path | Domain/controller + messaging publisher tests | 2026-03-15 |
+| Event Info Service | Projections, Query | 55% | Query/API expansion (GraphQL/SSE) and richer projection ops | Depends on broader event coverage | Messaging + controller tests; limited query surface | 2026-03-15 |
+| Notification Service | Alerts, Channels | 55% | Runtime activation in compose + channel integration hardening | Not active in local MVP compose runtime | Listener/publisher tests exist, channel adapters still light | 2026-03-15 |
+| Workflow Orchestrator | Roll bets, workflows | 45% | Wire real roll-bet producers + leg-settled ingestion; evaluate outbox adoption for publisher | Missing end-to-end event wiring from wagering/settlement | Domain + listener + controller tests | 2026-03-15 |
 
 Update tracker rows whenever a service crosses a milestone so the snapshot stays trustworthy.
 
@@ -107,4 +108,3 @@ Use these to seed focused Codex sessions.
 
 ### Workflow Orchestrator
 - Replace the bespoke JSON envelope with `com.zero.common.domain.events.EventEnvelope`, adopt `KafkaTopics.ORCHESTRATOR_EVENTS`, and emit roll-bet continuation events via the outbox.
-
