@@ -75,6 +75,30 @@ public class WalletRestController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/accounts/{accountId}/transactions")
+    public ResponseEntity<WalletTransactionsResponse> getAccountTransactions(@PathVariable String accountId,
+                                                                              @RequestParam(name = "page", defaultValue = "0") int page,
+                                                                              @RequestParam(name = "size", defaultValue = "20") int size) {
+        Wallet wallet = walletRepository.findByAccountId(accountId)
+                .orElseThrow(() -> new WalletNotFoundException("account:" + accountId));
+        int normalizedPage = Math.max(0, page);
+        int pageSize = Math.max(1, Math.min(MAX_PAGE_SIZE, size));
+        List<WalletTransaction> sorted = wallet.transactions().stream()
+                .sorted(Comparator.comparing(WalletTransaction::occurredAt).reversed())
+                .toList();
+        int fromIndex = Math.min(normalizedPage * pageSize, sorted.size());
+        int toIndex = Math.min(fromIndex + pageSize, sorted.size());
+        List<WalletDetailsResponse.WalletTransactionResponse> content = sorted.subList(fromIndex, toIndex).stream()
+                .map(this::toTransactionResponse)
+                .toList();
+        boolean hasNext = toIndex < sorted.size();
+        WalletTransactionsResponse response = new WalletTransactionsResponse(
+                new WalletTransactionsResponse.PageMetadata(normalizedPage, pageSize, sorted.size(), hasNext),
+                content
+        );
+        return ResponseEntity.ok(response);
+    }
+
     private WalletDetailsResponse.WalletTransactionResponse toTransactionResponse(WalletTransaction txn) {
         return new WalletDetailsResponse.WalletTransactionResponse(
                 txn.transactionId(),

@@ -59,6 +59,112 @@ paths:
                 $ref: '#/components/schemas/TicketView'
         '404':
           description: Ticket not found
+  /api/v1/wagering/tickets/trace:
+    get:
+      tags: [Wagering]
+      operationId: traceTicket
+      parameters:
+        - in: query
+          name: requestId
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: ticketId
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: betId
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: correlationId
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ticket found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketView'
+        '400':
+          description: Exactly one lookup key is required
+        '404':
+          description: Ticket not found
+  /api/v1/wagering/accounts/{accountId}/tickets:
+    get:
+      tags: [Wagering]
+      operationId: getAccountTickets
+      parameters:
+        - in: path
+          name: accountId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: page
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: size
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Account ticket history
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/wagering/accounts/{accountId}/bet-transactions:
+    get:
+      tags: [Wagering]
+      operationId: getAccountBetTransactions
+      parameters:
+        - in: path
+          name: accountId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: page
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: size
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - in: query
+          name: poolId
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Account bet transaction history
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
   /api/v1/wagering/pools/{poolId}/availability:
     get:
       tags: [Wagering]

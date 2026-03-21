@@ -39,6 +39,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SettlementView'
+  /api/v1/settlements/bets/{betId}:
+    get:
+      tags: [Settlement]
+      operationId: getSettlementByBetId
+      parameters:
+        - in: path
+          name: betId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Settlement details by bet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementView'
+  /api/v1/settlements/tickets/{ticketId}:
+    get:
+      tags: [Settlement]
+      operationId: getSettlementByTicketId
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Settlement details by ticket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementView'
 components:
   schemas:
     SettlementView:

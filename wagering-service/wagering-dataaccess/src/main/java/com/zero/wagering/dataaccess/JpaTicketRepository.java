@@ -6,6 +6,7 @@ import com.zero.common.domain.bets.BetStatus;
 import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.TicketStatus;
 import com.zero.wagering.domain.application.service.WageringTicket;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -51,6 +52,41 @@ public class JpaTicketRepository implements TicketRepository {
             return Optional.empty();
         }
         return ticketJpaRepository.findByRequestId(requestId).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<WageringTicket> findByCorrelationId(String correlationId) {
+        if (correlationId == null || correlationId.isBlank()) {
+            return Optional.empty();
+        }
+        return ticketJpaRepository.findByCorrelationId(correlationId).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<WageringTicket> findByBetId(String betId) {
+        if (betId == null || betId.isBlank()) {
+            return Optional.empty();
+        }
+        return ticketJpaRepository.findFirstByAcceptedBetId(betId).map(this::toDomain);
+    }
+
+    @Override
+    public List<WageringTicket> findByAccountId(String accountId, int page, int size) {
+        if (accountId == null || accountId.isBlank()) {
+            return List.of();
+        }
+        return ticketJpaRepository.findByAccountIdOrderByCreatedAtDesc(accountId, PageRequest.of(page, size))
+                .stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
+    public long countByAccountId(String accountId) {
+        if (accountId == null || accountId.isBlank()) {
+            return 0;
+        }
+        return ticketJpaRepository.countByAccountId(accountId);
     }
 
     private PersistedBet toPersistedBet(Bet bet) {

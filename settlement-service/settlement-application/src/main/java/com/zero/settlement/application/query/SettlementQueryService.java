@@ -35,6 +35,20 @@ public class SettlementQueryService {
         return toView(summary);
     }
 
+    @Transactional(readOnly = true)
+    public SettlementView getByBetId(String betId) {
+        BetSettlementEntity betSettlement = betSettlementRepository.findTopByBetIdOrderBySettledAtDesc(betId)
+                .orElseThrow(() -> new SettlementNotFoundException("No settlement found for bet %s".formatted(betId)));
+        return getBySettlementId(betSettlement.getSettlementId());
+    }
+
+    @Transactional(readOnly = true)
+    public SettlementView getByTicketId(String ticketId) {
+        BetSettlementEntity betSettlement = betSettlementRepository.findTopByTicketIdOrderBySettledAtDesc(ticketId)
+                .orElseThrow(() -> new SettlementNotFoundException("No settlement found for ticket %s".formatted(ticketId)));
+        return getBySettlementId(betSettlement.getSettlementId());
+    }
+
     private SettlementView toView(SettlementSummaryEntity summary) {
         List<BetSettlementEntity> betEntities = betSettlementRepository.findBySettlementIdOrderBySettledAtAsc(summary.getSettlementId());
         List<SettlementBetView> bets = betEntities.stream()

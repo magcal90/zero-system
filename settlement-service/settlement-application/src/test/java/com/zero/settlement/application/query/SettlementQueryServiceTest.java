@@ -62,4 +62,36 @@ class SettlementQueryServiceTest {
         assertThatThrownBy(() -> service.getBySettlementId("missing"))
                 .isInstanceOf(SettlementNotFoundException.class);
     }
+
+    @Test
+    void resolvesSettlementByBetId() {
+        SettlementSummaryEntity summary = mock(SettlementSummaryEntity.class);
+        when(summary.getSettlementId()).thenReturn("sett-22");
+        when(summary.getPoolId()).thenReturn("pool-22");
+        when(summary.getTotalPayout()).thenReturn(new BigDecimal("20.00"));
+        when(summary.getTotalBets()).thenReturn(1L);
+        Instant completedAt = Instant.parse("2025-01-07T12:00:00Z");
+        when(summary.getCompletedAt()).thenReturn(completedAt);
+        when(summary.getCurrency()).thenReturn("HKD");
+
+        BetSettlementEntity locator = mock(BetSettlementEntity.class);
+        when(locator.getSettlementId()).thenReturn("sett-22");
+        BetSettlementEntity viewBet = mock(BetSettlementEntity.class);
+        when(viewBet.getBetId()).thenReturn("bet-22");
+        when(viewBet.getStatus()).thenReturn("WON");
+        when(viewBet.getPayout()).thenReturn(new BigDecimal("20.00"));
+        when(viewBet.getRefund()).thenReturn(BigDecimal.ZERO);
+        when(viewBet.getSettledAt()).thenReturn(completedAt);
+        when(viewBet.getCurrency()).thenReturn("HKD");
+
+        when(betSettlementRepository.findTopByBetIdOrderBySettledAtDesc("bet-22")).thenReturn(Optional.of(locator));
+        when(summaryRepository.findById("sett-22")).thenReturn(Optional.of(summary));
+        when(betSettlementRepository.findBySettlementIdOrderBySettledAtAsc("sett-22")).thenReturn(List.of(viewBet));
+
+        SettlementView view = service.getByBetId("bet-22");
+
+        assertThat(view.settlementId()).isEqualTo("sett-22");
+        assertThat(view.bets()).hasSize(1);
+        assertThat(view.bets().getFirst().betId()).isEqualTo("bet-22");
+    }
 }

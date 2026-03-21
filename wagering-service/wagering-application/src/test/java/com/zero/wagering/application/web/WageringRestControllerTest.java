@@ -118,6 +118,26 @@ class WageringRestControllerTest {
         public Optional<WageringTicket> findByRequestId(String requestId) {
             return Optional.ofNullable(savedTicket);
         }
+
+        @Override
+        public Optional<WageringTicket> findByCorrelationId(String correlationId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<WageringTicket> findByBetId(String betId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<WageringTicket> findByAccountId(String accountId, int page, int size) {
+            return List.of();
+        }
+
+        @Override
+        public long countByAccountId(String accountId) {
+            return 0;
+        }
     }
 
     private static final class RecordingSagaRepository implements BetPlacementSagaRepository {
@@ -155,6 +175,11 @@ class WageringRestControllerTest {
         @Override
         public void publishBetPlaced(com.zero.common.domain.events.EventEnvelope<com.zero.common.domain.events.bets.BetPlacedData> envelope) {
             betPlacedEvents.add(envelope);
+        }
+
+        @Override
+        public void publishRollBetPlaced(com.zero.common.domain.events.EventEnvelope<java.util.Map<String, Object>> envelope) {
+            // no-op for tests
         }
 
         @Override

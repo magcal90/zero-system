@@ -3,6 +3,7 @@ package com.zero.settlement.dataaccess;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface BetSettlementJpaRepository extends JpaRepository<BetSettlementEntity, Long> {
 
@@ -11,4 +12,8 @@ public interface BetSettlementJpaRepository extends JpaRepository<BetSettlementE
     List<BetSettlementEntity> findByPoolIdAndDividendVersionOrderByBetIdAsc(String poolId, int dividendVersion);
 
     boolean existsByPoolIdAndDividendVersion(String poolId, int dividendVersion);
+
+    Optional<BetSettlementEntity> findTopByBetIdOrderBySettledAtDesc(String betId);
+
+    Optional<BetSettlementEntity> findTopByTicketIdOrderBySettledAtDesc(String ticketId);
 }

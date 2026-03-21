@@ -124,7 +124,7 @@ class WageringRestIntegrationTest {
         Optional<BetPlacementSaga> maybeSaga = sagaRepository.findByRequestId("req-rest-1");
         assertThat(maybeSaga).isPresent();
         BetPlacementSaga saga = maybeSaga.orElseThrow();
-        assertThat(saga.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_REQUESTED);
+        assertThat(saga.status()).isEqualTo(BetPlacementSagaStatus.POOL_REQUESTED);
         assertThat(saga.betDescriptors()).hasSize(1);
         assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.TEN);
 
@@ -191,6 +191,50 @@ class WageringRestIntegrationTest {
                         .param("requestId", "request-lookup"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ticketId").value("ticket-req"));
+    }
+
+    @Test
+    void getAccountTicketHistoryReturnsPagedItems() throws Exception {
+        ticketRepository.save(sampleTicket("ticket-acct-1", "request-acct-1"));
+        ticketRepository.save(sampleTicket("ticket-acct-2", "request-acct-2"));
+
+        mockMvc.perform(get("/api/v1/wagering/accounts/{accountId}/tickets", "acct-rest-1")
+                        .param("page", "0")
+                        .param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.page").value(0))
+                .andExpect(jsonPath("$.page.size").value(1))
+                .andExpect(jsonPath("$.page.totalTickets").value(2))
+                .andExpect(jsonPath("$.tickets.length()").value(1));
+    }
+
+    @Test
+    void getAccountBetTransactionsReturnsFlattenedBets() throws Exception {
+        ticketRepository.save(sampleTicket("ticket-btx-1", "request-btx-1"));
+
+        mockMvc.perform(get("/api/v1/wagering/accounts/{accountId}/bet-transactions", "acct-rest-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions.length()").value(1))
+                .andExpect(jsonPath("$.transactions[0].ticketId").value("ticket-btx-1"))
+                .andExpect(jsonPath("$.transactions[0].betId").value("bet-view"));
+    }
+
+    @Test
+    void traceTicketByBetIdReturnsTicket() throws Exception {
+        ticketRepository.save(sampleTicket("ticket-trace-1", "request-trace-1"));
+
+        mockMvc.perform(get("/api/v1/wagering/tickets/trace")
+                        .param("betId", "bet-view"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketId").value("ticket-trace-1"));
+    }
+
+    @Test
+    void traceTicketRejectsInvalidCriteria() throws Exception {
+        mockMvc.perform(get("/api/v1/wagering/tickets/trace")
+                        .param("ticketId", "ticket-1")
+                        .param("requestId", "req-1"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

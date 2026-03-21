@@ -59,6 +59,64 @@ For the happy path only:
 ./scripts/run_int001_happy_path.sh
 ```
 
+## Live Presentation Visibility (DB + Event Queue)
+For MVP presentation mode, run this in a separate terminal while executing demo steps:
+
+```bash
+./scripts/mvp_presentation_view.sh --int001
+```
+
+This provides a rolling snapshot of:
+- container status (`docker compose ps`)
+- Kafka topics + connector state + DLQ health (`scripts/check_event_pipeline.sh`)
+- service database state, outbox rows, and key domain tables (`scripts/db_debugger.sh`)
+
+Useful variants:
+
+```bash
+# One-time snapshot
+./scripts/mvp_presentation_view.sh --int001 --once
+
+# Slower refresh (15s)
+./scripts/mvp_presentation_view.sh --int001 --interval 15
+```
+
+Browser views for audience-friendly screens:
+- Kafka UI: <http://localhost:8088>
+- Kafka Connect connectors: <http://localhost:18083/connectors>
+
+## Dedicated Roll-Bet Runtime Proof
+To prove the orchestrated roll-bet event chain (`roll-bet.placed.v1 -> roll-bet.continued.v1 -> roll-bet.completed.v1`) run:
+
+```bash
+./scripts/run_rollbet_runtime_proof.sh
+```
+
+Artifacts produced:
+- `/tmp/rollbet-orchestrator-events.log`
+- `/tmp/rollbet-workflow.json`
+
+## Query Examples (WS-2)
+Use these during demo troubleshooting and transaction trace drill-down:
+
+```bash
+# Account ticket history
+curl -s "http://localhost:8084/api/v1/wagering/accounts/acct-demo-1/tickets?page=0&size=20"
+
+# Account bet transaction history (optional pool filter)
+curl -s "http://localhost:8084/api/v1/wagering/accounts/acct-demo-1/bet-transactions?page=0&size=20&poolId=WIN"
+
+# Ticket trace by one key only
+curl -s "http://localhost:8084/api/v1/wagering/tickets/trace?betId=bet-demo-1"
+
+# Settlement lookup by bet/ticket
+curl -s "http://localhost:8086/api/v1/settlements/bets/bet-demo-1"
+curl -s "http://localhost:8086/api/v1/settlements/tickets/ticket-demo-1"
+
+# Wallet transactions by account
+curl -s "http://localhost:8082/api/v1/wallets/accounts/acct-demo-1/transactions?page=0&size=20"
+```
+
 ## Canonical Demo Steps
 
 ### 1. Create and open a race
@@ -190,8 +248,11 @@ Primary packaged artifacts:
 The current MVP supports these verification queries:
 
 - ticket detail lookup
+- account ticket history lookup
+- ticket trace lookup by `requestId` / `ticketId` / `betId` / `correlationId`
+- account bet transaction history lookup
 - pool detail / estimate lookup
-- settlement lookup by pool or settlement identifier
+- settlement lookup by pool / settlement / bet / ticket identifier
 - wallet balance and wallet transaction history
 
 Those queries must support verification for the bounded showcase set:
@@ -206,7 +267,6 @@ Those queries must support verification for the bounded showcase set:
 
 The current MVP does not require:
 
-- account-wide bet history API
 - customer-facing ticket list UI
 - admin support case tooling
 - broad reporting read models
@@ -235,7 +295,6 @@ This runbook deliberately excludes:
 
 - customer web or mobile channels
 - operator portal flows
-- account-wide ticket or bet history
 - full horse-race product breadth beyond `WIN`, `PLA`, `FCT`, `PFT`, `TCE`, `TRO`, and `QTT`
 - support case management
 - reporting platform concerns
