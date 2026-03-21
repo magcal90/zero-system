@@ -29,20 +29,29 @@ public final class DividendCalculator {
 
     private static final String DEFAULT_ROUNDING = "WHOLE_DOLLAR_DOWN";
     private static final int DEFAULT_PLACE_SLOTS = 3;
+    private final MinimumDividendPolicy minimumDividendPolicy;
+
+    public DividendCalculator() {
+        this(MinimumDividendPolicy.disabled());
+    }
+
+    public DividendCalculator(MinimumDividendPolicy minimumDividendPolicy) {
+        this.minimumDividendPolicy = Objects.requireNonNull(minimumDividendPolicy, "minimumDividendPolicy");
+    }
 
     public DividendDeclaration declare(DividendContext context) {
         Objects.requireNonNull(context, "context");
 
         BetPoolType poolType = parsePoolType(context.poolType());
         DividendPayout payout = switch (poolType) {
-            case PLACE -> computePlaceDividends(context);
-            case WIN -> computeWinDividends(context);
-            case FORECAST -> computeForecastDividends(context);
-            case PLACE_FORECAST -> computePlaceForecastDividends(context);
-            case TIERCE -> computeTierceDividends(context);
-            case TRIO -> computeTrioDividends(context);
-            case QUARTET -> computeQuartetDividends(context);
-            default -> computeDefaultDividends(context);
+            case PLACE -> computePlaceDividends(context, poolType);
+            case WIN -> computeWinDividends(context, poolType);
+            case FORECAST -> computeForecastDividends(context, poolType);
+            case PLACE_FORECAST -> computePlaceForecastDividends(context, poolType);
+            case TIERCE -> computeTierceDividends(context, poolType);
+            case TRIO -> computeTrioDividends(context, poolType);
+            case QUARTET -> computeQuartetDividends(context, poolType);
+            default -> computeDefaultDividends(context, poolType);
         };
 
         BigDecimal carryForward = payout.carryForward();
@@ -64,14 +73,14 @@ public final class DividendCalculator {
         );
     }
 
-    private DividendPayout computeWinDividends(DividendContext context) {
+    private DividendPayout computeWinDividends(DividendContext context, BetPoolType poolType) {
         List<RaceRunnerResult> firstPlace = context.placings().stream()
                 .filter(result -> result.position() != null && result.position() == 1)
                 .toList();
-        return distributeShare(context.netPool(), firstPlace, context.selectionTotals());
+        return distributeShare(context.netPool(), firstPlace, context.selectionTotals(), poolType);
     }
 
-    private DividendPayout computePlaceDividends(DividendContext context) {
+    private DividendPayout computePlaceDividends(DividendContext context, BetPoolType poolType) {
         Map<Integer, List<RaceRunnerResult>> groups = groupByPosition(context.placings());
         if (groups.isEmpty()) {
             return new DividendPayout(Map.of(), context.netPool());
@@ -87,21 +96,21 @@ public final class DividendCalculator {
         for (int i = 0; i < slots; i++) {
             int position = sortedPositions.get(i);
             List<RaceRunnerResult> runners = groups.get(position);
-            DividendPayout payout = distributeShare(perSlotShare, runners, context.selectionTotals());
+            DividendPayout payout = distributeShare(perSlotShare, runners, context.selectionTotals(), poolType);
             dividends.putAll(payout.dividends());
             carry = carry.add(payout.carryForward());
         }
         return new DividendPayout(dividends, carry);
     }
 
-    private DividendPayout computeDefaultDividends(DividendContext context) {
+    private DividendPayout computeDefaultDividends(DividendContext context, BetPoolType poolType) {
         List<RaceRunnerResult> winners = context.placings().stream()
                 .filter(result -> result.position() != null && result.position() == 1)
                 .toList();
-        return distributeShare(context.netPool(), winners, context.selectionTotals());
+        return distributeShare(context.netPool(), winners, context.selectionTotals(), poolType);
     }
 
-    private DividendPayout computeForecastDividends(DividendContext context) {
+    private DividendPayout computeForecastDividends(DividendContext context, BetPoolType poolType) {
         List<Integer> topTwo = topFinishers(context.placings(), 2);
         if (topTwo.size() < 2) {
             return new DividendPayout(Map.of(), context.netPool());
@@ -111,10 +120,10 @@ public final class DividendCalculator {
                 encodedSelectionIndex(BetTypeDefinition.FCT, SelectionFormat.SIMPLE, topTwo.get(1) + "-" + topTwo.get(0)),
                 selectionKeyIndex(sortedKey(topTwo))
         )));
-        return distributeShareAcrossSelectionIndexes(context.netPool(), winningSelections, context.selectionTotals());
+        return distributeShareAcrossSelectionIndexes(context.netPool(), winningSelections, context.selectionTotals(), poolType);
     }
 
-    private DividendPayout computePlaceForecastDividends(DividendContext context) {
+    private DividendPayout computePlaceForecastDividends(DividendContext context, BetPoolType poolType) {
         List<Integer> topThree = topFinishers(context.placings(), 3);
         if (topThree.size() < 3) {
             return new DividendPayout(Map.of(), context.netPool());
@@ -132,7 +141,8 @@ public final class DividendCalculator {
             DividendPayout payout = distributeShareAcrossSelectionIndexes(
                     perShare,
                     List.of(unorderedWinnerIndexes(BetTypeDefinition.PFT, pair)),
-                    context.selectionTotals()
+                    context.selectionTotals(),
+                    poolType
             );
             dividends.putAll(payout.dividends());
             carry = carry.add(payout.carryForward());
@@ -140,7 +150,7 @@ public final class DividendCalculator {
         return new DividendPayout(dividends, carry);
     }
 
-    private DividendPayout computeTierceDividends(DividendContext context) {
+    private DividendPayout computeTierceDividends(DividendContext context, BetPoolType poolType) {
         List<Integer> topThree = topFinishers(context.placings(), 3);
         if (topThree.size() < 3) {
             return new DividendPayout(Map.of(), context.netPool());
@@ -148,11 +158,12 @@ public final class DividendCalculator {
         return distributeShareAcrossSelectionIndexes(
                 context.netPool(),
                 List.of(orderedWinnerIndexes(BetTypeDefinition.TCE, topThree)),
-                context.selectionTotals()
+                context.selectionTotals(),
+                poolType
         );
     }
 
-    private DividendPayout computeTrioDividends(DividendContext context) {
+    private DividendPayout computeTrioDividends(DividendContext context, BetPoolType poolType) {
         List<Integer> topThree = topFinishers(context.placings(), 3);
         if (topThree.size() < 3) {
             return new DividendPayout(Map.of(), context.netPool());
@@ -160,11 +171,12 @@ public final class DividendCalculator {
         return distributeShareAcrossSelectionIndexes(
                 context.netPool(),
                 List.of(unorderedWinnerIndexes(BetTypeDefinition.TRI, topThree)),
-                context.selectionTotals()
+                context.selectionTotals(),
+                poolType
         );
     }
 
-    private DividendPayout computeQuartetDividends(DividendContext context) {
+    private DividendPayout computeQuartetDividends(DividendContext context, BetPoolType poolType) {
         List<Integer> topFour = topFinishers(context.placings(), 4);
         if (topFour.size() < 4) {
             return new DividendPayout(Map.of(), context.netPool());
@@ -172,13 +184,15 @@ public final class DividendCalculator {
         return distributeShareAcrossSelectionIndexes(
                 context.netPool(),
                 List.of(orderedWinnerIndexes(BetTypeDefinition.QTT, topFour)),
-                context.selectionTotals()
+                context.selectionTotals(),
+                poolType
         );
     }
 
     private DividendPayout distributeShare(BigDecimal share,
                                            List<RaceRunnerResult> winners,
-                                           Map<Integer, BigDecimal> selectionTotals) {
+                                           Map<Integer, BigDecimal> selectionTotals,
+                                           BetPoolType poolType) {
         if (share == null || share.signum() <= 0) {
             return new DividendPayout(Map.of(), BigDecimal.ZERO);
         }
@@ -212,11 +226,12 @@ public final class DividendCalculator {
 
         BigDecimal rawDividend = safeDivide(share, effectiveUnits);
         BigDecimal roundedDividend = roundDownToWholeDollar(rawDividend);
+        BigDecimal declaredDividend = applyMinimumDividend(roundedDividend, rawDividend, poolType);
 
         Map<Integer, BigDecimal> dividends = selectionIndexes.stream()
                 .collect(Collectors.toMap(
                         key -> key,
-                        key -> roundedDividend,
+                        key -> declaredDividend,
                         (left, right) -> left,
                         LinkedHashMap::new
                 ));
@@ -225,7 +240,8 @@ public final class DividendCalculator {
 
     private DividendPayout distributeShareAcrossSelectionIndexes(BigDecimal share,
                                                                  List<Set<Integer>> winningSelections,
-                                                                 Map<Integer, BigDecimal> selectionTotals) {
+                                                                 Map<Integer, BigDecimal> selectionTotals,
+                                                                 BetPoolType poolType) {
         if (share == null || share.signum() <= 0) {
             return new DividendPayout(Map.of(), BigDecimal.ZERO);
         }
@@ -245,16 +261,38 @@ public final class DividendCalculator {
             return new DividendPayout(Map.of(), share);
         }
 
-        BigDecimal roundedDividend = roundDownToWholeDollar(safeDivide(share, totalUnits));
+        BigDecimal rawDividend = safeDivide(share, totalUnits);
+        BigDecimal roundedDividend = roundDownToWholeDollar(rawDividend);
+        BigDecimal declaredDividend = applyMinimumDividend(roundedDividend, rawDividend, poolType);
         Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
         for (Set<Integer> alternatives : winningSelections) {
             for (Integer selectionIndex : alternatives) {
                 if (selectionIndex != null && selectionIndex > 0) {
-                    dividends.put(selectionIndex, roundedDividend);
+                    dividends.put(selectionIndex, declaredDividend);
                 }
             }
         }
         return new DividendPayout(dividends, BigDecimal.ZERO);
+    }
+
+    private BigDecimal applyMinimumDividend(BigDecimal roundedDividend, BigDecimal rawDividend, BetPoolType poolType) {
+        if (roundedDividend == null) {
+            return BigDecimal.ZERO;
+        }
+        if (rawDividend == null || rawDividend.signum() <= 0) {
+            return roundedDividend;
+        }
+        if (!minimumDividendPolicy.appliesTo(poolType)) {
+            return roundedDividend;
+        }
+        BigDecimal minimum = minimumDividendPolicy.amount();
+        if (minimum.signum() <= 0) {
+            return roundedDividend;
+        }
+        if (roundedDividend.compareTo(minimum) < 0) {
+            return minimum;
+        }
+        return roundedDividend;
     }
 
     private BetPoolType parsePoolType(String poolType) {
@@ -363,5 +401,25 @@ public final class DividendCalculator {
 
     private record DividendPayout(Map<Integer, BigDecimal> dividends,
                                   BigDecimal carryForward) {
+    }
+
+    public record MinimumDividendPolicy(BigDecimal amount,
+                                        Set<BetPoolType> applicablePoolTypes) {
+        public MinimumDividendPolicy {
+            amount = amount == null ? BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY) : amount;
+            if (amount.signum() < 0) {
+                throw new IllegalArgumentException("minimum dividend must be >= 0");
+            }
+            amount = amount.setScale(2, RoundingMode.HALF_UP);
+            applicablePoolTypes = applicablePoolTypes == null ? Set.of() : Set.copyOf(applicablePoolTypes);
+        }
+
+        public static MinimumDividendPolicy disabled() {
+            return new MinimumDividendPolicy(BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY), Set.of());
+        }
+
+        public boolean appliesTo(BetPoolType poolType) {
+            return amount.signum() > 0 && poolType != null && applicablePoolTypes.contains(poolType);
+        }
     }
 }

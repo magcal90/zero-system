@@ -32,3 +32,9 @@ management:
 logging:
   level:
     com.zero.settlement: ${SETTLEMENT_LOG_LEVEL:INFO}
+
+zero:
+  settlement:
+    minimum-dividend:
+      enabled: ${SETTLEMENT_MINIMUM_DIVIDEND_ENABLED:true}
+      amount: ${SETTLEMENT_MINIMUM_DIVIDEND_AMOUNT:1.00}

@@ -99,4 +99,19 @@ class SettlementCalculatorTest {
         assertThat(computation.totalPayout()).isEqualByComparingTo("1.01");
         assertThat(computation.outcomes().getFirst().payout()).isEqualByComparingTo("1.01");
     }
+
+    @Test
+    void appliesConfiguredMinimumDividendWhenDeclaredDividendIsBelowFloor() {
+        SettlementCalculator calculatorWithMinimum = new SettlementCalculator(new BigDecimal("1.00"));
+        List<SettlementBet> bets = List.of(
+                new SettlementBet("bet-6", "ticket-6", "acct-6", null, "pool-3", 1, new BigDecimal("3.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE")
+        );
+        Map<Integer, BigDecimal> dividends = Map.of(1, new BigDecimal("0.40"));
+
+        SettlementComputation computation = calculatorWithMinimum.settle(bets, dividends, Instant.parse("2025-01-01T00:00:00Z"));
+
+        assertThat(computation.totalPayout()).isEqualByComparingTo("3.00");
+        assertThat(computation.outcomes().getFirst().payout()).isEqualByComparingTo("3.00");
+        assertThat(computation.outcomes().getFirst().status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.WON);
+    }
 }
