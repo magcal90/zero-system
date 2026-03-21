@@ -2,6 +2,7 @@ package com.zero.dividend.domain.core;
 
 import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.bets.BetSelectionBitmapCodec;
+import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.BetTypeDefinition;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.race.RaceRunnerResult;
@@ -11,6 +12,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -83,6 +85,53 @@ class DividendCalculatorTest {
         DividendDeclaration declaration = calculator.declare(context);
 
         assertThat(declaration.dividends().get(1)).isEqualByComparingTo("2.00");
+    }
+
+    @Test
+    void appliesMinimumDividendAfterRoundingWhenConfiguredForPoolType() {
+        DividendCalculator calculatorWithMinimum = new DividendCalculator(
+                new DividendCalculator.MinimumDividendPolicy(new BigDecimal("1.00"), Set.of(BetPoolType.WIN))
+        );
+        DividendCalculator.DividendContext context = new DividendCalculator.DividendContext(
+                "pool-min-win",
+                "race-min-win",
+                "WIN",
+                new BigDecimal("83.00"),
+                new BigDecimal("83.00"),
+                Map.of(1, new BigDecimal("120.00")),
+                List.of(new RaceRunnerResult(1, "1", false)),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "v1",
+                "HKD"
+        );
+
+        DividendDeclaration declaration = calculatorWithMinimum.declare(context);
+
+        // Raw dividend 83/120=0.6916..., rounded-down would be 0.00, minimum policy floors to 1.00.
+        assertThat(declaration.dividends().get(1)).isEqualByComparingTo("1.00");
+    }
+
+    @Test
+    void doesNotApplyMinimumDividendWhenPoolTypeNotConfigured() {
+        DividendCalculator calculatorWithMinimum = new DividendCalculator(
+                new DividendCalculator.MinimumDividendPolicy(new BigDecimal("1.00"), Set.of(BetPoolType.FORECAST))
+        );
+        DividendCalculator.DividendContext context = new DividendCalculator.DividendContext(
+                "pool-min-disabled",
+                "race-min-disabled",
+                "WIN",
+                new BigDecimal("83.00"),
+                new BigDecimal("83.00"),
+                Map.of(1, new BigDecimal("120.00")),
+                List.of(new RaceRunnerResult(1, "1", false)),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "v1",
+                "HKD"
+        );
+
+        DividendDeclaration declaration = calculatorWithMinimum.declare(context);
+
+        assertThat(declaration.dividends().get(1)).isEqualByComparingTo("0.00");
     }
 
     @Test

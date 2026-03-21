@@ -32,3 +32,10 @@ management:
 logging:
   level:
     com.zero.dividend: ${DIVIDEND_LOG_LEVEL:INFO}
+
+zero:
+  dividend:
+    minimum:
+      enabled: ${DIVIDEND_MINIMUM_ENABLED:true}
+      amount: ${DIVIDEND_MINIMUM_AMOUNT:1.00}
+      pool-types: ${DIVIDEND_MINIMUM_POOL_TYPES:WIN,PLACE,FORECAST,PLACE_FORECAST,TIERCE,TRIO,QUARTET}

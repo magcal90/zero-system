@@ -32,9 +32,15 @@ This document defines the rounding standards for dividends and payouts.
 4. **Carry Forward**
     - If no winners, the entire pool (after commission) is carried forward, no rounding applied.
 
+5. **Minimum Dividend Floor (Configurable)**
+    - After rounding-down, a configured minimum dividend may apply to winning dividends.
+    - Default MVP 2.0 runtime floor is `$1.00`.
+    - Applicability is pool-type scoped in dividend-service and mirrored as a settlement guardrail.
+
 ---
 
 ## 3. Compliance Notes
 
 - Default rule: **truncate down to nearest dollar**.
 - Configurable if regulatory authority mandates another rounding policy.
+- Minimum dividend floor is configurable and can be disabled by runtime config.

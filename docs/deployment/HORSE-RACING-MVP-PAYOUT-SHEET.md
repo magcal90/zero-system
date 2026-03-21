@@ -14,6 +14,7 @@ This sheet is the worked dividend and payout reference for the bounded showcase 
 Rounding basis:
 
 - declared dividends round down to the nearest whole dollar
+- minimum dividend floor (when enabled) applies after rounding-down; default runtime floor is `1.00`
 - payout = declared dividend x winning units on the ticket
 - breakage = net pool - (declared dividend x winning units in the pool)
 
@@ -116,3 +117,10 @@ During the demo, compare:
 - the resulting wallet credit
 
 The runtime pool totals will vary from this worked sheet unless you seed the exact same stake distribution. Treat this sheet as the operator verification reference for the formulas and rounding behavior, not as a hardcoded expectation for every ad hoc demo run.
+
+Minimum dividend check example (for verification):
+
+- net pool `83`, winning units `120` -> raw `0.6916...`
+- rounded-down dividend would be `0`
+- with minimum floor enabled at `1.00`, declared dividend becomes `1`
+- sample ticket with `3` winning units pays `3`

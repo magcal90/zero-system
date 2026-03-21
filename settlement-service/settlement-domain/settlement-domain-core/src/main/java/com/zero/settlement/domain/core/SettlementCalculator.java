@@ -15,6 +15,22 @@ import java.util.Objects;
  */
 public final class SettlementCalculator {
 
+    private final BigDecimal minimumDividendAmount;
+
+    public SettlementCalculator() {
+        this(BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY));
+    }
+
+    public SettlementCalculator(BigDecimal minimumDividendAmount) {
+        BigDecimal normalized = minimumDividendAmount == null
+                ? BigDecimal.ZERO
+                : minimumDividendAmount;
+        if (normalized.signum() < 0) {
+            throw new IllegalArgumentException("minimumDividendAmount must be >= 0");
+        }
+        this.minimumDividendAmount = normalized.setScale(2, RoundingMode.HALF_UP);
+    }
+
     public SettlementComputation settle(List<SettlementBet> bets,
                                         Map<Integer, BigDecimal> dividends,
                                         Instant settledAt) {
@@ -36,7 +52,8 @@ public final class SettlementCalculator {
                 refund = bet.stake().setScale(2, RoundingMode.HALF_UP);
                 status = BetSettlementStatus.REFUNDED;
             } else if (dividend != null && dividend.signum() > 0) {
-                payout = dividend.multiply(bet.stake()).setScale(2, RoundingMode.HALF_UP);
+                BigDecimal declaredDividend = normalizeDividend(dividend);
+                payout = declaredDividend.multiply(bet.stake()).setScale(2, RoundingMode.HALF_UP);
                 refund = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
                 status = BetSettlementStatus.WON;
             } else if (dividend != null && dividend.signum() == 0) {
@@ -60,5 +77,16 @@ public final class SettlementCalculator {
         }
 
         return new SettlementComputation(outcomes, totalPayout.setScale(2, RoundingMode.UNNECESSARY));
+    }
+
+    private BigDecimal normalizeDividend(BigDecimal dividend) {
+        if (dividend == null || dividend.signum() <= 0) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+        }
+        BigDecimal normalized = dividend.setScale(2, RoundingMode.HALF_UP);
+        if (minimumDividendAmount.signum() > 0 && normalized.compareTo(minimumDividendAmount) < 0) {
+            return minimumDividendAmount;
+        }
+        return normalized;
     }
 }
