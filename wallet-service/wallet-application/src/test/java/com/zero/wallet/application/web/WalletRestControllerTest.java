@@ -70,6 +70,19 @@ class WalletRestControllerTest {
                 .hasMessageContaining("X-Account-Id");
     }
 
+    @Test
+    void getAccountTransactionsReturnsDetailsByAccountId() {
+        Wallet wallet = sampleWallet("wallet-4", "acct-4");
+        walletRepository.save(wallet);
+
+        ResponseEntity<WalletTransactionsResponse> response = controller.getAccountTransactions("acct-4", 0, 2);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().transactions()).hasSize(2);
+        assertThat(response.getBody().transactions().get(0).referenceId()).isEqualTo("ref-3");
+    }
+
     private Wallet sampleWallet(String walletId, String accountId) {
         List<WalletTransaction> transactions = List.of(
                 WalletTransaction.restore("txn-1", "ref-1", WalletTransactionType.DEBIT, BigDecimal.TEN, "bet", BigDecimal.valueOf(90), Instant.parse("2025-01-01T00:00:00Z")),

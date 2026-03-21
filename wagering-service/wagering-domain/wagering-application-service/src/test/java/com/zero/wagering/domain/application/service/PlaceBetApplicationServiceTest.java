@@ -84,6 +84,7 @@ class PlaceBetApplicationServiceTest {
         assertNotNull(eventGateway.walletDebitRequested);
         assertEquals(1, eventGateway.poolRegisterRequestedEvents.size());
         assertEquals(1, eventGateway.betPlacedEvents.size());
+        assertTrue(eventGateway.rollBetPlacedEvents.isEmpty());
 
         BetPlacementSaga savedSaga = sagaRepository.sagasByRequest.get(command.requestId());
         assertNotNull(savedSaga);
@@ -174,8 +175,25 @@ class PlaceBetApplicationServiceTest {
         assertEquals(TicketStatus.PENDING, result.status());
         assertEquals(1, localEventGateway.poolRegisterRequestedEvents.size());
         assertEquals(1, localEventGateway.betPlacedEvents.size());
+        assertTrue(localEventGateway.rollBetPlacedEvents.isEmpty());
         assertEquals(BetPlacementSagaStatus.POOL_REQUESTED,
                 localSagaRepository.sagasByRequest.get(command.requestId()).status());
+    }
+
+    @Test
+    void placeBetPublishesRollBetPlacedForRollWinBets() {
+        PlaceBetCommand command = rollWinCommand();
+
+        PlaceBetResult result = service.placeBet(command);
+
+        assertEquals(TicketStatus.PENDING, result.status());
+        assertEquals(1, eventGateway.rollBetPlacedEvents.size());
+        EventEnvelope<Map<String, Object>> rollBetEnvelope = eventGateway.rollBetPlacedEvents.getFirst();
+        assertEquals("roll-bet.placed.v1", rollBetEnvelope.eventType());
+        assertEquals("corr-roll", rollBetEnvelope.correlationId());
+        assertNotNull(rollBetEnvelope.payload().get("rollBetId"));
+        assertEquals("bet-roll-1", rollBetEnvelope.payload().get("betId"));
+        assertEquals(3, rollBetEnvelope.payload().get("totalLegs"));
     }
 
     @Test
@@ -393,6 +411,37 @@ class PlaceBetApplicationServiceTest {
         );
     }
 
+    private PlaceBetCommand rollWinCommand() {
+        BetSelectionCommand selection = new BetSelectionCommand(
+                BetPoolType.ROLL_WIN,
+                SelectionFormat.SIMPLE,
+                List.of(0x1L, 0x2L, 0x4L),
+                3,
+                Map.of(
+                        "rollBetId", UUID.randomUUID().toString(),
+                        "totalLegs", "3"
+                )
+        );
+        BetEntryCommand entry = new BetEntryCommand(
+                "bet-roll-1",
+                "pool-roll-1",
+                BigDecimal.ONE,
+                BigDecimal.valueOf(5),
+                1,
+                BigDecimal.valueOf(5),
+                selection
+        );
+        return new PlaceBetCommand(
+                "ticket-roll-1",
+                "request-roll-" + UUID.randomUUID(),
+                "corr-roll",
+                "acct-1",
+                "ONLINE",
+                "HKD",
+                List.of(entry)
+        );
+    }
+
     private static final class RecordingTicketRepository implements TicketRepository {
 
         private final Map<String, WageringTicket> ticketsByRequest = new HashMap<>();
@@ -414,6 +463,39 @@ class PlaceBetApplicationServiceTest {
         @Override
         public Optional<WageringTicket> findByRequestId(String requestId) {
             return Optional.ofNullable(ticketsByRequest.get(requestId));
+        }
+
+        @Override
+        public Optional<WageringTicket> findByCorrelationId(String correlationId) {
+            return ticketsById.values().stream()
+                    .filter(ticket -> correlationId != null && correlationId.equals(ticket.correlationId()))
+                    .findFirst();
+        }
+
+        @Override
+        public Optional<WageringTicket> findByBetId(String betId) {
+            return ticketsById.values().stream()
+                    .filter(ticket -> ticket.acceptedBets().stream().anyMatch(bet -> bet.betId().equals(betId)))
+                    .findFirst();
+        }
+
+        @Override
+        public List<WageringTicket> findByAccountId(String accountId, int page, int size) {
+            List<WageringTicket> filtered = ticketsById.values().stream()
+                    .filter(ticket -> ticket.accountId().equals(accountId))
+                    .toList();
+            int normalizedPage = Math.max(0, page);
+            int pageSize = Math.max(1, size);
+            int fromIndex = Math.min(normalizedPage * pageSize, filtered.size());
+            int toIndex = Math.min(fromIndex + pageSize, filtered.size());
+            return filtered.subList(fromIndex, toIndex);
+        }
+
+        @Override
+        public long countByAccountId(String accountId) {
+            return ticketsById.values().stream()
+                    .filter(ticket -> ticket.accountId().equals(accountId))
+                    .count();
         }
     }
 
@@ -443,6 +525,7 @@ class PlaceBetApplicationServiceTest {
 
         private final List<EventEnvelope<BetPlacementRequestedData>> betRequestedEvents = new ArrayList<>();
         private final List<EventEnvelope<BetPlacedData>> betPlacedEvents = new ArrayList<>();
+        private final List<EventEnvelope<Map<String, Object>>> rollBetPlacedEvents = new ArrayList<>();
         private final List<EventEnvelope<PoolRegistrationRequestedData>> poolRegisterRequestedEvents = new ArrayList<>();
         private EventEnvelope<WalletDebitRequestedData> walletDebitRequested;
         private int walletDebitRequestedPublishAttempts;
@@ -460,6 +543,11 @@ class PlaceBetApplicationServiceTest {
         @Override
         public void publishBetPlaced(EventEnvelope<BetPlacedData> envelope) {
             betPlacedEvents.add(envelope);
+        }
+
+        @Override
+        public void publishRollBetPlaced(EventEnvelope<Map<String, Object>> envelope) {
+            rollBetPlacedEvents.add(envelope);
         }
 
         @Override

@@ -225,6 +225,39 @@ class PlaceBetSagaWalletFailureIntegrationTest {
         public Optional<WageringTicket> findByRequestId(String requestId) {
             return Optional.ofNullable(byRequestId.get(requestId));
         }
+
+        @Override
+        public Optional<WageringTicket> findByCorrelationId(String correlationId) {
+            return byTicketId.values().stream()
+                    .filter(ticket -> correlationId != null && correlationId.equals(ticket.correlationId()))
+                    .findFirst();
+        }
+
+        @Override
+        public Optional<WageringTicket> findByBetId(String betId) {
+            return byTicketId.values().stream()
+                    .filter(ticket -> ticket.acceptedBets().stream().anyMatch(bet -> bet.betId().equals(betId)))
+                    .findFirst();
+        }
+
+        @Override
+        public List<WageringTicket> findByAccountId(String accountId, int page, int size) {
+            List<WageringTicket> filtered = byTicketId.values().stream()
+                    .filter(ticket -> ticket.accountId().equals(accountId))
+                    .toList();
+            int normalizedPage = Math.max(0, page);
+            int pageSize = Math.max(1, size);
+            int fromIndex = Math.min(normalizedPage * pageSize, filtered.size());
+            int toIndex = Math.min(fromIndex + pageSize, filtered.size());
+            return filtered.subList(fromIndex, toIndex);
+        }
+
+        @Override
+        public long countByAccountId(String accountId) {
+            return byTicketId.values().stream()
+                    .filter(ticket -> ticket.accountId().equals(accountId))
+                    .count();
+        }
     }
 
     private static final class RecordingSagaRepository implements BetPlacementSagaRepository {
@@ -263,6 +296,11 @@ class PlaceBetSagaWalletFailureIntegrationTest {
 
         @Override
         public void publishBetPlaced(EventEnvelope<BetPlacedData> envelope) {
+            // not required for these scenarios
+        }
+
+        @Override
+        public void publishRollBetPlaced(EventEnvelope<Map<String, Object>> envelope) {
             // not required for these scenarios
         }
 

@@ -59,4 +59,25 @@ class SettlementQueryControllerTest {
                 .andExpect(jsonPath("$.settlementId").value("sett-100"))
                 .andExpect(jsonPath("$.bets[0].betId").value("bet-100"));
     }
+
+    @Test
+    void returnsSettlementByBetId() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        SettlementView view = new SettlementView(
+                "sett-200",
+                "pool-200",
+                new BigDecimal("300.00"),
+                2L,
+                Instant.parse("2025-01-08T15:00:00Z"),
+                "HKD",
+                List.of()
+        );
+
+        when(queryService.getByBetId("bet-200")).thenReturn(view);
+
+        mockMvc.perform(get("/api/v1/settlements/bets/{betId}", "bet-200")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.settlementId").value("sett-200"));
+    }
 }
