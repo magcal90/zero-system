@@ -24,6 +24,7 @@ class KafkaNotificationListenerTest {
 
     private static final String EVENT_TYPE_ROLL_BET_COMPLETED = "roll-bet.completed.v1";
     private static final String EVENT_TYPE_ROLL_BET_COMPLETED_LEGACY = "roll-bet-completed";
+    private static final String EVENT_TYPE_SETTLEMENT_COMPLETED = "betting.settlement.completed.v1";
 
     @Test
     void consumesRollBetCompletedAndSchedulesNotifications() throws Exception {
@@ -169,6 +170,45 @@ class KafkaNotificationListenerTest {
     }
 
     @Test
+    void consumesConnectWrappedRaceOpenedPayload() throws Exception {
+        RecordingNotificationService notificationService = new RecordingNotificationService();
+        NotificationChannelSettings settings = new NotificationChannelSettings(
+                "email@example.com",
+                "+6511111111",
+                "https://example.com/hook"
+        );
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
+
+        UUID raceId = UUID.randomUUID();
+        Map<String, Object> envelopePayload = Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", "race.opened.v1",
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:20:00Z",
+                "producedAt", "2026-03-08T00:20:01Z",
+                "source", "event-service",
+                "correlationId", raceId.toString(),
+                "partitionKey", raceId.toString(),
+                "payload", Map.of(
+                        "raceId", raceId.toString(),
+                        "meetingId", UUID.randomUUID().toString(),
+                        "raceNumber", 5
+                )
+        );
+        Map<String, Object> connectWrapped = Map.of(
+                "schema", Map.of("type", "struct"),
+                "payload", envelopePayload
+        );
+
+        String message = mapper.writeValueAsString(connectWrapped);
+        listener.consume(message, new ConsumerRecord<>(KafkaTopics.EVENT_EVENTS, 0, 0L, null, message));
+
+        assertThat(notificationService.commands).hasSize(1);
+        assertThat(notificationService.commands.getFirst().workflowId()).isEqualTo(raceId);
+    }
+
+    @Test
     void consumesRaceResultPublishedFromCanonicalEventTopic() throws Exception {
         RecordingNotificationService notificationService = new RecordingNotificationService();
         NotificationChannelSettings settings = new NotificationChannelSettings(
@@ -241,6 +281,49 @@ class KafkaNotificationListenerTest {
         assertThat(notificationService.commands).hasSize(1);
         assertThat(notificationService.commands.getFirst().workflowId()).isEqualTo(raceId);
         assertThat(notificationService.commands.getFirst().message()).contains("result corrected");
+    }
+
+    @Test
+    void consumesSettlementCompletedFromSettlementTopic() throws Exception {
+        RecordingNotificationService notificationService = new RecordingNotificationService();
+        NotificationChannelSettings settings = new NotificationChannelSettings(
+                "email@example.com",
+                "+6511111111",
+                "https://example.com/hook"
+        );
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
+
+        UUID settlementId = UUID.randomUUID();
+        UUID poolId = UUID.randomUUID();
+        Map<String, Object> payload = Map.of(
+                "settlementId", settlementId.toString(),
+                "poolId", poolId.toString(),
+                "totalPayout", "245.50",
+                "totalBets", 12,
+                "status", "COMPLETED",
+                "completedAt", "2026-03-08T00:35:00Z",
+                "currency", "USD"
+        );
+        Map<String, Object> envelope = Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", EVENT_TYPE_SETTLEMENT_COMPLETED,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:35:01Z",
+                "producedAt", "2026-03-08T00:35:02Z",
+                "source", "settlement-service",
+                "correlationId", settlementId.toString(),
+                "partitionKey", poolId.toString(),
+                "payload", payload
+        );
+
+        String message = mapper.writeValueAsString(envelope);
+        listener.consume(message, new ConsumerRecord<>(KafkaTopics.SETTLEMENT_EVENTS, 0, 0L, null, message));
+
+        assertThat(notificationService.commands).hasSize(1);
+        assertThat(notificationService.commands.getFirst().workflowId()).isEqualTo(settlementId);
+        assertThat(notificationService.commands.getFirst().channel()).isEqualTo(com.zero.notification.domain.model.NotificationChannel.WEBHOOK);
+        assertThat(notificationService.commands.getFirst().message()).contains("Settlement").contains("completed");
     }
 
     private static final class RecordingNotificationService extends NotificationService {

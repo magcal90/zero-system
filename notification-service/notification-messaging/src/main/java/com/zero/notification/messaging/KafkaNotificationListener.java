@@ -2,12 +2,14 @@ package com.zero.notification.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.race.RaceOpenedData;
 import com.zero.common.domain.events.race.RaceResultCorrectedData;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
+import com.zero.common.domain.events.settlement.SettlementCompletedData;
 import com.zero.notification.application.port.in.command.ScheduleNotificationCommand;
 import com.zero.notification.application.service.NotificationService;
 import com.zero.notification.domain.model.NotificationChannel;
@@ -32,6 +34,7 @@ public class KafkaNotificationListener {
     private static final String EVENT_TYPE_RACE_OPENED = "race.opened.v1";
     private static final String EVENT_TYPE_RACE_RESULT_PUBLISHED = "race.result.published.v1";
     private static final String EVENT_TYPE_RACE_RESULT_CORRECTED = "race.result.corrected.v1";
+    private static final String EVENT_TYPE_SETTLEMENT_COMPLETED = "betting.settlement.completed.v1";
     private static final String EVENT_TYPE_ROLL_BET_CONTINUED = "roll-bet.continued.v1";
     private static final String EVENT_TYPE_ROLL_BET_CONTINUED_LEGACY = "roll-bet-continued";
     private static final String EVENT_TYPE_ROLL_BET_COMPLETED = "roll-bet.completed.v1";
@@ -56,7 +59,10 @@ public class KafkaNotificationListener {
         this.channelSettings = channelSettings;
     }
 
-    @KafkaListener(topics = {KafkaTopics.ORCHESTRATOR_EVENTS, KafkaTopics.EVENT_EVENTS}, groupId = "notification-service")
+    @KafkaListener(
+            topics = {KafkaTopics.ORCHESTRATOR_EVENTS, KafkaTopics.EVENT_EVENTS, KafkaTopics.SETTLEMENT_EVENTS},
+            groupId = "notification-service"
+    )
     public void consume(@Payload String message, ConsumerRecord<String, String> record) {
         try {
             EventEnvelope<Map<String, Object>> envelope = readEnvelope(message);
@@ -70,9 +76,26 @@ public class KafkaNotificationListener {
     }
 
     private EventEnvelope<Map<String, Object>> readEnvelope(String message) throws JsonProcessingException {
+        JsonNode root = objectMapper.readTree(message);
+        JsonNode envelopeNode = unwrapConnectPayload(root);
         JavaType envelopeType = objectMapper.getTypeFactory()
                 .constructParametricType(EventEnvelope.class, Map.class);
-        return objectMapper.readValue(message, envelopeType);
+        return objectMapper.convertValue(envelopeNode, envelopeType);
+    }
+
+    private JsonNode unwrapConnectPayload(JsonNode root) {
+        if (root == null || !root.isObject()) {
+            return root;
+        }
+        JsonNode payload = root.get("payload");
+        if (payload != null
+                && payload.isObject()
+                && payload.has("eventId")
+                && payload.has("eventType")
+                && payload.has("eventVersion")) {
+            return payload;
+        }
+        return root;
     }
 
     private void validateEnvelope(EventEnvelope<Map<String, Object>> envelope) {
@@ -128,6 +151,22 @@ public class KafkaNotificationListener {
                 RaceResultCorrectedData corrected = objectMapper.convertValue(payload, RaceResultCorrectedData.class);
                 String workflowId = safeString(corrected.raceId());
                 String message = "Race %s result corrected".formatted(workflowId);
+                scheduleNotification(envelope.eventId(),
+                        workflowId,
+                        channelSettings.webhookEndpoint(),
+                        NotificationChannel.WEBHOOK,
+                        message,
+                        envelope.occurredAt());
+            }
+            case EVENT_TYPE_SETTLEMENT_COMPLETED -> {
+                SettlementCompletedData settled = objectMapper.convertValue(payload, SettlementCompletedData.class);
+                String workflowId = safeString(settled.settlementId());
+                String status = safeString(settled.status());
+                String poolId = safeString(settled.poolId());
+                String payout = settled.totalPayout() == null ? "0" : settled.totalPayout().toPlainString();
+                String currency = safeString(settled.currency());
+                String message = "Settlement %s completed for pool %s with status %s, payout %s %s"
+                        .formatted(workflowId, poolId, status, payout, currency);
                 scheduleNotification(envelope.eventId(),
                         workflowId,
                         channelSettings.webhookEndpoint(),
