@@ -15,6 +15,8 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
+
 /**
  * Persists wagering-domain events to the shared transactional outbox.
  */
@@ -43,6 +45,14 @@ public class OutboxPublishingWageringEventGateway implements WageringEventGatewa
     @Transactional
     public void publishBetPlaced(EventEnvelope<BetPlacedData> envelope) {
         outboxWriter.persist(AGGREGATE_TYPE_WAGERING, envelope.payload().betId(), KafkaTopics.WAGERING_EVENTS, envelope);
+    }
+
+    @Override
+    @Transactional
+    public void publishRollBetPlaced(EventEnvelope<Map<String, Object>> envelope) {
+        Object rollBetId = envelope.payload().get("rollBetId");
+        String aggregateId = rollBetId == null ? envelope.correlationId() : rollBetId.toString();
+        outboxWriter.persist(AGGREGATE_TYPE_WAGERING, aggregateId, KafkaTopics.WAGERING_EVENTS, envelope);
     }
 
     @Override

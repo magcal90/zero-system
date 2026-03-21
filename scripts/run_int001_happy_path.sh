@@ -229,12 +229,12 @@ for topic in \
 done
 
 echo "[INT-001] Building minimum services..."
-for service in event-service wallet-service wagering-service pool-service dividend-service settlement-service; do
+for service in event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service; do
   compose build "$service"
 done
 
 echo "[INT-001] Starting minimum services..."
-compose up -d event-service wallet-service wagering-service pool-service dividend-service settlement-service
+compose up -d event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service
 
 echo "[INT-001] Waiting for service health endpoints..."
 wait_health() {
@@ -260,6 +260,7 @@ wait_health "wagering-service" "http://wagering-service:8080/actuator/health"
 wait_health "pool-service" "http://pool-service:8080/actuator/health"
 wait_health "dividend-service" "http://dividend-service:8080/actuator/health"
 wait_health "settlement-service" "http://settlement-service:8080/actuator/health"
+wait_health "notification-service" "http://notification-service:8080/actuator/health"
 
 mapfile -t active_connector_files < <(list_active_connector_files int001)
 

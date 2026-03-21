@@ -9,6 +9,8 @@ import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
 import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.common.domain.events.ticket.TicketUpdatedData;
 
+import java.util.Map;
+
 /**
  * Outbound port for publishing wagering-related events.
  */
@@ -17,6 +19,8 @@ public interface WageringEventGateway {
     void publishBetRequested(EventEnvelope<BetPlacementRequestedData> envelope);
 
     void publishBetPlaced(EventEnvelope<BetPlacedData> envelope);
+
+    void publishRollBetPlaced(EventEnvelope<Map<String, Object>> envelope);
 
     void publishPoolRegistrationRequested(EventEnvelope<PoolRegistrationRequestedData> envelope);
 

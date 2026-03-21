@@ -34,6 +34,7 @@ The minimum runnable stack is:
 - `pool-service`
 - `dividend-service`
 - `settlement-service`
+- `notification-service`
 - `postgres`
 - `kafka`
 - `connect`
@@ -95,6 +96,16 @@ To prove the orchestrated roll-bet event chain (`roll-bet.placed.v1 -> roll-bet.
 Artifacts produced:
 - `/tmp/rollbet-orchestrator-events.log`
 - `/tmp/rollbet-workflow.json`
+
+## Dedicated Notification Runtime Proof
+To prove `notification-service` consumes event streams and emits notification records, run:
+
+```bash
+./scripts/run_notification_runtime_proof.sh
+```
+
+Artifact produced:
+- `/tmp/notif-proof-result.json`
 
 ## Query Examples (WS-2)
 Use these during demo troubleshooting and transaction trace drill-down:

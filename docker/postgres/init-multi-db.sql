@@ -20,6 +20,9 @@ BEGIN
    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'event_service') THEN
       CREATE ROLE event_service LOGIN PASSWORD 'event_service';
    END IF;
+   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'notification') THEN
+      CREATE ROLE notification LOGIN PASSWORD 'notification';
+   END IF;
 END
 $$;
 
@@ -29,3 +32,4 @@ CREATE DATABASE dividend_service OWNER dividend_service;
 CREATE DATABASE settlement_service OWNER settlement_service;
 CREATE DATABASE wallet_service OWNER wallet_service;
 CREATE DATABASE event_service OWNER event_service;
+CREATE DATABASE notification OWNER notification;

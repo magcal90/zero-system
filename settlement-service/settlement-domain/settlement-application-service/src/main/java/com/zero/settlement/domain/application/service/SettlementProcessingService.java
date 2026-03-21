@@ -8,6 +8,8 @@ import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
 import com.zero.common.domain.events.settlement.BetAdjustmentReason;
+import com.zero.common.domain.events.settlement.LegSettledData;
+import com.zero.common.domain.events.settlement.LegSettlementOutcome;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
 import com.zero.settlement.domain.application.service.model.SettledBetBasis;
 import com.zero.settlement.domain.core.BetSettlementOutcome;
@@ -33,6 +35,7 @@ public class SettlementProcessingService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SettlementProcessingService.class);
     private static final String EVENT_TYPE_BET_SETTLED = "betting.bet.settled.v1";
+    private static final String EVENT_TYPE_LEG_SETTLED = "leg.settled.v1";
     private static final String EVENT_TYPE_SETTLEMENT_COMPLETED = "betting.settlement.completed.v1";
     private static final String EVENT_TYPE_BET_ADJUSTMENT_COMPUTED = "bet-adjustment.computed.v1";
     private static final String CHANNEL_WALLET_ACCOUNT = "WALLET_ACCOUNT";
@@ -311,7 +314,63 @@ public class SettlementProcessingService {
             EventEnvelope<BetSettledData> envelope = envelopeBuilder.build();
             publishWalletInstructions(envelope);
             eventGateway.publishBetSettled(envelope);
+            eventGateway.publishLegSettled(legSettledEnvelope(bet, dividend, outcome, currency, settledAt));
         }
+    }
+
+    private EventEnvelope<LegSettledData> legSettledEnvelope(SettlementBet bet,
+                                                             DividendDeclaredData dividend,
+                                                             BetSettlementOutcome outcome,
+                                                             String currency,
+                                                             Instant settledAt) {
+        String workflowId = deterministicWorkflowId(bet.betId());
+        LegSettledData payload = new LegSettledData(
+                workflowId,
+                bet.betId(),
+                bet.ticketId(),
+                bet.poolId(),
+                dividend.raceId(),
+                1,
+                legOutcome(outcome.status()),
+                BigDecimal.ZERO,
+                scaleMoney(outcome.payout()),
+                scaleMoney(outcome.refund()),
+                currency,
+                true,
+                settledAt,
+                "derived-from-bet-settled"
+        );
+        return EventEnvelope.<LegSettledData>builder(
+                        UUID.randomUUID().toString(),
+                        EVENT_TYPE_LEG_SETTLED,
+                        "v1",
+                        settledAt,
+                        "settlement-service",
+                        payload
+                )
+                .correlationId(workflowId)
+                .partitionKey(workflowId)
+                .producedAt(settledAt)
+                .build();
+    }
+
+    private LegSettlementOutcome legOutcome(com.zero.common.domain.events.bets.BetSettlementStatus status) {
+        if (status == null) {
+            return LegSettlementOutcome.WIN;
+        }
+        return switch (status) {
+            case WON -> LegSettlementOutcome.WIN;
+            case LOST -> LegSettlementOutcome.LOSS;
+            case REFUNDED -> LegSettlementOutcome.REFUND;
+            case PARTIAL -> LegSettlementOutcome.WIN;
+        };
+    }
+
+    private String deterministicWorkflowId(String betId) {
+        String seed = (betId == null || betId.isBlank())
+                ? UUID.randomUUID().toString()
+                : betId;
+        return UUID.nameUUIDFromBytes(seed.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     private void emitSettlementCompletedEvent(String settlementId,

@@ -182,6 +182,26 @@ class BetRegisteredConsumerTest {
         public Optional<com.zero.wagering.domain.application.service.WageringTicket> findByRequestId(String requestId) {
             return Optional.empty();
         }
+
+        @Override
+        public Optional<com.zero.wagering.domain.application.service.WageringTicket> findByCorrelationId(String correlationId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<com.zero.wagering.domain.application.service.WageringTicket> findByBetId(String betId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public java.util.List<com.zero.wagering.domain.application.service.WageringTicket> findByAccountId(String accountId, int page, int size) {
+            return java.util.List.of();
+        }
+
+        @Override
+        public long countByAccountId(String accountId) {
+            return 0;
+        }
     }
 
     private static final class NoopEventGateway implements WageringEventGateway {
@@ -192,6 +212,10 @@ class BetRegisteredConsumerTest {
 
         @Override
         public void publishBetPlaced(EventEnvelope<com.zero.common.domain.events.bets.BetPlacedData> envelope) {
+        }
+
+        @Override
+        public void publishRollBetPlaced(EventEnvelope<Map<String, Object>> envelope) {
         }
 
         @Override
