@@ -247,5 +247,57 @@ services:
     ports:
       - "8085:8080"
 
+  orchestrator-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: orchestrator-service/orchestrator-application
+        SERVICE_NAME: orchestrator-service
+        SERVICE_PORT: 8080
+    environment:
+      - ORCHESTRATOR_DB_URL=jdbc:postgresql://postgres:5432/orchestrator
+      - ORCHESTRATOR_DB_USERNAME=orchestrator
+      - ORCHESTRATOR_DB_PASSWORD=orchestrator
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - ZERO_KAFKA_BOOTSTRAP_SERVERS_0=kafka:9092
+      - MANAGEMENT_DATADOG_METRICS_EXPORT_ENABLED=false
+      - SPRING_AUTOCONFIGURE_EXCLUDE=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration,org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration,org.springframework.boot.autoconfigure.ldap.LdapAutoConfiguration,org.springframework.boot.autoconfigure.data.ldap.LdapRepositoriesAutoConfiguration
+      - SPRING_PROFILES_ACTIVE=container
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8087:8080"
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: notification-service/notification-application
+        SERVICE_NAME: notification-service
+        SERVICE_PORT: 8080
+    environment:
+      - NOTIFICATION_DB_URL=jdbc:postgresql://postgres:5432/notification
+      - NOTIFICATION_DB_USERNAME=notification
+      - NOTIFICATION_DB_PASSWORD=notification
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - ZERO_KAFKA_BOOTSTRAP_SERVERS_0=kafka:9092
+      - MANAGEMENT_DATADOG_METRICS_EXPORT_ENABLED=false
+      - SPRING_AUTOCONFIGURE_EXCLUDE=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration,org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration,org.springframework.boot.autoconfigure.ldap.LdapAutoConfiguration,org.springframework.boot.autoconfigure.data.ldap.LdapRepositoriesAutoConfiguration
+      - SPRING_PROFILES_ACTIVE=container
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8089:8080"
+
 volumes:
   zero-postgres-data:

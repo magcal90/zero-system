@@ -14,10 +14,11 @@
 - **Triggers:** `RollBetPlaced` (from Wagering, per active event catalog)
 - **Logic:**
   - Start a workflow on `roll-bet.placed.v1`.
-  - Record each settled leg through the workflow API/application service.
+  - Record each settled leg from Kafka `leg.settled.v1` (plus API compatibility endpoint).
   - Publish `roll-bet.continued.v1` or `roll-bet.completed.v1` from workflow domain events.
 - **Kafka contracts (canonical):**
-  - Consume `roll-bet-placed` on `zero.wagering.evt.v1`
+  - Consume `roll-bet.placed.v1` on `zero.wagering.evt.v1`
+  - Consume `leg.settled.v1` on `zero.settlement.evt.v1`
   - Publish `roll-bet-continued`, `roll-bet-completed` on `zero.orchestrator.evt.v1`
   - Canonical envelope `event_type` values:
     - `roll-bet.placed.v1`
@@ -31,7 +32,8 @@
 
 ## Delivery Guarantees
 - Consume with **at-least-once** from Kafka for the initial roll-bet start event.
-- Target async continuation trigger is `leg.settled.v1` on `zero.settlement.evt.v1`; current REST `recordLegSettled` remains a compatibility path until the subscriber is implemented.
+- Consume with **at-least-once** from Kafka for leg progression (`leg.settled.v1` on `zero.settlement.evt.v1`).
+- REST `recordLegSettled` remains as a compatibility/manual path.
 - Persist workflow state durably and treat `workflowId` as the idempotency boundary for `startWorkflow`.
 - Current implementation publishes workflow events through `KafkaTemplate`; the broader command-driving/outbox design remains future work.
 

@@ -12,6 +12,7 @@ import com.zero.common.domain.events.wallet.WalletRefundedData;
 import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.common.domain.events.ticket.TicketUpdatedData;
 import com.zero.common.domain.bets.Bet;
+import com.zero.common.domain.bets.BetPoolType;
 import com.zero.wagering.domain.core.BetDescriptor;
 import com.zero.wagering.domain.core.BetPlacementRequest;
 import com.zero.wagering.domain.core.BetPlacementService;
@@ -19,13 +20,17 @@ import com.zero.wagering.domain.core.BetSelectionDescriptor;
 import com.zero.wagering.domain.core.DefaultBetPlacementService;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Application-layer orchestration for placing bets.
@@ -33,6 +38,7 @@ import java.util.stream.Collectors;
 public class PlaceBetApplicationService {
 
     private static final String EVENT_TYPE_BET_PLACED = "betting.bet.placed.v1";
+    private static final String EVENT_TYPE_ROLL_BET_PLACED = "roll-bet.placed.v1";
     private static final String EVENT_TYPE_POOL_REGISTER_REQUESTED = "pool.register.requested.v1";
     private static final String EVENT_TYPE_WALLET_DEBIT_REQUESTED = "account.wallet.debit-requested.v1";
     private static final String EVENT_TYPE_TICKET_ISSUED = "wagering.ticket-issued.v1";
@@ -529,6 +535,9 @@ public class PlaceBetApplicationService {
                     saga.channel(),
                     saga.currency()
             );
+            if (isRollBet(bet)) {
+                publishRollBetPlaced(saga, bet, occurredAt);
+            }
         });
     }
 
@@ -648,6 +657,108 @@ public class PlaceBetApplicationService {
         );
 
         eventGateway.publishBetPlaced(envelope);
+    }
+
+    private void publishRollBetPlaced(BetPlacementSaga saga, Bet bet, Instant occurredAt) {
+        BetSelectionDescriptor selection = saga.betDescriptors().stream()
+                .filter(descriptor -> descriptor.betId().equals(bet.betId()))
+                .map(BetDescriptor::selection)
+                .findFirst()
+                .orElse(null);
+        if (selection == null) {
+            return;
+        }
+
+        int totalLegs = resolveTotalLegs(selection);
+        UUID rollBetId = resolveRollBetId(selection.metadata(), saga.correlationId(), bet.betId());
+        Map<String, Object> payload = Map.of(
+                "rollBetId", rollBetId.toString(),
+                "betId", bet.betId(),
+                "totalLegs", totalLegs,
+                "legs", IntStream.rangeClosed(1, totalLegs)
+                        .mapToObj(leg -> Map.<String, Object>of("legNumber", leg))
+                        .toList(),
+                "initialStake", money(bet.totalStake(), saga.currency())
+        );
+        EventEnvelope<Map<String, Object>> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                EVENT_TYPE_ROLL_BET_PLACED,
+                EVENT_VERSION,
+                occurredAt,
+                saga.correlationId(),
+                EVENT_SOURCE,
+                payload
+        );
+        eventGateway.publishRollBetPlaced(envelope);
+    }
+
+    private boolean isRollBet(Bet bet) {
+        return !bet.selections().isEmpty() && bet.selections().getFirst().poolType() == BetPoolType.ROLL_WIN;
+    }
+
+    private int resolveTotalLegs(BetSelectionDescriptor selection) {
+        Integer fromLineCount = selection.lineCount();
+        int fromMasks = selection.placeMasks() == null ? 0 : selection.placeMasks().size();
+        Integer fromMetadata = parsePositiveInt(selection.metadata(), "totalLegs", "total_legs");
+        int resolved = fromMetadata != null
+                ? fromMetadata
+                : (fromLineCount != null && fromLineCount > 0 ? fromLineCount : fromMasks);
+        return Math.max(1, resolved);
+    }
+
+    private UUID resolveRollBetId(Map<String, String> metadata, String correlationId, String betId) {
+        if (metadata != null) {
+            String explicit = firstNonBlank(metadata.get("rollBetId"), metadata.get("roll_bet_id"));
+            if (explicit != null) {
+                try {
+                    return UUID.fromString(explicit);
+                } catch (IllegalArgumentException ignored) {
+                    // Fallback to deterministic UUID below when upstream sends a non-UUID value.
+                }
+            }
+        }
+        String seed = firstNonBlank(correlationId, betId, UUID.randomUUID().toString());
+        return UUID.nameUUIDFromBytes(seed.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private Integer parsePositiveInt(Map<String, String> metadata, String... keys) {
+        if (metadata == null) {
+            return null;
+        }
+        for (String key : keys) {
+            String value = metadata.get(key);
+            if (value == null || value.isBlank()) {
+                continue;
+            }
+            try {
+                int parsed = Integer.parseInt(value);
+                if (parsed > 0) {
+                    return parsed;
+                }
+            } catch (NumberFormatException ignored) {
+                // Skip malformed values and continue fallback resolution.
+            }
+        }
+        return null;
+    }
+
+    private String firstNonBlank(String... candidates) {
+        for (String candidate : candidates) {
+            if (candidate != null && !candidate.isBlank()) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private Map<String, Object> money(BigDecimal amount, String currency) {
+        BigDecimal safeAmount = amount == null ? BigDecimal.ZERO : amount.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal[] unitsAndFraction = safeAmount.divideAndRemainder(BigDecimal.ONE);
+        return Map.of(
+                "units", unitsAndFraction[0].longValue(),
+                "nanos", unitsAndFraction[1].movePointRight(9).intValue(),
+                "currencyCode", (currency == null || currency.isBlank()) ? "SGD" : currency
+        );
     }
 
     private void publishPoolRegisterRequested(BetPlacementSaga saga,

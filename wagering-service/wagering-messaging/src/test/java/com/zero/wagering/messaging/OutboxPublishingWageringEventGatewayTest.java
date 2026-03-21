@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -70,6 +71,28 @@ class OutboxPublishingWageringEventGatewayTest {
         gateway.publishBetPlaced(envelope);
 
         verifyPersisted("wagering", "bet-1", KafkaTopics.WAGERING_EVENTS, envelope);
+    }
+
+    @Test
+    void persistsRollBetPlacedEvents() {
+        String rollBetId = UUID.randomUUID().toString();
+        EventEnvelope<Map<String, Object>> envelope = new EventEnvelope<>(
+                "event-roll-1",
+                "roll-bet.placed.v1",
+                "v1",
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "corr-roll-1",
+                "wagering-service",
+                Map.of(
+                        "rollBetId", rollBetId,
+                        "betId", "bet-roll-1",
+                        "totalLegs", 3
+                )
+        );
+
+        gateway.publishRollBetPlaced(envelope);
+
+        verifyPersisted("wagering", rollBetId, KafkaTopics.WAGERING_EVENTS, envelope);
     }
 
     @Test

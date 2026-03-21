@@ -21,6 +21,7 @@ class KafkaWorkflowListenerTest {
 
     private static final String EVENT_TYPE_ROLL_BET_PLACED = "roll-bet.placed.v1";
     private static final String EVENT_TYPE_ROLL_BET_PLACED_LEGACY = "roll-bet-placed";
+    private static final String EVENT_TYPE_LEG_SETTLED = "leg.settled.v1";
 
     @Test
     void consumesRollBetPlacedFromCanonicalTopicAndStartsWorkflow() throws Exception {
@@ -51,7 +52,7 @@ class KafkaWorkflowListenerTest {
         );
 
         String message = mapper.writeValueAsString(envelope);
-        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+        listener.consumeWagering(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
 
         Workflow saved = repository.findById(rollBetId).orElseThrow();
         assertThat(saved.workflowId()).isEqualTo(rollBetId);
@@ -72,8 +73,8 @@ class KafkaWorkflowListenerTest {
         UUID betId = UUID.randomUUID();
         String message = mapper.writeValueAsString(envelope(rollBetId, betId, EVENT_TYPE_ROLL_BET_PLACED));
 
-        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
-        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 1L, null, message));
+        listener.consumeWagering(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+        listener.consumeWagering(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 1L, null, message));
 
         assertThat(repository.storeSize()).isEqualTo(1);
         assertThat(publisher.publishedEvents()).hasSize(1);
@@ -91,7 +92,7 @@ class KafkaWorkflowListenerTest {
         UUID betId = UUID.randomUUID();
         String message = mapper.writeValueAsString(envelope(rollBetId, betId, EVENT_TYPE_ROLL_BET_PLACED_LEGACY));
 
-        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+        listener.consumeWagering(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
 
         Workflow saved = repository.findById(rollBetId).orElseThrow();
         assertThat(saved.workflowId()).isEqualTo(rollBetId);
@@ -109,10 +110,53 @@ class KafkaWorkflowListenerTest {
         UUID betId = UUID.randomUUID();
         String message = mapper.writeValueAsString(envelope(rollBetId, betId, "betting.bet.placed.v1"));
 
-        listener.consume(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+        listener.consumeWagering(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
 
         assertThat(repository.storeSize()).isZero();
         assertThat(publisher.publishedEvents()).isEmpty();
+    }
+
+    @Test
+    void consumesLegSettledFromSettlementTopicAndCompletesWorkflow() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        RecordingEventPublisher publisher = new RecordingEventPublisher();
+        WorkflowService workflowService = new WorkflowService(repository, publisher);
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+
+        UUID rollBetId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        String started = mapper.writeValueAsString(envelope(rollBetId, betId, EVENT_TYPE_ROLL_BET_PLACED));
+        listener.consumeWagering(started, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, started));
+
+        Map<String, Object> settledPayload = Map.of(
+                "workflowId", rollBetId.toString(),
+                "betId", betId.toString(),
+                "legNumber", 1,
+                "outcome", "WIN",
+                "finalLeg", true,
+                "carryForwardAmount", 10,
+                "payoutAmount", 12,
+                "currency", "SGD"
+        );
+        Map<String, Object> settledEnvelope = Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", EVENT_TYPE_LEG_SETTLED,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:05:00Z",
+                "producedAt", "2026-03-08T00:05:00Z",
+                "source", "settlement-service",
+                "correlationId", rollBetId.toString(),
+                "partitionKey", rollBetId.toString(),
+                "payload", settledPayload
+        );
+        String settled = mapper.writeValueAsString(settledEnvelope);
+        listener.consumeSettlement(settled, new ConsumerRecord<>(KafkaTopics.SETTLEMENT_EVENTS, 0, 0L, null, settled));
+
+        Workflow workflow = repository.findById(rollBetId).orElseThrow();
+        assertThat(workflow.status()).isEqualTo(WorkflowStatus.COMPLETED);
+        assertThat(workflow.currentLeg()).isEqualTo(1);
+        assertThat(publisher.publishedEvents()).hasSize(2);
     }
 
     private Map<String, Object> envelope(UUID rollBetId, UUID betId, String eventType) {

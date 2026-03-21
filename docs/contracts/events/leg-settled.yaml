@@ -1,6 +1,6 @@
 schema: LegSettled
 version: 1
-status: planned
+status: active
 description: >
   Emitted by Settlement Service when a single leg in a roll-bet workflow has been settled
   and downstream orchestration may continue asynchronously.
