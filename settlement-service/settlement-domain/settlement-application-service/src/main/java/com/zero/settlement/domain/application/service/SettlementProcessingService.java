@@ -1,6 +1,7 @@
 package com.zero.settlement.domain.application.service;
 
 import com.zero.common.domain.SelectionIndexResolver;
+import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetSettledData;
@@ -104,7 +105,10 @@ public class SettlementProcessingService {
                 stake,
                 betRegistered.currency(),
                 resolvePayoutChannel(null, betRegistered.accountId()),
-                resolveBettorFinality(null, betRegistered.accountId())
+                resolveBettorFinality(null, betRegistered.accountId()),
+                false,
+                null,
+                null
         );
         repository.saveBet(bet);
     }
@@ -115,6 +119,14 @@ public class SettlementProcessingService {
 
     public void recordBet(BetPlacedData betPlaced, String correlationId) {
         int selectionIndex = SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
+        boolean rollBet = betPlaced.selection() != null && betPlaced.selection().poolType() == BetPoolType.ROLL_WIN;
+        Integer legNumber = parsePositiveInt(betPlaced.selection() != null ? betPlaced.selection().metadata() : null,
+                "legNumber", "leg_number");
+        if (rollBet && legNumber == null) {
+            legNumber = 1;
+        }
+        Integer totalLegs = parsePositiveInt(betPlaced.selection() != null ? betPlaced.selection().metadata() : null,
+                "totalLegs", "total_legs");
 
         SettlementBet bet = new SettlementBet(
                 betPlaced.betId(),
@@ -126,7 +138,10 @@ public class SettlementProcessingService {
                 betPlaced.totalStake() == null ? BigDecimal.ZERO : betPlaced.totalStake(),
                 betPlaced.currency(),
                 resolvePayoutChannel(betPlaced.channel(), betPlaced.accountId()),
-                resolveBettorFinality(betPlaced.channel(), betPlaced.accountId())
+                resolveBettorFinality(betPlaced.channel(), betPlaced.accountId()),
+                rollBet,
+                legNumber,
+                totalLegs
         );
         repository.saveBet(bet);
     }
@@ -312,7 +327,7 @@ public class SettlementProcessingService {
                 envelopeBuilder.causationId(causationId);
             }
             EventEnvelope<BetSettledData> envelope = envelopeBuilder.build();
-            publishWalletInstructions(envelope);
+            publishWalletInstructions(envelope, bet, outcome);
             eventGateway.publishBetSettled(envelope);
             eventGateway.publishLegSettled(legSettledEnvelope(bet, dividend, outcome, currency, settledAt));
         }
@@ -323,20 +338,29 @@ public class SettlementProcessingService {
                                                              BetSettlementOutcome outcome,
                                                              String currency,
                                                              Instant settledAt) {
-        String workflowId = deterministicWorkflowId(bet.betId());
+        String workflowId = resolveWorkflowId(bet);
+        int legNumber = resolveLegNumber(bet);
+        boolean finalLeg = isFinalRollLeg(bet, legNumber, outcome);
+        BigDecimal payout = scaleMoney(outcome.payout());
+        BigDecimal refund = scaleMoney(outcome.refund());
+        BigDecimal carryForward = isIntermediateRollLeg(bet, legNumber, outcome)
+                ? payout.add(refund)
+                : BigDecimal.ZERO;
+        BigDecimal emittedPayout = isIntermediateRollLeg(bet, legNumber, outcome) ? BigDecimal.ZERO : payout;
+        BigDecimal emittedRefund = isIntermediateRollLeg(bet, legNumber, outcome) ? BigDecimal.ZERO : refund;
         LegSettledData payload = new LegSettledData(
                 workflowId,
                 bet.betId(),
                 bet.ticketId(),
                 bet.poolId(),
                 dividend.raceId(),
-                1,
+                legNumber,
                 legOutcome(outcome.status()),
-                BigDecimal.ZERO,
-                scaleMoney(outcome.payout()),
-                scaleMoney(outcome.refund()),
+                carryForward,
+                emittedPayout,
+                emittedRefund,
                 currency,
-                true,
+                finalLeg,
                 settledAt,
                 "derived-from-bet-settled"
         );
@@ -352,6 +376,13 @@ public class SettlementProcessingService {
                 .partitionKey(workflowId)
                 .producedAt(settledAt)
                 .build();
+    }
+
+    private String resolveWorkflowId(SettlementBet bet) {
+        if (bet != null && bet.correlationId() != null && !bet.correlationId().isBlank()) {
+            return bet.correlationId();
+        }
+        return deterministicWorkflowId(bet == null ? null : bet.betId());
     }
 
     private LegSettlementOutcome legOutcome(com.zero.common.domain.events.bets.BetSettlementStatus status) {
@@ -416,6 +447,69 @@ public class SettlementProcessingService {
         }
     }
 
+    private void publishWalletInstructions(EventEnvelope<BetSettledData> envelope,
+                                           SettlementBet bet,
+                                           BetSettlementOutcome outcome) {
+        if (isIntermediateRollLeg(bet, resolveLegNumber(bet), outcome)) {
+            return;
+        }
+        publishWalletInstructions(envelope);
+    }
+
+    private int resolveLegNumber(SettlementBet bet) {
+        if (bet.legNumber() != null && bet.legNumber() > 0) {
+            return bet.legNumber();
+        }
+        return 1;
+    }
+
+    private boolean isFinalRollLeg(SettlementBet bet, int legNumber, BetSettlementOutcome outcome) {
+        if (!bet.rollBet()) {
+            return false;
+        }
+        if (outcome.status() == com.zero.common.domain.events.bets.BetSettlementStatus.LOST) {
+            return true;
+        }
+        if (bet.totalLegs() == null) {
+            return false;
+        }
+        return legNumber >= bet.totalLegs();
+    }
+
+    private boolean isIntermediateRollLeg(SettlementBet bet, int legNumber, BetSettlementOutcome outcome) {
+        if (!bet.rollBet()) {
+            return false;
+        }
+        if (outcome.status() == com.zero.common.domain.events.bets.BetSettlementStatus.LOST) {
+            return false;
+        }
+        if (bet.totalLegs() == null) {
+            return false;
+        }
+        return legNumber < bet.totalLegs();
+    }
+
+    private Integer parsePositiveInt(Map<String, String> metadata, String... keys) {
+        if (metadata == null) {
+            return null;
+        }
+        for (String key : keys) {
+            String value = metadata.get(key);
+            if (value == null || value.isBlank()) {
+                continue;
+            }
+            try {
+                int parsed = Integer.parseInt(value);
+                if (parsed > 0) {
+                    return parsed;
+                }
+            } catch (NumberFormatException ignored) {
+                // Ignore malformed values and continue fallback resolution.
+            }
+        }
+        return null;
+    }
+
     private void publishBetAdjustment(SettledBetBasis basis,
                                       DividendDeclaredData dividend,
                                       int fromDividendVersion,
@@ -464,7 +558,10 @@ public class SettlementProcessingService {
                 scaleMoney(basis.stake()),
                 basis.currency(),
                 basis.payoutChannel(),
-                basis.bettorFinality()
+                basis.bettorFinality(),
+                false,
+                null,
+                null
         );
     }
 

@@ -63,6 +63,14 @@ public class KafkaWorkflowEventPublisher implements WorkflowEventPublisher {
             payload.put("fromLeg", roll.fromLeg());
             payload.put("toLeg", roll.toLeg());
             payload.put("stake", money(roll.stakeAmount(), roll.currency()));
+            payload.put("accountId", roll.accountId());
+            payload.put("channel", roll.channel());
+            payload.put("currency", roll.currency());
+            payload.put("poolId", roll.nextPoolId());
+            payload.put("selectionFormat", roll.selectionFormat());
+            payload.put("placeMasks", roll.placeMasks());
+            payload.put("lineCount", roll.lineCount());
+            payload.put("totalLegs", roll.totalLegs());
             return new OutboundMessage(
                     KafkaTopics.ORCHESTRATOR_EVENTS,
                     roll.workflowId().toString(),

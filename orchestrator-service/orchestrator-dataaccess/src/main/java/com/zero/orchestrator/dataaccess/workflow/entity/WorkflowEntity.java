@@ -41,6 +41,27 @@ public class WorkflowEntity {
     @Column(name = "FAILURE_REASON")
     private String failureReason;
 
+    @Column(name = "ACCOUNT_ID")
+    private String accountId;
+
+    @Column(name = "CHANNEL")
+    private String channel;
+
+    @Column(name = "SELECTION_FORMAT")
+    private String selectionFormat;
+
+    @Column(name = "PLACE_MASKS_JSON", columnDefinition = "TEXT")
+    private String placeMasksJson;
+
+    @Column(name = "LINE_COUNT")
+    private Integer lineCount;
+
+    @Column(name = "LEG_POOL_IDS_JSON", columnDefinition = "TEXT")
+    private String legPoolIdsJson;
+
+    @Column(name = "WORKFLOW_CURRENCY")
+    private String workflowCurrency;
+
     public UUID getWorkflowId() {
         return workflowId;
     }
@@ -103,5 +124,61 @@ public class WorkflowEntity {
 
     public void setFailureReason(String failureReason) {
         this.failureReason = failureReason;
+    }
+
+    public String getAccountId() {
+        return accountId;
+    }
+
+    public void setAccountId(String accountId) {
+        this.accountId = accountId;
+    }
+
+    public String getChannel() {
+        return channel;
+    }
+
+    public void setChannel(String channel) {
+        this.channel = channel;
+    }
+
+    public String getSelectionFormat() {
+        return selectionFormat;
+    }
+
+    public void setSelectionFormat(String selectionFormat) {
+        this.selectionFormat = selectionFormat;
+    }
+
+    public String getPlaceMasksJson() {
+        return placeMasksJson;
+    }
+
+    public void setPlaceMasksJson(String placeMasksJson) {
+        this.placeMasksJson = placeMasksJson;
+    }
+
+    public Integer getLineCount() {
+        return lineCount;
+    }
+
+    public void setLineCount(Integer lineCount) {
+        this.lineCount = lineCount;
+    }
+
+    public String getLegPoolIdsJson() {
+        return legPoolIdsJson;
+    }
+
+    public void setLegPoolIdsJson(String legPoolIdsJson) {
+        this.legPoolIdsJson = legPoolIdsJson;
+    }
+
+    public String getWorkflowCurrency() {
+        return workflowCurrency;
+    }
+
+    public void setWorkflowCurrency(String workflowCurrency) {
+        this.workflowCurrency = workflowCurrency;
     }
 }

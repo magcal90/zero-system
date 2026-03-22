@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -125,15 +126,27 @@ public class KafkaWorkflowListener {
         UUID workflowId = requiredUuid(payload, "rollBetId", "roll_bet_id");
         UUID betId = requiredUuid(payload, "betId", "bet_id");
         int totalLegs = legCount(payload.get("legs"), payload.get("totalLegs"));
+        Map<Integer, String> legPoolIds = legPoolIds(payload.get("legs"));
         BigDecimal initialStake = money(payload.getOrDefault("initialStake", payload.get("initial_stake")));
         String currency = currency(payload.getOrDefault("initialStake", payload.get("initial_stake")));
+        String accountId = string(payload.get("accountId"));
+        String channel = string(payload.get("channel"));
+        String selectionFormat = stringOrDefault(payload.get("selectionFormat"), "SIMPLE");
+        List<Long> placeMasks = placeMasks(payload.get("placeMasks"));
+        Integer lineCount = nullablePositiveInt(payload.get("lineCount"));
         StartWorkflowCommand command = new StartWorkflowCommand(
                 workflowId,
                 betId,
                 totalLegs,
                 occurredAt,
                 initialStake,
-                currency
+                currency,
+                accountId,
+                channel,
+                selectionFormat,
+                placeMasks,
+                lineCount,
+                legPoolIds
         );
         workflowService.startWorkflow(command);
     }
@@ -146,7 +159,7 @@ public class KafkaWorkflowListener {
         boolean finalLeg = bool(payload.getOrDefault("finalLeg", payload.get("final_leg")));
         BigDecimal carryForward = decimal(payload.getOrDefault("carryForwardAmount", payload.get("carryForwardStake")));
         BigDecimal finalPayout = decimal(payload.getOrDefault("payoutAmount", payload.get("finalPayoutAmount")));
-        String currency = string(payload.getOrDefault("currency", "SGD"));
+        String currency = stringOrDefault(payload.get("currency"), "SGD");
         LegSettledCommand command = new LegSettledCommand(
                 workflowId,
                 betId,
@@ -214,6 +227,63 @@ public class KafkaWorkflowListener {
         throw new IllegalArgumentException("Missing positive integer value for keys " + String.join(", ", keys));
     }
 
+    private Integer nullablePositiveInt(Object value) {
+        if (value instanceof Number number && number.intValue() > 0) {
+            return number.intValue();
+        }
+        if (value instanceof String str && !str.isBlank()) {
+            int parsed = Integer.parseInt(str);
+            return parsed > 0 ? parsed : null;
+        }
+        return null;
+    }
+
+    private Map<Integer, String> legPoolIds(Object legsValue) {
+        if (!(legsValue instanceof List<?> list) || list.isEmpty()) {
+            return Map.of();
+        }
+        Map<Integer, String> resolved = new HashMap<>();
+        for (Object item : list) {
+            if (!(item instanceof Map<?, ?> leg)) {
+                continue;
+            }
+            Object legNumberRaw = leg.get("legNumber");
+            if (legNumberRaw == null) {
+                legNumberRaw = leg.get("leg_number");
+            }
+            Object poolIdRaw = leg.get("poolId");
+            if (poolIdRaw == null) {
+                poolIdRaw = leg.get("pool_id");
+            }
+            Integer legNumber = nullablePositiveInt(legNumberRaw);
+            String poolId = string(poolIdRaw);
+            if (legNumber != null && poolId != null) {
+                resolved.put(legNumber, poolId);
+            }
+        }
+        return resolved;
+    }
+
+    private List<Long> placeMasks(Object value) {
+        if (!(value instanceof List<?> list)) {
+            return List.of();
+        }
+        return list.stream()
+                .map(this::longValue)
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    private Long longValue(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value instanceof String str && !str.isBlank()) {
+            return Long.decode(str.trim());
+        }
+        return null;
+    }
+
     private BigDecimal money(Object value) {
         if (value instanceof Number number) {
             return new BigDecimal(number.toString());
@@ -259,7 +329,15 @@ public class KafkaWorkflowListener {
         if (value instanceof String str && !str.isBlank()) {
             return str;
         }
-        return "SGD";
+        return null;
+    }
+
+    private String stringOrDefault(Object value, String fallback) {
+        String resolved = string(value);
+        if (resolved == null || resolved.isBlank()) {
+            return fallback;
+        }
+        return resolved;
     }
 
     private LegSettlementOutcome settlementOutcome(Object value) {

@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -27,6 +28,13 @@ public final class Workflow {
     private Instant createdAt;
     private Instant updatedAt;
     private String failureReason;
+    private String accountId;
+    private String channel;
+    private String selectionFormat;
+    private List<Long> placeMasks;
+    private Integer lineCount;
+    private Map<Integer, String> legPoolIds;
+    private String workflowCurrency;
 
     private final List<WorkflowDomainEvent> domainEvents = new ArrayList<>();
 
@@ -35,7 +43,14 @@ public final class Workflow {
                      int totalLegs,
                      WorkflowStatus status,
                      Instant createdAt,
-                     Instant updatedAt) {
+                     Instant updatedAt,
+                     String accountId,
+                     String channel,
+                     String selectionFormat,
+                     List<Long> placeMasks,
+                     Integer lineCount,
+                     Map<Integer, String> legPoolIds,
+                     String workflowCurrency) {
         this.workflowId = Objects.requireNonNull(workflowId, "workflowId must not be null");
         this.betId = Objects.requireNonNull(betId, "betId must not be null");
         if (totalLegs <= 0) {
@@ -46,13 +61,21 @@ public final class Workflow {
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
         this.currentLeg = 0;
+        this.accountId = accountId;
+        this.channel = channel;
+        this.selectionFormat = selectionFormat == null || selectionFormat.isBlank() ? "SIMPLE" : selectionFormat;
+        this.placeMasks = placeMasks == null ? List.of() : List.copyOf(placeMasks);
+        this.lineCount = lineCount;
+        this.legPoolIds = legPoolIds == null ? Map.of() : Map.copyOf(legPoolIds);
+        this.workflowCurrency = workflowCurrency == null || workflowCurrency.isBlank() ? "SGD" : workflowCurrency;
     }
 
     public static Workflow start(UUID workflowId,
                                  UUID betId,
                                  int totalLegs,
                                  Instant createdAt) {
-        return start(workflowId, betId, totalLegs, createdAt, BigDecimal.ZERO, "SGD");
+        return start(workflowId, betId, totalLegs, createdAt, BigDecimal.ZERO, "SGD",
+                null, null, "SIMPLE", List.of(), null, Map.of());
     }
 
     public static Workflow start(UUID workflowId,
@@ -61,7 +84,37 @@ public final class Workflow {
                                  Instant createdAt,
                                  BigDecimal initialStakeAmount,
                                  String currency) {
-        Workflow workflow = new Workflow(workflowId, betId, totalLegs, WorkflowStatus.IN_PROGRESS, createdAt, createdAt);
+        return start(workflowId, betId, totalLegs, createdAt, initialStakeAmount, currency,
+                null, null, "SIMPLE", List.of(), null, Map.of());
+    }
+
+    public static Workflow start(UUID workflowId,
+                                 UUID betId,
+                                 int totalLegs,
+                                 Instant createdAt,
+                                 BigDecimal initialStakeAmount,
+                                 String currency,
+                                 String accountId,
+                                 String channel,
+                                 String selectionFormat,
+                                 List<Long> placeMasks,
+                                 Integer lineCount,
+                                 Map<Integer, String> legPoolIds) {
+        Workflow workflow = new Workflow(
+                workflowId,
+                betId,
+                totalLegs,
+                WorkflowStatus.IN_PROGRESS,
+                createdAt,
+                createdAt,
+                accountId,
+                channel,
+                selectionFormat,
+                placeMasks,
+                lineCount,
+                legPoolIds,
+                currency
+        );
         WorkflowDomainEvent event = new RollBetContinuedEvent(
                 UUID.randomUUID(),
                 workflowId,
@@ -70,6 +123,13 @@ public final class Workflow {
                 1,
                 sanitizeAmount(initialStakeAmount),
                 sanitizeCurrency(currency),
+                accountId,
+                channel,
+                legPoolIds == null ? null : legPoolIds.get(1),
+                selectionFormat,
+                placeMasks,
+                lineCount,
+                totalLegs,
                 createdAt
         );
         workflow.domainEvents.add(event);
@@ -108,6 +168,34 @@ public final class Workflow {
         return failureReason;
     }
 
+    public String accountId() {
+        return accountId;
+    }
+
+    public String channel() {
+        return channel;
+    }
+
+    public String selectionFormat() {
+        return selectionFormat;
+    }
+
+    public List<Long> placeMasks() {
+        return placeMasks;
+    }
+
+    public Integer lineCount() {
+        return lineCount;
+    }
+
+    public Map<Integer, String> legPoolIds() {
+        return legPoolIds;
+    }
+
+    public String workflowCurrency() {
+        return workflowCurrency;
+    }
+
     public void recordLegSettled(int legNumber,
                                  LegSettlementOutcome outcome,
                                  boolean finalLeg,
@@ -135,7 +223,7 @@ public final class Workflow {
         int previousLeg = currentLeg;
         currentLeg = legNumber;
         updatedAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
-        boolean shouldComplete = finalLeg
+        boolean shouldComplete = (finalLeg && currentLeg >= totalLegs)
                 || outcome == LegSettlementOutcome.LOSS
                 || currentLeg >= totalLegs;
         String resolvedCurrency = sanitizeCurrency(currency);
@@ -157,14 +245,22 @@ public final class Workflow {
             return;
         }
         status = WorkflowStatus.WAITING_NEXT_LEG;
+        int nextLeg = currentLeg + 1;
         domainEvents.add(new RollBetContinuedEvent(
                 UUID.randomUUID(),
                 workflowId,
                 betId,
                 previousLeg,
-                currentLeg + 1,
+                nextLeg,
                 sanitizeAmount(carryForwardStake),
-                resolvedCurrency,
+                workflowCurrency,
+                accountId,
+                channel,
+                legPoolIds.get(nextLeg),
+                selectionFormat,
+                placeMasks,
+                lineCount,
+                totalLegs,
                 occurredAt
         ));
     }
@@ -207,7 +303,40 @@ public final class Workflow {
                                    Instant createdAt,
                                    Instant updatedAt,
                                    String failureReason) {
-        Workflow workflow = new Workflow(workflowId, betId, totalLegs, status, createdAt, updatedAt);
+        return restore(workflowId, betId, totalLegs, currentLeg, status, createdAt, updatedAt, failureReason,
+                null, null, "SIMPLE", List.of(), null, Map.of(), "SGD");
+    }
+
+    public static Workflow restore(UUID workflowId,
+                                   UUID betId,
+                                   int totalLegs,
+                                   int currentLeg,
+                                   WorkflowStatus status,
+                                   Instant createdAt,
+                                   Instant updatedAt,
+                                   String failureReason,
+                                   String accountId,
+                                   String channel,
+                                   String selectionFormat,
+                                   List<Long> placeMasks,
+                                   Integer lineCount,
+                                   Map<Integer, String> legPoolIds,
+                                   String workflowCurrency) {
+        Workflow workflow = new Workflow(
+                workflowId,
+                betId,
+                totalLegs,
+                status,
+                createdAt,
+                updatedAt,
+                accountId,
+                channel,
+                selectionFormat,
+                placeMasks,
+                lineCount,
+                legPoolIds,
+                workflowCurrency
+        );
         workflow.currentLeg = currentLeg;
         workflow.failureReason = failureReason;
         return workflow;

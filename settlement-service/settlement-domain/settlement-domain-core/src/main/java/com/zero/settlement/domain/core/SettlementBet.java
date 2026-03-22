@@ -15,7 +15,10 @@ public record SettlementBet(String betId,
                             BigDecimal stake,
                             String currency,
                             String payoutChannel,
-                            String bettorFinality) {
+                            String bettorFinality,
+                            boolean rollBet,
+                            Integer legNumber,
+                            Integer totalLegs) {
 
     public SettlementBet {
         Objects.requireNonNull(betId, "betId");
@@ -26,6 +29,15 @@ public record SettlementBet(String betId,
         }
         if (currency != null && currency.length() != 3) {
             throw new IllegalArgumentException("currency must be a 3-letter ISO code when provided");
+        }
+        if (legNumber != null && legNumber < 1) {
+            throw new IllegalArgumentException("legNumber must be >= 1 when provided");
+        }
+        if (totalLegs != null && totalLegs < 1) {
+            throw new IllegalArgumentException("totalLegs must be >= 1 when provided");
+        }
+        if (legNumber != null && totalLegs != null && legNumber > totalLegs) {
+            throw new IllegalArgumentException("legNumber must be <= totalLegs when both are provided");
         }
     }
 }

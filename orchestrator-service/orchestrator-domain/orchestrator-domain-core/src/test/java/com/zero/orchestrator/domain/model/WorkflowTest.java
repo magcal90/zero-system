@@ -57,4 +57,18 @@ class WorkflowTest {
                 .first()
                 .isInstanceOf(WorkflowCompletedEvent.class);
     }
+
+    @Test
+    void prematureFinalLegFlagDoesNotCompleteBeforeLastLeg() {
+        Workflow workflow = Workflow.start(UUID.randomUUID(), UUID.randomUUID(), 3, Instant.parse("2025-02-01T00:00:00Z"));
+        workflow.pullDomainEvents();
+
+        workflow.recordLegSettled(1, LegSettlementOutcome.WIN, true, Instant.parse("2025-02-01T00:10:00Z"));
+
+        assertThat(workflow.status()).isEqualTo(WorkflowStatus.WAITING_NEXT_LEG);
+        assertThat(workflow.pullDomainEvents())
+                .hasSize(1)
+                .first()
+                .isInstanceOf(RollBetContinuedEvent.class);
+    }
 }

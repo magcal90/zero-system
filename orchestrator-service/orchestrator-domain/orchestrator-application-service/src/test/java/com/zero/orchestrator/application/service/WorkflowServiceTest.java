@@ -45,8 +45,10 @@ class WorkflowServiceTest {
         assertThat(publisher.events).isNotEmpty();
         publisher.events.clear();
 
-        service.recordLegSettled(new LegSettledCommand(workflowId, betId, 1, LegSettlementOutcome.WIN, false, Instant.parse("2025-02-01T00:10:00Z")));
+        service.recordLegSettled(new LegSettledCommand(workflowId, betId, 1, LegSettlementOutcome.WIN, true, Instant.parse("2025-02-01T00:10:00Z")));
         assertThat(publisher.events).hasSize(1);
+        Workflow inProgress = repository.store.get(workflowId);
+        assertThat(inProgress.status()).isEqualTo(WorkflowStatus.WAITING_NEXT_LEG);
 
         service.recordLegSettled(new LegSettledCommand(workflowId, betId, 2, LegSettlementOutcome.WIN, true, Instant.parse("2025-02-01T00:20:00Z")));
         Workflow workflow = repository.store.get(workflowId);

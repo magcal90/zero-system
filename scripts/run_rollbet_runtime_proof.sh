@@ -10,6 +10,8 @@ cd "${ROOT_DIR}"
 
 EVENT_LOG="/tmp/rollbet-orchestrator-events.log"
 WORKFLOW_JSON="/tmp/rollbet-workflow.json"
+WAGERING_EVENT_LOG="/tmp/rollbet-wagering-events.log"
+POOL_COMMAND_LOG="/tmp/rollbet-pool-commands.log"
 
 log() {
   printf '[ROLLBET-RUNTIME] %s\n' "$*"
@@ -41,18 +43,68 @@ wait_for_http() {
   return 1
 }
 
+wait_for_postgres() {
+  local deadline
+  deadline="$(deadline_after "${BOOT_WAIT_SECONDS}")"
+  while (( "$(date +%s)" < deadline )); do
+    if in_postgres pg_isready -U postgres -d postgres >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+wait_for_workflow() {
+  local workflow_id="$1"
+  local deadline
+  deadline="$(deadline_after "${MAX_WAIT_SECONDS}")"
+  while (( "$(date +%s)" < deadline )); do
+    if curl -fsS "${WORKFLOW_API_URL}/api/v1/workflows/${workflow_id}" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
 cleanup() { :; }
 trap cleanup EXIT
 
-log "Starting prerequisite infrastructure and orchestrator runtime"
-docker compose up -d --build postgres kafka orchestrator-service >/dev/null
+log "Starting prerequisite infrastructure"
+docker compose up -d --build postgres kafka >/dev/null
+
+if ! wait_for_postgres; then
+  log "Postgres did not become ready in time"
+  docker compose logs --tail=120 postgres || true
+  exit 1
+fi
 
 log "Ensuring orchestrator DB role/database"
-in_postgres psql -U postgres -d postgres -c "CREATE ROLE orchestrator LOGIN PASSWORD 'orchestrator';" >/dev/null 2>&1 || true
-in_postgres psql -U postgres -d postgres -c "CREATE DATABASE orchestrator OWNER orchestrator;" >/dev/null 2>&1 || true
+if ! in_postgres psql -U postgres -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'orchestrator'" | grep -q 1; then
+  in_postgres psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c \
+    "CREATE ROLE orchestrator LOGIN PASSWORD 'orchestrator';" >/dev/null
+fi
+if ! in_postgres psql -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'orchestrator'" | grep -q 1; then
+  in_postgres psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c \
+    "CREATE DATABASE orchestrator OWNER orchestrator;" >/dev/null
+fi
+
+log "Ensuring wagering DB role/database"
+if ! in_postgres psql -U postgres -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'wagering'" | grep -q 1; then
+  in_postgres psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c \
+    "CREATE ROLE wagering LOGIN PASSWORD 'password';" >/dev/null
+fi
+if ! in_postgres psql -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'wagering'" | grep -q 1; then
+  in_postgres psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c \
+    "CREATE DATABASE wagering OWNER wagering;" >/dev/null
+fi
+
+log "Starting orchestrator runtime"
+docker compose up -d --build orchestrator-service wagering-service >/dev/null
 
 log "Ensuring required topics"
-for topic in zero.wagering.evt.v1 zero.settlement.evt.v1 zero.orchestrator.evt.v1; do
+for topic in zero.wagering.evt.v1 zero.settlement.evt.v1 zero.orchestrator.evt.v1 zero.pool.cmd.v1; do
   in_kafka /opt/kafka/bin/kafka-topics.sh \
     --bootstrap-server kafka:9092 \
     --create --if-not-exists \
@@ -67,30 +119,49 @@ if ! wait_for_http "${WORKFLOW_API_URL}/actuator/health"; then
   exit 1
 fi
 
+if ! wait_for_http "http://localhost:8081/actuator/health"; then
+  log "Wagering health endpoint did not become ready in time"
+  docker compose logs --tail=120 wagering-service || true
+  exit 1
+fi
+
 workflow_id="$(cat /proc/sys/kernel/random/uuid)"
 bet_id="bet-roll-runtime-1"
 occurred_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+pool_leg_1="pool-roll-runtime-1"
+pool_leg_2="pool-roll-runtime-2"
+account_id="account-roll-runtime-1"
+channel="WEB"
+currency="HKD"
 
 roll_bet_placed_json="$(cat <<JSON
-{"eventId":"$(cat /proc/sys/kernel/random/uuid)","eventType":"roll-bet.placed.v1","eventVersion":"v1","occurredAt":"${occurred_at}","producedAt":"${occurred_at}","source":"wagering-service","correlationId":"${workflow_id}","partitionKey":"${workflow_id}","payload":{"rollBetId":"${workflow_id}","betId":"${bet_id}","totalLegs":1,"legs":[{"legNumber":1}],"initialStake":{"units":10,"nanos":0,"currencyCode":"HKD"}}}
+{"eventId":"$(cat /proc/sys/kernel/random/uuid)","eventType":"roll-bet.placed.v1","eventVersion":"v1","occurredAt":"${occurred_at}","producedAt":"${occurred_at}","source":"wagering-service","correlationId":"${workflow_id}","partitionKey":"${workflow_id}","payload":{"rollBetId":"${workflow_id}","betId":"${bet_id}","accountId":"${account_id}","channel":"${channel}","currency":"${currency}","selectionFormat":"SIMPLE","placeMasks":[1],"lineCount":1,"totalLegs":2,"legs":[{"legNumber":1,"poolId":"${pool_leg_1}"},{"legNumber":2,"poolId":"${pool_leg_2}"}],"initialStake":{"units":10,"nanos":0,"currencyCode":"${currency}"}}}
 JSON
 )"
 
 leg_settled_json="$(cat <<JSON
-{"eventId":"$(cat /proc/sys/kernel/random/uuid)","eventType":"leg.settled.v1","eventVersion":"v1","occurredAt":"${occurred_at}","producedAt":"${occurred_at}","source":"settlement-service","correlationId":"${workflow_id}","partitionKey":"${workflow_id}","payload":{"workflowId":"${workflow_id}","betId":"${bet_id}","ticketId":"ticket-roll-runtime-1","poolId":"pool-roll-runtime-1","raceId":"race-roll-runtime-1","legNumber":1,"outcome":"WIN","carryForwardAmount":10.0,"payoutAmount":12.0,"refundAmount":0.0,"currency":"HKD","finalLeg":true,"settledAt":"${occurred_at}","remarks":"runtime-proof"}}
+{"eventId":"$(cat /proc/sys/kernel/random/uuid)","eventType":"leg.settled.v1","eventVersion":"v1","occurredAt":"${occurred_at}","producedAt":"${occurred_at}","source":"settlement-service","correlationId":"${workflow_id}","partitionKey":"${workflow_id}","payload":{"workflowId":"${workflow_id}","betId":"${bet_id}","ticketId":"ticket-roll-runtime-1","poolId":"${pool_leg_1}","raceId":"race-roll-runtime-1","legNumber":1,"outcome":"WIN","carryForwardAmount":10.0,"payoutAmount":0.0,"refundAmount":0.0,"currency":"${currency}","finalLeg":false,"settledAt":"${occurred_at}","remarks":"runtime-proof"}}
 JSON
 )"
 
 log "Publishing roll-bet.placed.v1"
-printf '%s\n' "${roll_bet_placed_json}" | in_kafka /opt/kafka/bin/kafka-console-producer.sh \
+printf '%s\n' "${workflow_id}:${roll_bet_placed_json}" | in_kafka /opt/kafka/bin/kafka-console-producer.sh \
   --bootstrap-server kafka:9092 \
+  --property parse.key=true \
+  --property key.separator=: \
   --topic zero.wagering.evt.v1 >/dev/null
 
-sleep 2
+if ! wait_for_workflow "${workflow_id}"; then
+  log "Workflow ${workflow_id} was not created in time after roll-bet.placed"
+  docker compose logs --tail=120 orchestrator-service || true
+  exit 1
+fi
 
 log "Publishing leg.settled.v1"
-printf '%s\n' "${leg_settled_json}" | in_kafka /opt/kafka/bin/kafka-console-producer.sh \
+printf '%s\n' "${workflow_id}:${leg_settled_json}" | in_kafka /opt/kafka/bin/kafka-console-producer.sh \
   --bootstrap-server kafka:9092 \
+  --property parse.key=true \
+  --property key.separator=: \
   --topic zero.settlement.evt.v1 >/dev/null
 
 sleep 3
@@ -108,8 +179,8 @@ if ! grep -q '"eventType":"roll-bet.continued.v1"' "${EVENT_LOG}"; then
   exit 1
 fi
 
-if ! grep -q '"eventType":"roll-bet.completed.v1"' "${EVENT_LOG}"; then
-  log "Missing roll-bet.completed.v1 in ${EVENT_LOG}"
+if ! grep "\"rollBetId\":\"${workflow_id}\"" "${EVENT_LOG}" | grep -q "\"toLeg\":2"; then
+  log "Missing continued event for toLeg=2 in ${EVENT_LOG}"
   exit 1
 fi
 
@@ -118,14 +189,67 @@ if ! grep -q "\"rollBetId\":\"${workflow_id}\"" "${EVENT_LOG}"; then
   exit 1
 fi
 
+log "Collecting wagering events"
+in_kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server kafka:9092 \
+  --topic zero.wagering.evt.v1 \
+  --from-beginning \
+  --timeout-ms 10000 \
+  --max-messages 200 >"${WAGERING_EVENT_LOG}" || true
+
+if ! grep -q '"eventType":"betting.bet.placed.v1"' "${WAGERING_EVENT_LOG}"; then
+  log "Missing betting.bet.placed.v1 in ${WAGERING_EVENT_LOG}"
+  exit 1
+fi
+
+if ! grep -q "\"correlationId\":\"${workflow_id}\"" "${WAGERING_EVENT_LOG}"; then
+  log "Missing workflow correlation in wagering events"
+  exit 1
+fi
+
+if ! grep -q "\"poolId\":\"${pool_leg_2}\"" "${WAGERING_EVENT_LOG}"; then
+  log "Missing next-leg poolId ${pool_leg_2} in wagering events"
+  exit 1
+fi
+
+if ! grep -q '"legNumber":"2"' "${WAGERING_EVENT_LOG}"; then
+  log "Missing legNumber=2 metadata in wagering events"
+  exit 1
+fi
+
+log "Collecting pool command events"
+in_kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server kafka:9092 \
+  --topic zero.pool.cmd.v1 \
+  --from-beginning \
+  --timeout-ms 10000 \
+  --max-messages 200 >"${POOL_COMMAND_LOG}" || true
+
+if ! grep -q '"eventType":"pool.register.requested.v1"' "${POOL_COMMAND_LOG}"; then
+  log "Missing pool.register.requested.v1 in ${POOL_COMMAND_LOG}"
+  exit 1
+fi
+
+if ! grep -q "\"correlationId\":\"${workflow_id}\"" "${POOL_COMMAND_LOG}"; then
+  log "Missing workflow correlation in pool commands"
+  exit 1
+fi
+
+if ! grep -q "\"poolId\":\"${pool_leg_2}\"" "${POOL_COMMAND_LOG}"; then
+  log "Missing next-leg poolId ${pool_leg_2} in pool commands"
+  exit 1
+fi
+
 log "Querying workflow status"
 curl -fsS "${WORKFLOW_API_URL}/api/v1/workflows/${workflow_id}" >"${WORKFLOW_JSON}"
-if ! grep -q '"status":"COMPLETED"' "${WORKFLOW_JSON}"; then
-  log "Workflow did not reach COMPLETED state: $(cat "${WORKFLOW_JSON}")"
+if ! grep -q '"status":"WAITING_NEXT_LEG"' "${WORKFLOW_JSON}"; then
+  log "Workflow did not reach WAITING_NEXT_LEG state: $(cat "${WORKFLOW_JSON}")"
   exit 1
 fi
 
 log "SUCCESS"
 log "workflowId=${workflow_id}"
 log "events=${EVENT_LOG}"
+log "wageringEvents=${WAGERING_EVENT_LOG}"
+log "poolCommands=${POOL_COMMAND_LOG}"
 log "workflow=${WORKFLOW_JSON}"
