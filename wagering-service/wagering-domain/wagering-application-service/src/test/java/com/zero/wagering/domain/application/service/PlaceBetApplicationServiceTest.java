@@ -188,10 +188,13 @@ class PlaceBetApplicationServiceTest {
 
         assertEquals(TicketStatus.PENDING, result.status());
         assertEquals(1, eventGateway.rollBetPlacedEvents.size());
+        assertEquals(1, eventGateway.poolRegisterRequestedEvents.size());
         EventEnvelope<Map<String, Object>> rollBetEnvelope = eventGateway.rollBetPlacedEvents.getFirst();
+        EventEnvelope<PoolRegistrationRequestedData> poolRegistrationEnvelope = eventGateway.poolRegisterRequestedEvents.getFirst();
         assertEquals("roll-bet.placed.v1", rollBetEnvelope.eventType());
         assertEquals("corr-roll", rollBetEnvelope.correlationId());
         assertNotNull(rollBetEnvelope.payload().get("rollBetId"));
+        assertEquals(rollBetEnvelope.payload().get("rollBetId"), poolRegistrationEnvelope.correlationId());
         assertEquals("bet-roll-1", rollBetEnvelope.payload().get("betId"));
         assertEquals(3, rollBetEnvelope.payload().get("totalLegs"));
     }

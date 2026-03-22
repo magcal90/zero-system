@@ -64,7 +64,10 @@ class JpaSettlementRepositoryTest {
                 new BigDecimal("10.00"),
                 "HKD",
                 "WALLET_ACCOUNT",
-                "RECTIFIABLE"
+                "RECTIFIABLE",
+                false,
+                null,
+                null
         );
         repository.saveBet(bet);
 

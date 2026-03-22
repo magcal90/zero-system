@@ -117,7 +117,7 @@ class KafkaWorkflowListenerTest {
     }
 
     @Test
-    void consumesLegSettledFromSettlementTopicAndCompletesWorkflow() throws Exception {
+    void consumesLegSettledFromSettlementTopicAndIgnoresPrematureFinalLegFlag() throws Exception {
         InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
         RecordingEventPublisher publisher = new RecordingEventPublisher();
         WorkflowService workflowService = new WorkflowService(repository, publisher);
@@ -154,9 +154,37 @@ class KafkaWorkflowListenerTest {
         listener.consumeSettlement(settled, new ConsumerRecord<>(KafkaTopics.SETTLEMENT_EVENTS, 0, 0L, null, settled));
 
         Workflow workflow = repository.findById(rollBetId).orElseThrow();
-        assertThat(workflow.status()).isEqualTo(WorkflowStatus.COMPLETED);
+        assertThat(workflow.status()).isEqualTo(WorkflowStatus.WAITING_NEXT_LEG);
         assertThat(workflow.currentLeg()).isEqualTo(1);
-        assertThat(publisher.publishedEvents()).hasSize(2);
+
+        Map<String, Object> settledPayload2 = Map.of(
+                "workflowId", rollBetId.toString(),
+                "betId", betId.toString(),
+                "legNumber", 2,
+                "outcome", "WIN",
+                "finalLeg", true,
+                "carryForwardAmount", 10,
+                "payoutAmount", 12,
+                "currency", "SGD"
+        );
+        Map<String, Object> settledEnvelope2 = Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", EVENT_TYPE_LEG_SETTLED,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:06:00Z",
+                "producedAt", "2026-03-08T00:06:00Z",
+                "source", "settlement-service",
+                "correlationId", rollBetId.toString(),
+                "partitionKey", rollBetId.toString(),
+                "payload", settledPayload2
+        );
+        String settled2 = mapper.writeValueAsString(settledEnvelope2);
+        listener.consumeSettlement(settled2, new ConsumerRecord<>(KafkaTopics.SETTLEMENT_EVENTS, 0, 1L, null, settled2));
+
+        Workflow completed = repository.findById(rollBetId).orElseThrow();
+        assertThat(completed.status()).isEqualTo(WorkflowStatus.COMPLETED);
+        assertThat(completed.currentLeg()).isEqualTo(2);
+        assertThat(publisher.publishedEvents()).hasSize(3);
     }
 
     private Map<String, Object> envelope(UUID rollBetId, UUID betId, String eventType) {

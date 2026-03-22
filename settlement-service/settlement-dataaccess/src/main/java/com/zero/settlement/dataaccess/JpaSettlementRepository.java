@@ -35,6 +35,9 @@ class JpaSettlementRepository implements SettlementRepository {
                 bet.correlationId(),
                 bet.payoutChannel(),
                 bet.bettorFinality(),
+                bet.rollBet(),
+                bet.legNumber(),
+                bet.totalLegs(),
                 bet.poolId(),
                 bet.selectionIndex(),
                 bet.stake().setScale(2, RoundingMode.HALF_UP),
@@ -129,7 +132,10 @@ class JpaSettlementRepository implements SettlementRepository {
                 entity.getStake(),
                 entity.getCurrency(),
                 entity.getPayoutChannel(),
-                entity.getBettorFinality()
+                entity.getBettorFinality(),
+                entity.isRollBet(),
+                entity.getLegNumber(),
+                entity.getTotalLegs()
         );
     }
 

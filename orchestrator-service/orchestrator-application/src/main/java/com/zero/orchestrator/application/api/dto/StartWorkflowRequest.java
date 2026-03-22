@@ -22,6 +22,19 @@ public record StartWorkflowRequest(@NotNull UUID workflowId,
     }
 
     public StartWorkflowCommand toCommand() {
-        return new StartWorkflowCommand(workflowId, betId, totalLegs, occurredAt, initialStakeAmount, currency);
+        return new StartWorkflowCommand(
+                workflowId,
+                betId,
+                totalLegs,
+                occurredAt,
+                initialStakeAmount,
+                currency,
+                null,
+                null,
+                null,
+                java.util.List.of(),
+                null,
+                java.util.Map.of()
+        );
     }
 }

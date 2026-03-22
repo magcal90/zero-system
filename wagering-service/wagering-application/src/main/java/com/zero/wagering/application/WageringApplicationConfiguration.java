@@ -7,6 +7,7 @@ import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
 import com.zero.wagering.domain.application.service.PoolAvailabilityService;
 import com.zero.wagering.domain.application.service.IdempotencyRecordRepository;
+import com.zero.wagering.domain.application.service.RollBetReinvestmentService;
 import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.WageringEventGateway;
 import com.zero.wagering.domain.core.BetPlacementService;
@@ -45,6 +46,12 @@ public class WageringApplicationConfiguration {
     @Bean
     public BetCombinationCalculator betCombinationCalculator() {
         return new BetCombinationCalculator();
+    }
+
+    @Bean
+    public RollBetReinvestmentService rollBetReinvestmentService(WageringEventGateway eventGateway,
+                                                                 Clock wageringClock) {
+        return new RollBetReinvestmentService(eventGateway, wageringClock);
     }
 
     @Bean

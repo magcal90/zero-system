@@ -19,6 +19,9 @@ class BetEntity {
     private String correlationId;
     private String payoutChannel;
     private String bettorFinality;
+    private boolean rollBet;
+    private Integer legNumber;
+    private Integer totalLegs;
 
     @Column(nullable = false)
     private String poolId;
@@ -41,6 +44,9 @@ class BetEntity {
               String correlationId,
               String payoutChannel,
               String bettorFinality,
+              boolean rollBet,
+              Integer legNumber,
+              Integer totalLegs,
               String poolId,
               int selectionIndex,
               BigDecimal stake,
@@ -51,6 +57,9 @@ class BetEntity {
         this.correlationId = correlationId;
         this.payoutChannel = payoutChannel;
         this.bettorFinality = bettorFinality;
+        this.rollBet = rollBet;
+        this.legNumber = legNumber;
+        this.totalLegs = totalLegs;
         this.poolId = poolId;
         this.selectionIndex = selectionIndex;
         this.stake = stake;
@@ -79,6 +88,18 @@ class BetEntity {
 
     String getBettorFinality() {
         return bettorFinality;
+    }
+
+    boolean isRollBet() {
+        return rollBet;
+    }
+
+    Integer getLegNumber() {
+        return legNumber;
+    }
+
+    Integer getTotalLegs() {
+        return totalLegs;
     }
 
     String getPoolId() {

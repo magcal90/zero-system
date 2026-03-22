@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -671,15 +672,24 @@ public class PlaceBetApplicationService {
 
         int totalLegs = resolveTotalLegs(selection);
         UUID rollBetId = resolveRollBetId(selection.metadata(), saga.correlationId(), bet.betId());
-        Map<String, Object> payload = Map.of(
-                "rollBetId", rollBetId.toString(),
-                "betId", bet.betId(),
-                "totalLegs", totalLegs,
-                "legs", IntStream.rangeClosed(1, totalLegs)
-                        .mapToObj(leg -> Map.<String, Object>of("legNumber", leg))
-                        .toList(),
-                "initialStake", money(bet.totalStake(), saga.currency())
-        );
+        Map<Integer, String> legPools = resolveRollLegPools(selection.metadata(), bet.poolId(), totalLegs);
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("rollBetId", rollBetId.toString());
+        payload.put("betId", bet.betId());
+        payload.put("accountId", bet.accountId());
+        payload.put("channel", saga.channel());
+        payload.put("currency", saga.currency());
+        payload.put("selectionFormat", selection.selectionFormat().name());
+        payload.put("placeMasks", selection.placeMasks());
+        payload.put("lineCount", selection.lineCount());
+        payload.put("totalLegs", totalLegs);
+        payload.put("legs", IntStream.rangeClosed(1, totalLegs)
+                .mapToObj(leg -> Map.<String, Object>of(
+                        "legNumber", leg,
+                        "poolId", legPools.getOrDefault(leg, bet.poolId())
+                ))
+                .toList());
+        payload.put("initialStake", money(bet.totalStake(), saga.currency()));
         EventEnvelope<Map<String, Object>> envelope = new EventEnvelope<>(
                 UUID.randomUUID().toString(),
                 EVENT_TYPE_ROLL_BET_PLACED,
@@ -742,6 +752,18 @@ public class PlaceBetApplicationService {
         return null;
     }
 
+    private Map<Integer, String> resolveRollLegPools(Map<String, String> metadata, String firstPoolId, int totalLegs) {
+        Map<Integer, String> pools = new HashMap<>();
+        pools.put(1, firstPoolId);
+        for (int leg = 2; leg <= totalLegs; leg++) {
+            String keyA = "leg" + leg + "PoolId";
+            String keyB = "leg_" + leg + "_pool_id";
+            String poolId = metadata == null ? null : firstNonBlank(metadata.get(keyA), metadata.get(keyB));
+            pools.put(leg, poolId == null ? firstPoolId : poolId);
+        }
+        return pools;
+    }
+
     private String firstNonBlank(String... candidates) {
         for (String candidate : candidates) {
             if (candidate != null && !candidate.isBlank()) {
@@ -764,6 +786,7 @@ public class PlaceBetApplicationService {
     private void publishPoolRegisterRequested(BetPlacementSaga saga,
                                               Bet bet,
                                               Instant occurredAt) {
+        String eventCorrelationId = resolvePoolRegistrationCorrelationId(saga, bet);
         PoolRegistrationRequestedData payload = new PoolRegistrationRequestedData(
                 saga.ticketId(),
                 bet.betId(),
@@ -786,12 +809,27 @@ public class PlaceBetApplicationService {
                 EVENT_TYPE_POOL_REGISTER_REQUESTED,
                 EVENT_VERSION,
                 occurredAt,
-                saga.correlationId(),
+                eventCorrelationId,
                 EVENT_SOURCE,
                 payload
         );
 
         eventGateway.publishPoolRegistrationRequested(envelope);
+    }
+
+    private String resolvePoolRegistrationCorrelationId(BetPlacementSaga saga, Bet bet) {
+        if (!isRollBet(bet) || bet.selections().isEmpty()) {
+            return saga.correlationId();
+        }
+        BetSelectionDescriptor selection = saga.betDescriptors().stream()
+                .filter(descriptor -> descriptor.betId().equals(bet.betId()))
+                .map(BetDescriptor::selection)
+                .findFirst()
+                .orElse(null);
+        if (selection == null) {
+            return saga.correlationId();
+        }
+        return resolveRollBetId(selection.metadata(), saga.correlationId(), bet.betId()).toString();
     }
 
     private void publishTicketIssued(WageringTicket ticket,

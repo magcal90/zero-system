@@ -2,6 +2,9 @@ package com.zero.orchestrator.application.port.in.command;
 
 import java.time.Instant;
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.Collections;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -10,12 +13,18 @@ public record StartWorkflowCommand(UUID workflowId,
                                    int totalLegs,
                                    Instant occurredAt,
                                    BigDecimal initialStakeAmount,
-                                   String currency) {
+                                   String currency,
+                                   String accountId,
+                                   String channel,
+                                   String selectionFormat,
+                                   List<Long> placeMasks,
+                                   Integer lineCount,
+                                   Map<Integer, String> legPoolIds) {
     public StartWorkflowCommand(UUID workflowId,
                                 UUID betId,
                                 int totalLegs,
                                 Instant occurredAt) {
-        this(workflowId, betId, totalLegs, occurredAt, BigDecimal.ZERO, "SGD");
+        this(workflowId, betId, totalLegs, occurredAt, BigDecimal.ZERO, "SGD", null, null, null, List.of(), null, Map.of());
     }
 
     public StartWorkflowCommand {
@@ -29,5 +38,8 @@ public record StartWorkflowCommand(UUID workflowId,
                 ? BigDecimal.ZERO
                 : initialStakeAmount;
         currency = (currency == null || currency.isBlank()) ? "SGD" : currency;
+        selectionFormat = (selectionFormat == null || selectionFormat.isBlank()) ? "SIMPLE" : selectionFormat;
+        placeMasks = placeMasks == null ? List.of() : List.copyOf(placeMasks);
+        legPoolIds = legPoolIds == null ? Map.of() : Collections.unmodifiableMap(Map.copyOf(legPoolIds));
     }
 }

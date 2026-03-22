@@ -41,7 +41,13 @@ public class WorkflowService {
                 command.totalLegs(),
                 command.occurredAt(),
                 command.initialStakeAmount(),
-                command.currency()
+                command.currency(),
+                command.accountId(),
+                command.channel(),
+                command.selectionFormat(),
+                command.placeMasks(),
+                command.lineCount(),
+                command.legPoolIds()
         );
         workflowRepository.save(workflow);
         dispatch(workflow.pullDomainEvents());

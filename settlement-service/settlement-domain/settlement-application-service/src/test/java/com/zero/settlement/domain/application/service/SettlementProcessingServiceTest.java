@@ -9,6 +9,7 @@ import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.common.domain.events.settlement.LegSettledData;
 import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
 import com.zero.settlement.domain.application.service.model.SettledBetBasis;
@@ -119,6 +120,135 @@ class SettlementProcessingServiceTest {
         assertThat(stored.selectionIndex()).isEqualTo(1);
         assertThat(stored.stake()).isEqualByComparingTo("12.50");
         assertThat(stored.correlationId()).isEqualTo("corr-registered-42");
+    }
+
+    @Test
+    void legSettledUsesRegisteredCorrelationAsWorkflowId() {
+        BetRegisteredData registered = new BetRegisteredData(
+                "bet-roll-42",
+                "ticket-roll-42",
+                "pool-roll-42",
+                "acct-roll-42",
+                new BigDecimal("10.00"),
+                1,
+                new BigDecimal("100.00"),
+                new BigDecimal("90.00"),
+                "HKD",
+                Instant.parse("2025-01-01T02:00:00Z")
+        );
+        String rollWorkflowId = "f0bec9f4-1f6c-4d48-8a95-dbecf0108fc6";
+        service.recordRegisteredBet(registered, rollWorkflowId);
+
+        service.settle(new DividendDeclaredData(
+                "pool-roll-42",
+                "race-roll-42",
+                Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("9.00")),
+                "rules-v1",
+                "WHOLE_DOLLAR_DOWN",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0
+        ));
+
+        assertThat(eventGateway.legSettledEvents).hasSize(1);
+        EventEnvelope<LegSettledData> legSettledEnvelope = eventGateway.legSettledEvents.getFirst();
+        assertThat(legSettledEnvelope.correlationId()).isEqualTo(rollWorkflowId);
+        assertThat(legSettledEnvelope.payload().workflowId()).isEqualTo(rollWorkflowId);
+        assertThat(legSettledEnvelope.payload().betId()).isEqualTo("bet-roll-42");
+        assertThat(legSettledEnvelope.payload().finalLeg()).isFalse();
+    }
+
+    @Test
+    void rollLegWinCarriesForwardUntilFinalLegAndOnlyPaysOutAtFinalLeg() {
+        String workflowId = "f0bec9f4-1f6c-4d48-8a95-dbecf0108fc6";
+        BetPlacedData legOne = new BetPlacedData(
+                "ticket-roll-1",
+                "bet-roll-1",
+                "acct-roll-1",
+                "pool-roll-1",
+                new BetSelection(
+                        BetPoolType.ROLL_WIN,
+                        SelectionFormat.SIMPLE,
+                        List.of(1L),
+                        1,
+                        Map.of("legNumber", "1", "totalLegs", "2")
+                ),
+                new BigDecimal("10.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+        service.recordBet(legOne, workflowId);
+
+        service.settle(new DividendDeclaredData(
+                "pool-roll-1",
+                "race-roll",
+                Instant.parse("2025-01-01T00:05:00Z"),
+                Map.of(1, new BigDecimal("12.00")),
+                "rules-v1",
+                "WHOLE_DOLLAR_DOWN",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0
+        ));
+
+        assertThat(walletGateway.payoutRequests).isEmpty();
+        EventEnvelope<LegSettledData> firstLeg = eventGateway.legSettledEvents.getFirst();
+        assertThat(firstLeg.payload().legNumber()).isEqualTo(1);
+        assertThat(firstLeg.payload().finalLeg()).isFalse();
+        assertThat(firstLeg.payload().carryForwardAmount()).isEqualByComparingTo("120.00");
+        assertThat(firstLeg.payload().payoutAmount()).isEqualByComparingTo("0.00");
+        assertThat(firstLeg.payload().refundAmount()).isEqualByComparingTo("0.00");
+
+        BetPlacedData legTwo = new BetPlacedData(
+                "ticket-roll-2",
+                "bet-roll-2",
+                "acct-roll-1",
+                "pool-roll-2",
+                new BetSelection(
+                        BetPoolType.ROLL_WIN,
+                        SelectionFormat.SIMPLE,
+                        List.of(1L),
+                        1,
+                        Map.of("legNumber", "2", "totalLegs", "2")
+                ),
+                new BigDecimal("120.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:10:00Z")
+        );
+        service.recordBet(legTwo, workflowId);
+
+        service.settle(new DividendDeclaredData(
+                "pool-roll-2",
+                "race-roll",
+                Instant.parse("2025-01-01T00:15:00Z"),
+                Map.of(1, new BigDecimal("2.00")),
+                "rules-v1",
+                "WHOLE_DOLLAR_DOWN",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0
+        ));
+
+        assertThat(walletGateway.payoutRequests).hasSize(1);
+        EventEnvelope<LegSettledData> secondLeg = eventGateway.legSettledEvents.get(1);
+        assertThat(secondLeg.payload().legNumber()).isEqualTo(2);
+        assertThat(secondLeg.payload().finalLeg()).isTrue();
+        assertThat(secondLeg.payload().carryForwardAmount()).isEqualByComparingTo("0.00");
+        assertThat(secondLeg.payload().payoutAmount()).isEqualByComparingTo("240.00");
     }
 
     @Test
@@ -297,7 +427,10 @@ class SettlementProcessingServiceTest {
                 new BigDecimal("10.00"),
                 "HKD",
                 "RETAIL_CASH",
-                "BETTOR_FINAL"
+                "BETTOR_FINAL",
+                false,
+                null,
+                null
         ));
         service.settle(new DividendDeclaredData(
                 "pool-retail", "race-retail", Instant.parse("2025-01-01T02:05:00Z"),
@@ -327,7 +460,10 @@ class SettlementProcessingServiceTest {
                 new BigDecimal("10.00"),
                 "HKD",
                 "RETAIL_CASH",
-                "BETTOR_FINAL"
+                "BETTOR_FINAL",
+                false,
+                null,
+                null
         ));
         service.settle(new DividendDeclaredData(
                 "pool-retail-acct", "race-retail-acct", Instant.parse("2025-01-01T02:05:00Z"),
@@ -483,12 +619,18 @@ class SettlementProcessingServiceTest {
     private static final class RecordingSettlementEventGateway implements SettlementEventGateway {
 
         private final List<EventEnvelope<BetSettledData>> betSettledEvents = new ArrayList<>();
+        private final List<EventEnvelope<LegSettledData>> legSettledEvents = new ArrayList<>();
         private final List<EventEnvelope<BetAdjustmentComputedData>> betAdjustmentComputedEvents = new ArrayList<>();
         private final List<EventEnvelope<SettlementCompletedData>> settlementCompletedEvents = new ArrayList<>();
 
         @Override
         public void publishBetSettled(EventEnvelope<BetSettledData> envelope) {
             betSettledEvents.add(envelope);
+        }
+
+        @Override
+        public void publishLegSettled(EventEnvelope<LegSettledData> envelope) {
+            legSettledEvents.add(envelope);
         }
 
         @Override

@@ -16,8 +16,8 @@ class SettlementCalculatorTest {
     @Test
     void paysWinningBetsUsingDividends() {
         List<SettlementBet> bets = List.of(
-                new SettlementBet("bet-1", "ticket-1", "acct-1", null, "pool-1", 1, new BigDecimal("10.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE"),
-                new SettlementBet("bet-2", "ticket-2", "acct-2", null, "pool-1", 3, new BigDecimal("5.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE")
+                new SettlementBet("bet-1", "ticket-1", "acct-1", null, "pool-1", 1, new BigDecimal("10.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null),
+                new SettlementBet("bet-2", "ticket-2", "acct-2", null, "pool-1", 3, new BigDecimal("5.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null)
         );
         Map<Integer, BigDecimal> dividends = Map.of(
                 1, new BigDecimal("12.30")
@@ -43,7 +43,10 @@ class SettlementCalculatorTest {
                 new BigDecimal("12.50"),
                 "HKD",
                 "WALLET_ACCOUNT",
-                "RECTIFIABLE"
+                "RECTIFIABLE",
+                false,
+                null,
+                null
         );
 
         SettlementComputation computation = calculator.settle(
@@ -71,7 +74,10 @@ class SettlementCalculatorTest {
                 new BigDecimal("7.00"),
                 "HKD",
                 "WALLET_ACCOUNT",
-                "RECTIFIABLE"
+                "RECTIFIABLE",
+                false,
+                null,
+                null
         );
 
         SettlementComputation computation = calculator.settle(
@@ -90,7 +96,7 @@ class SettlementCalculatorTest {
     @Test
     void roundsPayoutToMinorUnitsUsingHalfUp() {
         List<SettlementBet> bets = List.of(
-                new SettlementBet("bet-5", "ticket-5", "acct-5", null, "pool-2", 1, new BigDecimal("1.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE")
+                new SettlementBet("bet-5", "ticket-5", "acct-5", null, "pool-2", 1, new BigDecimal("1.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null)
         );
         Map<Integer, BigDecimal> dividends = Map.of(1, new BigDecimal("1.005"));
 
@@ -104,7 +110,7 @@ class SettlementCalculatorTest {
     void appliesConfiguredMinimumDividendWhenDeclaredDividendIsBelowFloor() {
         SettlementCalculator calculatorWithMinimum = new SettlementCalculator(new BigDecimal("1.00"));
         List<SettlementBet> bets = List.of(
-                new SettlementBet("bet-6", "ticket-6", "acct-6", null, "pool-3", 1, new BigDecimal("3.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE")
+                new SettlementBet("bet-6", "ticket-6", "acct-6", null, "pool-3", 1, new BigDecimal("3.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null)
         );
         Map<Integer, BigDecimal> dividends = Map.of(1, new BigDecimal("0.40"));
 
