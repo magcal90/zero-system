@@ -8,6 +8,8 @@ BOOTSTRAP_SERVER="${BOOTSTRAP_SERVER:-kafka:9092}"
 MAX_MESSAGES="${MAX_MESSAGES:-3}"
 CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
 CONNECTOR_MANIFEST="${CONNECTOR_MANIFEST:-./infra/debezium/connectors/manifest.yaml}"
+CONNECTOR_LAG_WARN_BYTES="${CONNECTOR_LAG_WARN_BYTES:-16777216}"
+CONNECTOR_LAG_FAIL_BYTES="${CONNECTOR_LAG_FAIL_BYTES:-67108864}"
 INT001_MODE=0
 STRICT_MODE=0
 
@@ -47,7 +49,7 @@ compose() {
   "${DOCKER_COMPOSE[@]}" "$@"
 }
 
-list_expected_connector_files() {
+list_expected_connector_entries() {
   python3 - <<'PY' "$CONNECTOR_MANIFEST" "$INT001_MODE"
 from pathlib import Path
 import sys
@@ -93,10 +95,99 @@ for item in items:
     active_key = "activeInInt001" if int001_mode else "activeInLocalRuntime"
     if not as_bool(item.get(active_key, "false")):
         continue
+    service = item.get("service", "unknown")
     connector_file = item.get("connectorFile", "")
     if connector_file and connector_file.lower() != "null":
-        print(connector_file)
+        print(f"{service}\t{connector_file}")
 PY
+}
+
+connector_slot_name() {
+  local connector_file="$1"
+  python3 - <<'PY' "$connector_file"
+import json
+import sys
+
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    data = json.load(fh)
+slot_name = data.get("config", {}).get("slot.name")
+if slot_name:
+    print(slot_name)
+PY
+}
+
+slot_lag_bytes() {
+  local slot_name="$1"
+  compose exec -T postgres psql -U postgres -d postgres -tA \
+    -c "SELECT COALESCE(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)::bigint, -1) FROM pg_replication_slots WHERE slot_name = '$slot_name' LIMIT 1;" \
+    </dev/null 2>/dev/null | tr -d '[:space:]'
+}
+
+show_connector_lag_health() {
+  local connector_entries=("$@")
+  local failures=0
+  local warnings=0
+  local entry
+  local service
+  local connector_file
+  local slot_name
+  local lag_bytes
+
+  printf '\n=== Debezium Slot Lag Health ===\n'
+  printf 'Thresholds: warn>=%s bytes fail>=%s bytes\n' "$CONNECTOR_LAG_WARN_BYTES" "$CONNECTOR_LAG_FAIL_BYTES"
+
+  if ! compose_running postgres; then
+    if [[ "$STRICT_MODE" == "1" ]]; then
+      printf '[FAIL] postgres container is not running; cannot evaluate Debezium slot lag\n'
+      return 1
+    fi
+    printf '[WARN] postgres container is not running; skipping Debezium slot lag checks\n'
+    return 0
+  fi
+
+  for entry in "${connector_entries[@]}"; do
+    service="${entry%%$'\t'*}"
+    connector_file="${entry#*$'\t'}"
+    slot_name="$(connector_slot_name "$connector_file" || true)"
+    if [[ -z "$slot_name" ]]; then
+      if [[ "$STRICT_MODE" == "1" ]]; then
+        printf '[FAIL] %s has no slot.name in %s\n' "$service" "$connector_file"
+        failures=1
+      else
+        printf '[WARN] %s has no slot.name in %s\n' "$service" "$connector_file"
+        warnings=1
+      fi
+      continue
+    fi
+
+    lag_bytes="$(slot_lag_bytes "$slot_name" || true)"
+    if [[ -z "$lag_bytes" || "$lag_bytes" == "-1" ]]; then
+      if [[ "$STRICT_MODE" == "1" ]]; then
+        printf '[FAIL] %s slot %s not found in pg_replication_slots\n' "$service" "$slot_name"
+        failures=1
+      else
+        printf '[WARN] %s slot %s not found in pg_replication_slots\n' "$service" "$slot_name"
+        warnings=1
+      fi
+      continue
+    fi
+
+    if (( lag_bytes >= CONNECTOR_LAG_FAIL_BYTES )); then
+      printf '[FAIL] %s slot %s lag=%s bytes\n' "$service" "$slot_name" "$lag_bytes"
+      failures=1
+    elif (( lag_bytes >= CONNECTOR_LAG_WARN_BYTES )); then
+      printf '[WARN] %s slot %s lag=%s bytes\n' "$service" "$slot_name" "$lag_bytes"
+      warnings=1
+    else
+      printf '[PASS] %s slot %s lag=%s bytes\n' "$service" "$slot_name" "$lag_bytes"
+    fi
+  done
+
+  if [[ "$failures" == "0" && "$warnings" == "0" ]]; then
+    printf '[PASS] All checked Debezium slots are below warning threshold\n'
+  fi
+
+  return "$failures"
 }
 
 compose_running() {
@@ -169,6 +260,9 @@ print(total)
 }
 
 show_connector_status() {
+  local connector_failures=0
+  local lag_failures=0
+
   if ! compose_running connect; then
     if [[ "$INT001_MODE" == "1" ]]; then
       printf 'Kafka Connect is required for INT-001 but the connect container is not running.\n' >&2
@@ -180,15 +274,20 @@ show_connector_status() {
 
   printf '\n=== Kafka Connect ===\n'
   if curl -fsS "${CONNECT_URL}/connectors" >/dev/null 2>&1; then
-    mapfile -t connector_files < <(list_expected_connector_files)
+    mapfile -t connector_entries < <(list_expected_connector_entries)
 
+    local entry
+    local service
     local connector_file
     local status_json
-    for connector_file in "${connector_files[@]}"; do
+    for entry in "${connector_entries[@]}"; do
+      service="${entry%%$'\t'*}"
+      connector_file="${entry#*$'\t'}"
+      printf '\n[%s] %s\n' "$service" "$connector_file"
       status_json="$(CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/status-wallet-connector.sh)"
       printf '%s\n' "$status_json"
       if [[ "$INT001_MODE" == "1" ]]; then
-        python3 - <<'PY' <<<"$status_json"
+        if ! python3 - <<'PY' <<<"$status_json"
 import json
 import sys
 
@@ -198,14 +297,26 @@ task_states = [task.get("state") for task in data.get("tasks", [])]
 if connector_state != "RUNNING" or not task_states or any(state != "RUNNING" for state in task_states):
     raise SystemExit(1)
 PY
+        then
+          printf '[FAIL] connector state check failed for %s\n' "$service"
+          connector_failures=1
+        fi
       fi
     done
+
+    if ! show_connector_lag_health "${connector_entries[@]}"; then
+      lag_failures=1
+    fi
   else
     if [[ "$INT001_MODE" == "1" ]]; then
       printf 'Kafka Connect endpoint not reachable at %s\n' "$CONNECT_URL" >&2
       return 1
     fi
     printf 'Kafka Connect endpoint not reachable at %s\n' "$CONNECT_URL"
+  fi
+
+  if [[ "$connector_failures" == "1" || "$lag_failures" == "1" ]]; then
+    return 1
   fi
 }
 
