@@ -18,67 +18,118 @@ public class WorkflowService {
 
     private final WorkflowRepository workflowRepository;
     private final WorkflowEventPublisher eventPublisher;
+    private final WorkflowMetricsRecorder metricsRecorder;
 
     public WorkflowService(WorkflowRepository workflowRepository,
                            WorkflowEventPublisher eventPublisher) {
+        this(workflowRepository, eventPublisher, WorkflowMetricsRecorder.NOOP);
+    }
+
+    public WorkflowService(WorkflowRepository workflowRepository,
+                           WorkflowEventPublisher eventPublisher,
+                           WorkflowMetricsRecorder metricsRecorder) {
         this.workflowRepository = Objects.requireNonNull(workflowRepository, "workflowRepository must not be null");
         this.eventPublisher = Objects.requireNonNull(eventPublisher, "eventPublisher must not be null");
+        this.metricsRecorder = Objects.requireNonNull(metricsRecorder, "metricsRecorder must not be null");
     }
 
     public Workflow startWorkflow(StartWorkflowCommand command) {
+        long startedAt = System.nanoTime();
+        String outcome = "success";
+        String reason = "NONE";
         Objects.requireNonNull(command, "command must not be null");
-        Workflow existing = workflowRepository.findById(command.workflowId()).orElse(null);
-        if (existing != null) {
-            if (!existing.betId().equals(command.betId()) || existing.totalLegs() != command.totalLegs()) {
-                throw new WorkflowLifecycleException(
-                        "Workflow %s already exists with different roll-bet contract".formatted(command.workflowId()));
+        try {
+            Workflow existing = workflowRepository.findById(command.workflowId()).orElse(null);
+            if (existing != null) {
+                if (!existing.betId().equals(command.betId()) || existing.totalLegs() != command.totalLegs()) {
+                    outcome = "failure";
+                    reason = "contract_mismatch";
+                    throw new WorkflowLifecycleException(
+                            "Workflow %s already exists with different roll-bet contract".formatted(command.workflowId()));
+                }
+                outcome = "duplicate";
+                reason = "already_exists";
+                return existing;
             }
-            return existing;
+            Workflow workflow = Workflow.start(
+                    command.workflowId(),
+                    command.betId(),
+                    command.totalLegs(),
+                    command.occurredAt(),
+                    command.initialStakeAmount(),
+                    command.currency(),
+                    command.accountId(),
+                    command.channel(),
+                    command.selectionFormat(),
+                    command.placeMasks(),
+                    command.lineCount(),
+                    command.legPoolIds()
+            );
+            workflowRepository.save(workflow);
+            dispatch(workflow.pullDomainEvents());
+            return workflow;
+        } catch (RuntimeException ex) {
+            if (!"contract_mismatch".equals(reason)) {
+                outcome = "failure";
+                reason = ex.getClass().getSimpleName();
+            }
+            throw ex;
+        } finally {
+            metricsRecorder.recordCommand("start_workflow", outcome, reason, System.nanoTime() - startedAt);
         }
-        Workflow workflow = Workflow.start(
-                command.workflowId(),
-                command.betId(),
-                command.totalLegs(),
-                command.occurredAt(),
-                command.initialStakeAmount(),
-                command.currency(),
-                command.accountId(),
-                command.channel(),
-                command.selectionFormat(),
-                command.placeMasks(),
-                command.lineCount(),
-                command.legPoolIds()
-        );
-        workflowRepository.save(workflow);
-        dispatch(workflow.pullDomainEvents());
-        return workflow;
     }
 
     public Workflow recordLegSettled(LegSettledCommand command) {
-        Workflow workflow = load(command.workflowId());
-        if (!workflow.betId().equals(command.betId())) {
-            throw new WorkflowLifecycleException("Bet mismatch for workflow %s".formatted(command.workflowId()));
+        long startedAt = System.nanoTime();
+        String outcome = "success";
+        String reason = "NONE";
+        try {
+            Workflow workflow = load(command.workflowId());
+            if (!workflow.betId().equals(command.betId())) {
+                outcome = "failure";
+                reason = "bet_mismatch";
+                throw new WorkflowLifecycleException("Bet mismatch for workflow %s".formatted(command.workflowId()));
+            }
+            workflow.recordLegSettled(
+                    command.legNumber(),
+                    command.outcome(),
+                    command.finalLeg(),
+                    command.occurredAt(),
+                    command.carryForwardStake(),
+                    command.finalPayoutAmount(),
+                    command.currency()
+            );
+            workflowRepository.save(workflow);
+            dispatch(workflow.pullDomainEvents());
+            return workflow;
+        } catch (RuntimeException ex) {
+            if (!"bet_mismatch".equals(reason)) {
+                outcome = "failure";
+                reason = ex.getClass().getSimpleName();
+            }
+            throw ex;
+        } finally {
+            metricsRecorder.recordCommand("record_leg_settled", outcome, reason, System.nanoTime() - startedAt);
         }
-        workflow.recordLegSettled(
-                command.legNumber(),
-                command.outcome(),
-                command.finalLeg(),
-                command.occurredAt(),
-                command.carryForwardStake(),
-                command.finalPayoutAmount(),
-                command.currency()
-        );
-        workflowRepository.save(workflow);
-        dispatch(workflow.pullDomainEvents());
-        return workflow;
     }
 
     public Workflow failWorkflow(FailWorkflowCommand command) {
-        Workflow workflow = load(command.workflowId());
-        workflow.markFailed(command.reason(), command.occurredAt());
-        workflowRepository.save(workflow);
-        dispatch(workflow.pullDomainEvents());
-        return workflow;
+        long startedAt = System.nanoTime();
+        String outcome = "success";
+        String reason = "NONE";
+        try {
+            Workflow workflow = load(command.workflowId());
+            workflow.markFailed(command.reason(), command.occurredAt());
+            workflowRepository.save(workflow);
+            dispatch(workflow.pullDomainEvents());
+            return workflow;
+        } catch (RuntimeException ex) {
+            outcome = "failure";
+            reason = ex.getClass().getSimpleName();
+            throw ex;
+        } finally {
+            metricsRecorder.recordCommand("fail_workflow", outcome, reason, System.nanoTime() - startedAt);
+        }
     }
 
     public List<Workflow> listByStatus(WorkflowStatus status) {
@@ -97,6 +148,7 @@ public class WorkflowService {
     private void dispatch(List<WorkflowDomainEvent> events) {
         if (!events.isEmpty()) {
             eventPublisher.publishAll(events);
+            events.forEach(event -> metricsRecorder.recordPublishedEvent(event.getClass().getSimpleName()));
         }
     }
 }

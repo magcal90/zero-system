@@ -1,6 +1,7 @@
 package com.zero.orchestrator.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JavaType;
 import com.zero.common.application.kafka.KafkaTopics;
@@ -8,10 +9,12 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.settlement.LegSettlementOutcome;
 import com.zero.orchestrator.application.port.in.command.LegSettledCommand;
 import com.zero.orchestrator.application.port.in.command.StartWorkflowCommand;
+import com.zero.orchestrator.application.service.WorkflowMetricsRecorder;
 import com.zero.orchestrator.application.service.WorkflowService;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
@@ -38,11 +41,24 @@ public class KafkaWorkflowListener {
 
     private final ObjectMapper objectMapper;
     private final WorkflowService workflowService;
+    private final WorkflowEventDeadLetterPublisher deadLetterPublisher;
+    private final WorkflowMetricsRecorder metricsRecorder;
 
+    @Autowired
     public KafkaWorkflowListener(ObjectMapper objectMapper,
-                                 WorkflowService workflowService) {
+                                 WorkflowService workflowService,
+                                 WorkflowEventDeadLetterPublisher deadLetterPublisher,
+                                 WorkflowMetricsRecorder metricsRecorder) {
         this.objectMapper = objectMapper;
         this.workflowService = workflowService;
+        this.deadLetterPublisher = deadLetterPublisher;
+        this.metricsRecorder = Objects.requireNonNull(metricsRecorder, "metricsRecorder must not be null");
+    }
+
+    public KafkaWorkflowListener(ObjectMapper objectMapper,
+                                 WorkflowService workflowService,
+                                 WorkflowEventDeadLetterPublisher deadLetterPublisher) {
+        this(objectMapper, workflowService, deadLetterPublisher, WorkflowMetricsRecorder.NOOP);
     }
 
     @KafkaListener(topics = SOURCE_TOPIC_WAGERING, groupId = "orchestrator-service")
@@ -56,15 +72,23 @@ public class KafkaWorkflowListener {
     }
 
     private void consume(String message, ConsumerRecord<String, String> record, String expectedTopic) {
+        String eventType = "unknown";
+        String correlationId = "unknown";
         try {
             EventEnvelope<Map<String, Object>> envelope = readEnvelope(message);
             validateEnvelope(envelope, record.topic(), expectedTopic);
+            eventType = envelope.eventType();
+            correlationId = envelope.correlationId();
             if (supportsRollBetPlaced(envelope.eventType())) {
                 if (EVENT_TYPE_ROLL_BET_PLACED_LEGACY.equals(envelope.eventType())) {
                     log.warn("Received legacy eventType {}. Canonical is {}", EVENT_TYPE_ROLL_BET_PLACED_LEGACY,
                             EVENT_TYPE_ROLL_BET_PLACED);
                 }
-                handleRollBetPlaced(envelope.payload(), envelope.occurredAt());
+                StartWorkflowCommand command = handleRollBetPlaced(envelope.payload(), envelope.occurredAt());
+                metricsRecorder.recordInboundEvent(record.topic(), envelope.eventType(), "processed");
+                log.info("Workflow event processed topic={} eventType={} correlationId={} workflowId={} betId={} legs={}",
+                        record.topic(), envelope.eventType(), envelope.correlationId(), command.workflowId(),
+                        command.betId(), command.totalLegs());
                 return;
             }
             if (supportsLegSettled(envelope.eventType())) {
@@ -72,21 +96,58 @@ public class KafkaWorkflowListener {
                     log.warn("Received legacy eventType {}. Canonical is {}", EVENT_TYPE_LEG_SETTLED_LEGACY,
                             EVENT_TYPE_LEG_SETTLED);
                 }
-                handleLegSettled(envelope.payload(), envelope.occurredAt());
+                LegSettledCommand command = handleLegSettled(envelope.payload(), envelope.occurredAt());
+                metricsRecorder.recordInboundEvent(record.topic(), envelope.eventType(), "processed");
+                log.info("Workflow event processed topic={} eventType={} correlationId={} workflowId={} betId={} legNumber={} finalLeg={}",
+                        record.topic(), envelope.eventType(), envelope.correlationId(), command.workflowId(),
+                        command.betId(), command.legNumber(), command.finalLeg());
                 return;
             }
+            metricsRecorder.recordInboundEvent(record.topic(), envelope.eventType(), "ignored");
             log.debug("Ignoring event type {} on topic {}", envelope.eventType(), record.topic());
         } catch (JsonProcessingException e) {
+            deadLetterPublisher.publish(message, record, "DESERIALIZATION_ERROR", e);
+            metricsRecorder.recordInboundEvent(record.topic(), eventType, "deserialization_error");
+            metricsRecorder.recordDeadLetter(record.topic(), "DESERIALIZATION_ERROR");
             log.error("Failed to deserialize orchestrator event from {}: {}", record.topic(), e.getMessage(), e);
+        } catch (IllegalArgumentException e) {
+            deadLetterPublisher.publish(message, record, "VALIDATION_ERROR", e);
+            metricsRecorder.recordInboundEvent(record.topic(), eventType, "validation_error");
+            metricsRecorder.recordDeadLetter(record.topic(), "VALIDATION_ERROR");
+            log.error("Rejected orchestrator event from {} eventType={} correlationId={}: {}",
+                    record.topic(), eventType, correlationId, e.getMessage(), e);
         } catch (Exception e) {
-            log.error("Failed to process orchestrator event: {}", e.getMessage(), e);
+            deadLetterPublisher.publish(message, record, "PROCESSING_ERROR", e);
+            metricsRecorder.recordInboundEvent(record.topic(), eventType, "processing_error");
+            metricsRecorder.recordDeadLetter(record.topic(), "PROCESSING_ERROR");
+            log.error("Failed to process orchestrator event topic={} eventType={} correlationId={}: {}",
+                    record.topic(), eventType, correlationId, e.getMessage(), e);
         }
     }
 
     private EventEnvelope<Map<String, Object>> readEnvelope(String message) throws JsonProcessingException {
+        JsonNode root = objectMapper.readTree(message);
+        JsonNode candidate = unwrapEnvelopeNode(root);
         JavaType envelopeType = objectMapper.getTypeFactory()
                 .constructParametricType(EventEnvelope.class, Map.class);
-        return objectMapper.readValue(message, envelopeType);
+        return objectMapper.convertValue(candidate, envelopeType);
+    }
+
+    private JsonNode unwrapEnvelopeNode(JsonNode root) {
+        if (root == null || root.isNull()) {
+            return root;
+        }
+        JsonNode candidate = root;
+        if (root.has("schema") && root.has("payload") && root.get("payload").isObject()) {
+            candidate = root.get("payload");
+        }
+        if (!candidate.has("eventType")
+                && candidate.has("payload")
+                && candidate.get("payload").isObject()
+                && candidate.get("payload").has("eventType")) {
+            candidate = candidate.get("payload");
+        }
+        return candidate;
     }
 
     private void validateEnvelope(EventEnvelope<Map<String, Object>> envelope, String topic, String expectedTopic) {
@@ -122,14 +183,15 @@ public class KafkaWorkflowListener {
                 || EVENT_TYPE_LEG_SETTLED_LEGACY.equals(eventType);
     }
 
-    private void handleRollBetPlaced(Map<String, Object> payload, Instant occurredAt) {
+    private StartWorkflowCommand handleRollBetPlaced(Map<String, Object> payload, Instant occurredAt) {
         UUID workflowId = requiredUuid(payload, "rollBetId", "roll_bet_id");
         UUID betId = requiredUuid(payload, "betId", "bet_id");
         int totalLegs = legCount(payload.get("legs"), payload.get("totalLegs"));
+        String accountId = requiredString(payload, "accountId", "account_id");
         Map<Integer, String> legPoolIds = legPoolIds(payload.get("legs"));
+        ensureCompleteLegPoolMappings(legPoolIds, totalLegs);
         BigDecimal initialStake = money(payload.getOrDefault("initialStake", payload.get("initial_stake")));
         String currency = currency(payload.getOrDefault("initialStake", payload.get("initial_stake")));
-        String accountId = string(payload.get("accountId"));
         String channel = string(payload.get("channel"));
         String selectionFormat = stringOrDefault(payload.get("selectionFormat"), "SIMPLE");
         List<Long> placeMasks = placeMasks(payload.get("placeMasks"));
@@ -149,9 +211,10 @@ public class KafkaWorkflowListener {
                 legPoolIds
         );
         workflowService.startWorkflow(command);
+        return command;
     }
 
-    private void handleLegSettled(Map<String, Object> payload, Instant occurredAt) {
+    private LegSettledCommand handleLegSettled(Map<String, Object> payload, Instant occurredAt) {
         UUID workflowId = requiredUuid(payload, "workflowId", "workflow_id", "rollBetId", "roll_bet_id");
         UUID betId = requiredUuid(payload, "betId", "bet_id");
         int legNumber = requiredPositiveInt(payload, "legNumber", "leg_number");
@@ -172,6 +235,26 @@ public class KafkaWorkflowListener {
                 currency
         );
         workflowService.recordLegSettled(command);
+        return command;
+    }
+
+    private void ensureCompleteLegPoolMappings(Map<Integer, String> legPoolIds, int totalLegs) {
+        for (int leg = 1; leg <= totalLegs; leg++) {
+            String poolId = legPoolIds.get(leg);
+            if (poolId == null || poolId.isBlank()) {
+                throw new IllegalArgumentException("Missing poolId for leg " + leg);
+            }
+        }
+    }
+
+    private String requiredString(Map<String, Object> payload, String... keys) {
+        for (String key : keys) {
+            String value = string(payload.get(key));
+            if (value != null) {
+                return value;
+            }
+        }
+        throw new IllegalArgumentException("Missing non-blank value for keys " + String.join(", ", keys));
     }
 
     private UUID requiredUuid(Map<String, Object> payload, String... keys) {
@@ -199,6 +282,13 @@ public class KafkaWorkflowListener {
     }
 
     private int legCount(Object legsValue, Object totalLegsValue) {
+        JsonNode legsNode = asNode(legsValue);
+        if (legsNode != null && legsNode.isArray() && legsNode.size() > 0) {
+            return legsNode.size();
+        }
+        if (legsValue instanceof JsonNode node && node.isArray() && node.size() > 0) {
+            return node.size();
+        }
         if (legsValue instanceof List<?> list && !list.isEmpty()) {
             return list.size();
         }
@@ -228,6 +318,19 @@ public class KafkaWorkflowListener {
     }
 
     private Integer nullablePositiveInt(Object value) {
+        if (value instanceof JsonNode node) {
+            if (node.isInt() || node.isLong()) {
+                int parsed = node.intValue();
+                return parsed > 0 ? parsed : null;
+            }
+            if (node.isTextual()) {
+                String text = node.asText();
+                if (!text.isBlank()) {
+                    int parsed = Integer.parseInt(text);
+                    return parsed > 0 ? parsed : null;
+                }
+            }
+        }
         if (value instanceof Number number && number.intValue() > 0) {
             return number.intValue();
         }
@@ -239,6 +342,18 @@ public class KafkaWorkflowListener {
     }
 
     private Map<Integer, String> legPoolIds(Object legsValue) {
+        JsonNode node = asNode(legsValue);
+        if (node != null && node.isArray() && node.size() > 0) {
+            Map<Integer, String> resolved = new HashMap<>();
+            for (JsonNode leg : node) {
+                Integer legNumber = nullablePositiveInt(leg.get("legNumber") == null ? leg.get("leg_number") : leg.get("legNumber"));
+                String poolId = string(leg.get("poolId") == null ? leg.get("pool_id") : leg.get("poolId"));
+                if (legNumber != null && poolId != null) {
+                    resolved.put(legNumber, poolId);
+                }
+            }
+            return resolved;
+        }
         if (!(legsValue instanceof List<?> list) || list.isEmpty()) {
             return Map.of();
         }
@@ -265,6 +380,17 @@ public class KafkaWorkflowListener {
     }
 
     private List<Long> placeMasks(Object value) {
+        JsonNode node = asNode(value);
+        if (node != null && node.isArray()) {
+            java.util.ArrayList<Long> resolved = new java.util.ArrayList<>();
+            for (JsonNode mask : node) {
+                Long parsed = longValue(mask);
+                if (parsed != null) {
+                    resolved.add(parsed);
+                }
+            }
+            return List.copyOf(resolved);
+        }
         if (!(value instanceof List<?> list)) {
             return List.of();
         }
@@ -274,7 +400,29 @@ public class KafkaWorkflowListener {
                 .toList();
     }
 
+    private JsonNode asNode(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof JsonNode node) {
+            return node;
+        }
+        return objectMapper.valueToTree(value);
+    }
+
     private Long longValue(Object value) {
+        if (value instanceof JsonNode node) {
+            if (node.isIntegralNumber()) {
+                return node.longValue();
+            }
+            if (node.isTextual()) {
+                String text = node.asText();
+                if (!text.isBlank()) {
+                    return Long.decode(text.trim());
+                }
+            }
+            return null;
+        }
         if (value instanceof Number number) {
             return number.longValue();
         }
@@ -285,6 +433,22 @@ public class KafkaWorkflowListener {
     }
 
     private BigDecimal money(Object value) {
+        if (value instanceof JsonNode node) {
+            if (node.isNumber()) {
+                return new BigDecimal(node.asText());
+            }
+            if (node.isObject()) {
+                JsonNode units = node.get("units");
+                JsonNode nanos = node.get("nanos");
+                if (units != null && units.isNumber()) {
+                    BigDecimal amount = BigDecimal.valueOf(units.longValue());
+                    if (nanos != null && nanos.isNumber()) {
+                        amount = amount.add(BigDecimal.valueOf(nanos.longValue(), 9));
+                    }
+                    return amount;
+                }
+            }
+        }
         if (value instanceof Number number) {
             return new BigDecimal(number.toString());
         }
@@ -303,6 +467,17 @@ public class KafkaWorkflowListener {
     }
 
     private BigDecimal decimal(Object value) {
+        if (value instanceof JsonNode node) {
+            if (node.isNumber() || node.isTextual()) {
+                String text = node.asText();
+                if (!text.isBlank()) {
+                    return new BigDecimal(text);
+                }
+            }
+            if (node.isObject()) {
+                return money(node);
+            }
+        }
         if (value instanceof Number number) {
             return new BigDecimal(number.toString());
         }
@@ -316,6 +491,18 @@ public class KafkaWorkflowListener {
     }
 
     private boolean bool(Object value) {
+        if (value instanceof JsonNode node) {
+            if (node.isBoolean()) {
+                return node.booleanValue();
+            }
+            if (node.isTextual()) {
+                String text = node.asText();
+                if (!text.isBlank()) {
+                    return Boolean.parseBoolean(text);
+                }
+            }
+            return false;
+        }
         if (value instanceof Boolean bool) {
             return bool;
         }
@@ -326,8 +513,21 @@ public class KafkaWorkflowListener {
     }
 
     private String string(Object value) {
+        if (value instanceof JsonNode node) {
+            if (node.isTextual() || node.isNumber() || node.isBoolean()) {
+                String text = node.asText();
+                return text == null || text.isBlank() ? null : text;
+            }
+            return null;
+        }
         if (value instanceof String str && !str.isBlank()) {
             return str;
+        }
+        if (value != null) {
+            String resolved = value.toString().trim();
+            if (!resolved.isBlank()) {
+                return resolved;
+            }
         }
         return null;
     }

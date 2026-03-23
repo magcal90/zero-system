@@ -48,12 +48,21 @@ compose_running() {
 table_exists() {
   local db="$1"
   local table="$2"
+  if ! db_exists "$db"; then
+    return 1
+  fi
   "${PSQL_BASE[@]}" -d "$db" -Atqc \
     "SELECT EXISTS (
        SELECT 1
        FROM information_schema.tables
        WHERE table_schema = 'public' AND table_name = '$table'
      );" | grep -qx 't'
+}
+
+db_exists() {
+  local db="$1"
+  "${PSQL_BASE[@]}" -d postgres -Atqc \
+    "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$db');" | grep -qx 't'
 }
 
 run_query() {
@@ -232,6 +241,20 @@ debug_wallet() {
      LIMIT 10;"
 }
 
+debug_orchestrator() {
+  if table_exists orchestrator "workflow"; then
+    run_query \
+      "Orchestrator workflows" orchestrator \
+      "SELECT workflow_id, bet_id, total_legs, current_leg, status, failure_reason, updated_at
+       FROM workflow
+       ORDER BY updated_at DESC
+       LIMIT 20;"
+  else
+    printf '\n=== Orchestrator workflows (orchestrator) ===\n'
+    printf 'Skipping: orchestrator database/table not present in this runtime profile.\n'
+  fi
+}
+
 debug_identifier() {
   local id="$1"
   printf '\n=== Identifier Trace: %s ===\n' "$id"
@@ -277,6 +300,15 @@ debug_identifier() {
      FROM outbox_event
      WHERE aggregate_id = '$id' OR payload LIKE '%$id%'
      ORDER BY created_at DESC;"
+
+  table_exists orchestrator "workflow" && run_query \
+    "Matching orchestrator workflows" orchestrator \
+    "SELECT workflow_id, bet_id, total_legs, current_leg, status, failure_reason, updated_at
+     FROM workflow
+     WHERE workflow_id::text = '$id' OR bet_id::text = '$id'
+     ORDER BY updated_at DESC;"
+
+  return 0
 }
 
 debug_int001_summary() {
@@ -342,6 +374,7 @@ main() {
   debug_pool
   debug_settlement
   debug_wallet
+  debug_orchestrator
 
   if [[ "$INT001_MODE" == "1" ]]; then
     debug_int001_summary
