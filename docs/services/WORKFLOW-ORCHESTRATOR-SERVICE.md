@@ -42,11 +42,17 @@
 - Failure is currently represented as workflow state plus a published `roll-bet.completed.v1` event with a terminal failed/lost-style status payload.
 
 ## Observability
-- Metrics: `workflow_step_latency_ms`, `workflow_retries_total`, `workflow_dlq_total`.
-- Tracing: propagate `traceparent`, include `workflowInstanceId`.
-- Current inspection path is the public workflow API under `/api/v1/workflows`.
-
-These observability targets are still aspirational; the current implementation is primarily log-driven plus workflow state queries.
+- Metrics (Micrometer):
+  - `orchestrator.workflow.command.count`
+  - `orchestrator.workflow.command.latency`
+  - `orchestrator.workflow.event.consumed.count`
+  - `orchestrator.workflow.event.deadletter.count`
+  - `orchestrator.workflow.event.published.count`
+- Listener logs include `topic`, `eventType`, `correlationId`, `workflowId`, `betId`, and `legNumber` (where applicable).
+- Runtime inspection path:
+  - Workflow API: `/api/v1/workflows`
+  - DB/Kafka diagnostics: `./scripts/debug_system.sh --int001`, `./scripts/db_debugger.sh <identifier>`
+  - Recovery guide: `docs/deployment/WORKFLOW-RECOVERY-RUNBOOK.md`
 
 ## Security
 - Commands authenticated by internal mTLS and signed JWT (`aud=orchestrator`).

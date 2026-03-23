@@ -112,6 +112,20 @@ Check the active topics, connector state, and expected DLQ topics:
 ./scripts/check_event_pipeline.sh --strict
 ```
 
+Connector lag thresholds are enforced from Debezium replication slots:
+- `CONNECTOR_LAG_WARN_BYTES` (default `16777216`, 16 MiB)
+- `CONNECTOR_LAG_FAIL_BYTES` (default `67108864`, 64 MiB)
+
+Override example:
+```bash
+CONNECTOR_LAG_WARN_BYTES=8388608 CONNECTOR_LAG_FAIL_BYTES=33554432 ./scripts/check_event_pipeline.sh --strict
+```
+
+Interpretation:
+- `WARN`: connector slot lag is above warn threshold (investigate throughput/backlog).
+- `FAIL`: connector slot lag is above fail threshold, or expected slot is missing in strict mode.
+- In `--int001` mode these failures fail the gate.
+
 For the bounded local happy path, use:
 ```bash
 ./scripts/check_event_pipeline.sh --int001
