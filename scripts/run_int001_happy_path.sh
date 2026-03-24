@@ -19,6 +19,7 @@ LOSING_REQUEST_ID="req-int001-2"
 RACE_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 MEETING_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 NOW_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+RUN_STARTED_EPOCH="$(date +%s)"
 
 CONNECT_TIMEOUT_SEC="${INT001_CONNECT_TIMEOUT_SEC:-120}"
 CONNECTOR_TIMEOUT_SEC="${INT001_CONNECTOR_TIMEOUT_SEC:-120}"
@@ -67,6 +68,7 @@ wait_until() {
     if "$@"; then
       now_ts="$(date +%s)"
       elapsed=$((now_ts - start_ts))
+      WAIT_UNTIL_LAST_ELAPSED="$elapsed"
       echo "  - ${success_message} (${elapsed}s)"
       return 0
     fi
@@ -80,6 +82,10 @@ wait_until() {
     sleep "$interval_sec"
   done
 }
+
+POOL_REG_ELAPSED_SEC="-1"
+SETTLEMENT_PROJECTION_ELAPSED_SEC="-1"
+CRITICAL_FLOW_ELAPSED_SEC="-1"
 
 echo "[INT-001] Resetting local compose state..."
 compose down -v --remove-orphans >/dev/null 2>&1 || true
@@ -154,6 +160,7 @@ wait_pool_registration() {
     check_pool_registration; then
     exit 1
   fi
+  POOL_REG_ELAPSED_SEC="$WAIT_UNTIL_LAST_ELAPSED"
 }
 
 list_active_connector_files() {
@@ -356,6 +363,7 @@ curl_in_stack -fsS -X PATCH "http://pool-service:8080/api/v1/pools/$POOL_ID/stat
   -d "{\"status\":\"ACTIVE\"}" >/dev/null
 
 echo "[INT-001] Placing one winning and one losing remote/account-wallet bet..."
+CRITICAL_FLOW_STARTED_EPOCH="$(date +%s)"
 curl_in_stack -fsS -X POST "http://wagering-service:8080/api/v1/wagering/tickets" \
   -H "Content-Type: application/json" \
   -d "{
@@ -458,6 +466,9 @@ if ! wait_until \
   check_settlement_projection; then
   exit 1
 fi
+SETTLEMENT_PROJECTION_ELAPSED_SEC="$WAIT_UNTIL_LAST_ELAPSED"
+CRITICAL_FLOW_ENDED_EPOCH="$(date +%s)"
+CRITICAL_FLOW_ELAPSED_SEC="$((CRITICAL_FLOW_ENDED_EPOCH - CRITICAL_FLOW_STARTED_EPOCH))"
 
 POOL_ID="$POOL_ID" BET_ID="$BET_ID" python3 - <<'PY'
 import json
@@ -503,6 +514,33 @@ if float(wallet.get("balance") or 0) <= float(debit.get("balanceAfter") or 0):
     raise SystemExit("Wallet balance did not improve after payout was applied")
 PY
 
+RUN_ENDED_EPOCH="$(date +%s)"
+TOTAL_ELAPSED_SEC="$((RUN_ENDED_EPOCH - RUN_STARTED_EPOCH))"
+
+python3 - <<'PY' \
+  "$TOTAL_ELAPSED_SEC" \
+  "$POOL_REG_ELAPSED_SEC" \
+  "$SETTLEMENT_PROJECTION_ELAPSED_SEC" \
+  "$CRITICAL_FLOW_ELAPSED_SEC" \
+  "$RACE_ID" \
+  "$POOL_ID" \
+  "$REQUEST_ID"
+import json
+import sys
+from pathlib import Path
+
+payload = {
+    "totalRuntimeSeconds": int(sys.argv[1]),
+    "poolRegistrationSeconds": int(sys.argv[2]),
+    "settlementProjectionSeconds": int(sys.argv[3]),
+    "criticalFlowSeconds": int(sys.argv[4]),
+    "raceId": sys.argv[5],
+    "poolId": sys.argv[6],
+    "requestId": sys.argv[7],
+}
+Path("/tmp/int001-latency.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+PY
+
 echo
 echo "[INT-001] SUCCESS"
 echo "raceId=$RACE_ID"
@@ -511,3 +549,4 @@ echo "accountId=$ACCOUNT_ID"
 echo "connect url: http://localhost:18083"
 echo "wallet response: /tmp/int001-wallet.json"
 echo "settlement response: /tmp/int001-settlement.json"
+echo "latency evidence: /tmp/int001-latency.json"

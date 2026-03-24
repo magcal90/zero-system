@@ -8,6 +8,7 @@ RUN_HAPPY_PATH=1
 RUN_PIPELINE=1
 RUN_DEBUG=1
 RUN_RECONCILE=1
+RUN_SLO=1
 
 usage() {
   cat <<'EOF'
@@ -20,12 +21,14 @@ Default steps:
   2. ./scripts/check_event_pipeline.sh --int001
   3. ./scripts/debug_system.sh --int001
   4. ./scripts/reconcile_pool_requested_sagas.sh --int001
+  5. ./scripts/check_runtime_slo.sh --int001 --skip-pipeline
 
 Options:
   --skip-happy-path   Reuse the current local stack and artifacts
   --skip-pipeline     Skip strict Kafka/DLQ verification
   --skip-debug        Skip database + artifact diagnostics
   --skip-reconcile    Skip stale POOL_REQUESTED reconciliation report
+  --skip-slo          Skip runtime SLO baseline enforcement
   --help              Show this help
 EOF
 }
@@ -46,6 +49,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --skip-reconcile)
       RUN_RECONCILE=0
+      shift
+      ;;
+    --skip-slo)
+      RUN_SLO=0
       shift
       ;;
     --help|-h)
@@ -82,6 +89,15 @@ fi
 if [[ "$RUN_RECONCILE" == "1" ]]; then
   step "Stale Saga Reconciliation"
   ./scripts/reconcile_pool_requested_sagas.sh --int001
+fi
+
+if [[ "$RUN_SLO" == "1" ]]; then
+  step "Runtime SLO Baseline"
+  if [[ "$RUN_PIPELINE" == "1" ]]; then
+    ./scripts/check_runtime_slo.sh --int001 --skip-pipeline
+  else
+    ./scripts/check_runtime_slo.sh --int001
+  fi
 fi
 
 printf '\nRuntime/dev MVP verification completed.\n'
