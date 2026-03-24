@@ -217,6 +217,21 @@ while IFS=$'\t' read -r request_id ticket_id correlation_id account_id wallet_id
     "$next_step"
 done <<< "$rows"
 
+marker_sql="
+SELECT COALESCE(failure_reason, 'UNSET') AS marker, COUNT(*)
+FROM wagering_bet_saga
+WHERE failure_reason LIKE 'STALE_POOL_REQUESTED:%'
+GROUP BY COALESCE(failure_reason, 'UNSET')
+ORDER BY marker;"
+marker_rows="$(run_scalar wagering "$marker_sql")"
+if [[ -n "$marker_rows" ]]; then
+  printf '\nStale marker summary:\n'
+  while IFS=$'\t' read -r marker count; do
+    [[ -n "$marker" ]] || continue
+    printf '  - %s = %s\n' "$marker" "$count"
+  done <<< "$marker_rows"
+fi
+
 cat <<'EOF'
 
 Interpretation:

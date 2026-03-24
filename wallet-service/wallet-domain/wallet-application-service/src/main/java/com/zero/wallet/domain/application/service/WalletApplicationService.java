@@ -60,15 +60,6 @@ public class WalletApplicationService {
             throw ex;
         }
 
-        Optional<WalletTransaction> duplicate = findTransaction(wallet, command.referenceId());
-        if (duplicate.isPresent()) {
-            WalletTransaction txn = duplicate.get();
-            publishDebitedEvent(wallet, txn, command.correlationId());
-            metrics.recordDebitDuplicate(wallet.walletId(), command.referenceId());
-            metrics.recordDebitSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
-            return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
-        }
-
         try {
             verifyAccountOwnership(wallet, command.accountId());
         } catch (WalletAccountMismatchException ex) {
@@ -84,6 +75,16 @@ public class WalletApplicationService {
             throw ex;
         }
 
+        Optional<WalletTransaction> duplicate = findTransaction(wallet, command.referenceId());
+        if (duplicate.isPresent()) {
+            WalletTransaction txn = duplicate.get();
+            assertDuplicateMatches(command.referenceId(), WalletTransactionType.DEBIT, command.amount(), txn);
+            publishDebitedEvent(wallet, txn, command.correlationId());
+            metrics.recordDebitDuplicate(wallet.walletId(), command.referenceId());
+            metrics.recordDebitSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
+            return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
+        }
+
         try {
             Wallet updated = wallet.debit(command.amount(), command.referenceId(), command.reason());
             walletRepository.save(updated);
@@ -97,6 +98,7 @@ public class WalletApplicationService {
             throw ex;
         } catch (WalletDuplicateReferenceException ex) {
             WalletTransaction txn = wallet.findTransaction(command.referenceId()).orElseThrow(() -> ex);
+            assertDuplicateMatches(command.referenceId(), WalletTransactionType.DEBIT, command.amount(), txn);
             publishDebitedEvent(wallet, txn, command.correlationId());
             metrics.recordDebitDuplicate(wallet.walletId(), command.referenceId());
             metrics.recordDebitSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
@@ -161,6 +163,7 @@ public class WalletApplicationService {
         Optional<WalletTransaction> duplicate = findTransaction(wallet, command.referenceId());
         if (duplicate.isPresent() && duplicate.get().type() == WalletTransactionType.REFUND) {
             WalletTransaction txn = duplicate.get();
+            assertDuplicateMatches(command.referenceId(), WalletTransactionType.REFUND, command.amount(), txn);
             publishRefundedEvent(wallet, txn, txn.reason(), command.correlationId());
             metrics.recordRefundDuplicate(wallet.walletId(), command.referenceId());
             metrics.recordRefundSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
@@ -181,6 +184,7 @@ public class WalletApplicationService {
         } catch (WalletDuplicateReferenceException ex) {
             WalletTransaction txn = wallet.findTransaction(command.referenceId()).orElseThrow(() -> ex);
             if (txn.type() == WalletTransactionType.REFUND) {
+                assertDuplicateMatches(command.referenceId(), WalletTransactionType.REFUND, command.amount(), txn);
                 publishRefundedEvent(wallet, txn, txn.reason(), command.correlationId());
                 metrics.recordRefundDuplicate(wallet.walletId(), command.referenceId());
                 metrics.recordRefundSuccess(wallet.walletId(), txn.amount(), System.nanoTime() - start);
@@ -228,6 +232,20 @@ public class WalletApplicationService {
         return new IllegalArgumentException(
                 "Reference %s already exists as %s and cannot be reused for this command"
                         .formatted(referenceId, existingType));
+    }
+
+    private void assertDuplicateMatches(String referenceId,
+                                        WalletTransactionType expectedType,
+                                        BigDecimal requestedAmount,
+                                        WalletTransaction existingTransaction) {
+        if (existingTransaction.type() != expectedType) {
+            throw duplicateReferenceTypeConflict(referenceId, existingTransaction.type());
+        }
+        if (existingTransaction.amount().compareTo(requestedAmount) != 0) {
+            throw new IllegalArgumentException(
+                    "Reference %s amount mismatch. Existing=%s, requested=%s"
+                            .formatted(referenceId, existingTransaction.amount(), requestedAmount));
+        }
     }
 
     private void publishDebitedEvent(Wallet wallet,

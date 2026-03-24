@@ -84,6 +84,40 @@ class WorkflowServiceTest {
                 .hasMessageContaining("already exists");
     }
 
+    @Test
+    void duplicateLegSettledIsIdempotent() {
+        UUID workflowId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        service.startWorkflow(new StartWorkflowCommand(workflowId, betId, 2, Instant.parse("2025-02-01T00:00:00Z")));
+        publisher.events.clear();
+
+        service.recordLegSettled(new LegSettledCommand(workflowId, betId, 1, LegSettlementOutcome.WIN, false, Instant.parse("2025-02-01T00:10:00Z")));
+        assertThat(publisher.events).hasSize(1);
+        publisher.events.clear();
+
+        service.recordLegSettled(new LegSettledCommand(workflowId, betId, 1, LegSettlementOutcome.WIN, false, Instant.parse("2025-02-01T00:11:00Z")));
+        assertThat(publisher.events).isEmpty();
+        Workflow workflow = repository.findById(workflowId).orElseThrow();
+        assertThat(workflow.currentLeg()).isEqualTo(1);
+    }
+
+    @Test
+    void outOfOrderLegSettledFails() {
+        UUID workflowId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        service.startWorkflow(new StartWorkflowCommand(workflowId, betId, 3, Instant.parse("2025-02-01T00:00:00Z")));
+        publisher.events.clear();
+
+        assertThatThrownBy(() -> service.recordLegSettled(
+                new LegSettledCommand(workflowId, betId, 2, LegSettlementOutcome.WIN, false, Instant.parse("2025-02-01T00:10:00Z"))))
+                .isInstanceOf(WorkflowLifecycleException.class)
+                .hasMessageContaining("Out-of-order leg settlement");
+        assertThat(publisher.events).isEmpty();
+        Workflow workflow = repository.findById(workflowId).orElseThrow();
+        assertThat(workflow.currentLeg()).isEqualTo(0);
+        assertThat(workflow.status()).isEqualTo(WorkflowStatus.IN_PROGRESS);
+    }
+
     private static final class InMemoryWorkflowRepository implements WorkflowRepository {
         private final Map<UUID, Workflow> store = new HashMap<>();
 

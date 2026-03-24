@@ -25,9 +25,9 @@ public final class PlaceBetCommandMessageMapper {
                 trimToNull(message.ticketId()),
                 trimToNull(message.requestId()),
                 trimToNull(message.correlationId()),
-                required(message.accountId(), "accountId"),
-                required(message.channel(), "channel"),
-                required(message.currency(), "currency"),
+                requiredText(message.accountId(), "accountId"),
+                requiredText(message.channel(), "channel"),
+                requiredText(message.currency(), "currency"),
                 bets
         );
     }
@@ -39,7 +39,7 @@ public final class PlaceBetCommandMessageMapper {
         BetSelectionCommand selection = toSelection(dto.selection());
         return new BetEntryCommand(
                 trimToNull(dto.betId()),
-                required(dto.poolId(), "poolId"),
+                requiredText(dto.poolId(), "poolId"),
                 required(dto.betUnit(), "betUnit"),
                 required(dto.baseStake(), "baseStake"),
                 requiredInt(dto.combinationsCount(), "combinationsCount"),
@@ -74,6 +74,14 @@ public final class PlaceBetCommandMessageMapper {
             throw new IllegalArgumentException(field + " must not be null");
         }
         return value;
+    }
+
+    private static String requiredText(String value, String field) {
+        String normalized = trimToNull(value);
+        if (normalized == null) {
+            throw new IllegalArgumentException(field + " must not be blank");
+        }
+        return normalized;
     }
 
     private static BigDecimal required(BigDecimal value, String field) {

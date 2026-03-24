@@ -165,10 +165,49 @@ class WageringRestIntegrationTest {
                         .contentType("application/json")
                         .content(payload))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.error").exists());
 
         assertThat(outboxEventRepository.findAll()).isEmpty();
         assertThat(sagaRepository.findByRequestId("req-invalid-1")).isEmpty();
+    }
+
+    @Test
+    void placeBetReturnsBadRequestWhenSelectionPoolTypeMissing() throws Exception {
+        String payload = """
+                {
+                  "ticketId": "ticket-invalid-2",
+                  "requestId": "req-invalid-2",
+                  "correlationId": "corr-invalid-2",
+                  "accountId": "acct-invalid-2",
+                  "channel": "ONLINE_APP",
+                  "currency": "HKD",
+                  "bets": [
+                    {
+                      "betId": "bet-invalid-2",
+                      "poolId": "WIN",
+                      "betUnit": 1,
+                      "baseStake": 10,
+                      "combinationsCount": 1,
+                      "totalStake": 10,
+                      "selection": {
+                        "selectionFormat": "SIMPLE",
+                        "placeMasks": [1]
+                      }
+                    }
+                  ]
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/wagering/tickets")
+                        .contentType("application/json")
+                        .content(payload))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.error").exists());
+
+        assertThat(outboxEventRepository.findAll()).isEmpty();
+        assertThat(sagaRepository.findByRequestId("req-invalid-2")).isEmpty();
     }
 
     @Test

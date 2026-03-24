@@ -28,16 +28,22 @@ class KafkaWorkflowListenerTest {
         InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
         WorkflowService workflowService = new WorkflowService(repository, events -> {
         });
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
         UUID betId = UUID.randomUUID();
         Map<String, Object> payload = Map.of(
                 "rollBetId", rollBetId.toString(),
                 "betId", betId.toString(),
+                "accountId", "acct-1",
+                "channel", "WEB",
                 "totalLegs", 2,
-                "legs", List.of(Map.of("legNumber", 1), Map.of("legNumber", 2)),
+                "legs", List.of(
+                        Map.of("legNumber", 1, "poolId", "pool-1"),
+                        Map.of("legNumber", 2, "poolId", "pool-2")
+                ),
                 "initialStake", Map.of("units", 10, "nanos", 0, "currencyCode", "SGD")
         );
         Map<String, Object> envelope = Map.of(
@@ -45,6 +51,7 @@ class KafkaWorkflowListenerTest {
                 "eventType", EVENT_TYPE_ROLL_BET_PLACED,
                 "eventVersion", "v1",
                 "occurredAt", "2026-03-08T00:00:00Z",
+                "producedAt", "2026-03-08T00:00:00Z",
                 "source", "wagering-service",
                 "correlationId", rollBetId.toString(),
                 "partitionKey", rollBetId.toString(),
@@ -62,12 +69,37 @@ class KafkaWorkflowListenerTest {
     }
 
     @Test
+    void consumesDebeziumSchemaPayloadWrappedEnvelope() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        WorkflowService workflowService = new WorkflowService(repository, events -> {
+        });
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
+
+        UUID rollBetId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        Map<String, Object> envelope = envelope(rollBetId, betId, EVENT_TYPE_ROLL_BET_PLACED);
+        Map<String, Object> wrapped = Map.of(
+                "schema", Map.of("type", "struct"),
+                "payload", envelope
+        );
+        String message = mapper.writeValueAsString(wrapped);
+
+        listener.consumeWagering(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+
+        Workflow saved = repository.findById(rollBetId).orElseThrow();
+        assertThat(saved.workflowId()).isEqualTo(rollBetId);
+    }
+
+    @Test
     void duplicateRollBetPlacedDoesNotDuplicateWorkflowProgression() throws Exception {
         InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
         RecordingEventPublisher publisher = new RecordingEventPublisher();
         WorkflowService workflowService = new WorkflowService(repository, publisher);
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
         UUID betId = UUID.randomUUID();
@@ -85,8 +117,9 @@ class KafkaWorkflowListenerTest {
         InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
         WorkflowService workflowService = new WorkflowService(repository, events -> {
         });
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
         UUID betId = UUID.randomUUID();
@@ -99,12 +132,66 @@ class KafkaWorkflowListenerTest {
     }
 
     @Test
+    void ignoresRollBetPlacedWithoutAccountId() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        WorkflowService workflowService = new WorkflowService(repository, events -> {
+        });
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
+
+        UUID rollBetId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        Map<String, Object> invalid = new HashMap<>(envelope(rollBetId, betId, EVENT_TYPE_ROLL_BET_PLACED));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> payload = new HashMap<>((Map<String, Object>) invalid.get("payload"));
+        payload.remove("accountId");
+        invalid.put("payload", payload);
+        String message = mapper.writeValueAsString(invalid);
+
+        listener.consumeWagering(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+
+        assertThat(repository.storeSize()).isZero();
+        assertThat(deadLetterPublisher.published).isTrue();
+        assertThat(deadLetterPublisher.lastErrorReason).isEqualTo("VALIDATION_ERROR");
+    }
+
+    @Test
+    void ignoresRollBetPlacedWithMissingLegPoolMapping() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        WorkflowService workflowService = new WorkflowService(repository, events -> {
+        });
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
+
+        UUID rollBetId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        Map<String, Object> invalid = new HashMap<>(envelope(rollBetId, betId, EVENT_TYPE_ROLL_BET_PLACED));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> payload = new HashMap<>((Map<String, Object>) invalid.get("payload"));
+        payload.put("legs", List.of(
+                Map.of("legNumber", 1, "poolId", "pool-1"),
+                Map.of("legNumber", 2)
+        ));
+        invalid.put("payload", payload);
+        String message = mapper.writeValueAsString(invalid);
+
+        listener.consumeWagering(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+
+        assertThat(repository.storeSize()).isZero();
+        assertThat(deadLetterPublisher.published).isTrue();
+        assertThat(deadLetterPublisher.lastErrorReason).isEqualTo("VALIDATION_ERROR");
+    }
+
+    @Test
     void ignoresNonRollBetEventsOnWageringTopic() throws Exception {
         InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
         RecordingEventPublisher publisher = new RecordingEventPublisher();
         WorkflowService workflowService = new WorkflowService(repository, publisher);
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
         UUID betId = UUID.randomUUID();
@@ -121,8 +208,9 @@ class KafkaWorkflowListenerTest {
         InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
         RecordingEventPublisher publisher = new RecordingEventPublisher();
         WorkflowService workflowService = new WorkflowService(repository, publisher);
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService);
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
         UUID betId = UUID.randomUUID();
@@ -187,12 +275,80 @@ class KafkaWorkflowListenerTest {
         assertThat(publisher.publishedEvents()).hasSize(3);
     }
 
+    @Test
+    void routesMalformedJsonToDeadLetter() {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        WorkflowService workflowService = new WorkflowService(repository, events -> {
+        });
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
+
+        String malformed = "{not-json";
+        listener.consumeWagering(malformed, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, malformed));
+
+        assertThat(deadLetterPublisher.published).isTrue();
+        assertThat(deadLetterPublisher.lastErrorReason).isEqualTo("DESERIALIZATION_ERROR");
+        assertThat(deadLetterPublisher.lastRawMessage).isEqualTo(malformed);
+    }
+
+    @Test
+    void routesOutOfOrderLegSettlementToDeadLetter() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        RecordingEventPublisher publisher = new RecordingEventPublisher();
+        WorkflowService workflowService = new WorkflowService(repository, publisher);
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
+
+        UUID rollBetId = UUID.randomUUID();
+        UUID betId = UUID.randomUUID();
+        String started = mapper.writeValueAsString(envelope(rollBetId, betId, EVENT_TYPE_ROLL_BET_PLACED));
+        listener.consumeWagering(started, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, started));
+        deadLetterPublisher.reset();
+
+        Map<String, Object> settledPayload = Map.of(
+                "workflowId", rollBetId.toString(),
+                "betId", betId.toString(),
+                "legNumber", 2,
+                "outcome", "WIN",
+                "finalLeg", true,
+                "carryForwardAmount", 10,
+                "payoutAmount", 12,
+                "currency", "SGD"
+        );
+        Map<String, Object> settledEnvelope = Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", EVENT_TYPE_LEG_SETTLED,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:05:00Z",
+                "producedAt", "2026-03-08T00:05:00Z",
+                "source", "settlement-service",
+                "correlationId", rollBetId.toString(),
+                "partitionKey", rollBetId.toString(),
+                "payload", settledPayload
+        );
+        String settled = mapper.writeValueAsString(settledEnvelope);
+        listener.consumeSettlement(settled, new ConsumerRecord<>(KafkaTopics.SETTLEMENT_EVENTS, 0, 0L, null, settled));
+
+        Workflow workflow = repository.findById(rollBetId).orElseThrow();
+        assertThat(workflow.currentLeg()).isEqualTo(0);
+        assertThat(workflow.status()).isEqualTo(WorkflowStatus.IN_PROGRESS);
+        assertThat(deadLetterPublisher.published).isTrue();
+        assertThat(deadLetterPublisher.lastErrorReason).isEqualTo("PROCESSING_ERROR");
+    }
+
     private Map<String, Object> envelope(UUID rollBetId, UUID betId, String eventType) {
         Map<String, Object> payload = Map.of(
                 "rollBetId", rollBetId.toString(),
                 "betId", betId.toString(),
+                "accountId", "acct-1",
+                "channel", "WEB",
                 "totalLegs", 2,
-                "legs", List.of(Map.of("legNumber", 1), Map.of("legNumber", 2)),
+                "legs", List.of(
+                        Map.of("legNumber", 1, "poolId", "pool-1"),
+                        Map.of("legNumber", 2, "poolId", "pool-2")
+                ),
                 "initialStake", Map.of("units", 10, "nanos", 0, "currencyCode", "SGD")
         );
         return Map.of(
@@ -242,6 +398,25 @@ class KafkaWorkflowListenerTest {
 
         List<com.zero.orchestrator.domain.event.WorkflowDomainEvent> publishedEvents() {
             return events;
+        }
+    }
+
+    private static final class RecordingDeadLetterPublisher implements WorkflowEventDeadLetterPublisher {
+        private boolean published;
+        private String lastErrorReason;
+        private String lastRawMessage;
+
+        @Override
+        public void publish(String rawMessage, ConsumerRecord<String, String> record, String errorReason, Throwable cause) {
+            this.published = true;
+            this.lastErrorReason = errorReason;
+            this.lastRawMessage = rawMessage;
+        }
+
+        private void reset() {
+            this.published = false;
+            this.lastErrorReason = null;
+            this.lastRawMessage = null;
         }
     }
 }

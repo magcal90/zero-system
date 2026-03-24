@@ -42,6 +42,13 @@ zero:
 wagering:
   idempotency:
     ttl: ${WAGERING_IDEMPOTENCY_TTL:PT10M}
+  reconciliation:
+    stale-pool-requested:
+      enabled: ${WAGERING_STALE_POOL_RECONCILIATION_ENABLED:false}
+      dry-run: ${WAGERING_STALE_POOL_RECONCILIATION_DRY_RUN:true}
+      interval: ${WAGERING_STALE_POOL_RECONCILIATION_INTERVAL:PT1M}
+      stale-after: ${WAGERING_STALE_POOL_RECONCILIATION_STALE_AFTER:PT15M}
+      batch-size: ${WAGERING_STALE_POOL_RECONCILIATION_BATCH_SIZE:20}
 
 management:
   endpoints:

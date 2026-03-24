@@ -216,6 +216,10 @@ public final class Workflow {
         if (legNumber <= currentLeg) {
             return;
         }
+        if (legNumber > currentLeg + 1) {
+            throw new WorkflowLifecycleException("Out-of-order leg settlement for workflow %s: expected leg %d but received %d"
+                    .formatted(workflowId, currentLeg + 1, legNumber));
+        }
         if (legNumber > totalLegs) {
             throw new WorkflowLifecycleException("Leg number %d exceeds total legs %d".formatted(legNumber, totalLegs));
         }

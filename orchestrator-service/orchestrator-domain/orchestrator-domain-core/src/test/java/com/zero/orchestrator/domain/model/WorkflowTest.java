@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WorkflowTest {
 
@@ -70,5 +71,21 @@ class WorkflowTest {
                 .hasSize(1)
                 .first()
                 .isInstanceOf(RollBetContinuedEvent.class);
+    }
+
+    @Test
+    void outOfOrderLegIsRejected() {
+        Workflow workflow = Workflow.start(UUID.randomUUID(), UUID.randomUUID(), 3, Instant.parse("2025-02-01T00:00:00Z"));
+        workflow.pullDomainEvents();
+
+        assertThatThrownBy(() -> workflow.recordLegSettled(
+                2,
+                LegSettlementOutcome.WIN,
+                false,
+                Instant.parse("2025-02-01T00:10:00Z")))
+                .isInstanceOf(WorkflowLifecycleException.class)
+                .hasMessageContaining("Out-of-order leg settlement");
+        assertThat(workflow.currentLeg()).isEqualTo(0);
+        assertThat(workflow.status()).isEqualTo(WorkflowStatus.IN_PROGRESS);
     }
 }
