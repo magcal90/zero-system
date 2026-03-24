@@ -126,20 +126,6 @@ PY
   return 1
 }
 
-delete_orchestrator_connector() {
-  if curl -fsS -X DELETE "${CONNECT_URL}/connectors/orchestrator-outbox-connector" >/dev/null 2>&1; then
-    return 0
-  fi
-  docker compose exec -T connect curl -fsS -X DELETE "http://localhost:8083/connectors/orchestrator-outbox-connector" >/dev/null 2>&1 || true
-}
-
-reset_orchestrator_cdc_state() {
-  in_postgres psql -U postgres -d orchestrator -v ON_ERROR_STOP=1 -c \
-    "DROP PUBLICATION IF EXISTS orchestrator_outbox_pub;" >/dev/null
-  in_postgres psql -U postgres -d orchestrator -v ON_ERROR_STOP=1 -c \
-    "SELECT pg_drop_replication_slot('orchestrator_outbox_slot') WHERE EXISTS (SELECT 1 FROM pg_replication_slots WHERE slot_name = 'orchestrator_outbox_slot' AND NOT active);" >/dev/null
-}
-
 cleanup() { :; }
 trap cleanup EXIT
 
@@ -208,13 +194,24 @@ if ! wait_for_table "orchestrator" "outbox_event"; then
   exit 1
 fi
 
+if ! wait_for_table "wagering" "outbox_event"; then
+  log "wagering.outbox_event table was not created in time"
+  exit 1
+fi
+
 log "Registering orchestrator outbox connector"
-delete_orchestrator_connector
-reset_orchestrator_cdc_state
 CONNECTOR_FILE="./infra/debezium/connectors/orchestrator-outbox.json" ./infra/debezium/scripts/register-wallet-connector.sh >/dev/null
 if ! wait_for_connector "./infra/debezium/connectors/orchestrator-outbox.json"; then
   log "Orchestrator outbox connector did not become RUNNING in time"
   CONNECTOR_FILE="./infra/debezium/connectors/orchestrator-outbox.json" ./infra/debezium/scripts/status-wallet-connector.sh || true
+  exit 1
+fi
+
+log "Registering wagering outbox connector"
+CONNECTOR_FILE="./infra/debezium/connectors/wagering-outbox.json" ./infra/debezium/scripts/register-wallet-connector.sh >/dev/null
+if ! wait_for_connector "./infra/debezium/connectors/wagering-outbox.json"; then
+  log "Wagering outbox connector did not become RUNNING in time"
+  CONNECTOR_FILE="./infra/debezium/connectors/wagering-outbox.json" ./infra/debezium/scripts/status-wallet-connector.sh || true
   exit 1
 fi
 
