@@ -48,3 +48,10 @@ connectors:
     activeInLocalRuntime: false
     activeInInt001: false
     status: implemented
+  - service: orchestrator-service
+    connectorFile: ./infra/debezium/connectors/orchestrator-outbox.json
+    emitsIntegrationEvents: true
+    cdcDebeziumRequired: true
+    activeInLocalRuntime: false
+    activeInInt001: false
+    status: implemented

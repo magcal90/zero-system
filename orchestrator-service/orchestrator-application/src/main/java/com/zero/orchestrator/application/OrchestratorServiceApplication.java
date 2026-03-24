@@ -6,8 +6,14 @@ import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 @SpringBootApplication(scanBasePackages = "com.zero.orchestrator")
-@EnableJpaRepositories(basePackages = "com.zero.orchestrator.dataaccess.workflow.repository")
-@EntityScan(basePackages = "com.zero.orchestrator.dataaccess.workflow.entity")
+@EnableJpaRepositories(basePackages = {
+        "com.zero.orchestrator.dataaccess.workflow.repository",
+        "com.zero.common.dataaccess.outbox"
+})
+@EntityScan(basePackages = {
+        "com.zero.orchestrator.dataaccess.workflow.entity",
+        "com.zero.common.dataaccess.outbox"
+})
 public class OrchestratorServiceApplication {
 
     public static void main(String[] args) {
