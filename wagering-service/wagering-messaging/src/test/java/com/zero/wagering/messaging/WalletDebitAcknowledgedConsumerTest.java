@@ -153,6 +153,7 @@ class WalletDebitAcknowledgedConsumerTest {
 
     private byte[] walletDebitedOutboxPayload(WalletDebitedData payload, Instant occurredAt, String correlationId) throws Exception {
         ObjectNode root = objectMapper.createObjectNode();
+        root.put("eventId", "event-wallet-debited-1");
         root.put("eventType", "account.wallet.debited.v1");
         root.put("eventVersion", "v1");
         root.put("occurredAt", occurredAt.toString());
