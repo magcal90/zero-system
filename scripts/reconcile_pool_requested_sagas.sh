@@ -9,6 +9,7 @@ LIMIT=20
 REQUEST_ID=""
 TICKET_ID=""
 INT001_MODE=0
+MARK_STALE=0
 
 INT001_REQUEST_ID="req-int001-1"
 INT001_TICKET_ID="ticket-int001-1"
@@ -25,6 +26,7 @@ Options:
   --request-id ID         Restrict output to one wagering request
   --ticket-id ID          Restrict output to one wagering ticket
   --int001                Restrict output to the bounded INT-001 identifiers
+  --mark-stale            Mark reported stale sagas with failure_reason marker (non-financial, no refund)
   --help                  Show this help
 EOF
 }
@@ -89,6 +91,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --int001)
       INT001_MODE=1
+      shift
+      ;;
+    --mark-stale)
+      MARK_STALE=1
       shift
       ;;
     --help|-h)
@@ -216,6 +222,31 @@ while IFS=$'\t' read -r request_id ticket_id correlation_id account_id wallet_id
     "$recommendation" \
     "$next_step"
 done <<< "$rows"
+
+if [[ "$MARK_STALE" == "1" ]]; then
+  marker_stamp="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+  update_sql="
+WITH stale AS (
+  SELECT request_id
+  FROM wagering_bet_saga
+  WHERE status = 'POOL_REQUESTED'
+    AND COALESCE(updated_at, wallet_debited_at, created_at) <= NOW() - INTERVAL '${OLDER_THAN_MINUTES} minutes'
+    ${request_filter}
+    ${ticket_filter}
+  LIMIT ${LIMIT}
+)
+UPDATE wagering_bet_saga saga
+SET failure_reason = COALESCE(failure_reason, 'STALE_POOL_REQUESTED:REPORT_ONLY:${marker_stamp}')
+FROM stale
+WHERE saga.request_id = stale.request_id
+RETURNING saga.request_id;"
+  marked="$(run_scalar wagering "$update_sql" || true)"
+  if [[ -n "$marked" ]]; then
+    printf '\nApplied stale markers (report-only):\n%s\n' "$marked"
+  else
+    printf '\nNo stale marker updates applied.\n'
+  fi
+fi
 
 marker_sql="
 SELECT COALESCE(failure_reason, 'UNSET') AS marker, COUNT(*)

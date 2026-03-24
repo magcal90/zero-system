@@ -335,8 +335,11 @@ consume_topic() {
 produce_file_to_topic() {
   local topic="$1"
   local input_file="$2"
-  docker compose exec -T kafka bash -lc \
-    \"/opt/kafka/bin/kafka-console-producer.sh --bootstrap-server '$BOOTSTRAP_SERVER' --topic '$topic' --property parse.key=true --property key.separator=$'\\t' >/dev/null\" < "$input_file"
+  docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh \
+    --bootstrap-server "$BOOTSTRAP_SERVER" \
+    --topic "$topic" \
+    --property parse.key=true \
+    --property key.separator=$'\t' < "$input_file" >/dev/null
 }
 
 collect_messages() {
