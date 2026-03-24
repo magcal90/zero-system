@@ -7,8 +7,10 @@ import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletCreditRequestedData;
 import com.zero.wallet.domain.application.service.CreditWalletCommand;
+import com.zero.wallet.domain.application.service.WalletAccountMismatchException;
 import com.zero.wallet.domain.application.service.WalletApplicationService;
 import com.zero.wallet.domain.application.service.WalletEventGateway;
+import com.zero.wallet.domain.application.service.WalletNotFoundException;
 import com.zero.wallet.domain.application.service.WalletOperationResult;
 import com.zero.wallet.domain.application.service.WalletRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -138,6 +140,7 @@ class WalletCreditRequestedConsumerTest {
         assertThat(deadLetterPublisher.lastEnvelope.correlationId()).isEqualTo(envelope.correlationId());
         assertThat(deadLetterPublisher.lastEnvelope.payload()).isInstanceOf(WalletCreditRequestedData.class);
         assertThat(((WalletCreditRequestedData) deadLetterPublisher.lastEnvelope.payload()).requestId()).isEqualTo("req-100");
+        assertThat(deadLetterPublisher.lastErrorReason).isEqualTo("SYSTEM_ERROR");
         assertThat(deadLetterPublisher.lastIdempotencyKey).isEqualTo("req-100");
     }
 
@@ -166,8 +169,69 @@ class WalletCreditRequestedConsumerTest {
 
         consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
-        assertThat(deadLetterPublisher.published).isFalse();
+        assertThat(deadLetterPublisher.published).isTrue();
+        assertThat(deadLetterPublisher.lastErrorReason).isEqualTo("VALIDATION_ERROR");
         assertThat(walletApplicationService.lastCommand).isNull();
+    }
+
+    @Test
+    void routesWalletNotFoundToDeadLetterWithReasonTag() throws Exception {
+        walletApplicationService.throwWalletNotFound = true;
+        WalletCreditRequestedData payload = new WalletCreditRequestedData(
+                "req-103",
+                "wallet-103",
+                "acct-103",
+                BigDecimal.valueOf(5),
+                "HKD",
+                "bet-103",
+                "SETTLEMENT_PAYOUT",
+                Instant.parse("2025-01-13T00:00:00Z"),
+                "corr-103"
+        );
+        EventEnvelope<WalletCreditRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.credit.requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-103",
+                "settlement-service",
+                payload
+        );
+
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
+
+        assertThat(deadLetterPublisher.published).isTrue();
+        assertThat(deadLetterPublisher.lastErrorReason).isEqualTo("WALLET_NOT_FOUND");
+    }
+
+    @Test
+    void tagsAmountMismatchAsDeterministicReason() throws Exception {
+        walletApplicationService.throwAmountMismatch = true;
+        WalletCreditRequestedData payload = new WalletCreditRequestedData(
+                "req-104",
+                "wallet-104",
+                "acct-104",
+                BigDecimal.valueOf(11),
+                "HKD",
+                "bet-104",
+                "SETTLEMENT_PAYOUT",
+                Instant.parse("2025-01-14T00:00:00Z"),
+                "corr-104"
+        );
+        EventEnvelope<WalletCreditRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.credit.requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-104",
+                "settlement-service",
+                payload
+        );
+
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
+
+        assertThat(deadLetterPublisher.published).isTrue();
+        assertThat(deadLetterPublisher.lastErrorReason).isEqualTo("MISMATCH_REFERENCE_AMOUNT");
     }
 
     @Test
@@ -176,6 +240,7 @@ class WalletCreditRequestedConsumerTest {
                 {
                   "schema": {"type":"struct"},
                   "payload": {
+                    "eventId": "evt-json-1",
                     "eventType": "account.wallet.credit.requested.v1",
                     "eventVersion": "v1",
                     "occurredAt": "2025-01-12T00:00:00Z",
@@ -211,6 +276,9 @@ class WalletCreditRequestedConsumerTest {
 
         private CreditWalletCommand lastCommand;
         private boolean throwSystemError;
+        private boolean throwWalletNotFound;
+        private boolean throwAccountMismatch;
+        private boolean throwAmountMismatch;
 
         private RecordingWalletApplicationService() {
             super(new NoopWalletRepository(), new NoopWalletEventGateway());
@@ -219,6 +287,15 @@ class WalletCreditRequestedConsumerTest {
         @Override
         public WalletOperationResult credit(CreditWalletCommand command) {
             this.lastCommand = command;
+            if (throwWalletNotFound) {
+                throw new WalletNotFoundException(command.walletId());
+            }
+            if (throwAccountMismatch) {
+                throw new WalletAccountMismatchException(command.walletId(), command.accountId(), "acct-other");
+            }
+            if (throwAmountMismatch) {
+                throw new IllegalArgumentException("Reference " + command.referenceId() + " amount mismatch. Existing=10.00, requested=11.00");
+            }
             if (throwSystemError) {
                 throw new RuntimeException("credit failure");
             }
@@ -268,12 +345,14 @@ class WalletCreditRequestedConsumerTest {
         private boolean published;
         private EventEnvelope<?> lastEnvelope;
         private String lastIdempotencyKey;
+        private String lastErrorReason;
 
         @Override
         public void publish(EventEnvelope<?> envelope, String errorReason, String idempotencyKey, Throwable cause) {
             this.published = true;
             this.lastEnvelope = envelope;
             this.lastIdempotencyKey = idempotencyKey;
+            this.lastErrorReason = errorReason;
         }
     }
 }

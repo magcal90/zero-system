@@ -204,6 +204,61 @@ class OutboxPublishingWalletSettlementGatewayTest {
         assertThat(firstRequestId).isEqualTo(secondRequestId);
     }
 
+    @Test
+    void requestIdsDifferWhenAccountDiffers() {
+        BetSettledData payloadA = new BetSettledData(
+                "bet-6",
+                "ticket-6",
+                "account-a",
+                "pool-6",
+                "settlement-6",
+                BetSettlementStatus.WON,
+                new BigDecimal("20.00"),
+                BigDecimal.ZERO,
+                "HKD",
+                Instant.parse("2025-01-05T10:25:30Z")
+        );
+        BetSettledData payloadB = new BetSettledData(
+                "bet-6",
+                "ticket-6",
+                "account-b",
+                "pool-6",
+                "settlement-6",
+                BetSettlementStatus.WON,
+                new BigDecimal("20.00"),
+                BigDecimal.ZERO,
+                "HKD",
+                Instant.parse("2025-01-05T10:25:30Z")
+        );
+        EventEnvelope<BetSettledData> envelopeA = new EventEnvelope<>(
+                "bet-settled-event-a",
+                "betting.bet.settled.v1",
+                "v1",
+                payloadA.settledAt(),
+                payloadA.betId(),
+                "settlement-service",
+                payloadA
+        );
+        EventEnvelope<BetSettledData> envelopeB = new EventEnvelope<>(
+                "bet-settled-event-b",
+                "betting.bet.settled.v1",
+                "v1",
+                payloadB.settledAt(),
+                payloadB.betId(),
+                "settlement-service",
+                payloadB
+        );
+
+        gateway.requestPayout(envelopeA);
+        gateway.requestPayout(envelopeB);
+
+        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
+        verify(outboxRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        String firstRequestId = extractRequestId(captor.getAllValues().get(0).getPayload());
+        String secondRequestId = extractRequestId(captor.getAllValues().get(1).getPayload());
+        assertThat(firstRequestId).isNotEqualTo(secondRequestId);
+    }
+
     private String extractRequestId(String json) {
         int keyStart = json.indexOf("\"requestId\":\"");
         int valueStart = keyStart + "\"requestId\":\"".length();
