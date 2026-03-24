@@ -5,8 +5,10 @@ import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.BetPlacementSagaStatus;
 import com.zero.wagering.domain.core.BetDescriptor;
 import com.zero.wagering.domain.core.BetSelectionDescriptor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -40,6 +42,20 @@ class JpaBetPlacementSagaRepository implements BetPlacementSagaRepository {
             return Optional.empty();
         }
         return sagaJpaRepository.findByTicketId(ticketId).map(this::toDomain);
+    }
+
+    @Override
+    public List<BetPlacementSaga> findStalePoolRequested(Instant cutoffInclusive, int limit) {
+        if (cutoffInclusive == null || limit <= 0) {
+            return List.of();
+        }
+        return sagaJpaRepository.findByStatusAndUpdatedAtLessThanEqualOrderByUpdatedAtAsc(
+                        BetPlacementSagaStatus.POOL_REQUESTED.name(),
+                        cutoffInclusive,
+                        PageRequest.of(0, limit))
+                .stream()
+                .map(this::toDomain)
+                .toList();
     }
 
     private BetPlacementSagaEntity toEntity(BetPlacementSaga saga) {

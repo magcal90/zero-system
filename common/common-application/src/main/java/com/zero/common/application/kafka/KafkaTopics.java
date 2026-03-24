@@ -42,6 +42,7 @@ public final class KafkaTopics {
 
     // DLQ
     public static final String WALLET_COMMAND_DLQ = "zero.wallet.cmd.dlq.v1";
+    public static final String ORCHESTRATOR_EVENT_DLQ = "zero.orchestrator.evt.dlq.v1";
 
     private static final Set<String> ALL_TOPICS;
 
@@ -64,6 +65,7 @@ public final class KafkaTopics {
         topics.add(NOTIFICATION_EVENTS);
         topics.add(ORCHESTRATOR_EVENTS);
         topics.add(WALLET_COMMAND_DLQ);
+        topics.add(ORCHESTRATOR_EVENT_DLQ);
         ALL_TOPICS = Collections.unmodifiableSet(topics);
     }
 

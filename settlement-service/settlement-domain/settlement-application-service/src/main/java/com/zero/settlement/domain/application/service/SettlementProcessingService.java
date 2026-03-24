@@ -43,6 +43,10 @@ public class SettlementProcessingService {
     private static final String CHANNEL_RETAIL_CASH = "RETAIL_CASH";
     private static final String FINALITY_RECTIFIABLE = "RECTIFIABLE";
     private static final String FINALITY_BETTOR_FINAL = "BETTOR_FINAL";
+    private static final String KEY_LEG_NUMBER = "legNumber";
+    private static final String KEY_LEG_NUMBER_SNAKE = "leg_number";
+    private static final String KEY_TOTAL_LEGS = "totalLegs";
+    private static final String KEY_TOTAL_LEGS_SNAKE = "total_legs";
 
     private final SettlementRepository repository;
     private final SettlementEventGateway eventGateway;
@@ -120,13 +124,10 @@ public class SettlementProcessingService {
     public void recordBet(BetPlacedData betPlaced, String correlationId) {
         int selectionIndex = SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
         boolean rollBet = betPlaced.selection() != null && betPlaced.selection().poolType() == BetPoolType.ROLL_WIN;
-        Integer legNumber = parsePositiveInt(betPlaced.selection() != null ? betPlaced.selection().metadata() : null,
-                "legNumber", "leg_number");
-        if (rollBet && legNumber == null) {
-            legNumber = 1;
-        }
-        Integer totalLegs = parsePositiveInt(betPlaced.selection() != null ? betPlaced.selection().metadata() : null,
-                "totalLegs", "total_legs");
+        Map<String, String> metadata = betPlaced.selection() != null ? betPlaced.selection().metadata() : null;
+        Integer legNumber = parsePositiveInt(metadata, KEY_LEG_NUMBER, KEY_LEG_NUMBER_SNAKE);
+        Integer totalLegs = parsePositiveInt(metadata, KEY_TOTAL_LEGS, KEY_TOTAL_LEGS_SNAKE);
+        ensureRollLegMetadataIntegrity(rollBet, legNumber, totalLegs, betPlaced.betId());
 
         SettlementBet bet = new SettlementBet(
                 betPlaced.betId(),
@@ -144,6 +145,19 @@ public class SettlementProcessingService {
                 totalLegs
         );
         repository.saveBet(bet);
+    }
+
+    private void ensureRollLegMetadataIntegrity(boolean rollBet,
+                                                Integer legNumber,
+                                                Integer totalLegs,
+                                                String betId) {
+        if (!rollBet) {
+            return;
+        }
+        if (legNumber == null || totalLegs == null) {
+            throw new IllegalArgumentException(
+                    "ROLL_WIN bet %s requires both legNumber and totalLegs metadata".formatted(betId));
+        }
     }
 
     public void recognizeCorrectedResult(String eventId,

@@ -19,8 +19,12 @@ public record PlaceBetCommand(
         if (accountId == null || accountId.isBlank()) {
             throw new IllegalArgumentException("accountId must not be blank");
         }
-        Objects.requireNonNull(channel, "channel");
-        Objects.requireNonNull(currency, "currency");
+        if (channel == null || channel.isBlank()) {
+            throw new IllegalArgumentException("channel must not be blank");
+        }
+        if (currency == null || currency.isBlank()) {
+            throw new IllegalArgumentException("currency must not be blank");
+        }
         bets = List.copyOf(Objects.requireNonNull(bets, "bets"));
         if (bets.isEmpty()) {
             throw new IllegalArgumentException("bets must contain at least one entry");

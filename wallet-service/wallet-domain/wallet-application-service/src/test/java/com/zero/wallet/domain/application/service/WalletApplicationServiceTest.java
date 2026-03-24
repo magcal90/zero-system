@@ -156,6 +156,61 @@ class WalletApplicationServiceTest {
     }
 
     @Test
+    void debitDuplicateReferenceWithDifferentTypeIsRejected() {
+        Wallet wallet = Wallet.restore(
+                WALLET_ID,
+                ACCOUNT_ID,
+                "HKD",
+                BigDecimal.valueOf(35),
+                List.of(WalletTransaction.refund("shared-debit-ref", BigDecimal.valueOf(5), "REFUND", BigDecimal.valueOf(35)))
+        );
+        repository.save(wallet);
+
+        DebitWalletCommand command = new DebitWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(5),
+                "shared-debit-ref",
+                "BET_STAKE",
+                "HKD",
+                "corr-debit-type-conflict"
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> service.debit(command));
+        assertTrue(eventGateway.debitedEvents.isEmpty());
+        assertTrue(eventGateway.debitFailedEvents.isEmpty());
+    }
+
+    @Test
+    void debitDuplicateReferenceWithDifferentAmountIsRejected() {
+        repository.save(Wallet.restore(WALLET_ID, ACCOUNT_ID, "HKD", BigDecimal.valueOf(50), List.of()));
+        DebitWalletCommand initial = new DebitWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(20),
+                "bet-dup-amount",
+                "BET_STAKE",
+                "HKD",
+                "corr-initial"
+        );
+        service.debit(initial);
+        eventGateway.debitedEvents.clear();
+
+        DebitWalletCommand replayWithDifferentAmount = new DebitWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(25),
+                "bet-dup-amount",
+                "BET_STAKE",
+                "HKD",
+                "corr-replay-diff-amount"
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> service.debit(replayWithDifferentAmount));
+        assertTrue(eventGateway.debitedEvents.isEmpty());
+    }
+
+    @Test
     void refundIsIdempotentForDuplicateReference() {
         Wallet wallet = Wallet.restore(WALLET_ID, ACCOUNT_ID, "HKD", BigDecimal.valueOf(10), List.of());
         repository.save(wallet);
@@ -177,6 +232,37 @@ class WalletApplicationServiceTest {
 
         assertEquals(new BigDecimal("15.00"), duplicate.balance());
         assertEquals(1, eventGateway.refundedEvents.size());
+    }
+
+    @Test
+    void refundDuplicateReferenceWithDifferentAmountIsRejected() {
+        Wallet wallet = Wallet.restore(WALLET_ID, ACCOUNT_ID, "HKD", BigDecimal.valueOf(10), List.of());
+        repository.save(wallet);
+
+        RefundWalletCommand initial = new RefundWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(5),
+                "bet-refund-dup-amount",
+                "SETTLEMENT_REFUND",
+                "HKD",
+                "corr-refund-initial"
+        );
+        service.refund(initial);
+        eventGateway.refundedEvents.clear();
+
+        RefundWalletCommand replayWithDifferentAmount = new RefundWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(7),
+                "bet-refund-dup-amount",
+                "SETTLEMENT_REFUND",
+                "HKD",
+                "corr-refund-replay"
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> service.refund(replayWithDifferentAmount));
+        assertTrue(eventGateway.refundedEvents.isEmpty());
     }
 
     @Test

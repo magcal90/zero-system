@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SettlementProcessingServiceTest {
 
@@ -249,6 +250,58 @@ class SettlementProcessingServiceTest {
         assertThat(secondLeg.payload().finalLeg()).isTrue();
         assertThat(secondLeg.payload().carryForwardAmount()).isEqualByComparingTo("0.00");
         assertThat(secondLeg.payload().payoutAmount()).isEqualByComparingTo("240.00");
+    }
+
+    @Test
+    void rollBetWithoutLegNumberMetadataIsRejected() {
+        BetPlacedData rollBetMissingLeg = new BetPlacedData(
+                "ticket-roll-missing-leg",
+                "bet-roll-missing-leg",
+                "acct-roll",
+                "pool-roll-missing-leg",
+                new BetSelection(
+                        BetPoolType.ROLL_WIN,
+                        SelectionFormat.SIMPLE,
+                        List.of(1L),
+                        1,
+                        Map.of("totalLegs", "2")
+                ),
+                new BigDecimal("10.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        assertThatThrownBy(() -> service.recordBet(rollBetMissingLeg, "wf-missing-leg"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("requires both legNumber and totalLegs metadata");
+    }
+
+    @Test
+    void rollBetWithoutTotalLegsMetadataIsRejected() {
+        BetPlacedData rollBetMissingTotal = new BetPlacedData(
+                "ticket-roll-missing-total",
+                "bet-roll-missing-total",
+                "acct-roll",
+                "pool-roll-missing-total",
+                new BetSelection(
+                        BetPoolType.ROLL_WIN,
+                        SelectionFormat.SIMPLE,
+                        List.of(1L),
+                        1,
+                        Map.of("legNumber", "1")
+                ),
+                new BigDecimal("10.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        assertThatThrownBy(() -> service.recordBet(rollBetMissingTotal, "wf-missing-total"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("requires both legNumber and totalLegs metadata");
     }
 
     @Test

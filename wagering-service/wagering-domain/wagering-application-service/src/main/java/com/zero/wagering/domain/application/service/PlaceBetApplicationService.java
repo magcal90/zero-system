@@ -355,6 +355,22 @@ public class PlaceBetApplicationService {
         markBetFailed(refundSaga, occurredAt, betRejected.reason().name());
     }
 
+    public boolean requestTimeoutRefund(BetPlacementSaga saga, Instant occurredAt, String reason) {
+        if (saga == null || saga.status() != BetPlacementSagaStatus.POOL_REQUESTED) {
+            return false;
+        }
+        BetPlacementSaga latest = sagaRepository.findByRequestId(saga.requestId()).orElse(saga);
+        if (latest.status() != BetPlacementSagaStatus.POOL_REQUESTED) {
+            return false;
+        }
+        String resolvedReason = reason == null || reason.isBlank() ? "POOL_REQUEST_TIMEOUT" : reason;
+        BetPlacementSaga refundSaga = latest.markRefundRequested(resolvedReason, occurredAt);
+        sagaRepository.save(refundSaga);
+        publishWalletRefundRequested(refundSaga, null, refundSaga.totalStake(), resolvedReason, occurredAt);
+        markBetFailed(refundSaga, occurredAt, resolvedReason);
+        return true;
+    }
+
     public void markBetFailed(BetPlacementSaga saga, Instant occurredAt, String reason) {
         BetPlacementSaga failed = saga.markFailure(reason, occurredAt);
         sagaRepository.save(failed);

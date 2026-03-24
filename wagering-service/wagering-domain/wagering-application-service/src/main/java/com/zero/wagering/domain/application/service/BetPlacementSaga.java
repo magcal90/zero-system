@@ -121,4 +121,24 @@ public record BetPlacementSaga(
                 reason
         );
     }
+
+    public BetPlacementSaga markStaleReview(String action, Instant at) {
+        String resolvedAction = action == null || action.isBlank() ? "UNKNOWN" : action;
+        return new BetPlacementSaga(
+                requestId,
+                ticketId,
+                correlationId,
+                accountId,
+                walletId,
+                channel,
+                currency,
+                betDescriptors,
+                status,
+                totalStake,
+                createdAt,
+                Objects.requireNonNull(at, "at"),
+                walletDebitedAt,
+                "STALE_POOL_REQUESTED:%s".formatted(resolvedAction)
+        );
+    }
 }

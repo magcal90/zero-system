@@ -6,10 +6,12 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = "com.zero.wagering")
 @EntityScan(basePackages = {"com.zero.wagering", "com.zero.common"})
 @EnableJpaRepositories(basePackages = {"com.zero.wagering", "com.zero.common"})
+@EnableScheduling
 @Import(MessagingAutoConfiguration.class)
 public class WageringApplication {
 

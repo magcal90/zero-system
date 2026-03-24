@@ -358,6 +358,24 @@ class PlaceBetApplicationServiceTest {
         assertEquals("HKD", payload.currency());
     }
 
+    @Test
+    void requestTimeoutRefundMarksFailedAndPublishesRefund() {
+        PlaceBetCommand command = sampleCommand();
+        service.placeBet(command);
+        BetPlacementSaga saga = sagaRepository.sagasByRequest.get(command.requestId());
+
+        boolean requested = service.requestTimeoutRefund(saga, NOW.plusSeconds(20), "POOL_REQUEST_TIMEOUT");
+
+        assertTrue(requested);
+        assertEquals(1, eventGateway.walletRefundRequestedEvents.size());
+        BetPlacementSaga updated = sagaRepository.sagasByRequest.get(command.requestId());
+        assertEquals(BetPlacementSagaStatus.DEBIT_FAILED, updated.status());
+        assertEquals("POOL_REQUEST_TIMEOUT", updated.failureReason());
+        WageringTicket ticket = ticketRepository.ticketsById.get(command.ticketId());
+        assertNotNull(ticket);
+        assertEquals(TicketStatus.REJECTED, ticket.status());
+    }
+
     private PlaceBetCommand sampleCommand() {
         BetSelectionCommand selection = new BetSelectionCommand(
                 BetPoolType.WIN,

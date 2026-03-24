@@ -17,6 +17,9 @@ public record BetEntryCommand(
 
     public BetEntryCommand {
         Objects.requireNonNull(poolId, "poolId");
+        if (poolId.isBlank()) {
+            throw new IllegalArgumentException("poolId must not be blank");
+        }
         Objects.requireNonNull(betUnit, "betUnit");
         Objects.requireNonNull(baseStake, "baseStake");
         Objects.requireNonNull(totalStake, "totalStake");
