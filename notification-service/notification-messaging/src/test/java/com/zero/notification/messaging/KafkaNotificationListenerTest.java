@@ -6,7 +6,9 @@ import com.zero.notification.application.port.in.command.ScheduleNotificationCom
 import com.zero.notification.application.service.NotificationService;
 import com.zero.notification.application.service.dispatch.NotificationDispatcher;
 import com.zero.notification.domain.model.Notification;
+import com.zero.notification.domain.model.NotificationChannel;
 import com.zero.notification.domain.model.NotificationStatus;
+import com.zero.notification.domain.spi.NotificationIdempotencyRepository;
 import com.zero.notification.domain.spi.NotificationRepository;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
@@ -95,6 +97,62 @@ class KafkaNotificationListenerTest {
         listener.consume(message, new ConsumerRecord<>(KafkaTopics.ORCHESTRATOR_EVENTS, 0, 1L, null, message));
 
         assertThat(notificationService.commands).hasSize(3);
+    }
+
+    @Test
+    void duplicateRollBetCompletedEventIsDeduplicatedAcrossServiceRestart() throws Exception {
+        InMemoryIdempotencyRepo idempotencyRepo = new InMemoryIdempotencyRepo();
+        PersistingRepo notificationRepo = new PersistingRepo();
+        NotificationService firstService = new NotificationService(
+                notificationRepo,
+                idempotencyRepo,
+                events -> {
+                },
+                notification -> NotificationDispatcher.DispatchOutcome.success());
+        NotificationService secondService = new NotificationService(
+                notificationRepo,
+                idempotencyRepo,
+                events -> {
+                },
+                notification -> NotificationDispatcher.DispatchOutcome.success());
+
+        NotificationChannelSettings settings = new NotificationChannelSettings(
+                "email@example.com",
+                "+6511111111",
+                "https://example.com/hook"
+        );
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaNotificationListener firstListener = new KafkaNotificationListener(mapper, firstService, settings);
+        KafkaNotificationListener secondListener = new KafkaNotificationListener(mapper, secondService, settings);
+
+        UUID workflowId = UUID.randomUUID();
+        String eventId = UUID.randomUUID().toString();
+        Map<String, Object> payload = Map.of(
+                "rollBetId", workflowId.toString(),
+                "status", "ROLL_BET_FINAL_STATUS_WON"
+        );
+        Map<String, Object> envelope = Map.of(
+                "eventId", eventId,
+                "eventType", EVENT_TYPE_ROLL_BET_COMPLETED,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:10:00Z",
+                "producedAt", "2026-03-08T00:10:01Z",
+                "source", "orchestrator-service",
+                "correlationId", workflowId.toString(),
+                "partitionKey", workflowId.toString(),
+                "payload", payload
+        );
+        String message = mapper.writeValueAsString(envelope);
+
+        firstListener.consume(message, new ConsumerRecord<>(KafkaTopics.ORCHESTRATOR_EVENTS, 0, 0L, null, message));
+        secondListener.consume(message, new ConsumerRecord<>(KafkaTopics.ORCHESTRATOR_EVENTS, 0, 1L, null, message));
+
+        assertThat(notificationRepo.store).hasSize(3);
+        assertThat(idempotencyRepo.findByKey(eventId, NotificationChannel.EMAIL, "email@example.com"))
+                .isPresent()
+                .get()
+                .extracting(NotificationIdempotencyRepository.IdempotencyRecord::duplicateCount)
+                .isEqualTo(1);
     }
 
     @Test
@@ -330,7 +388,9 @@ class KafkaNotificationListenerTest {
         private final List<ScheduleNotificationCommand> commands = new ArrayList<>();
 
         private RecordingNotificationService() {
-            super(new InMemoryRepo(), events -> {
+            super(new InMemoryRepo(),
+                    new InMemoryIdempotencyRepo(),
+                    events -> {
             }, notification -> NotificationDispatcher.DispatchOutcome.success());
         }
 
@@ -355,6 +415,49 @@ class KafkaNotificationListenerTest {
         @Override
         public List<Notification> findByStatus(NotificationStatus status) {
             return List.of();
+        }
+    }
+
+    private static final class PersistingRepo implements NotificationRepository {
+        private final Map<UUID, Notification> store = new java.util.LinkedHashMap<>();
+
+        @Override
+        public Notification save(Notification notification) {
+            store.put(notification.notificationId(), notification);
+            return notification;
+        }
+
+        @Override
+        public Optional<Notification> findById(UUID notificationId) {
+            return Optional.ofNullable(store.get(notificationId));
+        }
+
+        @Override
+        public List<Notification> findByStatus(NotificationStatus status) {
+            return store.values().stream().filter(notification -> notification.status() == status).toList();
+        }
+    }
+
+    private static final class InMemoryIdempotencyRepo implements NotificationIdempotencyRepository {
+
+        private final Map<String, IdempotencyRecord> store = new java.util.HashMap<>();
+
+        @Override
+        public boolean recordFirstTrigger(String eventId, NotificationChannel channel, String recipient, Instant observedAt) {
+            Instant timestamp = observedAt == null ? Instant.now() : observedAt;
+            String key = eventId + "|" + channel + "|" + recipient;
+            IdempotencyRecord existing = store.get(key);
+            if (existing == null) {
+                store.put(key, new IdempotencyRecord(eventId, channel, recipient, timestamp, timestamp, 0));
+                return true;
+            }
+            store.put(key, new IdempotencyRecord(eventId, channel, recipient, existing.firstSeenAt(), timestamp, existing.duplicateCount() + 1));
+            return false;
+        }
+
+        @Override
+        public Optional<IdempotencyRecord> findByKey(String eventId, NotificationChannel channel, String recipient) {
+            return Optional.ofNullable(store.get(eventId + "|" + channel + "|" + recipient));
         }
     }
 }

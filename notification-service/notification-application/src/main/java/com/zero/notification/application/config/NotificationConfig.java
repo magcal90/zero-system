@@ -9,7 +9,7 @@ import com.zero.notification.application.service.dispatch.NotificationChannelAda
 import com.zero.notification.application.service.dispatch.NotificationDispatcher;
 import com.zero.notification.application.service.dispatch.SmsNotificationAdapter;
 import com.zero.notification.application.service.dispatch.WebhookNotificationAdapter;
-import com.zero.notification.domain.model.NotificationChannel;
+import com.zero.notification.domain.spi.NotificationIdempotencyRepository;
 import com.zero.notification.domain.spi.NotificationRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,9 +22,13 @@ public class NotificationConfig {
 
     @Bean
     public NotificationService notificationService(NotificationRepository notificationRepository,
+                                                   NotificationIdempotencyRepository notificationIdempotencyRepository,
                                                    NotificationEventPublisher notificationEventPublisher,
                                                    NotificationDispatcher notificationDispatcher) {
-        return new NotificationService(notificationRepository, notificationEventPublisher, notificationDispatcher);
+        return new NotificationService(notificationRepository,
+                notificationIdempotencyRepository,
+                notificationEventPublisher,
+                notificationDispatcher);
     }
 
     @Bean

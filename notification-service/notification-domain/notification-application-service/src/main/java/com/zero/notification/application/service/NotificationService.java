@@ -4,27 +4,46 @@ import com.zero.notification.application.port.in.command.ScheduleNotificationCom
 import com.zero.notification.application.port.out.NotificationEventPublisher;
 import com.zero.notification.application.service.dispatch.NotificationDispatcher;
 import com.zero.notification.domain.event.NotificationDomainEvent;
+import com.zero.notification.domain.model.NotificationChannel;
 import com.zero.notification.domain.model.Notification;
 import com.zero.notification.domain.model.NotificationStatus;
+import com.zero.notification.domain.spi.NotificationIdempotencyRepository;
 import com.zero.notification.domain.spi.NotificationRepository;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final NotificationIdempotencyRepository idempotencyRepository;
     private final NotificationEventPublisher eventPublisher;
     private final NotificationDispatcher notificationDispatcher;
 
     public NotificationService(NotificationRepository notificationRepository,
+                               NotificationIdempotencyRepository idempotencyRepository,
                                NotificationEventPublisher eventPublisher,
                                NotificationDispatcher notificationDispatcher) {
         this.notificationRepository = Objects.requireNonNull(notificationRepository, "notificationRepository must not be null");
+        this.idempotencyRepository = Objects.requireNonNull(idempotencyRepository, "idempotencyRepository must not be null");
         this.eventPublisher = Objects.requireNonNull(eventPublisher, "eventPublisher must not be null");
         this.notificationDispatcher = Objects.requireNonNull(notificationDispatcher, "notificationDispatcher must not be null");
+    }
+
+    public boolean recordFirstTrigger(String eventId,
+                                      NotificationChannel channel,
+                                      String recipient,
+                                      Instant occurredAt) {
+        return idempotencyRepository.recordFirstTrigger(eventId, channel, recipient, occurredAt);
+    }
+
+    public Optional<NotificationIdempotencyRepository.IdempotencyRecord> findTriggerRecord(String eventId,
+                                                                                            NotificationChannel channel,
+                                                                                            String recipient) {
+        return idempotencyRepository.findByKey(eventId, channel, recipient);
     }
 
     public Notification scheduleNotification(ScheduleNotificationCommand command) {

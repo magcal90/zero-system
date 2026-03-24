@@ -21,8 +21,6 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -39,17 +37,9 @@ public class KafkaNotificationListener {
     private static final String EVENT_TYPE_ROLL_BET_CONTINUED_LEGACY = "roll-bet-continued";
     private static final String EVENT_TYPE_ROLL_BET_COMPLETED = "roll-bet.completed.v1";
     private static final String EVENT_TYPE_ROLL_BET_COMPLETED_LEGACY = "roll-bet-completed";
-    private static final int MAX_RECENT_DEDUP_KEYS = 10_000;
-
     private final ObjectMapper objectMapper;
     private final NotificationService notificationService;
     private final NotificationChannelSettings channelSettings;
-    private final Map<String, Boolean> dedupKeys = Collections.synchronizedMap(new LinkedHashMap<>() {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
-            return size() > MAX_RECENT_DEDUP_KEYS;
-        }
-    });
 
     public KafkaNotificationListener(ObjectMapper objectMapper,
                                      NotificationService notificationService,
@@ -233,8 +223,8 @@ public class KafkaNotificationListener {
             log.warn("Recipient missing for channel {} on workflow {}", channel, workflowId);
             return;
         }
-        if (!markFirstTrigger(eventId, channel, recipient)) {
-            log.debug("Duplicate notification trigger ignored for event {} channel {}", eventId, channel);
+        if (!notificationService.recordFirstTrigger(eventId, channel, recipient, occurredAt)) {
+            log.info("NOTIFY_DUPLICATE_SKIPPED eventId={} channel={} recipient={}", eventId, channel, recipient);
             return;
         }
         UUID workflowUuid;
@@ -252,17 +242,7 @@ public class KafkaNotificationListener {
                 occurredAt
         );
         notificationService.scheduleNotification(command);
-    }
-
-    private boolean markFirstTrigger(String eventId, NotificationChannel channel, String recipient) {
-        String key = eventId + "|" + channel.name() + "|" + recipient;
-        synchronized (dedupKeys) {
-            if (dedupKeys.containsKey(key)) {
-                return false;
-            }
-            dedupKeys.put(key, Boolean.TRUE);
-            return true;
-        }
+        log.debug("NOTIFY_IDEMPOTENCY_RECORDED eventId={} channel={} recipient={}", eventId, channel, recipient);
     }
 
     private String resolveWorkflowId(Map<String, Object> payload) {
