@@ -115,11 +115,9 @@ public class WalletApplicationService {
         Optional<WalletTransaction> duplicate = findTransaction(wallet, command.referenceId());
         if (duplicate.isPresent()) {
             WalletTransaction txn = duplicate.get();
-            if (isCreditTransaction(txn)) {
-                publishCreditedEvent(wallet, txn, txn.reason(), command.correlationId());
-                return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
-            }
-            throw duplicateReferenceTypeConflict(command.referenceId(), txn.type());
+            assertCreditDuplicateMatches(command.referenceId(), command.amount(), txn);
+            publishCreditedEvent(wallet, txn, txn.reason(), command.correlationId());
+            return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
         }
 
         try {
@@ -129,9 +127,7 @@ public class WalletApplicationService {
             return new WalletOperationResult(updated.walletId(), updated.balance(), command.correlationId());
         } catch (WalletDuplicateReferenceException ex) {
             WalletTransaction txn = wallet.findTransaction(command.referenceId()).orElseThrow(() -> ex);
-            if (!isCreditTransaction(txn)) {
-                throw duplicateReferenceTypeConflict(command.referenceId(), txn.type());
-            }
+            assertCreditDuplicateMatches(command.referenceId(), command.amount(), txn);
             publishCreditedEvent(wallet, txn, txn.reason(), command.correlationId());
             return new WalletOperationResult(wallet.walletId(), wallet.balance(), command.correlationId());
         }
@@ -226,6 +222,19 @@ public class WalletApplicationService {
 
     private boolean isCreditTransaction(WalletTransaction txn) {
         return txn.type() == WalletTransactionType.CREDIT || txn.type() == WalletTransactionType.PAYOUT;
+    }
+
+    private void assertCreditDuplicateMatches(String referenceId,
+                                              BigDecimal requestedAmount,
+                                              WalletTransaction existingTransaction) {
+        if (!isCreditTransaction(existingTransaction)) {
+            throw duplicateReferenceTypeConflict(referenceId, existingTransaction.type());
+        }
+        if (existingTransaction.amount().compareTo(requestedAmount) != 0) {
+            throw new IllegalArgumentException(
+                    "Reference %s amount mismatch. Existing=%s, requested=%s"
+                            .formatted(referenceId, existingTransaction.amount(), requestedAmount));
+        }
     }
 
     private IllegalArgumentException duplicateReferenceTypeConflict(String referenceId, WalletTransactionType existingType) {

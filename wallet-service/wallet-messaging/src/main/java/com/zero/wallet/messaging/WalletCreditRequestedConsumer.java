@@ -3,6 +3,7 @@ package com.zero.wallet.messaging;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.messaging.KafkaEventConsumer;
+import com.zero.common.application.schema.ContractViolationException;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.EventEnvelope;
@@ -31,6 +32,13 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
             "account.wallet.credit.requested.v1",
             "account.wallet.credit-requested.v1"
     );
+    private static final String ERROR_VALIDATION = "VALIDATION_ERROR";
+    private static final String ERROR_PROCESSING = "PROCESSING_ERROR";
+    private static final String ERROR_SYSTEM = "SYSTEM_ERROR";
+    private static final String ERROR_WALLET_NOT_FOUND = "WALLET_NOT_FOUND";
+    private static final String ERROR_ACCOUNT_MISMATCH = "ACCOUNT_MISMATCH";
+    private static final String ERROR_OUT_OF_ORDER_REFERENCE = "OUT_OF_ORDER_REFERENCE_CONFLICT";
+    private static final String ERROR_MISMATCH_REFERENCE_AMOUNT = "MISMATCH_REFERENCE_AMOUNT";
 
     private final WalletApplicationService walletApplicationService;
     private final WalletCommandDeadLetterPublisher deadLetterPublisher;
@@ -49,15 +57,28 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
 
     @KafkaListener(topics = KafkaTopics.WALLET_COMMANDS, groupId = "wallet-credit-requests")
     public void onMessage(@Payload byte[] payload) {
+        EventEnvelope<WalletCreditRequestedData> envelope;
         try {
-            EventEnvelope<WalletCreditRequestedData> envelope = jsonEnvelopeReader.fromJson(payload, WalletCreditRequestedData.class);
-            if (!EVENT_TYPES.contains(envelope.eventType())) {
-                LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
-                return;
-            }
-            consume(envelope);
+            envelope = jsonEnvelopeReader.fromJson(payload, WalletCreditRequestedData.class);
         } catch (Exception ex) {
             LOGGER.error("Failed to deserialize wallet credit request", ex);
+            return;
+        }
+        if (!EVENT_TYPES.contains(envelope.eventType())) {
+            LOGGER.debug("Ignoring wallet event type {}", envelope.eventType());
+            return;
+        }
+        try {
+            consume(envelope);
+        } catch (IllegalArgumentException ex) {
+            reject(envelope, ERROR_VALIDATION, ex);
+            LOGGER.info("Wallet credit request rejected during validation for request {}: {}",
+                    envelope.payload().requestId(), ex.getMessage());
+        } catch (RuntimeException ex) {
+            String reason = ex instanceof ContractViolationException ? ERROR_VALIDATION : ERROR_PROCESSING;
+            reject(envelope, reason, ex);
+            LOGGER.error("Wallet credit request failed before command dispatch for request {}",
+                    envelope.payload().requestId(), ex);
         }
     }
 
@@ -75,13 +96,22 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
         );
         try {
             walletApplicationService.credit(command);
-        } catch (WalletAccountMismatchException | IllegalArgumentException ex) {
-            LOGGER.info("Wallet credit failed validation for wallet {} and reference {}: {}", command.walletId(), command.referenceId(), ex.getMessage());
+        } catch (WalletAccountMismatchException ex) {
+            reject(envelope, ERROR_ACCOUNT_MISMATCH, ex);
+            LOGGER.info("Wallet credit rejected (reason={}) for wallet {} reference {}: {}",
+                    ERROR_ACCOUNT_MISMATCH, command.walletId(), command.referenceId(), ex.getMessage());
+        } catch (IllegalArgumentException ex) {
+            String reason = classifyIllegalArgument(ex);
+            reject(envelope, reason, ex);
+            LOGGER.info("Wallet credit rejected (reason={}) for wallet {} reference {}: {}",
+                    reason, command.walletId(), command.referenceId(), ex.getMessage());
         } catch (WalletNotFoundException ex) {
-            LOGGER.info("Wallet {} not found for credit reference {}", command.walletId(), command.referenceId());
+            reject(envelope, ERROR_WALLET_NOT_FOUND, ex);
+            LOGGER.info("Wallet credit rejected (reason={}) for wallet {} reference {}",
+                    ERROR_WALLET_NOT_FOUND, command.walletId(), command.referenceId());
         } catch (RuntimeException ex) {
             LOGGER.error("Wallet credit command failed unexpectedly for wallet {} ref {}", command.walletId(), command.referenceId(), ex);
-            deadLetterPublisher.publish(envelope, "SYSTEM_ERROR", resolveIdempotencyKey(payload), ex);
+            reject(envelope, ERROR_SYSTEM, ex);
         }
     }
 
@@ -97,5 +127,23 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
             return payload.requestId();
         }
         return payload.referenceId();
+    }
+
+    private void reject(EventEnvelope<WalletCreditRequestedData> envelope, String reason, Throwable cause) {
+        deadLetterPublisher.publish(envelope, reason, resolveIdempotencyKey(envelope.payload()), cause);
+    }
+
+    private String classifyIllegalArgument(IllegalArgumentException ex) {
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            return ERROR_VALIDATION;
+        }
+        if (message.contains("already exists as")) {
+            return ERROR_OUT_OF_ORDER_REFERENCE;
+        }
+        if (message.contains("amount mismatch")) {
+            return ERROR_MISMATCH_REFERENCE_AMOUNT;
+        }
+        return ERROR_VALIDATION;
     }
 }

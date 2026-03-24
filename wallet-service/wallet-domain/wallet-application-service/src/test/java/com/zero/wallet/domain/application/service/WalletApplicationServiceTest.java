@@ -289,6 +289,61 @@ class WalletApplicationServiceTest {
     }
 
     @Test
+    void creditDuplicateReferenceWithDifferentAmountIsRejected() {
+        repository.save(Wallet.restore(WALLET_ID, ACCOUNT_ID, "HKD", BigDecimal.valueOf(20), List.of()));
+
+        CreditWalletCommand initial = new CreditWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(30),
+                "credit-dup-amount",
+                "SETTLEMENT_PAYOUT",
+                "HKD",
+                "corr-credit-initial"
+        );
+        service.credit(initial);
+        eventGateway.creditedEvents.clear();
+
+        CreditWalletCommand replayWithDifferentAmount = new CreditWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(35),
+                "credit-dup-amount",
+                "SETTLEMENT_PAYOUT",
+                "HKD",
+                "corr-credit-replay"
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> service.credit(replayWithDifferentAmount));
+        assertTrue(eventGateway.creditedEvents.isEmpty());
+    }
+
+    @Test
+    void creditDuplicateReferenceWithDifferentTypeIsRejected() {
+        Wallet wallet = Wallet.restore(
+                WALLET_ID,
+                ACCOUNT_ID,
+                "HKD",
+                BigDecimal.valueOf(40),
+                List.of(WalletTransaction.debit("credit-type-conflict", BigDecimal.valueOf(5), "BET_STAKE", BigDecimal.valueOf(35)))
+        );
+        repository.save(wallet);
+
+        CreditWalletCommand command = new CreditWalletCommand(
+                ACCOUNT_ID,
+                WALLET_ID,
+                BigDecimal.valueOf(5),
+                "credit-type-conflict",
+                "SETTLEMENT_PAYOUT",
+                "HKD",
+                "corr-credit-type"
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> service.credit(command));
+        assertTrue(eventGateway.creditedEvents.isEmpty());
+    }
+
+    @Test
     void creditDoesNotPublishDebitFailedOnValidationErrors() {
         repository.save(Wallet.restore(WALLET_ID, "acct-other", "USD", BigDecimal.valueOf(10), List.of()));
         CreditWalletCommand command = new CreditWalletCommand(

@@ -169,6 +169,8 @@ class OutboxPublishingWalletSettlementGateway implements WalletSettlementGateway
                 "settlement-wallet-request",
                 Objects.requireNonNullElse(data.settlementId(), ""),
                 data.betId(),
+                Objects.requireNonNullElse(data.accountId(), ""),
+                Objects.requireNonNullElse(data.currency(), ""),
                 reason,
                 amount.setScale(2, RoundingMode.HALF_UP).toPlainString());
         return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8)).toString();
