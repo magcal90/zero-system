@@ -87,6 +87,7 @@ wait_for_table() {
 wait_for_connector() {
   local connector_file="$1"
   local connector_name
+  local failed_restart_attempted=0
   connector_name="$(python3 - "${connector_file}" <<'PY'
 import json
 import sys
@@ -106,7 +107,8 @@ PY
       sleep 2
       continue
     fi
-    if CONNECTOR_STATUS_JSON="${status_json}" python3 - <<'PY'
+    local state_code=0
+    CONNECTOR_STATUS_JSON="${status_json}" python3 - <<'PY'
 import json
 import os
 import sys
@@ -116,10 +118,24 @@ connector_state = data.get("connector", {}).get("state")
 task_states = [task.get("state") for task in data.get("tasks", [])]
 if connector_state == "RUNNING" and task_states and all(state == "RUNNING" for state in task_states):
     sys.exit(0)
+if connector_state == "FAILED" or any(state == "FAILED" for state in task_states):
+    sys.exit(2)
 sys.exit(1)
 PY
-    then
+    state_code=$?
+    if [[ "${state_code}" == "0" ]]; then
       return 0
+    fi
+    if [[ "${state_code}" == "2" && "${failed_restart_attempted}" == "0" ]]; then
+      log "Connector ${connector_name} has FAILED task state; attempting one restart"
+      if curl -fsS -X POST \
+        "${CONNECT_URL}/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1; then
+        :
+      else
+        docker compose exec -T connect curl -fsS -X POST \
+          "http://localhost:8083/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1 || true
+      fi
+      failed_restart_attempted=1
     fi
     sleep 2
   done
