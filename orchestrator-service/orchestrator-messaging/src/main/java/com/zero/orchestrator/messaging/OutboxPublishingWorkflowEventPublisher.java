@@ -1,19 +1,16 @@
 package com.zero.orchestrator.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
+import com.zero.infrastructure.outbox.OutboxEventWriter;
 import com.zero.orchestrator.application.port.out.WorkflowEventPublisher;
 import com.zero.orchestrator.domain.event.RollBetContinuedEvent;
 import com.zero.orchestrator.domain.event.WorkflowCompletedEvent;
 import com.zero.orchestrator.domain.event.WorkflowDomainEvent;
 import com.zero.orchestrator.domain.event.WorkflowFailedEvent;
-import org.apache.kafka.clients.producer.ProducerRecord;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -23,36 +20,29 @@ import java.util.List;
 import java.util.Map;
 
 @Component
-public class KafkaWorkflowEventPublisher implements WorkflowEventPublisher {
+@Primary
+public class OutboxPublishingWorkflowEventPublisher implements WorkflowEventPublisher {
 
-    private static final Logger log = LoggerFactory.getLogger(KafkaWorkflowEventPublisher.class);
     private static final String SOURCE_SERVICE = "orchestrator-service";
     private static final String EVENT_TYPE_ROLL_BET_CONTINUED = "roll-bet.continued.v1";
     private static final String EVENT_TYPE_ROLL_BET_COMPLETED = "roll-bet.completed.v1";
+    private static final String AGGREGATE_TYPE = "WORKFLOW";
 
-    private final KafkaTemplate<String, String> kafkaTemplate;
-    private final ObjectMapper objectMapper;
+    private final OutboxEventWriter outboxEventWriter;
 
-    public KafkaWorkflowEventPublisher(KafkaTemplate<String, String> kafkaTemplate,
-                                       ObjectMapper objectMapper) {
-        this.kafkaTemplate = kafkaTemplate;
-        this.objectMapper = objectMapper;
+    public OutboxPublishingWorkflowEventPublisher(OutboxEventWriter outboxEventWriter) {
+        this.outboxEventWriter = outboxEventWriter;
     }
 
     @Override
+    @Transactional
     public void publishAll(List<WorkflowDomainEvent> events) {
         for (WorkflowDomainEvent event : events) {
             OutboundMessage message = mapEvent(event);
             if (message == null) {
                 continue;
             }
-            try {
-                String payload = objectMapper.writeValueAsString(message.envelope());
-                kafkaTemplate.send(new ProducerRecord<>(message.topic(), message.key(), payload));
-                log.debug("Published {} to {}", event.getClass().getSimpleName(), message.topic());
-            } catch (JsonProcessingException e) {
-                log.error("Failed to serialize event {}", event, e);
-            }
+            outboxEventWriter.persist(AGGREGATE_TYPE, message.key(), message.topic(), message.envelope());
         }
     }
 

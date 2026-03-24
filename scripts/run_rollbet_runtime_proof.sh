@@ -4,6 +4,7 @@ set -euo pipefail
 MAX_WAIT_SECONDS="${MAX_WAIT_SECONDS:-180}"
 BOOT_WAIT_SECONDS="${BOOT_WAIT_SECONDS:-120}"
 WORKFLOW_API_URL="${WORKFLOW_API_URL:-http://localhost:8087}"
+CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
@@ -68,11 +69,82 @@ wait_for_workflow() {
   return 1
 }
 
+wait_for_table() {
+  local db_name="$1"
+  local table_name="$2"
+  local deadline
+  deadline="$(deadline_after "${BOOT_WAIT_SECONDS}")"
+  while (( "$(date +%s)" < deadline )); do
+    if in_postgres psql -U postgres -d "${db_name}" -tAc \
+      "SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='${table_name}'" | grep -q 1; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+wait_for_connector() {
+  local connector_file="$1"
+  local connector_name
+  connector_name="$(python3 - "${connector_file}" <<'PY'
+import json
+import sys
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    print(json.load(fh)["name"])
+PY
+)"
+  local deadline
+  deadline="$(deadline_after "${BOOT_WAIT_SECONDS}")"
+  while (( "$(date +%s)" < deadline )); do
+    local status_json
+    if status_json="$(curl -fsS "${CONNECT_URL}/connectors/${connector_name}/status" 2>/dev/null)"; then
+      :
+    elif status_json="$(docker compose exec -T connect curl -fsS "http://localhost:8083/connectors/${connector_name}/status" 2>/dev/null)"; then
+      :
+    else
+      sleep 2
+      continue
+    fi
+    if CONNECTOR_STATUS_JSON="${status_json}" python3 - <<'PY'
+import json
+import os
+import sys
+
+data = json.loads(os.environ["CONNECTOR_STATUS_JSON"])
+connector_state = data.get("connector", {}).get("state")
+task_states = [task.get("state") for task in data.get("tasks", [])]
+if connector_state == "RUNNING" and task_states and all(state == "RUNNING" for state in task_states):
+    sys.exit(0)
+sys.exit(1)
+PY
+    then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+delete_orchestrator_connector() {
+  if curl -fsS -X DELETE "${CONNECT_URL}/connectors/orchestrator-outbox-connector" >/dev/null 2>&1; then
+    return 0
+  fi
+  docker compose exec -T connect curl -fsS -X DELETE "http://localhost:8083/connectors/orchestrator-outbox-connector" >/dev/null 2>&1 || true
+}
+
+reset_orchestrator_cdc_state() {
+  in_postgres psql -U postgres -d orchestrator -v ON_ERROR_STOP=1 -c \
+    "DROP PUBLICATION IF EXISTS orchestrator_outbox_pub;" >/dev/null
+  in_postgres psql -U postgres -d orchestrator -v ON_ERROR_STOP=1 -c \
+    "SELECT pg_drop_replication_slot('orchestrator_outbox_slot') WHERE EXISTS (SELECT 1 FROM pg_replication_slots WHERE slot_name = 'orchestrator_outbox_slot' AND NOT active);" >/dev/null
+}
+
 cleanup() { :; }
 trap cleanup EXIT
 
 log "Starting prerequisite infrastructure"
-docker compose up -d --build postgres kafka >/dev/null
+docker compose up -d --build postgres kafka connect >/dev/null
 
 if ! wait_for_postgres; then
   log "Postgres did not become ready in time"
@@ -103,6 +175,12 @@ fi
 log "Starting orchestrator runtime"
 docker compose up -d --build orchestrator-service wagering-service >/dev/null
 
+if ! wait_for_http "${CONNECT_URL}/connectors"; then
+  log "Kafka Connect endpoint did not become ready in time"
+  docker compose logs --tail=120 connect || true
+  exit 1
+fi
+
 log "Ensuring required topics"
 for topic in zero.wagering.evt.v1 zero.settlement.evt.v1 zero.orchestrator.evt.v1 zero.pool.cmd.v1; do
   in_kafka /opt/kafka/bin/kafka-topics.sh \
@@ -122,6 +200,21 @@ fi
 if ! wait_for_http "http://localhost:8081/actuator/health"; then
   log "Wagering health endpoint did not become ready in time"
   docker compose logs --tail=120 wagering-service || true
+  exit 1
+fi
+
+if ! wait_for_table "orchestrator" "outbox_event"; then
+  log "orchestrator.outbox_event table was not created in time"
+  exit 1
+fi
+
+log "Registering orchestrator outbox connector"
+delete_orchestrator_connector
+reset_orchestrator_cdc_state
+CONNECTOR_FILE="./infra/debezium/connectors/orchestrator-outbox.json" ./infra/debezium/scripts/register-wallet-connector.sh >/dev/null
+if ! wait_for_connector "./infra/debezium/connectors/orchestrator-outbox.json"; then
+  log "Orchestrator outbox connector did not become RUNNING in time"
+  CONNECTOR_FILE="./infra/debezium/connectors/orchestrator-outbox.json" ./infra/debezium/scripts/status-wallet-connector.sh || true
   exit 1
 fi
 
