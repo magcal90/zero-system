@@ -12,6 +12,7 @@ import com.zero.orchestrator.domain.spi.WorkflowRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -118,6 +119,57 @@ class WorkflowServiceTest {
         assertThat(workflow.status()).isEqualTo(WorkflowStatus.IN_PROGRESS);
     }
 
+    @Test
+    void reconcileTimedOutWorkflowsMarksOnlyStaleActiveWorkflowsAsFailed() {
+        Instant now = Instant.parse("2025-02-01T01:00:00Z");
+        UUID staleId = UUID.randomUUID();
+        UUID freshId = UUID.randomUUID();
+        UUID completedId = UUID.randomUUID();
+
+        repository.save(Workflow.restore(
+                staleId,
+                UUID.randomUUID(),
+                3,
+                1,
+                WorkflowStatus.WAITING_NEXT_LEG,
+                now.minusSeconds(3600),
+                now.minusSeconds(1800),
+                null
+        ));
+        repository.save(Workflow.restore(
+                freshId,
+                UUID.randomUUID(),
+                3,
+                1,
+                WorkflowStatus.WAITING_NEXT_LEG,
+                now.minusSeconds(600),
+                now.minusSeconds(10),
+                null
+        ));
+        repository.save(Workflow.restore(
+                completedId,
+                UUID.randomUUID(),
+                2,
+                2,
+                WorkflowStatus.COMPLETED,
+                now.minusSeconds(3600),
+                now.minusSeconds(1800),
+                null
+        ));
+        publisher.events.clear();
+
+        int reconciled = service.reconcileTimedOutWorkflows(Duration.ofMinutes(5), 10, now);
+
+        assertThat(reconciled).isEqualTo(1);
+        assertThat(repository.findById(staleId).orElseThrow().status()).isEqualTo(WorkflowStatus.FAILED);
+        assertThat(repository.findById(staleId).orElseThrow().failureReason()).isEqualTo("TIMEOUT_WAITING_NEXT_LEG");
+        assertThat(repository.findById(freshId).orElseThrow().status()).isEqualTo(WorkflowStatus.WAITING_NEXT_LEG);
+        assertThat(repository.findById(completedId).orElseThrow().status()).isEqualTo(WorkflowStatus.COMPLETED);
+        assertThat(publisher.events)
+                .hasSize(1)
+                .allMatch(event -> event.getClass().getSimpleName().equals("WorkflowFailedEvent"));
+    }
+
     private static final class InMemoryWorkflowRepository implements WorkflowRepository {
         private final Map<UUID, Workflow> store = new HashMap<>();
 
@@ -136,6 +188,15 @@ class WorkflowServiceTest {
         public List<Workflow> findByStatus(WorkflowStatus status) {
             return store.values().stream()
                     .filter(workflow -> workflow.status() == status)
+                    .toList();
+        }
+
+        @Override
+        public List<Workflow> findTimedOutCandidates(Instant updatedBefore, int maxWorkflows) {
+            return store.values().stream()
+                    .filter(workflow -> workflow.updatedAt().isBefore(updatedBefore))
+                    .sorted((left, right) -> left.updatedAt().compareTo(right.updatedAt()))
+                    .limit(Math.max(1, maxWorkflows))
                     .toList();
         }
     }
