@@ -1,7 +1,7 @@
 # Task 058: Runtime Chaos Pack (Bounded)
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Add bounded runtime fault drills and prove deterministic recovery without business data loss.
@@ -20,3 +20,13 @@ Add bounded runtime fault drills and prove deterministic recovery without busine
 - `./scripts/run_mvp2_readiness_gate.sh --strict`
 - chaos drill scripts introduced in this slice
 
+## Delivered
+1. Added `scripts/run_runtime_chaos_pack.sh` to execute a bounded chaos pack with deterministic pass/fail checks.
+2. Implemented connector restart drill (`settlement-outbox-connector`) with task-state convergence checks.
+3. Implemented consumer pause/resume drill by stopping `notification-service`, publishing `betting.settlement.completed.v1`, restarting the service, and proving eventual notification persistence.
+4. Integrated transient service outage drill by invoking `./scripts/run_rollbet_recovery_proof.sh` and recording outcome.
+5. Added consolidated artifact output at `/tmp/runtime-chaos-pack-summary.json` with per-drill evidence paths.
+
+## Verification
+1. `./scripts/run_runtime_chaos_pack.sh` ✅
+2. Summary: `/tmp/runtime-chaos-pack-summary.json` (`overallStatus=PASS`, all 3 drills `PASS`)
