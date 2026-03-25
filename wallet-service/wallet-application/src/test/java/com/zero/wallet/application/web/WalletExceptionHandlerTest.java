@@ -23,6 +23,7 @@ class WalletExceptionHandlerTest {
 
         assertEquals(404, response.getStatusCode().value());
         assertEquals("WALLET_NOT_FOUND", response.getBody().code());
+        assertNotNull(response.getBody().timestamp());
     }
 
     @Test
@@ -32,6 +33,7 @@ class WalletExceptionHandlerTest {
 
         assertEquals(422, response.getStatusCode().value());
         assertEquals("WALLET_INSUFFICIENT_FUNDS", response.getBody().code());
+        assertNotNull(response.getBody().timestamp());
     }
 
     @Test
@@ -41,6 +43,7 @@ class WalletExceptionHandlerTest {
 
         assertEquals(409, response.getStatusCode().value());
         assertEquals("WALLET_DUPLICATE_REFERENCE", response.getBody().code());
+        assertNotNull(response.getBody().timestamp());
     }
 
     @Test
@@ -50,6 +53,7 @@ class WalletExceptionHandlerTest {
 
         assertEquals(403, response.getStatusCode().value());
         assertEquals("WALLET_ACCOUNT_MISMATCH", response.getBody().code());
+        assertNotNull(response.getBody().timestamp());
     }
 
     @Test
@@ -60,5 +64,6 @@ class WalletExceptionHandlerTest {
         assertEquals(400, response.getStatusCode().value());
         assertEquals("INVALID_REQUEST", response.getBody().code());
         assertNotNull(response.getBody().message());
+        assertNotNull(response.getBody().timestamp());
     }
 }

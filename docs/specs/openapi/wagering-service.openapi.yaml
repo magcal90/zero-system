@@ -22,6 +22,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlaceBetResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Business rule violation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     get:
       tags: [Wagering]
       operationId: getTicketByRequestId
@@ -40,6 +52,10 @@ paths:
                 $ref: '#/components/schemas/TicketView'
         '404':
           description: Ticket not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/wagering/tickets/{ticketId}:
     get:
       tags: [Wagering]
@@ -59,6 +75,10 @@ paths:
                 $ref: '#/components/schemas/TicketView'
         '404':
           description: Ticket not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/wagering/tickets/trace:
     get:
       tags: [Wagering]
@@ -93,8 +113,16 @@ paths:
                 $ref: '#/components/schemas/TicketView'
         '400':
           description: Exactly one lookup key is required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Ticket not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/wagering/accounts/{accountId}/tickets:
     get:
       tags: [Wagering]
@@ -184,6 +212,10 @@ paths:
                 $ref: '#/components/schemas/PoolAvailability'
         '404':
           description: Pool not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/wagering/pools/availability:
     get:
       tags: [Wagering]
@@ -211,3 +243,17 @@ components:
     PoolAvailability:
       type: object
       additionalProperties: true
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+        - timestamp
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

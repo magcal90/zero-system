@@ -165,8 +165,9 @@ class WageringRestIntegrationTest {
                         .contentType("application/json")
                         .content(payload))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"))
-                .andExpect(jsonPath("$.error").exists());
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.message").exists())
+                .andExpect(jsonPath("$.timestamp").exists());
 
         assertThat(outboxEventRepository.findAll()).isEmpty();
         assertThat(sagaRepository.findByRequestId("req-invalid-1")).isEmpty();
@@ -203,8 +204,9 @@ class WageringRestIntegrationTest {
                         .contentType("application/json")
                         .content(payload))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.error").exists());
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").exists())
+                .andExpect(jsonPath("$.timestamp").exists());
 
         assertThat(outboxEventRepository.findAll()).isEmpty();
         assertThat(sagaRepository.findByRequestId("req-invalid-2")).isEmpty();

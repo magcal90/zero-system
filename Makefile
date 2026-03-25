@@ -40,7 +40,10 @@ docker-down:
 docker-logs:
 	$(DOCKER_COMPOSE) logs -f
 
-.PHONY: openapi
+.PHONY: openapi openapi-lint
 
 openapi:
 	python3 scripts/generate_openapi.py
+
+openapi-lint:
+	python3 scripts/lint_openapi.py

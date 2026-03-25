@@ -29,3 +29,6 @@ jobs:
 
       - name: Run docs verifier
         run: tools/verify-docs.sh
+
+      - name: OpenAPI lint
+        run: make openapi-lint
