@@ -46,6 +46,7 @@ openapi:
 	python3 scripts/generate_openapi.py
 
 openapi-lint:
+	python3 -c "import yaml" >/dev/null 2>&1 || python3 -m pip install --user pyyaml
 	python3 scripts/lint_openapi.py
 
 event-contract-compat:
