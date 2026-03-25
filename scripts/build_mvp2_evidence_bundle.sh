@@ -26,6 +26,10 @@ copy_if_exists /tmp/rollbet-wagering-events.log
 copy_if_exists /tmp/rollbet-recovery-summary.json
 copy_if_exists /tmp/rollbet-recovery-workflow.json
 copy_if_exists /tmp/rollbet-recovery-orchestrator-events.log
+copy_if_exists /tmp/runtime-chaos-pack-summary.json
+copy_if_exists /tmp/runtime-chaos-pack-int001.log
+copy_if_exists /tmp/runtime-chaos-pack-rollbet-recovery.log
+copy_if_exists /tmp/settlement-wallet-reconciliation.json
 copy_if_exists /tmp/dlq-cert-summary.json
 copy_if_exists /tmp/dup-proof.log
 copy_if_exists /tmp/order-proof.log

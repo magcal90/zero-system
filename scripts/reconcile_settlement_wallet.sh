@@ -151,7 +151,10 @@ ORDER BY bs.settled_at DESC
 LIMIT ${LIMIT};"
 
   local settlements
-  settlements="$(run_scalar settlement_service "$settlement_sql")"
+  if ! settlements="$(run_scalar settlement_service "$settlement_sql")"; then
+    printf 'Failed to query settlement_service.bet_settlement\n' >&2
+    return 1
+  fi
 
   local report_rows=""
   local mismatches=0
@@ -336,7 +339,9 @@ PY
 
 iteration=1
 while true; do
-  if ! run_once; then
+  if run_once; then
+    :
+  else
     exit_code=$?
     if [[ "$WATCH_INTERVAL_SEC" -gt 0 && "$iteration" -lt "$ITERATIONS" ]]; then
       sleep "$WATCH_INTERVAL_SEC"

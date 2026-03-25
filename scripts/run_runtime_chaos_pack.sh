@@ -8,6 +8,7 @@ CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
 SUMMARY_JSON="${SUMMARY_JSON:-/tmp/runtime-chaos-pack-summary.json}"
 INT001_LOG="${INT001_LOG:-/tmp/runtime-chaos-pack-int001.log}"
 RECOVERY_LOG="${RECOVERY_LOG:-/tmp/runtime-chaos-pack-rollbet-recovery.log}"
+REUSE_RUNTIME=0
 
 if docker compose version >/dev/null 2>&1; then
   DOCKER_COMPOSE=(docker compose)
@@ -54,6 +55,27 @@ require_cmd() {
 
 for cmd in docker curl python3 uuidgen; do
   require_cmd "$cmd"
+done
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --reuse-runtime)
+      REUSE_RUNTIME=1
+      shift
+      ;;
+    --help|-h)
+      cat <<'EOF'
+Usage: ./scripts/run_runtime_chaos_pack.sh [--reuse-runtime]
+
+  --reuse-runtime  Skip INT-001 bootstrap and reuse current running stack.
+EOF
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      exit 1
+      ;;
+  esac
 done
 
 check_connector_running() {
@@ -151,9 +173,28 @@ PY
 DRILL_RESULTS=""
 overall_status="PASS"
 
-echo "[CHAOS] Bootstrapping deterministic baseline with INT-001..."
-if ! ./scripts/run_int001_happy_path.sh >"$INT001_LOG" 2>&1; then
-  overall_status="FAIL"
+if [[ "$REUSE_RUNTIME" == "1" ]]; then
+  echo "[CHAOS] Reusing current runtime; skipping INT-001 bootstrap"
+  if ! check_connector_running "settlement-outbox-connector"; then
+    echo "[CHAOS] settlement-outbox-connector is not RUNNING; falling back to INT-001 bootstrap"
+    REUSE_RUNTIME=0
+  fi
+fi
+
+if [[ "$REUSE_RUNTIME" == "0" ]]; then
+  echo "[CHAOS] Bootstrapping deterministic baseline with INT-001..."
+  baseline_ok=0
+  for attempt in 1 2; do
+    if ./scripts/run_int001_happy_path.sh >"$INT001_LOG" 2>&1; then
+      baseline_ok=1
+      break
+    fi
+    echo "[CHAOS] INT-001 bootstrap attempt ${attempt} failed; retrying once..."
+    sleep 5
+  done
+  if [[ "$baseline_ok" == "0" ]]; then
+    overall_status="FAIL"
+  fi
 fi
 
 if [[ "$overall_status" == "PASS" ]]; then
