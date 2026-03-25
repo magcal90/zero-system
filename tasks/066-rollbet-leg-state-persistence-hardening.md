@@ -1,7 +1,7 @@
 # Task 066: Roll-Bet Leg-State Persistence Hardening
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Persist roll-bet per-leg progression state to guarantee restart-safe orchestration.
@@ -19,4 +19,3 @@ Persist roll-bet per-leg progression state to guarantee restart-safe orchestrati
 ## Regression Gate
 - `./scripts/run_rollbet_runtime_proof.sh`
 - `./scripts/run_rollbet_recovery_proof.sh`
-

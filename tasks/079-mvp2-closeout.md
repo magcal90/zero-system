@@ -1,7 +1,7 @@
 # Task 079: MVP 2.0 Closeout
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Finalize MVP 2.0 with strict sign-off, archived evidence, and explicit known-risk handoff.
@@ -18,4 +18,3 @@ Finalize MVP 2.0 with strict sign-off, archived evidence, and explicit known-ris
 
 ## Regression Gate
 - `./scripts/run_mvp2_final_signoff.sh`
-

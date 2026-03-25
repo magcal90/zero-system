@@ -1,7 +1,7 @@
 # Task 076: Minimum Dividend Feature-Flag Scaffolding
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Introduce minimum dividend controls behind explicit feature flags.
@@ -18,4 +18,3 @@ Introduce minimum dividend controls behind explicit feature flags.
 
 ## Regression Gate
 - `mvn -pl dividend-service -am test`
-

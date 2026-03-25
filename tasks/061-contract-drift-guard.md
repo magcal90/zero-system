@@ -1,7 +1,7 @@
 # Task 061: Contract Drift Guard
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Prevent API/event contract updates from drifting away from implementation and tests.
@@ -19,4 +19,3 @@ Prevent API/event contract updates from drifting away from implementation and te
 ## Regression Gate
 - `make openapi-lint`
 - `./scripts/check_event_contract_compatibility.py`
-

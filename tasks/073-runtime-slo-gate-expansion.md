@@ -1,7 +1,7 @@
 # Task 073: Runtime SLO Gate Expansion
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Expand readiness SLO checks to include queue lag and processing latency percentiles.
@@ -18,4 +18,3 @@ Expand readiness SLO checks to include queue lag and processing latency percenti
 
 ## Regression Gate
 - `./scripts/run_mvp2_readiness_gate.sh --strict`
-

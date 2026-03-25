@@ -1,7 +1,7 @@
 # Task 065: Reconciliation Framework Unification
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Standardize reconciliation script contracts and output artifacts.
@@ -19,4 +19,3 @@ Standardize reconciliation script contracts and output artifacts.
 ## Regression Gate
 - `./scripts/reconcile_pool_requested_sagas.sh --int001`
 - `./scripts/reconcile_settlement_wallet.sh --older-than-minutes 240 --limit 200 --strict`
-

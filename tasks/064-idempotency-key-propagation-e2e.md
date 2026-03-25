@@ -1,7 +1,7 @@
 # Task 064: Idempotency Key Propagation E2E
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Enforce idempotency key propagation end-to-end across command and event boundaries.
@@ -19,4 +19,3 @@ Enforce idempotency key propagation end-to-end across command and event boundari
 ## Regression Gate
 - `./scripts/run_duplicate_replay_proof.sh`
 - `./scripts/run_mvp2_readiness_gate.sh --strict`
-

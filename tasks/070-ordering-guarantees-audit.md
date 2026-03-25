@@ -1,7 +1,7 @@
 # Task 070: Ordering Guarantees Audit
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Verify and enforce ordering guarantees per aggregate.
@@ -18,4 +18,3 @@ Verify and enforce ordering guarantees per aggregate.
 
 ## Regression Gate
 - `./scripts/run_out_of_order_leg_proof.sh`
-

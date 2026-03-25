@@ -1,7 +1,7 @@
 # Task 071: Duplicate Suppression Audit
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Prove duplicate suppression behavior across key services under replay conditions.
@@ -18,4 +18,3 @@ Prove duplicate suppression behavior across key services under replay conditions
 
 ## Regression Gate
 - `./scripts/run_duplicate_replay_proof.sh`
-

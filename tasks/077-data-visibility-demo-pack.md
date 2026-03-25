@@ -1,7 +1,7 @@
 # Task 077: Data Visibility Demo Pack
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Provide presentation-ready visibility for DB state and event flow during MVP runs.
@@ -19,4 +19,3 @@ Provide presentation-ready visibility for DB state and event flow during MVP run
 ## Regression Gate
 - `./scripts/debug_system.sh --int001`
 - `./scripts/check_event_pipeline.sh --int001`
-

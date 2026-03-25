@@ -1,7 +1,7 @@
 # Task 069: DLQ Replay Safety Rails v2
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Strengthen DLQ replay safety for operator workflows.
@@ -18,4 +18,3 @@ Strengthen DLQ replay safety for operator workflows.
 
 ## Regression Gate
 - `./scripts/run_dlq_replay_certification.sh`
-

@@ -1,7 +1,7 @@
 # Task 062: Outbox Retention Policy Enforcement
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Standardize outbox retention cleanup across emitting services.
@@ -18,4 +18,3 @@ Standardize outbox retention cleanup across emitting services.
 
 ## Regression Gate
 - `./scripts/check_outbox_backlog.sh --strict --scope all`
-

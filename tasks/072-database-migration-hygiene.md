@@ -1,7 +1,7 @@
 # Task 072: Database Migration Hygiene
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Improve DB migration consistency and drift detection across services.
@@ -18,4 +18,3 @@ Improve DB migration consistency and drift detection across services.
 
 ## Regression Gate
 - `./scripts/run_int001_happy_path.sh`
-

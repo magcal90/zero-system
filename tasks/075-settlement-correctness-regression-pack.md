@@ -1,7 +1,7 @@
 # Task 075: Settlement Correctness Regression Pack
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Add deterministic regression coverage for payout/dividend correctness across bet types.
@@ -18,4 +18,3 @@ Add deterministic regression coverage for payout/dividend correctness across bet
 
 ## Regression Gate
 - `./scripts/run_mvp_showcase_products.sh`
-

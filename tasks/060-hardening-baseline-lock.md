@@ -1,7 +1,7 @@
 # Task 060: Hardening Baseline Lock
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Capture and lock the current known-good runtime and verification baseline for subsequent slice comparisons.
@@ -18,4 +18,3 @@ Capture and lock the current known-good runtime and verification baseline for su
 
 ## Regression Gate
 - `./scripts/run_mvp2_final_signoff.sh`
-

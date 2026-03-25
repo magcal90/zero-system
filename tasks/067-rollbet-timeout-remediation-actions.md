@@ -1,7 +1,7 @@
 # Task 067: Roll-Bet Timeout Remediation Actions
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Provide explicit operator actions for timed-out roll-bet workflows.
@@ -18,4 +18,3 @@ Provide explicit operator actions for timed-out roll-bet workflows.
 
 ## Regression Gate
 - `./scripts/run_rollbet_recovery_proof.sh`
-

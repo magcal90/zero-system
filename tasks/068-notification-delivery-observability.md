@@ -1,7 +1,7 @@
 # Task 068: Notification Delivery Observability
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Improve notification delivery visibility with consistent metrics and evidence.
@@ -18,4 +18,3 @@ Improve notification delivery visibility with consistent metrics and evidence.
 
 ## Regression Gate
 - `./scripts/run_notification_runtime_proof.sh`
-

@@ -1,7 +1,7 @@
 # Task 078: Release Readiness Doc Automation
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Automate generation of release-readiness summary documents from gate outputs.
@@ -18,4 +18,3 @@ Automate generation of release-readiness summary documents from gate outputs.
 
 ## Regression Gate
 - `./scripts/build_mvp2_evidence_bundle.sh`
-

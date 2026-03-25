@@ -1,7 +1,7 @@
 # Task 074: Failure Injection Pack v2
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Add bounded fault drills for broker and connector transient disruptions.
@@ -18,4 +18,3 @@ Add bounded fault drills for broker and connector transient disruptions.
 
 ## Regression Gate
 - `./scripts/run_runtime_chaos_pack.sh`
-

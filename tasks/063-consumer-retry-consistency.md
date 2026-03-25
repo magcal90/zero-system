@@ -1,7 +1,7 @@
 # Task 063: Consumer Retry Consistency
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Unify Kafka consumer retry/backoff/DLQ behavior across services.
@@ -18,4 +18,3 @@ Unify Kafka consumer retry/backoff/DLQ behavior across services.
 
 ## Regression Gate
 - `./scripts/run_mvp2_readiness_gate.sh --strict`
-
