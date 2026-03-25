@@ -1,7 +1,7 @@
 # Task 050: OpenAPI Lint Gate
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Add deterministic OpenAPI lint/validation execution for all specs under `docs/specs/openapi/` and fail fast in CI on invalid API contracts.
@@ -20,3 +20,11 @@ Add deterministic OpenAPI lint/validation execution for all specs under `docs/sp
 - `mvn -pl tests/contract-tests -am test`
 - OpenAPI lint script/target over `docs/specs/openapi/*.yaml`
 
+## Delivered
+1. Added `scripts/lint_openapi.py` for deterministic repository OpenAPI checks.
+2. Added `make openapi-lint` target.
+3. Wired docs CI to run `make openapi-lint`.
+
+## Verification
+- `make openapi-lint`
+- `mvn -pl tests/contract-tests -am -Dtest=ServiceContractDocumentationCoverageTest test`

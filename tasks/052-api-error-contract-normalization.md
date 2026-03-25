@@ -1,7 +1,7 @@
 # Task 052: API Error Contract Normalization
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Normalize API error response structure and error codes across active REST services.
@@ -20,3 +20,13 @@ Normalize API error response structure and error codes across active REST servic
 - targeted service tests for invalid input and business rejection paths
 - `./scripts/run_int001_happy_path.sh`
 
+## Delivered
+1. Normalized wagering REST error payload to `code`, `message`, `timestamp`.
+2. Normalized wallet REST error payload to `code`, `message`, `timestamp`.
+3. Updated wagering and wallet OpenAPI specs with explicit `ErrorResponse` schema and mapped error responses.
+
+## Verification
+- `make openapi-lint`
+- `mvn -pl tests/contract-tests -am -Dtest=OpenApiImplementationParityTest,ServiceContractDocumentationCoverageTest test`
+- `mvn -pl wagering-service/wagering-application -am -Dtest=WageringRestIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test`
+- `mvn -pl wallet-service/wallet-application -am -Dtest=WalletExceptionHandlerTest -Dsurefire.failIfNoSpecifiedTests=false test`

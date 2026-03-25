@@ -40,7 +40,14 @@ docker-down:
 docker-logs:
 	$(DOCKER_COMPOSE) logs -f
 
-.PHONY: openapi
+.PHONY: openapi openapi-lint event-contract-compat
 
 openapi:
 	python3 scripts/generate_openapi.py
+
+openapi-lint:
+	python3 -c "import yaml" >/dev/null 2>&1 || python3 -m pip install --user pyyaml
+	python3 scripts/lint_openapi.py
+
+event-contract-compat:
+	python3 scripts/check_event_contract_compatibility.py

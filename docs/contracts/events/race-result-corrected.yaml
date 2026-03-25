@@ -33,3 +33,6 @@ activation:
     - receivable-created
     - receivable-reduced
     - receivable-settled
+
+idempotency:
+  key: "raceId:resultVersion"

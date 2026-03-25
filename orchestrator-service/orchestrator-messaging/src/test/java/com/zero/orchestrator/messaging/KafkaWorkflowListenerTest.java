@@ -9,6 +9,7 @@ import com.zero.orchestrator.domain.spi.WorkflowRepository;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -381,6 +382,15 @@ class KafkaWorkflowListenerTest {
         @Override
         public List<Workflow> findByStatus(WorkflowStatus status) {
             return store.values().stream().filter(w -> w.status() == status).toList();
+        }
+
+        @Override
+        public List<Workflow> findTimedOutCandidates(Instant updatedBefore, int maxWorkflows) {
+            return store.values().stream()
+                    .filter(workflow -> workflow.updatedAt().isBefore(updatedBefore))
+                    .sorted((left, right) -> left.updatedAt().compareTo(right.updatedAt()))
+                    .limit(Math.max(1, maxWorkflows))
+                    .toList();
         }
 
         int storeSize() {

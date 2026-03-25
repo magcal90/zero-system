@@ -6,9 +6,11 @@ import com.zero.orchestrator.dataaccess.workflow.repository.WorkflowJpaRepositor
 import com.zero.orchestrator.domain.model.Workflow;
 import com.zero.orchestrator.domain.model.WorkflowStatus;
 import com.zero.orchestrator.domain.spi.WorkflowRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,6 +45,20 @@ public class WorkflowRepositoryAdapter implements WorkflowRepository {
     @Transactional(readOnly = true)
     public List<Workflow> findByStatus(WorkflowStatus status) {
         return jpaRepository.findByStatus(status).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Workflow> findTimedOutCandidates(Instant updatedBefore, int maxWorkflows) {
+        int boundedMax = Math.max(1, maxWorkflows);
+        List<WorkflowStatus> activeStatuses = List.of(WorkflowStatus.IN_PROGRESS, WorkflowStatus.WAITING_NEXT_LEG);
+        return jpaRepository.findByStatusInAndUpdatedAtBeforeOrderByUpdatedAtAsc(
+                        activeStatuses,
+                        updatedBefore,
+                        PageRequest.of(0, boundedMax))
+                .stream()
                 .map(mapper::toDomain)
                 .toList();
     }

@@ -36,3 +36,10 @@ management:
 logging:
   level:
     com.zero.orchestrator: INFO
+
+orchestrator:
+  timeout-reconciliation:
+    enabled: ${ORCHESTRATOR_TIMEOUT_RECONCILIATION_ENABLED:true}
+    fixed-delay-ms: ${ORCHESTRATOR_TIMEOUT_RECONCILIATION_FIXED_DELAY_MS:60000}
+    stale-after-ms: ${ORCHESTRATOR_TIMEOUT_RECONCILIATION_STALE_AFTER_MS:300000}
+    max-workflows: ${ORCHESTRATOR_TIMEOUT_RECONCILIATION_MAX_WORKFLOWS:100}

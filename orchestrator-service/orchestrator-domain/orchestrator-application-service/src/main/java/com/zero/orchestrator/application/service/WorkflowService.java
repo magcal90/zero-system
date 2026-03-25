@@ -10,6 +10,8 @@ import com.zero.orchestrator.domain.model.WorkflowLifecycleException;
 import com.zero.orchestrator.domain.model.WorkflowStatus;
 import com.zero.orchestrator.domain.spi.WorkflowRepository;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -138,6 +140,43 @@ public class WorkflowService {
 
     public Workflow getWorkflow(UUID workflowId) {
         return load(workflowId);
+    }
+
+    public int reconcileTimedOutWorkflows(Duration staleAfter, int maxWorkflows, Instant now) {
+        long startedAt = System.nanoTime();
+        String outcome = "success";
+        String reason = "NONE";
+        try {
+            Objects.requireNonNull(staleAfter, "staleAfter must not be null");
+            Objects.requireNonNull(now, "now must not be null");
+            if (staleAfter.isNegative() || staleAfter.isZero()) {
+                throw new IllegalArgumentException("staleAfter must be positive");
+            }
+            if (maxWorkflows <= 0) {
+                throw new IllegalArgumentException("maxWorkflows must be positive");
+            }
+
+            Instant cutoff = now.minus(staleAfter);
+            List<Workflow> candidates = workflowRepository.findTimedOutCandidates(cutoff, maxWorkflows);
+            int reconciled = 0;
+            for (Workflow workflow : candidates) {
+                if (workflow.status() == WorkflowStatus.COMPLETED || workflow.status() == WorkflowStatus.FAILED) {
+                    continue;
+                }
+                workflow.markFailed("TIMEOUT_WAITING_NEXT_LEG", now);
+                workflowRepository.save(workflow);
+                dispatch(workflow.pullDomainEvents());
+                reconciled++;
+            }
+            reason = "reconciled_%d".formatted(reconciled);
+            return reconciled;
+        } catch (RuntimeException ex) {
+            outcome = "failure";
+            reason = ex.getClass().getSimpleName();
+            throw ex;
+        } finally {
+            metricsRecorder.recordCommand("reconcile_timeouts", outcome, reason, System.nanoTime() - startedAt);
+        }
     }
 
     private Workflow load(UUID workflowId) {

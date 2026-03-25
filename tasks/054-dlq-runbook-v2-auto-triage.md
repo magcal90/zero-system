@@ -1,7 +1,7 @@
 # Task 054: DLQ Runbook v2 and Auto Triage
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Improve DLQ operations with deterministic reason classification and actionable remediation guidance.
@@ -20,3 +20,10 @@ Improve DLQ operations with deterministic reason classification and actionable r
 - `./scripts/run_dlq_replay_certification.sh`
 - `./scripts/check_event_pipeline.sh --int001`
 
+## Delivered
+1. Added `scripts/dlq_triage_summary.sh` to classify sampled DLQ messages by reason/category per topic.
+2. Added support for text and JSON summary outputs for operator triage workflows.
+3. Updated `docs/RUNBOOK-DEBEZIUM.md` with DLQ auto-triage usage and category guidance.
+
+## Verification
+- `./scripts/dlq_triage_summary.sh --help`
