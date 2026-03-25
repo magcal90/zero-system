@@ -21,3 +21,6 @@ activation:
   group: rectification-v1
   requires:
     - event-catalog lifecycle status active
+
+idempotency:
+  key: "receivableId:settledAt"
