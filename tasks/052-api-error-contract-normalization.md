@@ -1,0 +1,22 @@
+# Task 052: API Error Contract Normalization
+
+## Status
+Planned.
+
+## Goal
+Normalize API error response structure and error codes across active REST services.
+
+## Scope
+1. Define canonical error schema fields and code taxonomy.
+2. Align service responses with the canonical contract.
+3. Update OpenAPI specs to match runtime behavior.
+
+## Acceptance
+1. Error responses are consistent across services for equivalent classes of failure.
+2. OpenAPI and runtime error payloads match.
+3. Existing happy-path behavior remains unchanged.
+
+## Regression Gate
+- targeted service tests for invalid input and business rejection paths
+- `./scripts/run_int001_happy_path.sh`
+
