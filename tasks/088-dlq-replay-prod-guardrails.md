@@ -1,7 +1,7 @@
 # Task 088: DLQ Replay Production Guardrails
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Add stronger production safeguards for DLQ replay execution.
@@ -19,4 +19,3 @@ Add stronger production safeguards for DLQ replay execution.
 ## Regression Gate
 - `./scripts/dlq_replay_preview.sh`
 - `./scripts/run_dlq_replay_certification.sh`
-

@@ -1,7 +1,7 @@
 # Task 085: Database Drift CI Check
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Add schema drift detection in CI against clean database bootstraps.
@@ -18,4 +18,3 @@ Add schema drift detection in CI against clean database bootstraps.
 
 ## Regression Gate
 - `./scripts/check_db_migration_hygiene.sh`
-

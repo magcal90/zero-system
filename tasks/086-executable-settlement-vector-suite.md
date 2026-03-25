@@ -1,7 +1,7 @@
 # Task 086: Executable Settlement Vector Suite
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Convert settlement regression documentation into executable test vectors.
@@ -18,4 +18,3 @@ Convert settlement regression documentation into executable test vectors.
 
 ## Regression Gate
 - `./scripts/run_settlement_regression_pack.sh`
-

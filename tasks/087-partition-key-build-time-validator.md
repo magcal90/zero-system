@@ -1,7 +1,7 @@
 # Task 087: Partition-Key Build-Time Validator
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Enforce partition-key consistency for ordering-sensitive events at build time.
@@ -18,4 +18,3 @@ Enforce partition-key consistency for ordering-sensitive events at build time.
 
 ## Regression Gate
 - `./scripts/check_ordering_guarantees.sh`
-

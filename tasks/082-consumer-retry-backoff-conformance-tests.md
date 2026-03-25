@@ -1,7 +1,7 @@
 # Task 082: Consumer Retry/Backoff Conformance Tests
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Add executable tests proving retry/backoff and DLQ behavior per consumer group.
@@ -19,4 +19,3 @@ Add executable tests proving retry/backoff and DLQ behavior per consumer group.
 ## Regression Gate
 - `./scripts/check_consumer_retry_consistency.sh`
 - `./scripts/run_dlq_replay_certification.sh`
-

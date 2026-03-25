@@ -1,7 +1,7 @@
 # Task 081: Outbox Retention Execution per Service
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Replace audit-only outbox retention checks with executable per-service retention jobs.
@@ -18,4 +18,3 @@ Replace audit-only outbox retention checks with executable per-service retention
 
 ## Regression Gate
 - `./scripts/check_outbox_retention_policy.sh`
-

@@ -1,0 +1,17 @@
+version: 1
+policy:
+  - producer: event-service
+    partitionKey: raceId
+  - producer: wagering-service
+    partitionKey: correlationId
+  - producer: pool-service
+    partitionKey: correlationId
+  - producer: dividend-service
+    partitionKey: correlationId
+  - producer: settlement-service
+    partitionKey: correlationId
+  - producer: wallet-service
+    partitionKey: correlationId
+  - producer: orchestrator-service
+    partitionKey: workflowId
+

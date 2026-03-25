@@ -1,7 +1,7 @@
 # Task 083: Roll-Bet Timeout Action Implementation
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Implement actionable timeout remediation commands in orchestrator beyond dry-run tooling.
@@ -19,4 +19,3 @@ Implement actionable timeout remediation commands in orchestrator beyond dry-run
 ## Regression Gate
 - `./scripts/rollbet_timeout_actions.sh`
 - `./scripts/run_rollbet_recovery_proof.sh`
-

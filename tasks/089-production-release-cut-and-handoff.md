@@ -1,7 +1,7 @@
 # Task 089: Production Release Cut and Handoff
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Prepare a production-oriented release handoff with immutable evidence and manifest.
@@ -18,4 +18,3 @@ Prepare a production-oriented release handoff with immutable evidence and manife
 
 ## Regression Gate
 - `./scripts/run_mvp2_closeout.sh`
-

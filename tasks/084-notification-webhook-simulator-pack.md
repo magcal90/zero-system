@@ -1,7 +1,7 @@
 # Task 084: Notification Webhook Simulator Pack
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Provide a concrete webhook simulator sink and inspectable replay path for notification demos.
@@ -18,4 +18,3 @@ Provide a concrete webhook simulator sink and inspectable replay path for notifi
 
 ## Regression Gate
 - `./scripts/run_notification_runtime_proof.sh`
-

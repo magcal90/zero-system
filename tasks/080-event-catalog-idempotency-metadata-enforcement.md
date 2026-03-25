@@ -1,7 +1,7 @@
 # Task 080: Event Catalog Idempotency Metadata Enforcement
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Add explicit idempotency metadata to active event catalog entries and enforce it in CI.
@@ -18,4 +18,3 @@ Add explicit idempotency metadata to active event catalog entries and enforce it
 
 ## Regression Gate
 - `./scripts/audit_idempotency_propagation.sh`
-
