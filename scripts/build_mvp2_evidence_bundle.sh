@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+OUT_DIR="/tmp/mvp2-evidence-${STAMP}"
+mkdir -p "${OUT_DIR}"
+
+copy_if_exists() {
+  local path="$1"
+  if [[ -f "$path" ]]; then
+    cp "$path" "${OUT_DIR}/"
+  fi
+}
+
+copy_if_exists /tmp/int001-wallet.json
+copy_if_exists /tmp/int001-settlement.json
+copy_if_exists /tmp/int001-latency.json
+copy_if_exists /tmp/runtime-slo-summary.json
+copy_if_exists /tmp/rollbet-workflow.json
+copy_if_exists /tmp/rollbet-orchestrator-events.log
+copy_if_exists /tmp/rollbet-pool-commands.log
+copy_if_exists /tmp/rollbet-wagering-events.log
+copy_if_exists /tmp/rollbet-recovery-summary.json
+copy_if_exists /tmp/rollbet-recovery-workflow.json
+copy_if_exists /tmp/rollbet-recovery-orchestrator-events.log
+copy_if_exists /tmp/dlq-cert-summary.json
+copy_if_exists /tmp/dup-proof.log
+copy_if_exists /tmp/order-proof.log
+
+tar -czf "${OUT_DIR}.tar.gz" -C /tmp "$(basename "${OUT_DIR}")"
+echo "[EVIDENCE] bundle=${OUT_DIR}.tar.gz"
