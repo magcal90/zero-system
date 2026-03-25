@@ -1,7 +1,7 @@
 # Task 057: Wallet-Settlement Reconciliation Job
 
 ## Status
-Planned.
+Completed.
 
 ## Goal
 Add reconciliation to detect and report payout/refund mismatches between settlement outcomes and wallet side effects.
@@ -20,3 +20,12 @@ Add reconciliation to detect and report payout/refund mismatches between settlem
 - `mvn -pl settlement-service,wallet-service -am test`
 - `./scripts/run_int001_happy_path.sh`
 
+## Delivered
+1. Added `scripts/reconcile_settlement_wallet.sh` to reconcile `settlement_service.bet_settlement` against `wallet_service.wallet_transaction`.
+2. Added strict mode failure signaling, JSON artifact output, and optional watch/iteration loop for periodic operation.
+3. Added inspectable reconciliation rows keyed by `betId`, `ticketId`, `settlementId`, `poolId`, and `raceId` with operator recommendation codes.
+4. Fixed `psql` output parsing by enforcing tab-separated fields and aligned settlement query mapping.
+
+## Verification
+1. `./scripts/run_int001_happy_path.sh` ✅ (`[INT-001] SUCCESS`)
+2. `./scripts/reconcile_settlement_wallet.sh --older-than-minutes 120 --limit 20 --strict --int001` ✅ (`inspected=1 mismatches=0`)
