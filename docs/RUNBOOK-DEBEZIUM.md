@@ -252,6 +252,24 @@ Interpret the recommendations conservatively:
 - `TRACE_WALLET_FIRST`: saga/ticket drift exists because no matching debit was found for the wallet reference.
 - `INVESTIGATE_STATE_DRIFT`: the ticket already left `PENDING`, so repair wagering state before any money movement.
 
+### DLQ auto-triage summary (v2)
+Use the triage helper to classify sampled DLQ messages by reason:
+```bash
+./scripts/dlq_triage_summary.sh --int001
+./scripts/dlq_triage_summary.sh --topic zero.wallet.cmd.v1.dlq --max-messages 200
+./scripts/dlq_triage_summary.sh --topic zero.wallet.cmd.v1.dlq --json
+```
+
+Reason classification prefers explicit fields (`errorReason`, `reason`, `metadata.reason`) and falls back to pattern categories:
+- `VALIDATION_ERROR`
+- `WALLET_NOT_FOUND`
+- `INSUFFICIENT_FUNDS`
+- `DUPLICATE`
+- `TIMEOUT`
+- `ORDERING`
+- `IDEMPOTENCY`
+- `UNKNOWN`
+
 ## 6) Connector management scripts
 ```bash
 ./infra/debezium/scripts/register-wallet-connector.sh
