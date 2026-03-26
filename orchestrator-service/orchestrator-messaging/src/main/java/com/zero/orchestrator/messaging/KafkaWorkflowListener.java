@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JavaType;
+import com.zero.common.application.identity.IdentifierCompat;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.settlement.LegSettlementOutcome;
@@ -22,9 +23,9 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -271,14 +272,18 @@ public class KafkaWorkflowListener {
         if (value instanceof UUID uuid) {
             return uuid;
         }
-        if (value instanceof String str && !str.isBlank()) {
-            try {
-                return UUID.fromString(str);
-            } catch (IllegalArgumentException ignored) {
-                return UUID.nameUUIDFromBytes((field + ":" + str).getBytes(StandardCharsets.UTF_8));
-            }
+        if (value instanceof CharSequence text && !text.toString().trim().isEmpty()) {
+            return IdentifierCompat.parse(field, text.toString());
         }
-        throw new IllegalArgumentException("Value %s is not a UUID".formatted(value));
+        if (value != null) {
+            return deterministicUuid(field, value.toString());
+        }
+        throw new IllegalArgumentException("Missing identifier for " + field);
+    }
+
+    private UUID deterministicUuid(String namespace, String seed) {
+        String normalized = namespace + ":" + seed;
+        return UUID.nameUUIDFromBytes(normalized.getBytes(StandardCharsets.UTF_8));
     }
 
     private int legCount(Object legsValue, Object totalLegsValue) {

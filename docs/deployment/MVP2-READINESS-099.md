@@ -3,6 +3,9 @@
 ## Purpose
 Define the closure checklist for hardening + roll-bet + event-info readiness.
 
+For MVP 2.1 cutover sign-off, use:
+- `docs/deployment/MVP2.1-CUTOVER-CHECKLIST-109.md`
+
 ## Mandatory Gate Sequence
 Run in order:
 
@@ -28,4 +31,3 @@ python3 scripts/lint_openapi.py
 ## Non-Blocking Notes
 - Performance tuning ideas without correctness impact can remain as follow-up.
 - Additional demo polish can be deferred if all mandatory gates pass.
-

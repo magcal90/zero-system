@@ -33,6 +33,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -42,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PlaceBetApplicationServiceTest {
 
     private static final Instant NOW = Instant.parse("2025-01-01T00:00:00Z");
+    private static final Pattern ULID_PATTERN = Pattern.compile("^[0-9A-HJKMNP-TV-Z]{26}$");
 
     private RecordingTicketRepository ticketRepository;
     private RecordingSagaRepository sagaRepository;
@@ -376,6 +380,88 @@ class PlaceBetApplicationServiceTest {
         assertEquals(TicketStatus.REJECTED, ticket.status());
     }
 
+    @Test
+    void placeBetGeneratesUlidForRequestTicketAndBetWhenMissing() {
+        PlaceBetApplicationService ulidService = new PlaceBetApplicationService(
+                new DefaultBetPlacementService(Clock.fixed(NOW, ZoneOffset.UTC), OpaqueIdGenerator.ulid(Clock.fixed(NOW, ZoneOffset.UTC))),
+                ticketRepository,
+                sagaRepository,
+                eventGateway,
+                poolAvailabilityService,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                idempotencyRecordRepository,
+                Duration.ZERO,
+                OpaqueIdGenerator.ulid(Clock.fixed(NOW, ZoneOffset.UTC))
+        );
+
+        PlaceBetResult result = ulidService.placeBet(commandWithGeneratedIds());
+        BetPlacementSaga saga = sagaRepository.sagasByTicket.get(result.ticketId());
+
+        assertTrue(ULID_PATTERN.matcher(result.ticketId()).matches(), "ticketId should be ULID");
+        assertTrue(ULID_PATTERN.matcher(result.correlationId()).matches(), "requestId/correlationId should be ULID");
+        assertNotNull(saga);
+        assertTrue(ULID_PATTERN.matcher(saga.requestId()).matches(), "requestId should be ULID");
+        assertTrue(ULID_PATTERN.matcher(saga.betDescriptors().getFirst().betId()).matches(), "betId should be ULID");
+    }
+
+    @Test
+    void placeBetPreservesProvidedIdentifiersInUlidMode() {
+        PlaceBetApplicationService ulidService = new PlaceBetApplicationService(
+                new DefaultBetPlacementService(Clock.fixed(NOW, ZoneOffset.UTC), OpaqueIdGenerator.ulid(Clock.fixed(NOW, ZoneOffset.UTC))),
+                ticketRepository,
+                sagaRepository,
+                eventGateway,
+                poolAvailabilityService,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                idempotencyRecordRepository,
+                Duration.ZERO,
+                OpaqueIdGenerator.ulid(Clock.fixed(NOW, ZoneOffset.UTC))
+        );
+        PlaceBetCommand command = sampleCommand();
+
+        PlaceBetResult result = ulidService.placeBet(command);
+        BetPlacementSaga saga = sagaRepository.sagasByRequest.get(command.requestId());
+
+        assertEquals(command.ticketId(), result.ticketId());
+        assertEquals(command.correlationId(), result.correlationId());
+        assertNotNull(saga);
+        assertEquals("bet-1", saga.betDescriptors().getFirst().betId());
+    }
+
+    @Test
+    void placeBetGeneratesOpaqueIdsWhenRequestTicketAndBetIdsAreMissing() {
+        RecordingTicketRepository localTicketRepository = new RecordingTicketRepository();
+        RecordingSagaRepository localSagaRepository = new RecordingSagaRepository();
+        RecordingEventGateway localEventGateway = new RecordingEventGateway();
+        StubPoolAvailabilityService localPoolAvailabilityService = new StubPoolAvailabilityService();
+        InMemoryIdempotencyRepository localIdempotency = new InMemoryIdempotencyRepository();
+        BetPlacementService placementService = new DefaultBetPlacementService(Clock.fixed(NOW, ZoneOffset.UTC));
+        AtomicInteger counter = new AtomicInteger(0);
+        Supplier<String> idGenerator = () -> "ulid-test-" + counter.incrementAndGet();
+
+        PlaceBetApplicationService localService = new PlaceBetApplicationService(
+                placementService,
+                localTicketRepository,
+                localSagaRepository,
+                localEventGateway,
+                localPoolAvailabilityService,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                localIdempotency,
+                Duration.ZERO,
+                idGenerator
+        );
+
+        PlaceBetCommand command = sampleCommandWithoutOpaqueIds();
+        PlaceBetResult result = localService.placeBet(command);
+
+        assertEquals("ulid-test-2", result.ticketId());
+        BetPlacementSaga saga = localSagaRepository.sagasByTicket.get(result.ticketId());
+        assertNotNull(saga);
+        assertEquals("ulid-test-1", saga.requestId());
+        assertEquals("ulid-test-3", saga.betDescriptors().getFirst().betId());
+        assertEquals("ulid-test-1", saga.correlationId());
+    }
+
     private PlaceBetCommand sampleCommand() {
         BetSelectionCommand selection = new BetSelectionCommand(
                 BetPoolType.WIN,
@@ -397,6 +483,34 @@ class PlaceBetApplicationServiceTest {
                 "ticket-1",
                 "request-" + UUID.randomUUID(),
                 "corr-1",
+                "acct-1",
+                "ONLINE",
+                "HKD",
+                List.of(entry)
+        );
+    }
+
+    private PlaceBetCommand sampleCommandWithoutOpaqueIds() {
+        BetSelectionCommand selection = new BetSelectionCommand(
+                BetPoolType.WIN,
+                SelectionFormat.SIMPLE,
+                List.of(0x1L),
+                1,
+                Map.of()
+        );
+        BetEntryCommand entry = new BetEntryCommand(
+                null,
+                "pool-1",
+                BigDecimal.ONE,
+                BigDecimal.valueOf(5),
+                1,
+                BigDecimal.valueOf(5),
+                selection
+        );
+        return new PlaceBetCommand(
+                null,
+                null,
+                null,
                 "acct-1",
                 "ONLINE",
                 "HKD",
@@ -426,6 +540,34 @@ class PlaceBetApplicationServiceTest {
                 "request-invalid",
                 "corr-invalid",
                 "acct-1",
+                "ONLINE",
+                "HKD",
+                List.of(entry)
+        );
+    }
+
+    private PlaceBetCommand commandWithGeneratedIds() {
+        BetSelectionCommand selection = new BetSelectionCommand(
+                BetPoolType.WIN,
+                SelectionFormat.SIMPLE,
+                List.of(0x1L),
+                1,
+                Map.of()
+        );
+        BetEntryCommand entry = new BetEntryCommand(
+                null,
+                "pool-generated-1",
+                BigDecimal.ONE,
+                BigDecimal.valueOf(5),
+                1,
+                BigDecimal.valueOf(5),
+                selection
+        );
+        return new PlaceBetCommand(
+                null,
+                null,
+                null,
+                "acct-generated-1",
                 "ONLINE",
                 "HKD",
                 List.of(entry)

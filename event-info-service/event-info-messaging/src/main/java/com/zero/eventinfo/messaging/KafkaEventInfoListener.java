@@ -2,6 +2,7 @@ package com.zero.eventinfo.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.identity.IdentifierCompat;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
@@ -121,9 +122,9 @@ public class KafkaEventInfoListener {
         RaceOpenedData payload = payload(envelope, RaceOpenedData.class);
         raceProjectionService.onRaceOpened(toRaceOpenedCommand(payload, envelope.occurredAt()));
         for (String poolId : payload.poolIds()) {
-            UUID parsedPoolId = UUID.fromString(poolId);
+            UUID parsedPoolId = IdentifierCompat.parse("poolId", poolId);
             raceProjectionService.onPoolTotalsUpdated(new PoolTotalsProjectionCommand(
-                    UUID.fromString(payload.raceId()),
+                    IdentifierCompat.parse("raceId", payload.raceId()),
                     parsedPoolId,
                     defaultPoolCode(parsedPoolId),
                     0L,
@@ -142,8 +143,8 @@ public class KafkaEventInfoListener {
                 ? OffsetDateTime.ofInstant(occurredAt, ZoneOffset.UTC)
                 : OffsetDateTime.ofInstant(payload.scheduledStart(), ZoneOffset.UTC);
         return new RaceStatusProjectionCommand(
-                UUID.fromString(payload.raceId()),
-                UUID.fromString(payload.meetingId()),
+                IdentifierCompat.parse("raceId", payload.raceId()),
+                IdentifierCompat.parse("meetingId", payload.meetingId()),
                 payload.raceNumber() == null ? 1 : payload.raceNumber(),
                 scheduled,
                 null,
@@ -155,7 +156,7 @@ public class KafkaEventInfoListener {
     private RaceResultProjectionCommand mapRaceResult(EventEnvelope<?> envelope) {
         RaceResultPublishedData payload = payload(envelope, RaceResultPublishedData.class);
         return new RaceResultProjectionCommand(
-                UUID.fromString(payload.raceId()),
+                IdentifierCompat.parse("raceId", payload.raceId()),
                 toOfficialOutcome(payload.placings()),
                 payload.publishedAt() == null ? envelope.occurredAt() : payload.publishedAt()
         );
@@ -164,7 +165,7 @@ public class KafkaEventInfoListener {
     private RaceResultProjectionCommand mapRaceResultCorrected(EventEnvelope<?> envelope) {
         RaceResultCorrectedData payload = payload(envelope, RaceResultCorrectedData.class);
         return new RaceResultProjectionCommand(
-                UUID.fromString(payload.raceId()),
+                IdentifierCompat.parse("raceId", payload.raceId()),
                 toOfficialOutcome(payload.placings()),
                 payload.correctedAt() == null ? envelope.occurredAt() : payload.correctedAt()
         );
@@ -173,7 +174,7 @@ public class KafkaEventInfoListener {
     private BetRegisteredProjectionCommand mapBetRegistered(EventEnvelope<?> envelope) {
         BetRegisteredData payload = payload(envelope, BetRegisteredData.class);
         return new BetRegisteredProjectionCommand(
-                UUID.fromString(payload.poolId()),
+                IdentifierCompat.parse("poolId", payload.poolId()),
                 toMinorUnits(payload.poolTotal()),
                 payload.registeredAt() == null ? envelope.occurredAt() : payload.registeredAt()
         );
@@ -186,8 +187,8 @@ public class KafkaEventInfoListener {
                 .map(this::toMinorUnits)
                 .orElse(0L);
         return new DividendDeclaredProjectionCommand(
-                UUID.fromString(payload.raceId()),
-                UUID.fromString(payload.poolId()),
+                IdentifierCompat.parse("raceId", payload.raceId()),
+                IdentifierCompat.parse("poolId", payload.poolId()),
                 declaredDividendCents,
                 payload.declaredAt() == null ? envelope.occurredAt() : payload.declaredAt()
         );
@@ -196,7 +197,7 @@ public class KafkaEventInfoListener {
     private SettlementCompletedProjectionCommand mapSettlementCompleted(EventEnvelope<?> envelope) {
         SettlementCompletedData payload = payload(envelope, SettlementCompletedData.class);
         return new SettlementCompletedProjectionCommand(
-                UUID.fromString(payload.poolId()),
+                IdentifierCompat.parse("poolId", payload.poolId()),
                 toMinorUnits(payload.totalPayout()),
                 payload.completedAt() == null ? envelope.occurredAt() : payload.completedAt()
         );

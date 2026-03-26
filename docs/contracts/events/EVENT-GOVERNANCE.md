@@ -69,6 +69,13 @@ Legacy non-versioned event types are compatibility-only and must be explicitly d
 - Producers may emit UUID or ULID-form strings for these fields.
 - Consumers must not reject solely because the identifier is not UUID-form when UUID is not explicitly required by the contract.
 
+### Orchestrator Identity Policy Lock
+- Orchestrator ingress treats `workflowId`, `rollBetId`, and `betId` as opaque contract identifiers.
+- Orchestrator may map opaque ingress IDs to strict internal keys for persistence, deduplication, and timeout handling.
+- Mapping must be deterministic for the same input identifier and stable across retries/replays.
+- Contract docs must not imply UUID-only ingress for these fields unless explicitly required by contract version.
+- Policy authority: `docs/adr/ADR-022-orchestrator-identity-policy-lock.md`.
+
 ## Change Checklist
 1. Update or add the Kafka contract entry under `docs/contracts/events/`.
 2. Update `event-catalog.yaml` with matching topic and `schemaVersion`.

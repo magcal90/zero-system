@@ -57,6 +57,18 @@ class DefaultBetPlacementServiceTest {
         assertEquals(1, result.acceptedBets().size());
     }
 
+    @Test
+    void generatesBetIdFromConfiguredGeneratorWhenMissing() throws IOException {
+        DefaultBetPlacementService service =
+                new DefaultBetPlacementService(createRegistry(), FIXED_CLOCK, () -> "ulid-generated-bet-id");
+        BetPlacementRequest request = requestWithMissingBetId();
+
+        BetPlacementResult result = service.placeTicket(request);
+
+        assertEquals(1, result.acceptedBets().size());
+        assertEquals("ulid-generated-bet-id", result.acceptedBets().getFirst().betId());
+    }
+
     private static BetPlacementRequest requestWithStake(BigDecimal baseStake,
                                                         int combinations,
                                                         BigDecimal totalStake) {
@@ -83,6 +95,34 @@ class DefaultBetPlacementServiceTest {
                 baseStake,
                 combinations,
                 totalStake,
+                selection
+        );
+        return new BetPlacementRequest(
+                "ticket-1",
+                "req-1",
+                "corr-1",
+                "acct-1",
+                "RETAIL",
+                "HKD",
+                List.of(descriptor)
+        );
+    }
+
+    private static BetPlacementRequest requestWithMissingBetId() {
+        BetSelectionDescriptor selection = new BetSelectionDescriptor(
+                BetPoolType.WIN,
+                SelectionFormat.SIMPLE,
+                List.of(0x1L),
+                1,
+                Map.of()
+        );
+        BetDescriptor descriptor = new BetDescriptor(
+                null,
+                "pool-1",
+                BigDecimal.ONE,
+                BigDecimal.valueOf(5),
+                1,
+                BigDecimal.valueOf(5),
                 selection
         );
         return new BetPlacementRequest(

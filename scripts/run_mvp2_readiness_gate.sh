@@ -49,6 +49,21 @@ step() {
 step "Core Runtime Verification"
 ./scripts/verify_runtime_mvp.sh
 
+step "Identity Compatibility Window Check"
+if [[ "$POLICY_MODE" == "strict" ]]; then
+  ./scripts/check_id_compat_window.sh --strict
+else
+  ./scripts/check_id_compat_window.sh
+fi
+
+step "Orchestrator Identity Policy Lock Check"
+./scripts/check_orchestrator_identity_policy.sh
+if [[ "$POLICY_MODE" == "strict" ]]; then
+  ./scripts/check_identity_policy_drift.sh --strict
+else
+  ./scripts/check_identity_policy_drift.sh --warn-only
+fi
+
 step "Outbox Backlog Health (INT001 Scope)"
 if [[ "$POLICY_MODE" == "strict" ]]; then
   ./scripts/check_outbox_backlog.sh --strict --scope int001
@@ -62,6 +77,16 @@ if [[ "$POLICY_MODE" == "strict" ]]; then
 else
   ./scripts/check_consumer_lag_slo.sh --warn-only --scope int001
 fi
+
+step "Event-Info Projection Freshness"
+if [[ "$POLICY_MODE" == "strict" ]]; then
+  ./scripts/check_eventinfo_projection_freshness.sh --threshold-seconds 180
+else
+  ./scripts/check_eventinfo_projection_freshness.sh --warn-only --threshold-seconds 180
+fi
+
+step "Event-Info Replay Rebuild Proof"
+./scripts/run_eventinfo_rebuild_proof.sh --report /tmp/event-info-rebuild-proof.json
 
 step "Roll-Bet Runtime Proof"
 ./scripts/run_rollbet_runtime_proof.sh
@@ -89,11 +114,27 @@ step "Duplicate Replay Proof"
 step "Out-of-Order Proof"
 ./scripts/run_out_of_order_leg_proof.sh
 
+step "Roll-Bet Chaos Matrix V3"
+./scripts/run_rollbet_chaos_matrix_v3.sh
+
 step "DLQ Replay Certification"
 ./scripts/run_dlq_replay_certification.sh
 
 step "Stale Saga Reconciliation"
 ./scripts/reconcile_pool_requested_sagas.sh --int001
+
+step "Settlement-Wallet Reconciliation (Strict)"
+./scripts/reconcile_settlement_wallet.sh --older-than-minutes 240 --limit 200 --strict
+
+step "OpenAPI Consumer Smoke Pack"
+if [[ "$POLICY_MODE" == "strict" ]]; then
+  ./scripts/run_openapi_consumer_smoke_pack.sh --strict
+else
+  ./scripts/run_openapi_consumer_smoke_pack.sh --warn-only
+fi
+
+step "Demo Observability Stack (Bounded)"
+./scripts/run_demo_observability_stack.sh --int001 --out-dir /tmp/mvp-observability
 
 step "Evidence Bundle"
 ./scripts/build_mvp2_evidence_bundle.sh

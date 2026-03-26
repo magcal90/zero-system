@@ -1,5 +1,6 @@
 package com.zero.common.application.messaging;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.wallet.WalletDebitedData;
@@ -70,9 +71,12 @@ class JsonEventEnvelopeReaderTest {
                 .metadata(Map.of("traceId", "trace-1"))
                 .build();
 
+        Map<String, Object> envelopePayload = objectMapper.convertValue(envelope, new TypeReference<>() {
+        });
+        envelopePayload.put("eventId", envelope.eventId());
         String payload = objectMapper.writeValueAsString(Map.of(
                 "schema", Map.of("type", "struct"),
-                "payload", envelope
+                "payload", envelopePayload
         ));
 
         assertThat(payload).contains("\"eventId\":\"evt-2\"");
