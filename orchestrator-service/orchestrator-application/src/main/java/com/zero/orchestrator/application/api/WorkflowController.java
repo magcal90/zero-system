@@ -3,6 +3,7 @@ package com.zero.orchestrator.application.api;
 import com.zero.orchestrator.application.api.dto.FailWorkflowRequest;
 import com.zero.orchestrator.application.api.dto.LegSettledRequest;
 import com.zero.orchestrator.application.api.dto.StartWorkflowRequest;
+import com.zero.orchestrator.application.api.dto.WorkflowActionRequest;
 import com.zero.orchestrator.application.api.dto.WorkflowResponse;
 import com.zero.orchestrator.application.service.WorkflowService;
 import com.zero.orchestrator.domain.model.Workflow;
@@ -48,6 +49,37 @@ public class WorkflowController {
     public WorkflowResponse failWorkflow(@PathVariable UUID workflowId,
                                          @Valid @RequestBody FailWorkflowRequest request) {
         Workflow workflow = workflowService.failWorkflow(request.toCommand(workflowId));
+        return WorkflowResponse.from(workflow);
+    }
+
+    @PostMapping("/{workflowId}/actions/retry")
+    public WorkflowResponse retryWorkflow(@PathVariable UUID workflowId,
+                                          @RequestBody(required = false) WorkflowActionRequest request) {
+        Workflow workflow = workflowService.retryWorkflow(
+                workflowId,
+                request == null ? null : request.occurredAt()
+        );
+        return WorkflowResponse.from(workflow);
+    }
+
+    @PostMapping("/{workflowId}/actions/abort")
+    public WorkflowResponse abortWorkflow(@PathVariable UUID workflowId,
+                                          @RequestBody(required = false) WorkflowActionRequest request) {
+        Workflow workflow = workflowService.abortWorkflow(
+                workflowId,
+                request == null ? null : request.reason(),
+                request == null ? null : request.occurredAt()
+        );
+        return WorkflowResponse.from(workflow);
+    }
+
+    @PostMapping("/{workflowId}/actions/manual-forward")
+    public WorkflowResponse manualForwardWorkflow(@PathVariable UUID workflowId,
+                                                  @RequestBody(required = false) WorkflowActionRequest request) {
+        Workflow workflow = workflowService.manualForwardWorkflow(
+                workflowId,
+                request == null ? null : request.occurredAt()
+        );
         return WorkflowResponse.from(workflow);
     }
 
