@@ -82,6 +82,13 @@ Current limitation:
 - `zero.wallet.cmd.v1`
 - `zero.wallet.evt.v1`
 
+## Event-Info Evidence (Slice 098)
+- event-info race list snapshot captured (`/api/v1/event-info/races`)
+- event-info race detail snapshot captured for showcased `raceId`
+- event-info `race_view` DB snapshot captured
+- event-info `pool_view` DB snapshot captured
+- identifiers align across event pipeline, event-info API, and event-info DB snapshots
+
 ## Runtime Commands
 - `./scripts/run_mvp_showcase_products.sh`
 - `./scripts/run_mvp_negative_paths.sh`
@@ -89,6 +96,18 @@ Current limitation:
 - `./scripts/check_event_pipeline.sh --int001`
 - `./scripts/db_debugger.sh --int001`
 - `./scripts/bet_timeline.sh --int001`
+- `./scripts/mvp_presentation_view.sh --int001 --once`
+
+## Readiness Notes (Slice 099)
+- readiness gate should include:
+  - `./scripts/run_int001_happy_path.sh`
+  - `./scripts/run_rollbet_runtime_proof.sh`
+  - `./scripts/run_rollbet_recovery_proof.sh`
+  - `./scripts/run_mvp_randomized_scenario.sh --seed 20260326 --bets-per-pool 100 --runner-count 12 --skip-build`
+  - `./scripts/check_event_pipeline.sh --int001`
+  - `python3 scripts/lint_openapi.py`
+- capture first-failure command and root cause if any gate fails.
+- mark final status as `GO` or `NO_GO` with blocker list.
 
 ## Cloud Presentation Notes
 - pre-build images if demo time is constrained

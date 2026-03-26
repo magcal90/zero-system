@@ -4,6 +4,7 @@ status: active
 description: >
   Emitted by Settlement Service when a single leg in a roll-bet workflow has been settled
   and downstream orchestration may continue asynchronously.
+  `workflowId`, `betId`, and `ticketId` are opaque identifiers and may be UUID or ULID-form.
 
 canonical:
   eventName: leg-settled
@@ -14,9 +15,9 @@ compatibility:
   legacyEventTypes: [leg.settled]
 
 fields:
-  workflowId:          { type: string, required: true }
-  betId:               { type: string, required: true }
-  ticketId:            { type: string, required: false }
+  workflowId:          { type: string, required: true, description: "Workflow identifier carried across roll-bet orchestration boundaries." }
+  betId:               { type: string, required: true, description: "Opaque bet identifier carried from wagering/settlement lineage." }
+  ticketId:            { type: string, required: false, description: "Opaque ticket identifier when available." }
   poolId:              { type: string, required: true }
   raceId:              { type: string, required: false }
   legNumber:           { type: integer, required: true }

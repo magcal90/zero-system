@@ -10,7 +10,7 @@ fields:
   eventVersion:   { type: string, required: true, description: "Envelope version token, typically v1." }
   occurredAt:     { type: datetime, required: true, description: "Business occurrence time." }
   producedAt:     { type: datetime, required: false, description: "Publication/outbox serialization time." }
-  correlationId:  { type: string, required: true, description: "Cross-service workflow or request correlation id." }
+  correlationId:  { type: string, required: true, description: "Cross-service workflow or request correlation id (opaque string; UUID/ULID both valid)." }
   causationId:    { type: string, required: false, description: "Upstream event that caused this event." }
   tenantId:       { type: string, required: false, description: "Tenant or deployment partition identifier." }
   partitionKey:   { type: string, required: false, description: "Kafka key / ordering key." }

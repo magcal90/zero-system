@@ -59,6 +59,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RaceViewResponse'
+        '404':
+          description: Race view not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventInfoErrorResponse'
   /api/v1/races:
     post:
       tags:
@@ -573,6 +579,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SettlementView'
+  /api/v1/settlements/bets/{betId}:
+    get:
+      tags:
+      - Settlement
+      operationId: getSettlementByBetId
+      parameters:
+      - in: path
+        name: betId
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Settlement details by bet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementView'
+  /api/v1/settlements/tickets/{ticketId}:
+    get:
+      tags:
+      - Settlement
+      operationId: getSettlementByTicketId
+      parameters:
+      - in: path
+        name: ticketId
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Settlement details by ticket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementView'
   /api/v1/wagering/tickets:
     post:
       tags:
@@ -591,6 +633,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlaceBetResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Business rule violation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     get:
       tags:
       - Wagering
@@ -630,6 +684,115 @@ paths:
                 $ref: '#/components/schemas/TicketView'
         '404':
           description: Ticket not found
+  /api/v1/wagering/tickets/trace:
+    get:
+      tags:
+      - Wagering
+      operationId: traceTicket
+      parameters:
+      - in: query
+        name: requestId
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: ticketId
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: betId
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: correlationId
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Ticket found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketView'
+        '400':
+          description: Exactly one lookup key is required
+        '404':
+          description: Ticket not found
+  /api/v1/wagering/accounts/{accountId}/tickets:
+    get:
+      tags:
+      - Wagering
+      operationId: getAccountTickets
+      parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Account ticket history
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/wagering/accounts/{accountId}/bet-transactions:
+    get:
+      tags:
+      - Wagering
+      operationId: getAccountBetTransactions
+      parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: poolId
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Account bet transaction history
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
   /api/v1/wagering/pools/{poolId}/availability:
     get:
       tags:
@@ -650,6 +813,10 @@ paths:
                 $ref: '#/components/schemas/PoolAvailability'
         '404':
           description: Pool not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/wagering/pools/availability:
     get:
       tags:
@@ -687,6 +854,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WalletDetails'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Wallet account mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Wallet not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/wallets/{walletId}/transactions:
     get:
       tags:
@@ -725,11 +910,184 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WalletTransactions'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Wallet account mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Wallet not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/wallets/accounts/{accountId}/transactions:
+    get:
+      tags:
+      - Wallet
+      operationId: getAccountWalletTransactions
+      parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Account wallet transactions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletTransactions'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     RaceViewResponse:
       type: object
-      additionalProperties: true
+      additionalProperties: false
+      required:
+      - raceId
+      - meetingId
+      - raceNumber
+      - phase
+      - scheduledStartTime
+      - totalStakeCents
+      - totalPayoutCents
+      - totalWalletCreditsCents
+      - updatedAt
+      - pools
+      properties:
+        raceId:
+          type: string
+          format: uuid
+        meetingId:
+          type: string
+          format: uuid
+        raceNumber:
+          type: integer
+          minimum: 1
+        phase:
+          type: string
+          enum:
+          - SCHEDULED
+          - OPEN
+          - CLOSED
+          - RESULTED
+          - CANCELLED
+        scheduledStartTime:
+          type: string
+          format: date-time
+        meetingName:
+          type: string
+          nullable: true
+        venue:
+          type: string
+          nullable: true
+        openedAt:
+          type: string
+          format: date-time
+          nullable: true
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancellationReason:
+          type: string
+          nullable: true
+        officialOutcome:
+          type: string
+          nullable: true
+        resultPublishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        totalStakeCents:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPayoutCents:
+          type: integer
+          format: int64
+          minimum: 0
+        totalWalletCreditsCents:
+          type: integer
+          format: int64
+          minimum: 0
+        updatedAt:
+          type: string
+          format: date-time
+        pools:
+          type: array
+          items:
+            $ref: '#/components/schemas/PoolViewResponse'
+    PoolViewResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - poolId
+      - poolCode
+      - totalStakeCents
+      - declaredDividendCents
+      properties:
+        poolId:
+          type: string
+          format: uuid
+        poolCode:
+          type: string
+        totalStakeCents:
+          type: integer
+          format: int64
+          minimum: 0
+        totalsUpdatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        declaredDividendCents:
+          type: integer
+          format: int64
+          minimum: 0
+    EventInfoErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
     RaceResponse:
       type: object
       additionalProperties: true
@@ -806,6 +1164,20 @@ components:
     PoolAvailability:
       type: object
       additionalProperties: true
+    ErrorResponse:
+      type: object
+      required:
+      - code
+      - message
+      - timestamp
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
     WalletDetails:
       type: object
       additionalProperties: true

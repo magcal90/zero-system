@@ -14,8 +14,7 @@ required:
 properties:
   ticketId:
     type: string
-    format: uuid
-    description: Unique identifier issued once the request is accepted for processing.
+    description: Unique identifier issued once the request is accepted for processing (opaque; UUID or ULID-form).
   requestId:
     type: string
     description: Optional client-supplied identifier for idempotency (also used as correlationId).

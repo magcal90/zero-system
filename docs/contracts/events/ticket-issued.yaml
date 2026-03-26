@@ -10,7 +10,7 @@ canonical:
   contractFormat: json-envelope
 
 fields:
-  ticketId:        { type: string, required: true }
+  ticketId:        { type: string, required: true, description: "Opaque ticket identifier (UUID/ULID forms allowed)." }
   accountId:       { type: string, required: true }
   channel:         { type: string, required: true }
   currency:        { type: string, required: true }

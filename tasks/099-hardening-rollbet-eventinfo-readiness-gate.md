@@ -11,6 +11,9 @@ Close this slice pack with one deterministic readiness gate covering hardening, 
 2. Capture pass/fail evidence and unresolved risks.
 3. Update readiness summary for MVP demo go/no-go.
 
+## Readiness Notes
+- `docs/deployment/MVP2-READINESS-099.md`
+
 ## Acceptance
 1. INT001, roll-bet runtime, roll-bet recovery, and randomized MVP scenario pass.
 2. Event pipeline and OpenAPI checks pass.
@@ -23,4 +26,3 @@ Close this slice pack with one deterministic readiness gate covering hardening, 
 - `./scripts/run_mvp_randomized_scenario.sh --seed 20260326 --bets-per-pool 100 --runner-count 12 --skip-build`
 - `./scripts/check_event_pipeline.sh --int001`
 - `python3 scripts/lint_openapi.py`
-

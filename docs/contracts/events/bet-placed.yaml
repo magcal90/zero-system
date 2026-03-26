@@ -10,8 +10,8 @@ canonical:
   contractFormat: json-envelope
 
 fields:
-  ticketId:     { type: string, required: false }
-  betId:        { type: string, required: true }
+  ticketId:     { type: string, required: false, description: "Opaque ticket identifier propagated from wagering flow." }
+  betId:        { type: string, required: true, description: "Opaque bet identifier (UUID/ULID forms allowed)." }
   accountId:    { type: string, required: false }
   poolId:       { type: string, required: true }
   selection:

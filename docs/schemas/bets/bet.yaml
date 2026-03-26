@@ -18,12 +18,10 @@ required:
 properties:
   betId:
     type: string
-    format: uuid
-    description: Server-assigned identifier for this bet entry.
+    description: Server-assigned identifier for this bet entry (opaque; UUID or ULID-form).
   ticketId:
     type: string
-    format: uuid
-    description: Identifier of the ticket (betting request) that produced this bet.
+    description: Identifier of the ticket (betting request) that produced this bet (opaque; UUID or ULID-form).
   betType:
     type: string
     enum: [WIN, PLACE, FORECAST, PLACE_FORECAST, TIERCE, TRIO, QUADRO, QUARTET, TRIPLE_TRIO, ROLL_WIN]
