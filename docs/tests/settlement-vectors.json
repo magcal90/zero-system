@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "roundingRule": "round-down-to-whole-dollar",
+  "vectors": [
+    {"betType":"WIN","netPool":1200,"winningUnits":83,"expectedDeclaredDividend":14,"expectedBreakage":38},
+    {"betType":"PLA","netPool":900,"winningUnits":120,"expectedDeclaredDividend":7,"expectedBreakage":60},
+    {"betType":"FCT","netPool":640,"winningUnits":39,"expectedDeclaredDividend":16,"expectedBreakage":16},
+    {"betType":"PFT","netPool":520,"winningUnits":41,"expectedDeclaredDividend":12,"expectedBreakage":28},
+    {"betType":"TCE","netPool":700,"winningUnits":52,"expectedDeclaredDividend":13,"expectedBreakage":24},
+    {"betType":"TRO","netPool":480,"winningUnits":29,"expectedDeclaredDividend":16,"expectedBreakage":16},
+    {"betType":"QTT","netPool":560,"winningUnits":36,"expectedDeclaredDividend":15,"expectedBreakage":20}
+  ]
+}
+

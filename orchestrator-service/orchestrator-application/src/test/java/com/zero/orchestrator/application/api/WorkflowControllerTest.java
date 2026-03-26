@@ -5,12 +5,14 @@ import com.zero.orchestrator.application.api.dto.StartWorkflowRequest;
 import com.zero.orchestrator.application.service.WorkflowService;
 import com.zero.orchestrator.domain.model.Workflow;
 import com.zero.orchestrator.domain.model.WorkflowStatus;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.Instant;
 import java.util.List;
@@ -23,17 +25,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = WorkflowController.class)
+@ExtendWith(MockitoExtension.class)
 class WorkflowControllerTest {
 
-    @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
-    @MockBean
+    @Mock
     private WorkflowService workflowService;
+
+    @BeforeEach
+    void setUp() {
+        WorkflowController controller = new WorkflowController(workflowService);
+        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+    }
 
     @Test
     void startsWorkflow() throws Exception {
@@ -61,5 +67,71 @@ class WorkflowControllerTest {
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value(WorkflowStatus.IN_PROGRESS.name()));
+    }
+
+    @Test
+    void retriesWorkflow() throws Exception {
+        UUID workflowId = UUID.randomUUID();
+        Workflow workflow = Workflow.restore(
+                workflowId,
+                UUID.randomUUID(),
+                2,
+                1,
+                WorkflowStatus.WAITING_NEXT_LEG,
+                Instant.now(),
+                Instant.now(),
+                null
+        );
+        when(workflowService.retryWorkflow(any(), any())).thenReturn(workflow);
+
+        mockMvc.perform(post("/api/v1/workflows/{workflowId}/actions/retry", workflowId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"occurredAt\":\"2026-03-26T00:00:00Z\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.workflowId").value(workflowId.toString()));
+    }
+
+    @Test
+    void abortsWorkflow() throws Exception {
+        UUID workflowId = UUID.randomUUID();
+        Workflow workflow = Workflow.restore(
+                workflowId,
+                UUID.randomUUID(),
+                2,
+                1,
+                WorkflowStatus.FAILED,
+                Instant.now(),
+                Instant.now(),
+                "MANUAL_ABORT"
+        );
+        when(workflowService.abortWorkflow(any(), any(), any())).thenReturn(workflow);
+
+        mockMvc.perform(post("/api/v1/workflows/{workflowId}/actions/abort", workflowId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"MANUAL_ABORT\",\"occurredAt\":\"2026-03-26T00:00:00Z\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.workflowId").value(workflowId.toString()));
+    }
+
+    @Test
+    void manuallyForwardsWorkflow() throws Exception {
+        UUID workflowId = UUID.randomUUID();
+        Workflow workflow = Workflow.restore(
+                workflowId,
+                UUID.randomUUID(),
+                3,
+                1,
+                WorkflowStatus.WAITING_NEXT_LEG,
+                Instant.now(),
+                Instant.now(),
+                "MANUAL_FORWARD"
+        );
+        when(workflowService.manualForwardWorkflow(any(), any())).thenReturn(workflow);
+
+        mockMvc.perform(post("/api/v1/workflows/{workflowId}/actions/manual-forward", workflowId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"occurredAt\":\"2026-03-26T00:00:00Z\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.workflowId").value(workflowId.toString()));
     }
 }

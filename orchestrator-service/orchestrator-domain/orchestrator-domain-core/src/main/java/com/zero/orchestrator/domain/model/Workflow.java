@@ -279,6 +279,48 @@ public final class Workflow {
         domainEvents.add(new WorkflowFailedEvent(UUID.randomUUID(), workflowId, reason, occurredAt));
     }
 
+    public void retryFromFailure(Instant occurredAt) {
+        if (status != WorkflowStatus.FAILED) {
+            throw new WorkflowLifecycleException("Workflow %s is not failed and cannot be retried".formatted(workflowId));
+        }
+        if (currentLeg >= totalLegs) {
+            throw new WorkflowLifecycleException("Workflow %s has no remaining leg to retry".formatted(workflowId));
+        }
+        status = WorkflowStatus.WAITING_NEXT_LEG;
+        failureReason = null;
+        updatedAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
+    }
+
+    public void manualForward(Instant occurredAt) {
+        if (status == WorkflowStatus.COMPLETED) {
+            throw new WorkflowLifecycleException("Completed workflow %s cannot be forwarded".formatted(workflowId));
+        }
+        if (currentLeg >= totalLegs) {
+            throw new WorkflowLifecycleException("Workflow %s has no next leg to forward".formatted(workflowId));
+        }
+        int nextLeg = currentLeg + 1;
+        status = WorkflowStatus.WAITING_NEXT_LEG;
+        failureReason = "MANUAL_FORWARD";
+        updatedAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
+        domainEvents.add(new RollBetContinuedEvent(
+                UUID.randomUUID(),
+                workflowId,
+                betId,
+                currentLeg,
+                nextLeg,
+                BigDecimal.ZERO,
+                workflowCurrency,
+                accountId,
+                channel,
+                legPoolIds.get(nextLeg),
+                selectionFormat,
+                placeMasks,
+                lineCount,
+                totalLegs,
+                occurredAt
+        ));
+    }
+
     private static BigDecimal sanitizeAmount(BigDecimal amount) {
         if (amount == null || amount.signum() < 0) {
             return BigDecimal.ZERO;

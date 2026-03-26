@@ -170,6 +170,82 @@ class WorkflowServiceTest {
                 .allMatch(event -> event.getClass().getSimpleName().equals("WorkflowFailedEvent"));
     }
 
+    @Test
+    void retriesFailedWorkflowIntoWaitingState() {
+        Instant now = Instant.parse("2025-02-01T01:00:00Z");
+        UUID workflowId = UUID.randomUUID();
+        Workflow failed = Workflow.restore(
+                workflowId,
+                UUID.randomUUID(),
+                3,
+                1,
+                WorkflowStatus.FAILED,
+                now.minusSeconds(600),
+                now.minusSeconds(300),
+                "TIMEOUT_WAITING_NEXT_LEG"
+        );
+        repository.save(failed);
+        publisher.events.clear();
+
+        Workflow retried = service.retryWorkflow(workflowId, now);
+
+        assertThat(retried.status()).isEqualTo(WorkflowStatus.WAITING_NEXT_LEG);
+        assertThat(retried.failureReason()).isNull();
+        assertThat(publisher.events).isEmpty();
+    }
+
+    @Test
+    void manualForwardEmitsContinuationEvent() {
+        Instant now = Instant.parse("2025-02-01T01:00:00Z");
+        UUID workflowId = UUID.randomUUID();
+        Workflow failed = Workflow.restore(
+                workflowId,
+                UUID.randomUUID(),
+                3,
+                1,
+                WorkflowStatus.FAILED,
+                now.minusSeconds(600),
+                now.minusSeconds(300),
+                "TIMEOUT_WAITING_NEXT_LEG"
+        );
+        repository.save(failed);
+        publisher.events.clear();
+
+        Workflow forwarded = service.manualForwardWorkflow(workflowId, now);
+
+        assertThat(forwarded.status()).isEqualTo(WorkflowStatus.WAITING_NEXT_LEG);
+        assertThat(forwarded.failureReason()).isEqualTo("MANUAL_FORWARD");
+        assertThat(publisher.events)
+                .hasSize(1)
+                .allMatch(event -> event.getClass().getSimpleName().equals("RollBetContinuedEvent"));
+    }
+
+    @Test
+    void abortWorkflowMarksFailedWithManualReason() {
+        Instant now = Instant.parse("2025-02-01T01:00:00Z");
+        UUID workflowId = UUID.randomUUID();
+        Workflow inProgress = Workflow.restore(
+                workflowId,
+                UUID.randomUUID(),
+                3,
+                1,
+                WorkflowStatus.WAITING_NEXT_LEG,
+                now.minusSeconds(600),
+                now.minusSeconds(300),
+                null
+        );
+        repository.save(inProgress);
+        publisher.events.clear();
+
+        Workflow aborted = service.abortWorkflow(workflowId, "MANUAL_ABORT", now);
+
+        assertThat(aborted.status()).isEqualTo(WorkflowStatus.FAILED);
+        assertThat(aborted.failureReason()).isEqualTo("MANUAL_ABORT");
+        assertThat(publisher.events)
+                .hasSize(1)
+                .allMatch(event -> event.getClass().getSimpleName().equals("WorkflowFailedEvent"));
+    }
+
     private static final class InMemoryWorkflowRepository implements WorkflowRepository {
         private final Map<UUID, Workflow> store = new HashMap<>();
 

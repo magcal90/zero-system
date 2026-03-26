@@ -10,6 +10,8 @@ contracts:
     topic: zero.event.evt.v1
     producer: event-service
     consumers: [event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: race-opened
@@ -18,6 +20,8 @@ contracts:
     topic: zero.event.evt.v1
     producer: event-service
     consumers: [pool-service, dividend-service, event-info-service, notification-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: race-closed
@@ -27,6 +31,8 @@ contracts:
     topic: zero.event.evt.v1
     producer: event-service
     consumers: [pool-service, wagering-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: race-cancelled
@@ -36,6 +42,8 @@ contracts:
     topic: zero.event.evt.v1
     producer: event-service
     consumers: [wagering-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: race-result-published
@@ -44,6 +52,8 @@ contracts:
     topic: zero.event.evt.v1
     producer: event-service
     consumers: [dividend-service, settlement-service, event-info-service, notification-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: race-result-corrected
@@ -52,6 +62,8 @@ contracts:
     topic: zero.event.evt.v1
     producer: event-service
     consumers: [dividend-service, settlement-service, event-info-service, notification-service]
+    idempotency:
+      key: correlationId
     status: active
     rectificationMode: COMPENSATING_DELTA_OPTION_B
     activationGroup: rectification-v1
@@ -67,6 +79,8 @@ contracts:
     topic: zero.wagering.evt.v1
     producer: wagering-service
     consumers: [pool-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: bet-cancelled
@@ -76,6 +90,8 @@ contracts:
     topic: zero.pool.evt.v1
     producer: pool-service
     consumers: [settlement-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: pool-register-requested
@@ -85,6 +101,8 @@ contracts:
     topic: zero.pool.cmd.v1
     producer: wagering-service
     consumers: [pool-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: ticket-issued
@@ -94,6 +112,8 @@ contracts:
     topic: zero.wagering.evt.v1
     producer: wagering-service
     consumers: [event-info-service, notification-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: ticket-updated
@@ -103,6 +123,8 @@ contracts:
     topic: zero.wagering.evt.v1
     producer: wagering-service
     consumers: [notification-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: bet-registered
@@ -111,6 +133,8 @@ contracts:
     topic: zero.pool.evt.v1
     producer: pool-service
     consumers: [settlement-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: pool-activated
@@ -120,6 +144,8 @@ contracts:
     topic: zero.event.evt.v1
     producer: event-service
     consumers: [wagering-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: pool-cancelled
@@ -129,6 +155,8 @@ contracts:
     topic: zero.event.evt.v1
     producer: event-service
     consumers: [wagering-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: pool-register-accepted
@@ -138,6 +166,8 @@ contracts:
     topic: zero.pool.evt.v1
     producer: pool-service
     consumers: [wagering-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: pool-register-rejected
@@ -147,6 +177,8 @@ contracts:
     topic: zero.pool.evt.v1
     producer: pool-service
     consumers: [wagering-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: pool-totals-updated
@@ -156,6 +188,8 @@ contracts:
     topic: zero.pool.evt.v1
     producer: pool-service
     consumers: [event-info-service, settlement-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: pool-snapshot
@@ -164,6 +198,8 @@ contracts:
     topic: zero.pool.evt.v1
     producer: pool-service
     consumers: [dividend-service, settlement-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: dividend-declared
@@ -172,6 +208,8 @@ contracts:
     topic: zero.dividend.evt.v1
     producer: dividend-service
     consumers: [settlement-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: settlement-completed
@@ -180,6 +218,8 @@ contracts:
     topic: zero.settlement.evt.v1
     producer: settlement-service
     consumers: [wallet-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: bet-settled
@@ -189,6 +229,8 @@ contracts:
     topic: zero.settlement.evt.v1
     producer: settlement-service
     consumers: [wallet-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: bet-adjustment-computed
@@ -197,6 +239,8 @@ contracts:
     topic: zero.settlement.evt.v1
     producer: settlement-service
     consumers: [wallet-service]
+    idempotency:
+      key: correlationId
     status: active
     activationGroup: rectification-v1
 
@@ -207,6 +251,8 @@ contracts:
     topic: zero.settlement.evt.v1
     producer: settlement-service
     consumers: [orchestrator-service]
+    idempotency:
+      key: correlationId
     status: active
     compatibilityEventTypes: [leg.settled]
 
@@ -216,6 +262,8 @@ contracts:
     topic: zero.wallet.cmd.v1
     producer: wagering-service
     consumers: [wallet-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: wallet-debited
@@ -224,6 +272,8 @@ contracts:
     topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: [wagering-service, pool-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: wallet-credited
@@ -232,6 +282,8 @@ contracts:
     topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: []
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: wallet-debit-failed
@@ -240,6 +292,8 @@ contracts:
     topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: [wagering-service, orchestrator-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: wallet-credit-requested
@@ -248,6 +302,8 @@ contracts:
     topic: zero.wallet.cmd.v1
     producer: settlement-service
     consumers: [wallet-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: wallet-refund-requested
@@ -256,6 +312,8 @@ contracts:
     topic: zero.wallet.cmd.v1
     producer: wagering-service
     consumers: [wallet-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: wallet-refunded
@@ -264,6 +322,8 @@ contracts:
     topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: [wagering-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: receivable-created
@@ -272,6 +332,8 @@ contracts:
     topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: []
+    idempotency:
+      key: correlationId
     status: active
     activationGroup: rectification-v1
 
@@ -281,6 +343,8 @@ contracts:
     topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: []
+    idempotency:
+      key: correlationId
     status: active
     activationGroup: rectification-v1
 
@@ -290,6 +354,8 @@ contracts:
     topic: zero.wallet.evt.v1
     producer: wallet-service
     consumers: []
+    idempotency:
+      key: correlationId
     status: active
     activationGroup: rectification-v1
 
@@ -301,6 +367,8 @@ contracts:
     topic: zero.wagering.evt.v1
     producer: wagering-service
     consumers: [orchestrator-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: roll-bet-continued
@@ -311,6 +379,8 @@ contracts:
     topic: zero.orchestrator.evt.v1
     producer: orchestrator-service
     consumers: [wagering-service, notification-service]
+    idempotency:
+      key: correlationId
     status: active
 
   - eventName: roll-bet-completed
@@ -321,4 +391,6 @@ contracts:
     topic: zero.orchestrator.evt.v1
     producer: orchestrator-service
     consumers: [notification-service, event-info-service]
+    idempotency:
+      key: correlationId
     status: active

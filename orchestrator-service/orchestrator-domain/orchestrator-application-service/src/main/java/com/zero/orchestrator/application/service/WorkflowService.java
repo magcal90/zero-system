@@ -134,6 +134,64 @@ public class WorkflowService {
         }
     }
 
+    public Workflow retryWorkflow(UUID workflowId, Instant occurredAt) {
+        long startedAt = System.nanoTime();
+        String outcome = "success";
+        String reason = "NONE";
+        try {
+            Workflow workflow = load(workflowId);
+            workflow.retryFromFailure(occurredAt == null ? Instant.now() : occurredAt);
+            workflowRepository.save(workflow);
+            dispatch(workflow.pullDomainEvents());
+            return workflow;
+        } catch (RuntimeException ex) {
+            outcome = "failure";
+            reason = ex.getClass().getSimpleName();
+            throw ex;
+        } finally {
+            metricsRecorder.recordCommand("retry_workflow", outcome, reason, System.nanoTime() - startedAt);
+        }
+    }
+
+    public Workflow abortWorkflow(UUID workflowId, String reason, Instant occurredAt) {
+        long startedAt = System.nanoTime();
+        String outcome = "success";
+        String metricReason = "NONE";
+        try {
+            Workflow workflow = load(workflowId);
+            String resolvedReason = (reason == null || reason.isBlank()) ? "MANUAL_ABORT" : reason;
+            workflow.markFailed(resolvedReason, occurredAt == null ? Instant.now() : occurredAt);
+            workflowRepository.save(workflow);
+            dispatch(workflow.pullDomainEvents());
+            return workflow;
+        } catch (RuntimeException ex) {
+            outcome = "failure";
+            metricReason = ex.getClass().getSimpleName();
+            throw ex;
+        } finally {
+            metricsRecorder.recordCommand("abort_workflow", outcome, metricReason, System.nanoTime() - startedAt);
+        }
+    }
+
+    public Workflow manualForwardWorkflow(UUID workflowId, Instant occurredAt) {
+        long startedAt = System.nanoTime();
+        String outcome = "success";
+        String reason = "NONE";
+        try {
+            Workflow workflow = load(workflowId);
+            workflow.manualForward(occurredAt == null ? Instant.now() : occurredAt);
+            workflowRepository.save(workflow);
+            dispatch(workflow.pullDomainEvents());
+            return workflow;
+        } catch (RuntimeException ex) {
+            outcome = "failure";
+            reason = ex.getClass().getSimpleName();
+            throw ex;
+        } finally {
+            metricsRecorder.recordCommand("manual_forward_workflow", outcome, reason, System.nanoTime() - startedAt);
+        }
+    }
+
     public List<Workflow> listByStatus(WorkflowStatus status) {
         return workflowRepository.findByStatus(status);
     }
