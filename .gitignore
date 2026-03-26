@@ -25,6 +25,7 @@ Thumbs.db
 .env
 application-local.yml
 application-dev.yml
+.venv/
 
 # Maven / Gradle
 .mvn/wrapper/maven-wrapper.jar
