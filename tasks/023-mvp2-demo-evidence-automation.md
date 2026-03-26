@@ -11,6 +11,7 @@ Produce a one-command MVP 2.0 evidence bundle with actionable diagnostics for de
 - Include connector states, topic samples, DLQ status, and core DB snapshots.
 - Capture summary verdict with key identifiers and links/paths to artifacts.
 - Ensure failure mode output points to first concrete rejection/root-cause area.
+- Document randomized-rehearsal metadata (`runMode`, `seed`, commit SHA) and explicitly mark seed as `N/A` when canonical scripts do not support seeded random generation.
 
 ## Source Of Truth
 1. `tasks/018-mvp-2.0-10-day-plan.md` (WS-5)

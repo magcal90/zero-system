@@ -60,6 +60,18 @@ Capture these for every showcased path:
 - `walletId`
 - `settlementId` when applicable
 
+## Seeded Randomization Metadata
+Capture these fields for randomized rehearsals:
+
+- `runMode` = `deterministic-showcase` or `seeded-random`
+- `seed` value (if supported by the executed script)
+- script version/commit (`git rev-parse --short HEAD`)
+
+Current limitation:
+
+- Canonical showcase scripts currently have no explicit seed parameter for random bet/result generation.
+- When using `run_mvp_showcase_products.sh`, record `seed = N/A`.
+
 ## Topic/Event Evidence
 - `zero.event.evt.v1`
 - `zero.wagering.cmd.v1`
@@ -73,6 +85,7 @@ Capture these for every showcased path:
 ## Runtime Commands
 - `./scripts/run_mvp_showcase_products.sh`
 - `./scripts/run_mvp_negative_paths.sh`
+- `./scripts/build_mvp2_evidence_bundle.sh`
 - `./scripts/check_event_pipeline.sh --int001`
 - `./scripts/db_debugger.sh --int001`
 - `./scripts/bet_timeline.sh --int001`

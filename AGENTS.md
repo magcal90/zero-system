@@ -98,3 +98,68 @@ sequenceDiagram
 5. Run documentation lint/check scripts before merge when available.
 
 
+## AI GUARDRAILS
+
+This repository follows:
+
+- Clean Architecture
+- Hexagonal Architecture
+- Domain-Driven Design
+- Event-Driven Microservices
+- Outbox + Debezium CDC
+- Contract-Driven Governance
+- Executable Documentation
+
+### Architecture Rules
+
+- Respect bounded context ownership.
+- No cross-service domain leakage.
+- Domain layer must not depend on infrastructure.
+- Events must follow canonical topic naming and envelope rules.
+- Saga orchestration must not be hidden inside domain services.
+
+### Documentation Rules
+
+When behavior changes:
+- Update ADR if architectural.
+- Update event catalog if event changed.
+- Update OpenAPI if endpoint changed.
+- Update diagrams if workflow changed.
+
+### Verification Rules
+
+Before claiming completion:
+- Build affected modules.
+- Run architecture tests.
+- Run contract/event governance checks.
+- Use repo scripts when available.
+
+### Subagent Usage Guidance
+
+Use multi-agent mode when:
+- Multiple services are affected
+- Event contracts change
+- Saga flow changes
+- Settlement rules change
+- CDC / messaging involved
+
+Use single agent when:
+- Local bug fix
+- Small refactor
+- Minor test change
+
+## Execution Mapping
+
+This file defines the full conceptual role model for the Zero Project.
+
+For Codex multi-agent execution, these conceptual roles may be grouped into a smaller set of project-scoped subagents under `.codex/agents/`:
+
+- architect
+- implementation
+- docs
+- messaging
+- integration
+
+These subagents are execution-oriented and may consolidate responsibilities from multiple conceptual roles above.
+
+Skills under `.agents/skills/` provide repeatable workflows and checklists that subagents may use.
