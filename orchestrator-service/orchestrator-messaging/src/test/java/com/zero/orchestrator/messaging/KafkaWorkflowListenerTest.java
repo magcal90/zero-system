@@ -10,6 +10,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -130,6 +131,51 @@ class KafkaWorkflowListenerTest {
 
         Workflow saved = repository.findById(rollBetId).orElseThrow();
         assertThat(saved.workflowId()).isEqualTo(rollBetId);
+    }
+
+    @Test
+    void canonicalizesNonUuidWorkflowAndBetIdsForCompatibility() throws Exception {
+        InMemoryWorkflowRepository repository = new InMemoryWorkflowRepository();
+        WorkflowService workflowService = new WorkflowService(repository, events -> {
+        });
+        RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
+
+        String rollBetId = "roll-ulid-01K4M8M2F4AS7S3F5Q8M6ZJ8Y3";
+        String betId = "bet-ulid-01K4M8M2F4AS7S3F5Q8M6ZJ8Y4";
+        Map<String, Object> payload = Map.of(
+                "rollBetId", rollBetId,
+                "betId", betId,
+                "accountId", "acct-1",
+                "channel", "WEB",
+                "totalLegs", 2,
+                "legs", List.of(
+                        Map.of("legNumber", 1, "poolId", "pool-1"),
+                        Map.of("legNumber", 2, "poolId", "pool-2")
+                ),
+                "initialStake", Map.of("units", 10, "nanos", 0, "currencyCode", "SGD")
+        );
+        Map<String, Object> envelope = Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", EVENT_TYPE_ROLL_BET_PLACED,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:00:00Z",
+                "producedAt", "2026-03-08T00:00:00Z",
+                "source", "wagering-service",
+                "correlationId", rollBetId,
+                "partitionKey", rollBetId,
+                "payload", payload
+        );
+
+        String message = mapper.writeValueAsString(envelope);
+        listener.consumeWagering(message, new ConsumerRecord<>(KafkaTopics.WAGERING_EVENTS, 0, 0L, null, message));
+
+        UUID expectedWorkflowId = UUID.nameUUIDFromBytes(("rollBetId:" + rollBetId).getBytes(StandardCharsets.UTF_8));
+        UUID expectedBetId = UUID.nameUUIDFromBytes(("betId:" + betId).getBytes(StandardCharsets.UTF_8));
+        Workflow saved = repository.findById(expectedWorkflowId).orElseThrow();
+        assertThat(saved.workflowId()).isEqualTo(expectedWorkflowId);
+        assertThat(saved.betId()).isEqualTo(expectedBetId);
     }
 
     @Test
@@ -391,6 +437,21 @@ class KafkaWorkflowListenerTest {
                     .sorted((left, right) -> left.updatedAt().compareTo(right.updatedAt()))
                     .limit(Math.max(1, maxWorkflows))
                     .toList();
+        }
+
+        @Override
+        public boolean claimTimedOutCandidate(UUID workflowId,
+                                              Instant expectedUpdatedAt,
+                                              Instant updatedBefore,
+                                              Instant claimedAt) {
+            Workflow workflow = store.get(workflowId);
+            if (workflow == null) {
+                return false;
+            }
+            if (!workflow.updatedAt().equals(expectedUpdatedAt)) {
+                return false;
+            }
+            return workflow.updatedAt().isBefore(updatedBefore);
         }
 
         int storeSize() {

@@ -15,10 +15,12 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -171,6 +173,31 @@ class WorkflowServiceTest {
     }
 
     @Test
+    void reconcileTimedOutWorkflowsSkipsWhenClaimIsLost() {
+        Instant now = Instant.parse("2025-02-01T01:00:00Z");
+        UUID staleId = UUID.randomUUID();
+
+        repository.save(Workflow.restore(
+                staleId,
+                UUID.randomUUID(),
+                3,
+                1,
+                WorkflowStatus.WAITING_NEXT_LEG,
+                now.minusSeconds(3600),
+                now.minusSeconds(1800),
+                null
+        ));
+        repository.denyClaim(staleId);
+        publisher.events.clear();
+
+        int reconciled = service.reconcileTimedOutWorkflows(Duration.ofMinutes(5), 10, now);
+
+        assertThat(reconciled).isEqualTo(0);
+        assertThat(repository.findById(staleId).orElseThrow().status()).isEqualTo(WorkflowStatus.WAITING_NEXT_LEG);
+        assertThat(publisher.events).isEmpty();
+    }
+
+    @Test
     void retriesFailedWorkflowIntoWaitingState() {
         Instant now = Instant.parse("2025-02-01T01:00:00Z");
         UUID workflowId = UUID.randomUUID();
@@ -248,6 +275,7 @@ class WorkflowServiceTest {
 
     private static final class InMemoryWorkflowRepository implements WorkflowRepository {
         private final Map<UUID, Workflow> store = new HashMap<>();
+        private final Set<UUID> denyClaims = new HashSet<>();
 
         @Override
         public Workflow save(Workflow workflow) {
@@ -274,6 +302,44 @@ class WorkflowServiceTest {
                     .sorted((left, right) -> left.updatedAt().compareTo(right.updatedAt()))
                     .limit(Math.max(1, maxWorkflows))
                     .toList();
+        }
+
+        @Override
+        public boolean claimTimedOutCandidate(UUID workflowId,
+                                              Instant expectedUpdatedAt,
+                                              Instant updatedBefore,
+                                              Instant claimedAt) {
+            if (denyClaims.contains(workflowId)) {
+                return false;
+            }
+            Workflow current = store.get(workflowId);
+            if (current == null) {
+                return false;
+            }
+            if (current.status() != WorkflowStatus.IN_PROGRESS && current.status() != WorkflowStatus.WAITING_NEXT_LEG) {
+                return false;
+            }
+            if (!current.updatedAt().equals(expectedUpdatedAt)) {
+                return false;
+            }
+            if (!current.updatedAt().isBefore(updatedBefore)) {
+                return false;
+            }
+            store.put(workflowId, Workflow.restore(
+                    current.workflowId(),
+                    current.betId(),
+                    current.totalLegs(),
+                    current.currentLeg(),
+                    current.status(),
+                    current.createdAt(),
+                    claimedAt,
+                    current.failureReason()
+            ));
+            return true;
+        }
+
+        void denyClaim(UUID workflowId) {
+            denyClaims.add(workflowId);
         }
     }
 

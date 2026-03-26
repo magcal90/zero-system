@@ -62,4 +62,19 @@ public class WorkflowRepositoryAdapter implements WorkflowRepository {
                 .map(mapper::toDomain)
                 .toList();
     }
+
+    @Override
+    @Transactional
+    public boolean claimTimedOutCandidate(UUID workflowId,
+                                          Instant expectedUpdatedAt,
+                                          Instant updatedBefore,
+                                          Instant claimedAt) {
+        List<WorkflowStatus> activeStatuses = List.of(WorkflowStatus.IN_PROGRESS, WorkflowStatus.WAITING_NEXT_LEG);
+        return jpaRepository.claimTimedOutCandidate(
+                workflowId,
+                activeStatuses,
+                expectedUpdatedAt,
+                updatedBefore,
+                claimedAt) == 1;
+    }
 }

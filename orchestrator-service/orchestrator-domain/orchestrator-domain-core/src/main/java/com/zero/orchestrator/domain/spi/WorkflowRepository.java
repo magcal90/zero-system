@@ -17,4 +17,9 @@ public interface WorkflowRepository {
     List<Workflow> findByStatus(WorkflowStatus status);
 
     List<Workflow> findTimedOutCandidates(Instant updatedBefore, int maxWorkflows);
+
+    boolean claimTimedOutCandidate(UUID workflowId,
+                                   Instant expectedUpdatedAt,
+                                   Instant updatedBefore,
+                                   Instant claimedAt);
 }

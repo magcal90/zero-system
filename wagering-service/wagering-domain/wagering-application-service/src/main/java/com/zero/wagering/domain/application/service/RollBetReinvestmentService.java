@@ -34,6 +34,8 @@ public class RollBetReinvestmentService {
         Instant occurredAt = Instant.now(clock);
         String betId = deterministicId("roll-bet-leg", command.rollBetId(), command.toLeg());
         String ticketId = deterministicId("roll-bet-ticket", command.rollBetId(), 0);
+        String betPlacedEventId = deterministicId("roll-bet-bet-placed-event", command.rollBetId(), command.toLeg());
+        String poolRequestEventId = deterministicId("roll-bet-pool-request-event", command.rollBetId(), command.toLeg());
         BetSelection selection = new BetSelection(
                 BetPoolType.ROLL_WIN,
                 resolveSelectionFormat(command.selectionFormat()),
@@ -59,7 +61,7 @@ public class RollBetReinvestmentService {
                 occurredAt
         );
         eventGateway.publishBetPlaced(new EventEnvelope<>(
-                UUID.randomUUID().toString(),
+                betPlacedEventId,
                 EVENT_TYPE_BET_PLACED,
                 EVENT_VERSION,
                 occurredAt,
@@ -85,7 +87,7 @@ public class RollBetReinvestmentService {
                 occurredAt
         );
         eventGateway.publishPoolRegistrationRequested(new EventEnvelope<>(
-                UUID.randomUUID().toString(),
+                poolRequestEventId,
                 EVENT_TYPE_POOL_REGISTER_REQUESTED,
                 EVENT_VERSION,
                 occurredAt,

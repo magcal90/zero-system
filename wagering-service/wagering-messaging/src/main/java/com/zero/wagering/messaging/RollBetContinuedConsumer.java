@@ -1,5 +1,6 @@
 package com.zero.wagering.messaging;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
@@ -49,6 +50,9 @@ class RollBetContinuedConsumer {
                 return;
             }
             RollBetContinuationCommand command = toCommand(envelope.correlationId(), envelope.payload(), toLeg);
+            if (command.toLeg() > command.totalLegs()) {
+                throw new IllegalArgumentException("Invalid roll-bet continuation: toLeg exceeds totalLegs");
+            }
             reinvestmentService.continueRollBet(command);
         } catch (Exception ex) {
             log.error("Failed to process roll-bet continued event on topic {} partition {} offset {}",
@@ -132,6 +136,26 @@ class RollBetContinuedConsumer {
     }
 
     private BigDecimal money(Object value) {
+        if (value instanceof JsonNode node) {
+            if (node.isNumber()) {
+                return node.decimalValue();
+            }
+            if (node.isTextual() && !node.asText().isBlank()) {
+                return new BigDecimal(node.asText());
+            }
+            if (node.isObject()) {
+                BigDecimal amount = BigDecimal.ZERO;
+                JsonNode unitsNode = node.get("units");
+                JsonNode nanosNode = node.get("nanos");
+                if (unitsNode != null && unitsNode.isNumber()) {
+                    amount = BigDecimal.valueOf(unitsNode.longValue());
+                }
+                if (nanosNode != null && nanosNode.isNumber()) {
+                    amount = amount.add(BigDecimal.valueOf(nanosNode.longValue(), 9));
+                }
+                return amount;
+            }
+        }
         if (value instanceof Number number) {
             return new BigDecimal(number.toString());
         }
