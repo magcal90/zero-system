@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zero.common.application.identity.IdentifierCompat;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.race.RaceOpenedData;
@@ -20,7 +21,6 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
@@ -250,11 +250,7 @@ public class KafkaNotificationListener {
         if (candidate.isBlank()) {
             throw new IllegalArgumentException("workflowId must not be blank");
         }
-        try {
-            return UUID.fromString(candidate);
-        } catch (IllegalArgumentException ignored) {
-            return UUID.nameUUIDFromBytes(("workflow:" + candidate).getBytes(StandardCharsets.UTF_8));
-        }
+        return IdentifierCompat.parse("workflow", candidate);
     }
 
     private String safeString(Object value) {

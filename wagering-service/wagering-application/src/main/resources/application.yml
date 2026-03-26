@@ -40,6 +40,8 @@ zero:
   observability:
     service-name: wagering-service
 wagering:
+  id-generation:
+    strategy: ${WAGERING_ID_GENERATION_STRATEGY:UUID}
   idempotency:
     ttl: ${WAGERING_IDEMPOTENCY_TTL:PT10M}
   reconciliation:

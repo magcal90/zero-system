@@ -26,6 +26,7 @@ This index summarizes architecture decision records under `docs/adr/`.
 | 019 | Deductions Are Meeting/Product Configurable with Version Pinning | Proposed |
 | 020 | Rectification Recovery Policy Uses Receivables (Option B) | Accepted |
 | 021 | JSON Kafka Event Contracts | Proposed |
+| 022 | Orchestrator Identity Policy Lock | Proposed |
 
 ## Notes
 - ADR files are append-only historical records.
@@ -33,4 +34,4 @@ This index summarizes architecture decision records under `docs/adr/`.
 - Keep this index synchronized when ADR status changes.
 - Historical ADR gap analyses belong under `docs/reviews/`, not `docs/adr/`.
 
-Last updated: 2026-03-13
+Last updated: 2026-03-26

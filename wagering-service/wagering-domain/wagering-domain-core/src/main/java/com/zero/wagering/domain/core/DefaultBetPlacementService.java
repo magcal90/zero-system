@@ -24,6 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Basic domain service that accepts all incoming bets after minimal validation.
@@ -36,22 +37,34 @@ public class DefaultBetPlacementService implements BetPlacementService {
 
     private final BetTypeRegistry betTypeRegistry;
     private final Clock clock;
+    private final Supplier<String> betIdGenerator;
 
     public DefaultBetPlacementService() {
-        this(createDefaultRegistry(), Clock.systemUTC());
+        this(createDefaultRegistry(), Clock.systemUTC(), () -> UUID.randomUUID().toString());
     }
 
     public DefaultBetPlacementService(Clock clock) {
-        this(createDefaultRegistry(), clock);
+        this(createDefaultRegistry(), clock, () -> UUID.randomUUID().toString());
+    }
+
+    public DefaultBetPlacementService(Clock clock, Supplier<String> betIdGenerator) {
+        this(createDefaultRegistry(), clock, betIdGenerator);
     }
 
     public DefaultBetPlacementService(BetTypeRegistry betTypeRegistry) {
-        this(betTypeRegistry, Clock.systemUTC());
+        this(betTypeRegistry, Clock.systemUTC(), () -> UUID.randomUUID().toString());
     }
 
     public DefaultBetPlacementService(BetTypeRegistry betTypeRegistry, Clock clock) {
+        this(betTypeRegistry, clock, () -> UUID.randomUUID().toString());
+    }
+
+    public DefaultBetPlacementService(BetTypeRegistry betTypeRegistry,
+                                      Clock clock,
+                                      Supplier<String> betIdGenerator) {
         this.betTypeRegistry = Objects.requireNonNull(betTypeRegistry, "betTypeRegistry");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.betIdGenerator = Objects.requireNonNull(betIdGenerator, "betIdGenerator");
     }
 
     @Override
@@ -65,7 +78,7 @@ public class DefaultBetPlacementService implements BetPlacementService {
             }
 
             BetSelection selection = toSelection(descriptor.selection());
-            String betId = descriptor.betId() != null ? descriptor.betId() : UUID.randomUUID().toString();
+            String betId = descriptor.betId() != null ? descriptor.betId() : betIdGenerator.get();
 
             Bet bet = new Bet(
                     betId,

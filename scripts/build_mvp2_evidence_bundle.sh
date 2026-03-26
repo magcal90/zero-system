@@ -19,6 +19,11 @@ copy_if_exists /tmp/int001-wallet.json
 copy_if_exists /tmp/int001-settlement.json
 copy_if_exists /tmp/int001-latency.json
 copy_if_exists /tmp/runtime-slo-summary.json
+copy_if_exists /tmp/id-compat-window-report.json
+copy_if_exists /tmp/event-info-freshness.json
+copy_if_exists /tmp/event-info-rebuild-proof.json
+copy_if_exists /tmp/rollbet-chaos-matrix-v3.json
+copy_if_exists /tmp/openapi-consumer-smoke-pack.json
 copy_if_exists /tmp/rollbet-workflow.json
 copy_if_exists /tmp/rollbet-orchestrator-events.log
 copy_if_exists /tmp/rollbet-pool-commands.log
@@ -30,6 +35,10 @@ copy_if_exists /tmp/runtime-chaos-pack-summary.json
 copy_if_exists /tmp/runtime-chaos-pack-int001.log
 copy_if_exists /tmp/runtime-chaos-pack-rollbet-recovery.log
 copy_if_exists /tmp/settlement-wallet-reconciliation.json
+copy_if_exists /tmp/mvp-observability/presentation-view.log
+copy_if_exists /tmp/mvp-observability/event-pipeline.log
+copy_if_exists /tmp/mvp-observability/db-debugger.log
+copy_if_exists /tmp/mvp-observability/bet-timeline.log
 copy_if_exists /tmp/dlq-cert-summary.json
 copy_if_exists /tmp/dup-proof.log
 copy_if_exists /tmp/order-proof.log

@@ -291,6 +291,7 @@ PY
 
   python3 - "$generated_at" "$inspected" "$mismatches" "$STRICT" "$strict_pass" "$report_rows" > "$OUTPUT_PATH" <<'PY'
 import json, sys
+from decimal import Decimal, InvalidOperation
 generated_at, inspected, mismatches, strict, strict_pass, rows = sys.argv[1:]
 items = []
 for line in rows.splitlines():
@@ -298,12 +299,90 @@ for line in rows.splitlines():
     if not line:
         continue
     items.append(json.loads(line))
+
+def amount_of(value: str) -> Decimal:
+    try:
+        return Decimal(value or "0")
+    except (InvalidOperation, ValueError):
+        return Decimal("0")
+
+summary_by_pool = {}
+totals = {
+    "expectedPayoutAmount": "0",
+    "expectedRefundAmount": "0",
+    "actualPayoutAmount": "0",
+    "actualRefundAmount": "0",
+    "mismatchCount": 0,
+}
+
+def parse_actual_transactions(raw: str):
+    if not raw:
+        return []
+    parsed = []
+    for token in raw.split(","):
+        token = token.strip()
+        if not token or ":" not in token:
+            continue
+        tx_type, amount = token.split(":", 1)
+        parsed.append((tx_type, amount_of(amount)))
+    return parsed
+
+for item in items:
+    pool_id = item.get("poolId") or "UNKNOWN"
+    pool = summary_by_pool.setdefault(pool_id, {
+        "poolId": pool_id,
+        "entries": 0,
+        "expectedPayoutAmount": Decimal("0"),
+        "expectedRefundAmount": Decimal("0"),
+        "actualPayoutAmount": Decimal("0"),
+        "actualRefundAmount": Decimal("0"),
+        "mismatchCount": 0,
+    })
+    pool["entries"] += 1
+    expected_type = item.get("expectedType")
+    amount = amount_of(item.get("expectedAmount"))
+    if expected_type == "PAYOUT":
+        pool["expectedPayoutAmount"] += amount
+        totals["expectedPayoutAmount"] = str(amount_of(totals["expectedPayoutAmount"]) + amount)
+    elif expected_type == "REFUND":
+        pool["expectedRefundAmount"] += amount
+        totals["expectedRefundAmount"] = str(amount_of(totals["expectedRefundAmount"]) + amount)
+    for tx_type, tx_amount in parse_actual_transactions(item.get("actualTransactions")):
+        if tx_type == "PAYOUT":
+            pool["actualPayoutAmount"] += tx_amount
+            totals["actualPayoutAmount"] = str(amount_of(totals["actualPayoutAmount"]) + tx_amount)
+        elif tx_type == "REFUND":
+            pool["actualRefundAmount"] += tx_amount
+            totals["actualRefundAmount"] = str(amount_of(totals["actualRefundAmount"]) + tx_amount)
+    if item.get("verdict") != "OK":
+        pool["mismatchCount"] += 1
+        totals["mismatchCount"] += 1
+
+summary_pool_rows = []
+for pool in sorted(summary_by_pool.values(), key=lambda p: p["poolId"]):
+    summary_pool_rows.append({
+        "poolId": pool["poolId"],
+        "entries": pool["entries"],
+        "expectedPayoutAmount": str(pool["expectedPayoutAmount"]),
+        "expectedRefundAmount": str(pool["expectedRefundAmount"]),
+        "actualPayoutAmount": str(pool["actualPayoutAmount"]),
+        "actualRefundAmount": str(pool["actualRefundAmount"]),
+        "payoutDeltaAmount": str(pool["actualPayoutAmount"] - pool["expectedPayoutAmount"]),
+        "refundDeltaAmount": str(pool["actualRefundAmount"] - pool["expectedRefundAmount"]),
+        "mismatchCount": pool["mismatchCount"],
+    })
+
+totals["payoutDeltaAmount"] = str(amount_of(totals["actualPayoutAmount"]) - amount_of(totals["expectedPayoutAmount"]))
+totals["refundDeltaAmount"] = str(amount_of(totals["actualRefundAmount"]) - amount_of(totals["expectedRefundAmount"]))
+
 doc = {
     "generatedAt": generated_at,
     "inspectedCount": int(inspected),
     "mismatchCount": int(mismatches),
     "strict": strict == "1",
     "strictPass": strict_pass == "true",
+    "totals": totals,
+    "summaryByPool": summary_pool_rows,
     "items": items
 }
 print(json.dumps(doc, indent=2))

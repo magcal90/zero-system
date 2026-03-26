@@ -1,5 +1,6 @@
 package com.zero.wagering.domain.application.service;
 
+import com.zero.common.application.identity.IdentifierCompat;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
@@ -21,7 +22,6 @@ import com.zero.wagering.domain.core.DefaultBetPlacementService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -54,6 +55,7 @@ public class PlaceBetApplicationService {
     private final IdempotencyRecordRepository idempotencyRepository;
     private final Clock clock;
     private final Duration idempotencyTtl;
+    private final Supplier<String> idGenerator;
 
     public PlaceBetApplicationService(BetPlacementService placementService,
                                       TicketRepository ticketRepository,
@@ -63,6 +65,26 @@ public class PlaceBetApplicationService {
                                       Clock clock,
                                       IdempotencyRecordRepository idempotencyRepository,
                                       Duration idempotencyTtl) {
+        this(placementService,
+                ticketRepository,
+                sagaRepository,
+                eventGateway,
+                poolAvailabilityService,
+                clock,
+                idempotencyRepository,
+                idempotencyTtl,
+                OpaqueIdGenerator.uuid());
+    }
+
+    public PlaceBetApplicationService(BetPlacementService placementService,
+                                      TicketRepository ticketRepository,
+                                      BetPlacementSagaRepository sagaRepository,
+                                      WageringEventGateway eventGateway,
+                                      PoolAvailabilityService poolAvailabilityService,
+                                      Clock clock,
+                                      IdempotencyRecordRepository idempotencyRepository,
+                                      Duration idempotencyTtl,
+                                      Supplier<String> idGenerator) {
         this.placementService = placementService;
         this.ticketRepository = ticketRepository;
         this.sagaRepository = sagaRepository;
@@ -71,6 +93,7 @@ public class PlaceBetApplicationService {
         this.idempotencyRepository = idempotencyRepository;
         this.clock = clock;
         this.idempotencyTtl = idempotencyTtl;
+        this.idGenerator = idGenerator == null ? OpaqueIdGenerator.uuid() : idGenerator;
     }
 
     public PlaceBetApplicationService(BetPlacementService placementService,
@@ -138,7 +161,7 @@ public class PlaceBetApplicationService {
                     ));
         }
 
-        String ticketId = command.ticketId() != null ? command.ticketId() : UUID.randomUUID().toString();
+        String ticketId = command.ticketId() != null ? command.ticketId() : idGenerator.get();
         String correlationId = resolveCorrelationId(command, ticketId, requestId);
         List<BetDescriptor> descriptors = mapDescriptors(command.bets());
         ensureAllBetsArePlaceable(ticketId, requestId, correlationId, command, descriptors);
@@ -429,7 +452,7 @@ public class PlaceBetApplicationService {
         BetSelectionCommand selection = command.selection();
         String betId = command.betId() != null && !command.betId().isBlank()
                 ? command.betId()
-                : UUID.randomUUID().toString();
+                : idGenerator.get();
         BetSelectionDescriptor selectionDescriptor = new BetSelectionDescriptor(
                 selection.poolType(),
                 selection.selectionFormat(),
@@ -485,7 +508,7 @@ public class PlaceBetApplicationService {
         if (command.requestId() != null && !command.requestId().isBlank()) {
             return command.requestId();
         }
-        return UUID.randomUUID().toString();
+        return idGenerator.get();
     }
 
     private PlaceBetResult pendingResult(BetPlacementSaga saga) {
@@ -736,15 +759,11 @@ public class PlaceBetApplicationService {
         if (metadata != null) {
             String explicit = firstNonBlank(metadata.get("rollBetId"), metadata.get("roll_bet_id"));
             if (explicit != null) {
-                try {
-                    return UUID.fromString(explicit);
-                } catch (IllegalArgumentException ignored) {
-                    // Fallback to deterministic UUID below when upstream sends a non-UUID value.
-                }
+                return IdentifierCompat.parse("rollBetId", explicit);
             }
         }
         String seed = firstNonBlank(correlationId, betId, UUID.randomUUID().toString());
-        return UUID.nameUUIDFromBytes(seed.getBytes(StandardCharsets.UTF_8));
+        return IdentifierCompat.fallback("rollBetId", seed);
     }
 
     private Integer parsePositiveInt(Map<String, String> metadata, String... keys) {
