@@ -60,6 +60,24 @@ For the happy path only:
 ./scripts/run_int001_happy_path.sh
 ```
 
+## Seeded Randomized Scenario Mode
+This runbook now distinguishes between:
+
+- deterministic showcase execution (current default)
+- seeded randomized execution (target MVP-ready mode)
+
+Current implementation status:
+
+- `scripts/run_mvp_showcase_products.sh` randomizes run identifiers (`raceId`, `meetingId`, request/ticket/bet IDs).
+- Bet selection matrix and race result payload remain deterministic (`officialOutcome: "1-2-3-4"` in the current script).
+- There is no first-class seed input yet that deterministically regenerates a random bet set and random race result set.
+
+Operational guidance until seed support is added:
+
+- Treat each showcase run as a unique-data rehearsal because IDs are regenerated every run.
+- Capture run start time and all generated IDs so evidence can be replayed and diagnosed.
+- Mark "seed" as `N/A` in evidence records when using current scripts.
+
 ## Live Presentation Visibility (DB + Event Queue)
 For MVP presentation mode, run this in a separate terminal while executing demo steps:
 
@@ -254,6 +272,30 @@ Primary packaged artifacts:
 - [HORSE-RACING-MVP-REQUEST-SET.md](/home/magcyh/projects/zero-system/docs/deployment/HORSE-RACING-MVP-REQUEST-SET.md)
 - [HORSE-RACING-MVP-PAYOUT-SHEET.md](/home/magcyh/projects/zero-system/docs/deployment/HORSE-RACING-MVP-PAYOUT-SHEET.md)
 - [HORSE-RACING-MVP-EVIDENCE-CHECKLIST.md](/home/magcyh/projects/zero-system/docs/deployment/HORSE-RACING-MVP-EVIDENCE-CHECKLIST.md)
+
+Optional bundle command (for a single packaged output):
+
+```bash
+./scripts/build_mvp2_evidence_bundle.sh
+```
+
+## Troubleshooting For Randomized-Rehearsal Runs
+Use this order to isolate first failure:
+
+1. `./scripts/check_event_pipeline.sh --int001`
+2. `./scripts/db_debugger.sh --int001`
+3. `./scripts/bet_timeline.sh --int001`
+4. `./scripts/debug_system.sh --int001`
+
+If the run fails before settlement/dividend:
+
+- verify race close/result API responses and identifiers
+- verify connector status is `RUNNING` for active services
+- check matching `.dlq` topics for request/correlation IDs from the failed run
+
+Known limitation:
+
+- A reproducible seeded random generator for bets/results is not yet wired in the canonical demo scripts.
 
 ## MVP-Supported Query Surface
 The current MVP supports these verification queries:

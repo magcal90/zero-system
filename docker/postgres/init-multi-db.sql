@@ -23,6 +23,9 @@ BEGIN
    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'notification') THEN
       CREATE ROLE notification LOGIN PASSWORD 'notification';
    END IF;
+   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'orchestrator') THEN
+      CREATE ROLE orchestrator LOGIN PASSWORD 'orchestrator';
+   END IF;
 END
 $$;
 
@@ -33,3 +36,4 @@ CREATE DATABASE settlement_service OWNER settlement_service;
 CREATE DATABASE wallet_service OWNER wallet_service;
 CREATE DATABASE event_service OWNER event_service;
 CREATE DATABASE notification OWNER notification;
+CREATE DATABASE orchestrator OWNER orchestrator;

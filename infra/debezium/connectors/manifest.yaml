@@ -45,13 +45,13 @@ connectors:
     connectorFile: ./infra/debezium/connectors/notification-outbox.json
     emitsIntegrationEvents: true
     cdcDebeziumRequired: true
-    activeInLocalRuntime: false
-    activeInInt001: false
-    status: implemented
+    activeInLocalRuntime: true
+    activeInInt001: true
+    status: active
   - service: orchestrator-service
     connectorFile: ./infra/debezium/connectors/orchestrator-outbox.json
     emitsIntegrationEvents: true
     cdcDebeziumRequired: true
-    activeInLocalRuntime: false
-    activeInInt001: false
-    status: implemented
+    activeInLocalRuntime: true
+    activeInInt001: true
+    status: active

@@ -98,7 +98,7 @@ class BetCancelledConsumer extends KafkaEventConsumer<BetCancelledData> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BetCancelledConsumer.class);
     private static final String EVENT_TYPE = "betting.bet.cancelled.v1";
-    private static final String TOPIC = "bet.cancelled";
+    private static final String TOPIC = KafkaTopics.POOL_EVENTS;
 
     private final PendingBetRepository pendingBetRepository;
     private final JsonEventEnvelopeReader jsonEnvelopeReader;

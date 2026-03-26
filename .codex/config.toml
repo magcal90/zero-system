@@ -4,5 +4,15 @@ personality = "pragmatic"
 
 # Local repo defaults for interactive Codex sessions.
 sandbox_mode = "workspace-write"
-ask_for_approval = "on-request"
+approval_policy = "on-request"
 search = false
+
+[project]
+name = "zero-system"
+
+[profiles.single-agent-standard]
+model_reasoning_effort = "medium"
+
+[profiles.multi-agent-review]
+model_reasoning_effort = "high"
+search = true
