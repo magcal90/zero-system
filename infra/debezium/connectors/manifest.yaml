@@ -53,5 +53,5 @@ connectors:
     emitsIntegrationEvents: true
     cdcDebeziumRequired: true
     activeInLocalRuntime: true
-    activeInInt001: true
+    activeInInt001: false
     status: active

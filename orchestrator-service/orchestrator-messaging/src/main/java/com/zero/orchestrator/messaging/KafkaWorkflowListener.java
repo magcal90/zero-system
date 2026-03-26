@@ -261,13 +261,13 @@ public class KafkaWorkflowListener {
         for (String key : keys) {
             Object value = payload.get(key);
             if (value != null) {
-                return uuid(value);
+                return uuid(key, value);
             }
         }
         throw new IllegalArgumentException("Missing UUID value for keys " + String.join(", ", keys));
     }
 
-    private UUID uuid(Object value) {
+    private UUID uuid(String field, Object value) {
         if (value instanceof UUID uuid) {
             return uuid;
         }
@@ -275,7 +275,7 @@ public class KafkaWorkflowListener {
             try {
                 return UUID.fromString(str);
             } catch (IllegalArgumentException ignored) {
-                return UUID.nameUUIDFromBytes(str.getBytes(StandardCharsets.UTF_8));
+                return UUID.nameUUIDFromBytes((field + ":" + str).getBytes(StandardCharsets.UTF_8));
             }
         }
         throw new IllegalArgumentException("Value %s is not a UUID".formatted(value));

@@ -52,10 +52,6 @@ paths:
                 $ref: '#/components/schemas/TicketView'
         '404':
           description: Ticket not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/wagering/tickets/{ticketId}:
     get:
       tags: [Wagering]
@@ -75,10 +71,6 @@ paths:
                 $ref: '#/components/schemas/TicketView'
         '404':
           description: Ticket not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/wagering/tickets/trace:
     get:
       tags: [Wagering]
@@ -113,16 +105,8 @@ paths:
                 $ref: '#/components/schemas/TicketView'
         '400':
           description: Exactly one lookup key is required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Ticket not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/wagering/accounts/{accountId}/tickets:
     get:
       tags: [Wagering]

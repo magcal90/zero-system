@@ -3,6 +3,7 @@ version: 1
 status: active
 description: >
   Emitted from the wagering flow to start a roll-bet workflow in the orchestrator.
+  `rollBetId` and `betId` are opaque identifiers and may be UUID or ULID-form strings.
 
 canonical:
   eventName: roll-bet-placed

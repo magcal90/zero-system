@@ -104,6 +104,9 @@ Browser views for audience-friendly screens:
 - Kafka UI: <http://localhost:8088>
 - Kafka Connect connectors: <http://localhost:18083/connectors>
 
+For event-info focused evidence capture:
+- `docs/deployment/EVENT-INFO-EVIDENCE-PACK.md`
+
 ## Dedicated Roll-Bet Runtime Proof
 To prove the orchestrated roll-bet event chain (`roll-bet.placed.v1 -> roll-bet.continued.v1 -> roll-bet.completed.v1`) run:
 
@@ -142,9 +145,16 @@ curl -s "http://localhost:8084/api/v1/wagering/tickets/trace?betId=bet-demo-1"
 curl -s "http://localhost:8086/api/v1/settlements/bets/bet-demo-1"
 curl -s "http://localhost:8086/api/v1/settlements/tickets/ticket-demo-1"
 
+# Event-info projection list
+curl -s "http://localhost:8089/api/v1/event-info/races"
+
 # Wallet transactions by account
 curl -s "http://localhost:8082/api/v1/wallets/accounts/acct-demo-1/transactions?page=0&size=20"
 ```
+
+Wagering query contract note:
+- `GET /api/v1/wagering/tickets` (by `requestId`), `GET /api/v1/wagering/tickets/{ticketId}`, and
+  `GET /api/v1/wagering/tickets/trace` return empty-body `404` / `400` in current runtime behavior.
 
 ## Canonical Demo Steps
 

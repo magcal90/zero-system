@@ -13,7 +13,9 @@ import com.zero.notification.domain.spi.NotificationRepository;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -187,6 +189,78 @@ class KafkaNotificationListenerTest {
         listener.consume(message, new ConsumerRecord<>(KafkaTopics.ORCHESTRATOR_EVENTS, 0, 0L, null, message));
 
         assertThat(notificationService.commands).hasSize(3);
+    }
+
+    @Test
+    void canonicalizesNonUuidWorkflowIdForRollBetNotifications() throws Exception {
+        RecordingNotificationService notificationService = new RecordingNotificationService();
+        NotificationChannelSettings settings = new NotificationChannelSettings(
+                "email@example.com",
+                "+6511111111",
+                "https://example.com/hook"
+        );
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
+
+        String rollBetId = "roll-ulid-01K4M8M2F4AS7S3F5Q8M6ZJ8Y3";
+        Map<String, Object> payload = Map.of(
+                "rollBetId", rollBetId,
+                "status", "WON"
+        );
+        Map<String, Object> envelope = Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", EVENT_TYPE_ROLL_BET_COMPLETED,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:10:00Z",
+                "producedAt", "2026-03-08T00:10:01Z",
+                "source", "orchestrator-service",
+                "correlationId", rollBetId,
+                "partitionKey", rollBetId,
+                "payload", payload
+        );
+
+        String message = mapper.writeValueAsString(envelope);
+        listener.consume(message, new ConsumerRecord<>(KafkaTopics.ORCHESTRATOR_EVENTS, 0, 0L, null, message));
+
+        UUID expected = UUID.nameUUIDFromBytes(("workflow:" + rollBetId).getBytes(StandardCharsets.UTF_8));
+        assertThat(notificationService.commands).hasSize(3);
+        assertThat(notificationService.commands).allMatch(cmd -> cmd.workflowId().equals(expected));
+    }
+
+    @Test
+    void consumesRollBetCompletedWithNonUuidWorkflowIdViaDeterministicCanonicalization() throws Exception {
+        RecordingNotificationService notificationService = new RecordingNotificationService();
+        NotificationChannelSettings settings = new NotificationChannelSettings(
+                "email@example.com",
+                "+6511111111",
+                "https://example.com/hook"
+        );
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
+
+        String rollBetId = "01JTVY7KHT2Q7G5N4D8YQ4QW8N";
+        UUID expectedCanonical = UUID.nameUUIDFromBytes(("workflow:" + rollBetId).getBytes(StandardCharsets.UTF_8));
+        Map<String, Object> payload = Map.of(
+                "rollBetId", rollBetId,
+                "status", "ROLL_BET_FINAL_STATUS_WON"
+        );
+        Map<String, Object> envelope = Map.of(
+                "eventId", UUID.randomUUID().toString(),
+                "eventType", EVENT_TYPE_ROLL_BET_COMPLETED,
+                "eventVersion", "v1",
+                "occurredAt", "2026-03-08T00:10:00Z",
+                "producedAt", "2026-03-08T00:10:01Z",
+                "source", "orchestrator-service",
+                "correlationId", rollBetId,
+                "partitionKey", rollBetId,
+                "payload", payload
+        );
+
+        String message = mapper.writeValueAsString(envelope);
+        listener.consume(message, new ConsumerRecord<>(KafkaTopics.ORCHESTRATOR_EVENTS, 0, 0L, null, message));
+
+        assertThat(notificationService.commands).hasSize(3);
+        assertThat(notificationService.commands).allMatch(cmd -> cmd.workflowId().equals(expectedCanonical));
     }
 
     @Test

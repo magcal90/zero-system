@@ -3,6 +3,7 @@ version: 1
 status: active
 description: >
   Emitted by Orchestrator when a roll-bet workflow reaches a terminal outcome.
+  `rollBetId` is an opaque identifier and may be UUID or ULID-form.
 
 canonical:
   eventName: roll-bet-completed

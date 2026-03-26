@@ -20,6 +20,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
@@ -227,13 +228,7 @@ public class KafkaNotificationListener {
             log.info("NOTIFY_DUPLICATE_SKIPPED eventId={} channel={} recipient={}", eventId, channel, recipient);
             return;
         }
-        UUID workflowUuid;
-        try {
-            workflowUuid = UUID.fromString(workflowId);
-        } catch (IllegalArgumentException ex) {
-            log.warn("Invalid workflow id {} for channel {}", workflowId, channel);
-            return;
-        }
+        UUID workflowUuid = canonicalWorkflowId(workflowId);
         ScheduleNotificationCommand command = new ScheduleNotificationCommand(
                 workflowUuid,
                 channel,
@@ -248,6 +243,18 @@ public class KafkaNotificationListener {
     private String resolveWorkflowId(Map<String, Object> payload) {
         Object value = payload.getOrDefault("rollBetId", payload.get("workflowId"));
         return safeString(value);
+    }
+
+    private UUID canonicalWorkflowId(String workflowId) {
+        String candidate = workflowId == null ? "" : workflowId.trim();
+        if (candidate.isBlank()) {
+            throw new IllegalArgumentException("workflowId must not be blank");
+        }
+        try {
+            return UUID.fromString(candidate);
+        } catch (IllegalArgumentException ignored) {
+            return UUID.nameUUIDFromBytes(("workflow:" + candidate).getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     private String safeString(Object value) {

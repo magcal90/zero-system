@@ -56,6 +56,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RaceViewResponse'
+        '404':
+          description: Race view not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventInfoErrorResponse'
 components:
   schemas:
     RaceViewResponse:
@@ -161,3 +167,14 @@ components:
           type: integer
           format: int64
           minimum: 0
+    EventInfoErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string

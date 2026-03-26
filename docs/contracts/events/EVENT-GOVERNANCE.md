@@ -30,6 +30,12 @@ Every event must include envelope metadata:
 
 Envelope payload contract is defined by this governance file plus the event catalog and per-event YAML contract files under `docs/contracts/events/`.
 
+### Identifier Semantics
+- By default, domain identifiers in payloads/envelope are **opaque strings**.
+- Producers and consumers must not assume a specific textual format unless the contract explicitly requires one.
+- UUID and ULID-shaped values are both acceptable for opaque IDs.
+- Strict UUID requirement must be declared explicitly at the owning API/service boundary and reflected in that boundary's OpenAPI contract.
+
 ### Event Type Naming (Envelope `event_type`)
 Canonical style for `event_type` is:
 
@@ -57,6 +63,11 @@ Legacy non-versioned event types are compatibility-only and must be explicitly d
   - `consumers`
   - `status`
 - Deprecated topics must remain listed with `status: deprecated` and replacement notes before retirement.
+
+## Identifier Field Semantics
+- Event identifier fields such as `betId`, `ticketId`, `workflowId`, and `rollBetId` are treated as opaque strings unless a contract explicitly states UUID-only semantics.
+- Producers may emit UUID or ULID-form strings for these fields.
+- Consumers must not reject solely because the identifier is not UUID-form when UUID is not explicitly required by the contract.
 
 ## Change Checklist
 1. Update or add the Kafka contract entry under `docs/contracts/events/`.

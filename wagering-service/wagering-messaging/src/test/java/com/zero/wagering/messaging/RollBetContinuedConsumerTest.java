@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.HashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -58,6 +59,17 @@ class RollBetContinuedConsumerTest {
         assertThat(command.placeMasks()).contains(1L);
     }
 
+    @Test
+    void rejectsContinuationWhenToLegExceedsTotalLegs() throws JsonProcessingException {
+        byte[] message = envelope(4, "roll-3", "pool-3");
+
+        assertThatThrownBy(() ->
+                consumer.onMessage(message, new ConsumerRecord<>("zero.orchestrator.evt.v1", 0, 0L, null, message)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Unable to process roll-bet continued event");
+        verifyNoInteractions(reinvestmentService);
+    }
+
     private byte[] envelope(int toLeg, String rollBetId, String poolId) throws JsonProcessingException {
         Map<String, Object> payload = new HashMap<>();
         payload.put("rollBetId", rollBetId);
@@ -71,7 +83,7 @@ class RollBetContinuedConsumerTest {
         payload.put("selectionFormat", "SIMPLE");
         payload.put("placeMasks", List.of(1L, 4L));
         payload.put("lineCount", 1);
-        payload.put("stake", Map.of("units", 10, "nanos", 0));
+        payload.put("stake", "10");
         Map<String, Object> envelope = Map.of(
                 "eventId", "event-1",
                 "eventType", "roll-bet.continued.v1",

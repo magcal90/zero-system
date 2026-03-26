@@ -221,6 +221,15 @@ public class WorkflowService {
                 if (workflow.status() == WorkflowStatus.COMPLETED || workflow.status() == WorkflowStatus.FAILED) {
                     continue;
                 }
+                boolean claimed = workflowRepository.claimTimedOutCandidate(
+                        workflow.workflowId(),
+                        workflow.updatedAt(),
+                        cutoff,
+                        now
+                );
+                if (!claimed) {
+                    continue;
+                }
                 workflow.markFailed("TIMEOUT_WAITING_NEXT_LEG", now);
                 workflowRepository.save(workflow);
                 dispatch(workflow.pullDomainEvents());
