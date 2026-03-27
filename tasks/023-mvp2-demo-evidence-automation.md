@@ -1,7 +1,7 @@
 # Task 023: MVP 2.0 WS-5 Demo and Evidence Automation
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Produce a one-command MVP 2.0 evidence bundle with actionable diagnostics for demo readiness and failure triage.

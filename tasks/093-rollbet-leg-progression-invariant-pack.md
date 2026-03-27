@@ -1,7 +1,7 @@
 # Task 093: Roll-Bet Leg Progression Invariant Pack
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Strengthen roll-bet leg-state invariants under duplicate and out-of-order delivery.
@@ -20,4 +20,3 @@ Strengthen roll-bet leg-state invariants under duplicate and out-of-order delive
 - `./scripts/run_out_of_order_leg_proof.sh`
 - `./scripts/run_duplicate_replay_proof.sh`
 - `./scripts/run_rollbet_runtime_proof.sh`
-

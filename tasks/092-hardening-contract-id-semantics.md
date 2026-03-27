@@ -1,7 +1,7 @@
 # Task 092: Hardening Contract ID Semantics Alignment
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Align API/event contract documentation with runtime ID semantics (opaque string vs UUID constraint).
@@ -20,4 +20,3 @@ Align API/event contract documentation with runtime ID semantics (opaque string 
 - `python3 scripts/lint_openapi.py`
 - `./scripts/check_event_contract_compatibility.py`
 - `./scripts/check_event_catalog_idempotency.sh`
-

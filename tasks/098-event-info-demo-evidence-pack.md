@@ -1,7 +1,7 @@
 # Task 098: Event-Info Demo Evidence Pack
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Produce inspectable event-info evidence artifacts for MVP presentation (database + queue + query view consistency).
@@ -19,4 +19,3 @@ Produce inspectable event-info evidence artifacts for MVP presentation (database
 ## Regression Gate
 - `./scripts/mvp_presentation_view.sh`
 - `./scripts/verify_runtime_mvp.sh`
-
