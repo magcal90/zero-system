@@ -5,9 +5,7 @@ out/
 build/
 
 # IntelliJ IDEA
-.idea/*
-!.idea/vcs.xml
-!.idea/git.xml
+.idea/
 *.iml
 *.ipr
 *.iws
@@ -55,3 +53,4 @@ failsafe-reports/
 
 # Maven cache
 .m2/
+.m2-temp/
