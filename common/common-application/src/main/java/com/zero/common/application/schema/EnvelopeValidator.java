@@ -42,11 +42,7 @@ public class EnvelopeValidator {
                 throw new ContractViolationException("partitionKey must not be blank when provided");
             }
         });
-        envelope.schemaRef().ifPresent(ref -> {
-            if (ref.isBlank()) {
-                throw new ContractViolationException("schemaRef must not be blank when provided");
-            }
-        });
+        // schemaRef/schemaVersion are legacy compatibility metadata and are intentionally ignored.
     }
 
     private void requireNonBlank(String value, String field) {

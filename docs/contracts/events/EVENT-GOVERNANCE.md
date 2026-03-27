@@ -30,6 +30,12 @@ Every event must include envelope metadata:
 
 Envelope payload contract is defined by this governance file plus the event catalog and per-event YAML contract files under `docs/contracts/events/`.
 
+### Legacy Envelope Fields
+- `schemaRef` and `schemaVersion` are legacy compatibility metadata only.
+- Producers should omit these fields for new/updated Kafka publishers.
+- Consumers must not require these fields for validation, routing, or processing decisions.
+- Retirement target: remove both fields from canonical envelope in the next breaking envelope major version.
+
 ### Identifier Semantics
 - By default, domain identifiers in payloads/envelope are **opaque strings**.
 - Producers and consumers must not assume a specific textual format unless the contract explicitly requires one.

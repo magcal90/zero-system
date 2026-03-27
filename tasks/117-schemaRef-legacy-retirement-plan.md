@@ -1,7 +1,7 @@
 # Task 117: schemaRef Legacy Retirement Plan
 
 ## Status
-Planned.
+Completed on 2026-03-27.
 
 ## Goal
 Define and execute a safe retirement path for legacy `schemaRef` envelope metadata where Kafka governance no longer requires it.
@@ -31,3 +31,9 @@ Define and execute a safe retirement path for legacy `schemaRef` envelope metada
 ## Stop Conditions
 - Runtime consumers still depend on strict `schemaRef` semantics that cannot be changed safely.
 - Envelope policy change requires broader contract-version bump decisions.
+
+## Delivered
+1. Documented explicit policy in event governance: `schemaRef` and `schemaVersion` are legacy, optional, and not valid as runtime contract dependencies.
+2. Updated canonical envelope contract docs to mark both fields deprecated with planned major-version removal.
+3. Removed runtime envelope validation dependency on `schemaRef` and added coverage proving blank legacy values no longer fail validation.
+4. Hardened header projection to skip blank legacy schema headers.

@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class EventHeadersTest {
@@ -63,5 +64,25 @@ public class EventHeadersTest {
         assertEquals("00-abc-123-01", traced.get(EventHeaderNames.TRACE_PARENT));
         assertEquals("vendor=foo", traced.get(EventHeaderNames.TRACE_STATE));
         assertEquals(headers.size() + 2, traced.size());
+    }
+
+    @Test
+    void skipsBlankLegacySchemaHeaders() {
+        EventEnvelope<String> envelope = EventEnvelope.<String>builder(
+                        "evt-3",
+                        "event.race.opened.v1",
+                        "v1",
+                        Instant.parse("2025-03-04T01:02:03Z"),
+                        "event-service",
+                        "{}")
+                .correlationId("corr-3")
+                .schemaRef(" ")
+                .schemaVersion(" ")
+                .build();
+
+        Map<String, String> headers = EventHeaders.fromEnvelope(envelope);
+
+        assertFalse(headers.containsKey(EventHeaderNames.SCHEMA_REF));
+        assertFalse(headers.containsKey(EventHeaderNames.SCHEMA_VERSION));
     }
 }
