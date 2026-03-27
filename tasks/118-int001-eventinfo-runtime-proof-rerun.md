@@ -1,7 +1,7 @@
 # Task 118: INT-001 Event-Info Runtime Proof Rerun
 
 ## Status
-Planned.
+Completed on 2026-03-27 (proof run executed; follow-up implementation required).
 
 ## Goal
 Produce fresh end-to-end proof that INT-001 passes after event-info runtime health and wiring fixes.
@@ -30,3 +30,17 @@ Produce fresh end-to-end proof that INT-001 passes after event-info runtime heal
 ## Stop Conditions
 - INT-001 fails due to unrelated pre-existing platform instability.
 - Event-info projection remains incomplete and needs additional implementation slices.
+
+## Execution Outcome
+1. `./scripts/run_int001_happy_path.sh` passed with `[INT-001] SUCCESS` and `event-info-service` health `UP`.
+2. `./scripts/check_event_pipeline.sh --int001` passed.
+3. `./scripts/check_eventinfo_projection_freshness.sh` failed:
+   - `latestRaceUpdatedAt=null`
+   - `latestPoolSettlementUpdatedAt=null`
+   - `pass=false`
+4. Database evidence confirmed projection gap:
+   - `event_info.race_view` row count: `0`
+   - `event_info.pool_view` row count: `0`
+5. Root-cause evidence from `event-info-service` logs:
+   - listener deserialization failures on runtime Kafka messages (`Cannot construct instance of EventEnvelope`, `eventId` null) while consuming Debezium-wrapped records.
+6. Follow-up slice created: `tasks/119-eventinfo-debezium-envelope-deserialization-fix.md`.

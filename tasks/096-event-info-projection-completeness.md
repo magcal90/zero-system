@@ -27,3 +27,9 @@ Raise event-info projection completeness for race/pool/result/dividend/settlemen
    - JPA repository discovery for `com.zero.eventinfo.dataaccess`.
    - Common messaging auto-configuration import for envelope/payload validators.
    - Disabled LDAP health indicator for local container profile assumptions so `/actuator/health` is usable for integration checks.
+4. Runtime proof execution (`INT-001`) reached end-to-end success marker, but projection freshness failed:
+   - `check_eventinfo_projection_freshness`: `latestRaceUpdatedAt=null`, `latestPoolSettlementUpdatedAt=null`.
+   - `event_info.race_view` and `event_info.pool_view` row counts remained `0`.
+5. Root cause captured from `event-info-service` logs:
+   - listener attempts to deserialize Debezium-wrapped records as direct `EventEnvelope`, causing `eventId` null failures and dropping projection updates.
+   - remediation tracked in `tasks/119-eventinfo-debezium-envelope-deserialization-fix.md`.
