@@ -24,7 +24,7 @@ Adopt a **test pyramid + certification harness** that combines fast unit tests, 
 
     * **gRPC**: schema-locked request/response using generated stubs; method auth scopes validated.
     * **REST (Gateway)**: OpenAPI validation; error model (problem+json) and headers.
-    * Topic contracts: Kafka headers/keys, envelope fields, and schema registry compatibility.
+    * **Kafka**: JSON envelope/payload contract compatibility using `docs/contracts/events/` as canonical source, including topic headers/keys and lifecycle/versioning checks.
 3. **Integration Tests (containerized)**
 
     * **Testcontainers** for Postgres, Kafka, Schema Registry, Redis.
@@ -73,7 +73,8 @@ Adopt a **test pyramid + certification harness** that combines fast unit tests, 
 
 * **JUnit 5**, **AssertJ**, **Testcontainers**, **WireMock** (edge mocks), **gRPC test stubs**.
 * **spring-kafka-test** for embedded consumer assertions; or Kafka Testcontainers.
-* **Pact / protobuf‑based contract tests** for consumer‑driven contracts where applicable.
+* **Pact** for consumer-driven REST contracts where applicable.
+* **Protobuf compatibility tests** only for approved gRPC contracts.
 * **K6/Gatling** for performance; **Toxiproxy**/**chaos-mesh** for chaos.
 * Deterministic clock abstraction for time‑dependent code; freeze time in tests.
 * Standard test data builders; anonymized fixtures (no PII).
@@ -83,7 +84,7 @@ Adopt a **test pyramid + certification harness** that combines fast unit tests, 
 ## CI Gates & Reporting
 
 * **Coverage**: global ≥ 80%, critical packages ≥ 90% branches; mutation testing for core calculators.
-* **Contracts**: fail on schema incompatibility; OpenAPI and protobuf compatibility checks.
+* **Contracts**: fail on schema incompatibility; OpenAPI checks, Kafka JSON contract checks, and protobuf compatibility checks for approved gRPC surfaces.
 * **SLO Guardrails**: block releases if p95 latency or error budgets breached in perf env.
 * **Security**: block on critical CVEs; SBOM published (ADR‑015); image signed.
 * **Artifacts**: test reports, traces (for failing suites), and certification bundles stored with build.
