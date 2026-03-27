@@ -216,18 +216,18 @@ if ! wait_for_table "wagering" "outbox_event"; then
 fi
 
 log "Registering orchestrator outbox connector"
-CONNECTOR_FILE="./infra/debezium/connectors/orchestrator-outbox.json" ./infra/debezium/scripts/register-wallet-connector.sh >/dev/null
-if ! wait_for_connector "./infra/debezium/connectors/orchestrator-outbox.json"; then
+CONNECTOR_FILE="./ops/debezium/connectors/orchestrator-outbox.json" ./ops/debezium/scripts/register-wallet-connector.sh >/dev/null
+if ! wait_for_connector "./ops/debezium/connectors/orchestrator-outbox.json"; then
   log "Orchestrator outbox connector did not become RUNNING in time"
-  CONNECTOR_FILE="./infra/debezium/connectors/orchestrator-outbox.json" ./infra/debezium/scripts/status-wallet-connector.sh || true
+  CONNECTOR_FILE="./ops/debezium/connectors/orchestrator-outbox.json" ./ops/debezium/scripts/status-wallet-connector.sh || true
   exit 1
 fi
 
 log "Registering wagering outbox connector"
-CONNECTOR_FILE="./infra/debezium/connectors/wagering-outbox.json" ./infra/debezium/scripts/register-wallet-connector.sh >/dev/null
-if ! wait_for_connector "./infra/debezium/connectors/wagering-outbox.json"; then
+CONNECTOR_FILE="./ops/debezium/connectors/wagering-outbox.json" ./ops/debezium/scripts/register-wallet-connector.sh >/dev/null
+if ! wait_for_connector "./ops/debezium/connectors/wagering-outbox.json"; then
   log "Wagering outbox connector did not become RUNNING in time"
-  CONNECTOR_FILE="./infra/debezium/connectors/wagering-outbox.json" ./infra/debezium/scripts/status-wallet-connector.sh || true
+  CONNECTOR_FILE="./ops/debezium/connectors/wagering-outbox.json" ./ops/debezium/scripts/status-wallet-connector.sh || true
   exit 1
 fi
 

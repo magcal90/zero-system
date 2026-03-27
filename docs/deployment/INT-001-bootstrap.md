@@ -94,7 +94,7 @@ Artifacts produced:
   - `docker compose logs <service-name> --tail=200`
 - If Kafka Connect is not reachable or the connector is not `RUNNING`:
   - run `docker compose logs connect --tail=200`
-  - run `./infra/debezium/scripts/status-wallet-connector.sh`
+  - run `./ops/debezium/scripts/status-wallet-connector.sh`
 - If `./scripts/check_event_pipeline.sh --int001` reports missing DLQ topics:
   - rerun `./scripts/run_int001_happy_path.sh` to recreate the bounded topic set
   - verify `docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list | grep '\.dlq$'`

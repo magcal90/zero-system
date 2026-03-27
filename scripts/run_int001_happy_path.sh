@@ -109,7 +109,7 @@ wait_connector() {
   local status_json=""
 
   check_connector_status() {
-    if status_json="$(CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
+    if status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
       if CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
 import json
 import os
@@ -165,7 +165,7 @@ wait_pool_registration() {
 
 list_active_connector_files() {
   local mode="$1"
-  MANIFEST_PATH="./infra/debezium/connectors/manifest.yaml" MANIFEST_MODE="$mode" python3 - <<'PY'
+  MANIFEST_PATH="./ops/debezium/connectors/manifest.yaml" MANIFEST_MODE="$mode" python3 - <<'PY'
 import os
 from pathlib import Path
 
@@ -283,7 +283,7 @@ print(data["name"])
 PY
 )"
   echo "[INT-001] Registering ${connector_name}..."
-  CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/register-wallet-connector.sh
+  CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/register-wallet-connector.sh
 done
 
 for connector_file in "${active_connector_files[@]}"; do

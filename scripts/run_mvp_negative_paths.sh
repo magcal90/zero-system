@@ -104,7 +104,7 @@ PY
   local status_json=""
 
   check_connector_status() {
-    if status_json="$(CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
+    if status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
       if CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
 import json
 import os
@@ -484,10 +484,10 @@ start_minimum_stack() {
   wait_health "pool-service" "http://pool-service:8080/actuator/health"
 
   local connector_files=(
-    "./infra/debezium/connectors/event-outbox.json"
-    "./infra/debezium/connectors/wallet-outbox.json"
-    "./infra/debezium/connectors/wagering-outbox.json"
-    "./infra/debezium/connectors/pool-outbox.json"
+    "./ops/debezium/connectors/event-outbox.json"
+    "./ops/debezium/connectors/wallet-outbox.json"
+    "./ops/debezium/connectors/wagering-outbox.json"
+    "./ops/debezium/connectors/pool-outbox.json"
   )
 
   for connector_file in "${connector_files[@]}"; do
@@ -501,7 +501,7 @@ print(data["name"])
 PY
 )"
     echo "[NEG] Registering ${connector_name}..."
-    CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/register-wallet-connector.sh
+    CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/register-wallet-connector.sh
   done
 
   for connector_file in "${connector_files[@]}"; do
