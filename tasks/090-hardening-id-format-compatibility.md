@@ -1,7 +1,7 @@
 # Task 090: Hardening ID Format Compatibility (UUID + ULID)
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Allow core ingestion paths to accept both UUID and ULID-style identifiers without breaking existing UUID flows.
@@ -19,4 +19,3 @@ Allow core ingestion paths to accept both UUID and ULID-style identifiers withou
 ## Regression Gate
 - `mvn -pl wagering-service,orchestrator-service,notification-service,event-info-service -am test`
 - `./scripts/run_int001_happy_path.sh`
-

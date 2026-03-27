@@ -1,7 +1,7 @@
 # Task 096: Event-Info Projection Completeness
 
 ## Status
-Planned.
+Planned (reconfirmed open on 2026-03-27).
 
 ## Goal
 Raise event-info projection completeness for race/pool/result/dividend/settlement visibility in MVP demos.
@@ -19,4 +19,3 @@ Raise event-info projection completeness for race/pool/result/dividend/settlemen
 ## Regression Gate
 - `mvn -pl event-info-service -am test`
 - `./scripts/check_event_pipeline.sh --int001`
-

@@ -1,7 +1,7 @@
 # Task 099: Hardening + Roll-Bet + Event-Info Readiness Gate
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Close this slice pack with one deterministic readiness gate covering hardening, roll-bet resilience, and event-info visibility.

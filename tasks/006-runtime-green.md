@@ -1,7 +1,7 @@
 # Task 006: Runtime Green
 
 ## Status
-Planned on 2026-03-13.
+Completed on 2026-03-14 (status reconciled on 2026-03-27).
 
 ## Goal
 Restore the bounded local MVP runtime to a fully green state with no manual intervention.

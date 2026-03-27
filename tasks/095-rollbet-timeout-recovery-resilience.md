@@ -1,7 +1,7 @@
 # Task 095: Roll-Bet Timeout and Recovery Resilience
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Improve timeout remediation reliability for stalled roll-bet workflows under replica/concurrency conditions.
@@ -20,4 +20,3 @@ Improve timeout remediation reliability for stalled roll-bet workflows under rep
 - `./scripts/rollbet_timeout_actions.sh`
 - `./scripts/run_rollbet_recovery_proof.sh`
 - `mvn -pl orchestrator-service -am test`
-

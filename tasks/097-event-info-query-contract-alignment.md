@@ -1,7 +1,7 @@
 # Task 097: Event-Info Query Contract Alignment
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Align event-info query APIs, OpenAPI docs, and projection fields for predictable demo consumption.
@@ -19,4 +19,3 @@ Align event-info query APIs, OpenAPI docs, and projection fields for predictable
 ## Regression Gate
 - `python3 scripts/lint_openapi.py`
 - `mvn -pl tests/contract-tests -am test -DskipITs`
-

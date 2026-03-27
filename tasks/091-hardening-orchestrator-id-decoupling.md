@@ -1,7 +1,7 @@
 # Task 091: Hardening Orchestrator ID Decoupling
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Remove unnecessary UUID-only coupling in orchestrator message intake while preserving workflow uniqueness and safety.
@@ -20,4 +20,3 @@ Remove unnecessary UUID-only coupling in orchestrator message intake while prese
 - `mvn -pl orchestrator-service -am test`
 - `./scripts/run_rollbet_runtime_proof.sh`
 - `./scripts/run_rollbet_recovery_proof.sh`
-

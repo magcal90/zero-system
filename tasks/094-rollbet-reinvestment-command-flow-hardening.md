@@ -1,7 +1,7 @@
 # Task 094: Roll-Bet Reinvestment Command Flow Hardening
 
 ## Status
-Planned.
+Completed on 2026-03-26 (status reconciled on 2026-03-27).
 
 ## Goal
 Harden orchestrator-driven reinvestment command flow across leg boundaries.
@@ -20,4 +20,3 @@ Harden orchestrator-driven reinvestment command flow across leg boundaries.
 - `./scripts/check_rollbet_leg_state_persistence.sh`
 - `./scripts/run_rollbet_runtime_proof.sh`
 - `./scripts/run_rollbet_recovery_proof.sh`
-
