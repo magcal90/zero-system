@@ -43,7 +43,6 @@ done
 
 python3 - "$REPORT_PATH" <<'PY'
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -61,15 +60,52 @@ for spec in sorted((root / "docs" / "specs" / "openapi").glob("*-service.openapi
     for idx, line in enumerate(lines):
         stripped = line.strip()
         if not stripped.endswith(":"):
+            # Detect parameter blocks like:
+            # - in: path
+            #   name: workflowId
+            #   schema:
+            #     type: string
+            #     format: uuid
+            if not stripped.startswith("name: "):
+                continue
+            field = stripped.split(":", 1)[1].strip()
+            if field not in opaque_id_fields:
+                continue
+            current_indent = len(line) - len(line.lstrip(" "))
+            has_uuid_format = False
+            for j in range(idx + 1, len(lines)):
+                candidate = lines[j]
+                candidate_stripped = candidate.strip()
+                if not candidate_stripped:
+                    continue
+                candidate_indent = len(candidate) - len(candidate.lstrip(" "))
+                if candidate_indent <= current_indent:
+                    break
+                if candidate_stripped == "format: uuid":
+                    has_uuid_format = True
+                    break
+            if has_uuid_format:
+                openapi_findings.append(
+                    {
+                        "file": str(spec.relative_to(root)),
+                        "line": idx + 1,
+                        "field": field,
+                        "issue": "uuid-format-on-opaque-id-parameter",
+                    }
+                )
             continue
         field = stripped[:-1]
-        if field not in opaque_id_fields:
-            continue
-        window = lines[idx + 1: idx + 8]
-        if any("format: uuid" in w for w in window):
-            openapi_findings.append(
-                {"file": str(spec.relative_to(root)), "line": idx + 1, "field": field, "issue": "uuid-format-on-opaque-id"}
-            )
+        if field in opaque_id_fields:
+            window = lines[idx + 1: idx + 8]
+            if any("format: uuid" in w for w in window):
+                openapi_findings.append(
+                    {
+                        "file": str(spec.relative_to(root)),
+                        "line": idx + 1,
+                        "field": field,
+                        "issue": "uuid-format-on-opaque-id-schema",
+                    }
+                )
 
 runtime_paths = [
     "wagering-service", "orchestrator-service", "notification-service", "event-info-service", "wallet-service", "settlement-service"

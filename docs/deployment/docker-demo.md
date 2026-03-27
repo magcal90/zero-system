@@ -102,7 +102,7 @@ You can run the same Compose file on any VM (AWS EC2, Azure VM, GCP Compute Engi
 
 **Notes**
 - Remote Docker contexts let you run Compose without copying files manually; they are ideal for short-lived demo environments.
-- The current Compose stack covers the INT-001 services (`event-service`, `wagering-service`, `pool-service`, `dividend-service`, `settlement-service`, `wallet-service`) plus Kafka, Kafka Connect, Postgres, and Kafka UI. `orchestrator-service`, `notification-service`, and `event-info-service` are not part of this local demo stack.
+- The current Compose stack covers the INT-001 services (`event-service`, `wagering-service`, `pool-service`, `dividend-service`, `settlement-service`, `wallet-service`, `notification-service`, `event-info-service`) plus Kafka, Kafka Connect, Postgres, and Kafka UI. `orchestrator-service` is not part of this local demo stack.
 - If you prefer a managed service, the published images from section 2 can be used directly with AWS ECS/Fargate, Azure Container Apps, Google Cloud Run jobs, or any orchestration layer that supports multi-container deployments. Map the service environment variables from `docker-compose.yml` when creating tasks.
 
 ---

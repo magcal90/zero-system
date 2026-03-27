@@ -1,6 +1,6 @@
 # 011 JSON Kafka Contract Standardization
 
-Status: Planned
+Status: Completed
 
 ## Goal
 Make JSON the canonical Kafka contract model for Zero while retaining protobuf only for approved gRPC APIs.
@@ -26,3 +26,13 @@ Make JSON the canonical Kafka contract model for Zero while retaining protobuf o
 - Architecture and contract docs consistently say Kafka contracts are JSON-first.
 - Remaining protobuf usage is explicitly limited to approved gRPC surfaces or tracked migration debt.
 - Follow-on code/test cleanup is captured as bounded backlog.
+
+## Delivered
+1. ADR-021 is accepted and records JSON as the canonical Kafka contract model.
+2. `docs/contracts/events/` governance docs define canonical Kafka contract ownership and treat `common-proto` as compatibility-only for Kafka.
+3. Follow-on implementation slices were split into bounded execution tasks (`012`-`016`, `114`) instead of mixing scope into one large change.
+
+## Verification
+- `python3 scripts/check_event_contract_compatibility.py`
+- `./scripts/check_event_catalog_idempotency.sh`
+- `rg -n "protobuf|JSON" docs/contracts/events docs/adr common-proto`

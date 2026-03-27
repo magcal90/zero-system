@@ -34,8 +34,16 @@ public final class EventHeaders {
         envelope.causationId().ifPresent(value -> headers.put(EventHeaderNames.CAUSATION_ID, value));
         envelope.tenantId().ifPresent(value -> headers.put(EventHeaderNames.TENANT_ID, value));
         envelope.partitionKey().ifPresent(value -> headers.put(EventHeaderNames.PARTITION_KEY, value));
-        envelope.schemaRef().ifPresent(value -> headers.put(EventHeaderNames.SCHEMA_REF, value));
-        envelope.schemaVersion().ifPresent(value -> headers.put(EventHeaderNames.SCHEMA_VERSION, value));
+        envelope.schemaRef().ifPresent(value -> {
+            if (!value.isBlank()) {
+                headers.put(EventHeaderNames.SCHEMA_REF, value);
+            }
+        });
+        envelope.schemaVersion().ifPresent(value -> {
+            if (!value.isBlank()) {
+                headers.put(EventHeaderNames.SCHEMA_VERSION, value);
+            }
+        });
         if (!envelope.metadata().isEmpty()) {
             envelope.metadata().forEach((key, value) -> headers.putIfAbsent(key, value));
         }

@@ -31,6 +31,22 @@ class EnvelopeValidatorTest {
     }
 
     @Test
+    void ignoresLegacySchemaRefWhenBlank() {
+        EventEnvelope<String> envelope = EventEnvelope.<String>builder(
+                        UUID.randomUUID().toString(),
+                        "betting.bet.placed.v1",
+                        "v1",
+                        Instant.parse("2025-01-01T00:00:00Z"),
+                        "wagering-service",
+                        "{}")
+                .correlationId("corr-legacy")
+                .schemaRef(" ")
+                .build();
+
+        assertDoesNotThrow(() -> validator.validate(envelope));
+    }
+
+    @Test
     void rejectsInvalidEventType() {
         EventEnvelope<String> envelope = EventEnvelope.<String>builder(
                         UUID.randomUUID().toString(),

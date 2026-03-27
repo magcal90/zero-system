@@ -134,7 +134,7 @@ Debezium/Kafka Connect runtime:
 - runtime implies CDC outbox/event-capture flow is expected where connectors are registered
 
 Observed non-compose application modules:
-- `event-info-service`, `orchestrator-service`, `notification-service`, `sale-terminal-service`, `online-sale-service` have application configs but are not currently wired into the root compose runtime.
+- `orchestrator-service`, `sale-terminal-service`, and `online-sale-service` have application configs but are not currently wired into the root compose runtime.
 
 ## 4) Inferred Dependency Graph (Service-Level)
 

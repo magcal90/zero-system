@@ -18,7 +18,10 @@ Accepted
   - `betId` — per bet entry (including derived roll-bet legs).
   - `correlationId` — end-to-end identifier; defaults to `requestId` from the channel, or generated server-side if absent.
   - `channel` — enum indicating sales channel (terminal, online, call centre, etc.) recorded on both ticket and bet.
-- Specifications, protobuf schemas, and event definitions are updated to include these fields with consistent casing and descriptions.
+- Specifications are updated across:
+  - Kafka JSON event contracts under `docs/contracts/events/`.
+  - Approved gRPC protobuf schemas under `common-proto/src/main/proto`.
+  - Related API and persistence definitions.
 
 ## Consequences
 - Operational monitoring gains a single identifier to filter logs and events, simplifying incident response and customer support.
@@ -29,5 +32,5 @@ Accepted
 ## References
 - `docs/schemas/bets/bet.yaml`, `docs/schemas/bets/betTicket.yaml` — Updated schema fields.
 - `docs/contracts/events/event-envelope.yaml` — Canonical JSON envelope and correlation metadata.
-- `common-proto/src/main/proto/*.proto` — gRPC request/response metadata.
+- `common-proto/src/main/proto/*.proto` — gRPC request/response metadata (not Kafka contract source).
 - `docs/design/USECASES/UC-001-PlaceBet.md` — Narrative on ticket creation and bet lifecycle.

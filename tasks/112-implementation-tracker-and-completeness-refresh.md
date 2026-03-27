@@ -1,7 +1,7 @@
 # Task 112: Implementation Tracker and Completeness Refresh
 
 ## Status
-Planned.
+Completed on 2026-03-27.
 
 ## Goal
 Refresh repository-level implementation tracking docs so they reflect current MVP 2.1 state and no longer report already-closed gaps.
@@ -29,4 +29,3 @@ Refresh repository-level implementation tracking docs so they reflect current MV
 ## Stop Conditions
 - Conflicting evidence between tracker claims and runnable proofs.
 - Refresh introduces unverifiable status assertions.
-
