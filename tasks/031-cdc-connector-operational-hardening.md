@@ -13,7 +13,7 @@ Make Debezium connector health degradation visible quickly with actionable check
 
 ## Changes Delivered
 1. `scripts/check_event_pipeline.sh`
-   - Added Debezium slot lag checks per active connector (from `infra/debezium/connectors/manifest.yaml`).
+   - Added Debezium slot lag checks per active connector (from `ops/debezium/connectors/manifest.yaml`).
    - Uses connector `slot.name` from each connector JSON and evaluates `pg_replication_slots` lag bytes.
    - Added configurable thresholds:
      - `CONNECTOR_LAG_WARN_BYTES` (default `16777216`)
@@ -31,7 +31,7 @@ Make Debezium connector health degradation visible quickly with actionable check
   - `./scripts/check_event_pipeline.sh --int001`
   - `./scripts/check_event_pipeline.sh --strict`
 - Active emitters continue to be derived from:
-  - `infra/debezium/connectors/manifest.yaml`
+  - `ops/debezium/connectors/manifest.yaml`
 
 ## Regression Gate
 - `./scripts/check_event_pipeline.sh --int001`

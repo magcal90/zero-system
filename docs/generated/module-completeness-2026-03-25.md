@@ -52,7 +52,7 @@ Score bands:
 ## Evidence References
 - Root module inventory: `pom.xml` modules list.
 - Runtime wiring: `docker-compose.yml` service definitions.
-- CDC connector inventory: `infra/debezium/connectors/*.json` and `manifest.yaml`.
+- CDC connector inventory: `ops/debezium/connectors/*.json` and `manifest.yaml`.
 - OpenAPI contract presence: `docs/specs/openapi/*.openapi.yaml`.
 - Contract coverage test: `tests/contract-tests/.../ServiceContractDocumentationCoverageTest.java`.
 

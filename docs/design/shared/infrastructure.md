@@ -85,5 +85,5 @@ class SagaEventPublisher {
 2. Provide `zero.kafka.*` settings in the service `application.yml`. At minimum configure `bootstrap-servers`, `client-id-prefix`, and consumer `group-id-prefix`.
 3. (Optional) Declare topics under `zero.kafka.topics` so the shared `KafkaAdmin` can ensure they exist.
 4. Enable the outbox by configuring `zero.outbox.enabled=true` and persist envelopes through `OutboxEventWriter`.
-5. Register the service in [`infra/debezium/connectors/manifest.yaml`](../../infra/debezium/connectors/manifest.yaml) and add the matching connector JSON under [`infra/debezium/connectors/`](../../infra/debezium/connectors/).
+5. Register the service in [`ops/debezium/connectors/manifest.yaml`](../../ops/debezium/connectors/manifest.yaml) and add the matching connector JSON under [`ops/debezium/connectors/`](../../ops/debezium/connectors/).
 6. Reference the shared modules in tests via `ApplicationContextRunner` or inject the auto-configured beans directly.

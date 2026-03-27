@@ -7,7 +7,7 @@ cd "$ROOT_DIR"
 BOOTSTRAP_SERVER="${BOOTSTRAP_SERVER:-kafka:9092}"
 MAX_MESSAGES="${MAX_MESSAGES:-3}"
 CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
-CONNECTOR_MANIFEST="${CONNECTOR_MANIFEST:-./infra/debezium/connectors/manifest.yaml}"
+CONNECTOR_MANIFEST="${CONNECTOR_MANIFEST:-./ops/debezium/connectors/manifest.yaml}"
 CONNECTOR_LAG_WARN_BYTES="${CONNECTOR_LAG_WARN_BYTES:-16777216}"
 CONNECTOR_LAG_FAIL_BYTES="${CONNECTOR_LAG_FAIL_BYTES:-67108864}"
 INT001_MODE=0
@@ -284,7 +284,7 @@ show_connector_status() {
       service="${entry%%$'\t'*}"
       connector_file="${entry#*$'\t'}"
       printf '\n[%s] %s\n' "$service" "$connector_file"
-      status_json="$(CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/status-wallet-connector.sh)"
+      status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh)"
       printf '%s\n' "$status_json"
       if [[ "$INT001_MODE" == "1" ]]; then
         if ! python3 - <<'PY' <<<"$status_json"
