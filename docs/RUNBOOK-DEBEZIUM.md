@@ -10,15 +10,15 @@ This runbook defines the local Debezium CDC outbox standard for services that em
 - Non-goal: protobuf-over-Kafka for CDC (gRPC/protobuf remains for service-to-service RPC)
 
 Current local connector inventory:
-- `event-service` via [`event-outbox.json`](../infra/debezium/connectors/event-outbox.json)
-- `wagering-service` via [`wagering-outbox.json`](../infra/debezium/connectors/wagering-outbox.json)
-- `pool-service` via [`pool-outbox.json`](../infra/debezium/connectors/pool-outbox.json)
-- `dividend-service` via [`dividend-outbox.json`](../infra/debezium/connectors/dividend-outbox.json)
-- `wallet-service` via [`wallet-outbox.json`](../infra/debezium/connectors/wallet-outbox.json)
-- `settlement-service` via [`settlement-outbox.json`](../infra/debezium/connectors/settlement-outbox.json)
+- `event-service` via [`event-outbox.json`](../ops/debezium/connectors/event-outbox.json)
+- `wagering-service` via [`wagering-outbox.json`](../ops/debezium/connectors/wagering-outbox.json)
+- `pool-service` via [`pool-outbox.json`](../ops/debezium/connectors/pool-outbox.json)
+- `dividend-service` via [`dividend-outbox.json`](../ops/debezium/connectors/dividend-outbox.json)
+- `wallet-service` via [`wallet-outbox.json`](../ops/debezium/connectors/wallet-outbox.json)
+- `settlement-service` via [`settlement-outbox.json`](../ops/debezium/connectors/settlement-outbox.json)
 
 Target rule:
-- Every service that emits integration events must eventually appear in [`infra/debezium/connectors/manifest.yaml`](../infra/debezium/connectors/manifest.yaml) with active Debezium connector wiring.
+- Every service that emits integration events must eventually appear in [`ops/debezium/connectors/manifest.yaml`](../ops/debezium/connectors/manifest.yaml) with active Debezium connector wiring.
 - `event-service`, `wagering-service`, `pool-service`, `dividend-service`, `wallet-service`, and `settlement-service` are active in the current local runtime.
 
 ## Prerequisites
@@ -49,12 +49,12 @@ Kafka Connect is mandatory for a complete INT-001 run. Without it, CDC/outbox ve
 
 ## 3) Register active outbox connectors
 ```bash
-CONNECTOR_FILE=./infra/debezium/connectors/event-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
-CONNECTOR_FILE=./infra/debezium/connectors/wagering-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
-CONNECTOR_FILE=./infra/debezium/connectors/pool-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
-CONNECTOR_FILE=./infra/debezium/connectors/dividend-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
-./infra/debezium/scripts/register-wallet-connector.sh
-CONNECTOR_FILE=./infra/debezium/connectors/settlement-outbox.json ./infra/debezium/scripts/register-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/event-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/wagering-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/pool-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/dividend-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
+./ops/debezium/scripts/register-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/settlement-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
 ```
 
 Idempotent behavior:
@@ -63,12 +63,12 @@ Idempotent behavior:
 
 ## 4) Verify connectors are RUNNING
 ```bash
-CONNECTOR_FILE=./infra/debezium/connectors/event-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
-CONNECTOR_FILE=./infra/debezium/connectors/wagering-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
-CONNECTOR_FILE=./infra/debezium/connectors/pool-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
-CONNECTOR_FILE=./infra/debezium/connectors/dividend-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
-./infra/debezium/scripts/status-wallet-connector.sh
-CONNECTOR_FILE=./infra/debezium/connectors/settlement-outbox.json ./infra/debezium/scripts/status-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/event-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/wagering-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/pool-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/dividend-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
+./ops/debezium/scripts/status-wallet-connector.sh
+CONNECTOR_FILE=./ops/debezium/connectors/settlement-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
 ```
 Expected fields include connector/task states as `RUNNING`.
 
@@ -149,7 +149,7 @@ Use `--skip-happy-path` when the local stack is already up and you only want to 
 - expected `.dlq` topics are missing
 - any expected `.dlq` topic contains messages
 
-The expected connector list is derived from [`infra/debezium/connectors/manifest.yaml`](../infra/debezium/connectors/manifest.yaml).
+The expected connector list is derived from [`ops/debezium/connectors/manifest.yaml`](../ops/debezium/connectors/manifest.yaml).
 
 If a bounded local DLQ requires inspection or replay:
 ```bash
@@ -272,15 +272,15 @@ Reason classification prefers explicit fields (`errorReason`, `reason`, `metadat
 
 ## 6) Connector management scripts
 ```bash
-./infra/debezium/scripts/register-wallet-connector.sh
-./infra/debezium/scripts/update-wallet-connector.sh
-./infra/debezium/scripts/status-wallet-connector.sh
-./infra/debezium/scripts/delete-wallet-connector.sh
+./ops/debezium/scripts/register-wallet-connector.sh
+./ops/debezium/scripts/update-wallet-connector.sh
+./ops/debezium/scripts/status-wallet-connector.sh
+./ops/debezium/scripts/delete-wallet-connector.sh
 ```
 
 Optional override:
 ```bash
-CONNECT_URL=http://localhost:18083 ./infra/debezium/scripts/status-wallet-connector.sh
+CONNECT_URL=http://localhost:18083 ./ops/debezium/scripts/status-wallet-connector.sh
 ```
 
 ## Notes and assumptions

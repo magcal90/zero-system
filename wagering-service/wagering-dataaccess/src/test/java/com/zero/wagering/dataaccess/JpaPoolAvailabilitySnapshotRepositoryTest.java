@@ -3,7 +3,7 @@ package com.zero.wagering.dataaccess;
 import com.zero.wagering.domain.application.service.PoolAvailabilityStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
 import java.time.Instant;
@@ -37,7 +37,7 @@ class JpaPoolAvailabilitySnapshotRepositoryTest {
 
     @org.springframework.boot.SpringBootConfiguration
     @org.springframework.boot.autoconfigure.EnableAutoConfiguration
-    @org.springframework.boot.autoconfigure.domain.EntityScan(basePackageClasses = PoolAvailabilityEntity.class)
+    @org.springframework.boot.persistence.autoconfigure.EntityScan(basePackageClasses = PoolAvailabilityEntity.class)
     static class Config {
     }
 }

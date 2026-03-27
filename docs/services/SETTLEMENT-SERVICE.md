@@ -1,4 +1,3 @@
-
 # SETTLEMENT-SERVICE.md
 
 > Zero Project · Resulting & Settlement · Clean/Hexagonal · DDD · Kafka · CQRS
@@ -7,9 +6,9 @@
 The **Settlement Service** applies official **race results** and **dividends** to bets, marks bets **SETTLED**/**VOID**/**REFUNDED**, and triggers **wallet credits** (online) or **payout instructions** (retail). For MVP, **Resulting (dividend calculation)** and **Settlement** reside in this service (design decision §85).
 
 ## 2) Architecture
-- **Hexagonal**: domain (ResultingEngine, SettlementEngine), application (DeclareDividends, SettlePool, Rectify), adapters (Kafka, persistence, read APIs).  
-- **Aggregates**: `Dividend`, `RaceResult`, `SettlementBatch`, `BetSettlement`.  
-- **CQRS**: write via events; read projections for Event Info.  
+- **Hexagonal**: domain (ResultingEngine, SettlementEngine), application (DeclareDividends, SettlePool, Rectify), adapters (Kafka, persistence, read APIs).
+- **Aggregates**: `Dividend`, `RaceResult`, `SettlementBatch`, `BetSettlement`.
+- **CQRS**: write via events; read projections for Event Info.
 - **Determinism**: dividend calculators are **versioned**; exact formula + parameters stored with each declaration.
 
 ## 3) Inputs
@@ -26,12 +25,12 @@ The **Settlement Service** applies official **race results** and **dividends** t
 - Additional domain events in this document are design intents and are not active unless added to `event-catalog.yaml`.
 
 ## 5) Resulting (Dividend Calculation)
-- Inputs: **Net Pool**, **stakes distribution**, **official result**, **commission**, **carry-over**, **jurisdiction rules**.  
-- Handles **dead heats**, **non-runners**, **insufficient finishers**, **void pools**.  
+- Inputs: **Net Pool**, **stakes distribution**, **official result**, **commission**, **carry-over**, **jurisdiction rules**.
+- Handles **dead heats**, **non-runners**, **insufficient finishers**, **void pools**.
 - Produces **Dividend** records with:
-  - `poolId`, `product`, `ruleVersion`  
-  - `winningSelections` (masks)  
-  - `dividendPerUnit` (Money) rounded down to the nearest whole dollar per `docs/contracts/dividends/ROUNDING-POLICY.md`  
+  - `poolId`, `product`, `ruleVersion`
+  - `winningSelections` (masks)
+  - `dividendPerUnit` (Money) rounded down to the nearest whole dollar per `docs/contracts/dividends/ROUNDING-POLICY.md`
   - `declaredAt`, `basis` (snapshots hashes/ids)
 
 `DividendDeclared` payload excerpt:
@@ -48,12 +47,12 @@ The **Settlement Service** applies official **race results** and **dividends** t
 ```
 
 ## 6) Settlement Engine
-- Consumes `DividendDeclared` → fetches all **accepted bets** from Wagering projection / Bet Pool mapping.  
+- Consumes `DividendDeclared` → fetches all **accepted bets** from Wagering projection / Bet Pool mapping.
 - For each bet:
-  - **WIN**: `mask == winningMask` → payout = `unitPrice * dividendPerUnit`, rounded down to the nearest whole dollar if needed.  
-  - **PLACE**: `(mask & placeMask) != 0` → payout as per rule version, rounded down to the nearest whole dollar if needed.  
-  - **Exotics**: evaluate combinations per product rules (BANKER/DOUBLE_BANKER/SYSTEM accounted during expansion).  
-- For online accounts: emit `WalletCreditRequested` (batched for efficiency) on `zero.wallet.cmd.v1`.  
+  - **WIN**: `mask == winningMask` → payout = `unitPrice * dividendPerUnit`, rounded down to the nearest whole dollar if needed.
+  - **PLACE**: `(mask & placeMask) != 0` → payout as per rule version, rounded down to the nearest whole dollar if needed.
+  - **Exotics**: evaluate combinations per product rules (BANKER/DOUBLE_BANKER/SYSTEM accounted during expansion).
+- For online accounts: emit `WalletCreditRequested` (batched for efficiency) on `zero.wallet.cmd.v1`.
 - Canonical settlement-side async contracts now include `bet-settled`, `settlement-completed`, `bet-adjustment-computed`, and `leg-settled` as governed JSON event contracts.
 
 ## 7) Rectification & Re-Settlement
@@ -68,10 +67,10 @@ The **Settlement Service** applies official **race results** and **dividends** t
 - Wallet receivable lifecycle execution remains for later slices.
 
 ## 8) Persistence
-- `dividend` (poolId, product, ruleVersion, winningMasksJson, dividendPerUnit, currency, declaredAt, basisSnapshotId)  
-- `settlement_batch` (batchId, poolId, startedAt, completedAt, basisDividendId, status, supersedesBatchId)  
-- `bet_settlement` (betId, poolId, outcome, payout, currency, settledAt, batchId, reason)  
-- `wallet_credit_outbox` (ticketId/accountId, amount, status) or unified **Outbox**  
+- `dividend` (poolId, product, ruleVersion, winningMasksJson, dividendPerUnit, currency, declaredAt, basisSnapshotId)
+- `settlement_batch` (batchId, poolId, startedAt, completedAt, basisDividendId, status, supersedesBatchId)
+- `bet_settlement` (betId, poolId, outcome, payout, currency, settledAt, batchId, reason)
+- `wallet_credit_outbox` (ticketId/accountId, amount, status) or unified **Outbox**
 - **Projections** for Event Info: `dividend_view`, `race_result_view`, `settlement_view`
 
 ## 9) Topics & Contracts
@@ -106,28 +105,28 @@ settlement:
 ```
 
 ## 12) Security
-- mTLS, Kafka ACLs; JWT scopes for rectification/declare endpoints.  
+- mTLS, Kafka ACLs; JWT scopes for rectification/declare endpoints.
 - Redact PII in events (ticketId hashed if exposed publicly via Event Info).
 
 ## 13) Observability
-- Metrics: time-to-dividend, time-to-settle per pool, payout totals, rectification counts, DLQ.  
-- Tracing: end-to-end from RaceResult → Dividend → WalletCredit.  
+- Metrics: time-to-dividend, time-to-settle per pool, payout totals, rectification counts, DLQ.
+- Tracing: end-to-end from RaceResult → Dividend → WalletCredit.
 - Logging: include poolId, batchId, ruleVersion in context.
 
 ## 14) Testing Strategy
-- **Unit**: dividend calculators per product & dead-heat rules; mask evaluation; rounding; refunds.  
+- **Unit**: dividend calculators per product & dead-heat rules; mask evaluation; rounding; refunds.
 - **Contract**: JSON Kafka contracts listed in `docs/contracts/events/event-catalog.yaml`.
-- **Integration**: full pipeline with Wagering+Pool sims; rectification flows.  
+- **Integration**: full pipeline with Wagering+Pool sims; rectification flows.
 - **Performance**: batch settlement under load; credit batching efficacy.
 
 ## 15) Failure & Compensation
-- On wallet credit failure: retry/backoff via Outbox; after max attempts, alert + manual runbook.  
-- On inconsistent inputs (pool totals vs result): pause settlement, request operator review.  
+- On wallet credit failure: retry/backoff via Outbox; after max attempts, alert + manual runbook.
+- On inconsistent inputs (pool totals vs result): pause settlement, request operator review.
 - On DLQ: capture envelope snapshot + reason; provide replay tooling.
 
 ## 16) Open Questions
-- Split Resulting into a separate service when commingling/scale demands (§85).  
-- Confirm favourite-ranking source and tie-breaker for multi-leg substitution products.  
+- Split Resulting into a separate service when commingling/scale demands (§85).
+- Confirm favourite-ranking source and tie-breaker for multi-leg substitution products.
 - Exact **place rules** variants (2-place, 3-place based on starters).
 
 **References**: ADRs §72, §80, §85; SYSTEM-DESIGN.md; WAGERING-SERVICE.md; POOL-SERVICE.md.

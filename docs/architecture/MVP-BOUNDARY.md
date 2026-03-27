@@ -108,7 +108,7 @@ The following are required to support the MVP scenarios.
 
 ## Evidence Required for MVP Completion
 
-The MVP should not be considered complete based only on code structure.  
+The MVP should not be considered complete based only on code structure.
 It must also be provable through evidence.
 
 For each core scenario, the team should be able to show:
@@ -239,7 +239,7 @@ Use this rule before accepting new MVP-phase work:
 
 > Does this task materially improve end-to-end bet flow correctness, consistency, settlement, event reliability, or troubleshooting?
 
-If **yes**, it is probably in scope.  
+If **yes**, it is probably in scope.
 If **no**, it is probably later-phase work.
 
 ---

@@ -1,14 +1,14 @@
 # SERVICE-DEPENDENCIES.md
 ### (with Database Dependencies)
 
-> **Zero Project – Service and Database Dependency Matrix**  
+> **Zero Project – Service and Database Dependency Matrix**
 > Illustrates microservice dependencies (API, event, and database), aligned with Clean/Hexagonal Architecture and DDD bounded contexts.
 
 ---
 
 ## 1) Data Ownership Principle
 
-Each microservice **owns its database** — no other service writes to it directly.  
+Each microservice **owns its database** — no other service writes to it directly.
 Inter-service data sharing is achieved via:
 - **Events (Kafka)** → other services build **read-side projections**.
 - **CQRS Read Models** → Event Info Service consolidates data from Event, Pool, and Settlement.
@@ -220,8 +220,8 @@ Kafka topic `WalletTransactionCreated`
 
 ## 10) Summary — Design Intent
 
-✅ **Each service owns its DB** — enforces clean boundaries.  
-✅ **All cross-service dependencies go through events.**  
-✅ **Event Info** serves as **read-only aggregation layer** for customer displays.  
-✅ **Wallet and Settlement** form immutable ledgers for audit compliance.  
-✅ **Scalable for 3-site Active-Active deployment** (via database replication and partitioned Kafka topics).  
+✅ **Each service owns its DB** — enforces clean boundaries.
+✅ **All cross-service dependencies go through events.**
+✅ **Event Info** serves as **read-only aggregation layer** for customer displays.
+✅ **Wallet and Settlement** form immutable ledgers for audit compliance.
+✅ **Scalable for 3-site Active-Active deployment** (via database replication and partitioned Kafka topics).

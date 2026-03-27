@@ -1,10 +1,10 @@
 # Zero Project – Tactical Context Map
 
-This document presents the **tactical design view** of the Zero Project, showing how **aggregates, entities, and value objects** are organized within each **bounded context**.  
+This document presents the **tactical design view** of the Zero Project, showing how **aggregates, entities, and value objects** are organized within each **bounded context**.
 It complements the Strategic Context Map by detailing the internal model structure of each domain.
 
-See also:  
-- [`context-map-strategic.md`](./context-map-strategic.md)  
+See also:
+- [`context-map-strategic.md`](./context-map-strategic.md)
 - [`domain-diagram.puml`](./domain-diagram.puml)
 
 ---
@@ -12,9 +12,9 @@ See also:
 ## 🧱 Overview
 
 The Zero Project adopts **Domain-Driven Design (DDD)** with a **Clean / Hexagonal Architecture** approach:
-- **Domain Layer** → Entities, Aggregates, Value Objects, Domain Events  
-- **Application Layer** → Use Cases, Command Handlers, Orchestrations  
-- **Infrastructure Layer** → Persistence, Messaging, Adapters (Kafka, REST, gRPC)  
+- **Domain Layer** → Entities, Aggregates, Value Objects, Domain Events
+- **Application Layer** → Use Cases, Command Handlers, Orchestrations
+- **Infrastructure Layer** → Persistence, Messaging, Adapters (Kafka, REST, gRPC)
 
 Each bounded context encapsulates its own **ubiquitous language** and **aggregate roots**, ensuring clear separation and high cohesion.
 
@@ -26,12 +26,12 @@ Each bounded context encapsulates its own **ubiquitous language** and **aggregat
 **Purpose:** Acts as the *system of record* for race and pool lifecycle.
 
 **Aggregates:**
-- **Race** *(Aggregate Root)*  
-  - Entities: `Horse`, `Jockey`, `Trainer`  
+- **Race** *(Aggregate Root)*
+  - Entities: `Horse`, `Jockey`, `Trainer`
   - Value Objects: `RaceId`, `StartTime`, `Status`, `Venue`, `LocalTimeZone`
   - Domain Events: `RaceOpened`, `RaceClosed`, `RaceResultPublished`
 
-- **Meeting**  
+- **Meeting**
   - Entities: `Race` (collection)
   - Value Objects: `MeetingId`, `MeetingDate`, `Location`
 
@@ -45,16 +45,16 @@ Each bounded context encapsulates its own **ubiquitous language** and **aggregat
 **Purpose:** Handles bet placement, validation, and orchestration.
 
 **Aggregates:**
-- **BetBatch** *(internal aggregate for submission)*  
+- **BetBatch** *(internal aggregate for submission)*
   - Entities: `Bet`, `RejectedBet`
   - Value Objects: `BatchId`, `SubmitTime`, `ChannelId`
 
-- **Bet** *(Aggregate Root)*  
+- **Bet** *(Aggregate Root)*
   - Entities: `BetSelection`
   - Value Objects: `BetId`, `PoolId`, `Stake`, `NumCombinations`, `TotalAmount`
   - Domain Events: `BetPlaced`, `BetRejected`, `TicketIssued`
 
-- **Ticket** *(customer-facing aggregate)*  
+- **Ticket** *(customer-facing aggregate)*
   - Value Objects: `TicketId`, `IssuedAt`, `ChannelRef`, `AccountRef`
   - Relationships: contains accepted `Bet` entities only.
 
@@ -75,7 +75,7 @@ Each bounded context encapsulates its own **ubiquitous language** and **aggregat
 **Purpose:** Aggregates all bets into pools and computes odds.
 
 **Aggregates:**
-- **BetPool** *(Aggregate Root)*  
+- **BetPool** *(Aggregate Root)*
   - Entities: `PoolLeg`, `PoolTotal`, `PoolDividend`
   - Value Objects: `PoolId`, `RaceId`, `PoolType`, `Status`
   - Domain Events: `PoolUpdated`, `PoolClosed`, `DividendCalculated`
@@ -96,7 +96,7 @@ Each bounded context encapsulates its own **ubiquitous language** and **aggregat
 **Purpose:** Applies results and computes payouts.
 
 **Aggregates:**
-- **SettlementBatch** *(Aggregate Root)*  
+- **SettlementBatch** *(Aggregate Root)*
   - Entities: `SettledBet`, `SettlementResult`
   - Value Objects: `BatchId`, `RaceId`, `PoolId`, `Dividend`, `ResultMask`
   - Domain Events: `DividendDeclared`, `BetSettled`, `MultiLegBetCompleted`
@@ -117,16 +117,16 @@ Each bounded context encapsulates its own **ubiquitous language** and **aggregat
 **Purpose:** Manages bettor accounts and immutable transaction ledger.
 
 **Aggregates:**
-- **Account** *(Aggregate Root)*  
+- **Account** *(Aggregate Root)*
   - Entities: `LinkedWallet`
   - Value Objects: `AccountId`, `Username`, `Status`
 
-- **Wallet** *(Aggregate Root)*  
+- **Wallet** *(Aggregate Root)*
   - Entities: `Transaction`
   - Value Objects: `WalletId`, `Balance`, `Currency`
   - Domain Events: `WalletDebited`, `WalletCredited`, `WalletDebitFailed`
 
-- **Transaction** *(immutable entity)*  
+- **Transaction** *(immutable entity)*
   - Value Objects: `TransactionId`, `Type`, `Amount`, `ReferenceId`, `CreatedAt`
 
 **Responsibilities:**

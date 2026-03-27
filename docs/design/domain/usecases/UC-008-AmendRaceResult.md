@@ -23,30 +23,30 @@ This use case describes how the system manages an **amendment of official race r
 ---
 
 ## Main Flow
-1. **Trigger Amendment**  
+1. **Trigger Amendment**
    Operator or result feed sends amended results with new finishing order and timestamps.
 
-2. **Update Race Record**  
+2. **Update Race Record**
    Event Service updates race with `resultVersion = n+1` and publishes `event.race.result.amended`.
 
-3. **Reverse Previous Settlements**  
+3. **Reverse Previous Settlements**
    Settlement Service identifies affected bets and generates reversal entries:
    - `wallet.debit.requested` for overpaid bets.
    - `wallet.credit.requested` for newly winning bets.
 
-4. **Recompute Dividends**  
+4. **Recompute Dividends**
    Settlement Service computes updated dividends and publishes `dividend.declared.v2`.
 
-5. **Re-Settle Bets**  
+5. **Re-Settle Bets**
    Settlement Service re-applies corrected payouts and emits `settlement.completed.v2` events.
 
-6. **Wallet Adjustments**  
+6. **Wallet Adjustments**
    Wallet Service processes debit/credit adjustments, ensuring account balances reflect corrected totals.
 
-7. **Event Info Updates**  
+7. **Event Info Updates**
    Event Info Service refreshes race display and payout boards, marking the result as *“Amended”* with a reference to version history.
 
-8. **Audit and Compliance Logging**  
+8. **Audit and Compliance Logging**
    All amendment actions, financial deltas, and timestamps recorded for regulatory verification.
 
 ---

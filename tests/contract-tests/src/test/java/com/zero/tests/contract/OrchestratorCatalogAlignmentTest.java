@@ -1,13 +1,9 @@
 package com.zero.tests.contract;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -17,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrchestratorCatalogAlignmentTest {
 
-    private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
+    private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
     void rollBetCatalogStatusesAndTopicsMatchCanonicalPolicy() throws IOException {
@@ -47,9 +43,7 @@ class OrchestratorCatalogAlignmentTest {
 
     @Test
     void rollBetPlacedYamlContractContainsCoreWorkflowFields() throws IOException {
-        Path contractPath = Path.of("..", "..", "docs", "contracts", "events", "roll-bet-placed.yaml")
-                .toAbsolutePath()
-                .normalize();
+        var contractPath = support.eventContractsDir().resolve("roll-bet-placed.yaml");
         String contract = Files.readString(contractPath);
         assertTrue(contract.contains("rollBetId"), "roll-bet-placed contract must define rollBetId");
         assertTrue(contract.contains("betId"), "roll-bet-placed contract must define betId");
@@ -57,13 +51,7 @@ class OrchestratorCatalogAlignmentTest {
     }
 
     private Map<String, Map<String, Object>> contractsByName() throws IOException {
-        Path catalogPath = Path.of("..", "..", "docs", "contracts", "events", "event-catalog.yaml")
-                .toAbsolutePath()
-                .normalize();
-        Map<String, Object> catalog = yamlMapper.readValue(catalogPath.toFile(), new TypeReference<>() {
-        });
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> contracts = (List<Map<String, Object>>) catalog.get("contracts");
+        List<Map<String, Object>> contracts = support.loadCatalogContracts();
         return contracts.stream().collect(java.util.stream.Collectors.toMap(
                 c -> (String) c.get("eventName"),
                 c -> c

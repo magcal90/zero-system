@@ -14,6 +14,7 @@
 
     <modules>
         <module>orchestrator-application</module>
+        <module>orchestrator-boot</module>
         <module>orchestrator-domain</module>
         <module>orchestrator-dataaccess</module>
         <module>orchestrator-messaging</module>

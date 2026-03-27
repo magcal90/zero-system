@@ -1,9 +1,9 @@
-Non-canonical legacy reference: this document is descriptive and may contain historical examples. Normative contract rules are in `docs/GOVERNANCE.md`, `docs/contracts/events/EVENT-GOVERNANCE.md`, `docs/contracts/events/event-catalog.yaml`, and `docs/specs/openapi/`.
-
 # Conventions
+
+Non-canonical legacy reference: this document is descriptive and may contain historical examples. Normative contract rules are in `docs/GOVERNANCE.md`, `docs/contracts/events/EVENT-GOVERNANCE.md`, `docs/contracts/events/event-catalog.yaml`, and `docs/specs/openapi/`.
 ...
 
-This document defines the conventions for the Zero Project Horse Racing System.  
+This document defines the conventions for the Zero Project Horse Racing System.
 It ensures consistency across microservices, events, schemas, and documentation.
 
 ---

@@ -24,32 +24,32 @@ This use case describes how the **Settlement Service** processes declared divide
 ---
 
 ## Main Flow
-1. **Start Settlement Process**  
+1. **Start Settlement Process**
    Triggered automatically by `dividend.declared` or `allPools.resulted` events from Settlement Service.
 
-2. **Retrieve Bets for Race**  
+2. **Retrieve Bets for Race**
    Settlement Service retrieves all accepted bets linked to the race and their corresponding pools.
 
-3. **Determine Bet Outcomes**  
+3. **Determine Bet Outcomes**
    For each bet:
    - Match selection masks against winning combinations from `dividend.declared`.
    - Determine outcome (`WIN`, `PLACE`, `REFUND`, or `LOSE`).
    - Calculate payout = `stake × dividend`, rounded down to nearest unit (per `BET-RULES.md`).
 
-4. **Generate Settlement Records**  
+4. **Generate Settlement Records**
    Persist settlement records for each bet, including:
    - `betId`, `poolId`, `outcome`, `payoutAmount`, and timestamps.
    - Reference to source dividend and race result version.
 
-5. **Credit Wallets or Retail Payout**  
-   - For **online accounts**, publish `wallet.credit.requested` event to Wallet Service.  
+5. **Credit Wallets or Retail Payout**
+   - For **online accounts**, publish `wallet.credit.requested` event to Wallet Service.
    - For **retail bets**, mark ticket as `PAYOUT_READY` for cashier processing.
 
-6. **Update Pool and Race Status**  
+6. **Update Pool and Race Status**
    - When all bets in a pool are settled, emit `pool.settled`.
    - When all pools are settled, emit `race.settled` and update Event Service to `SETTLED`.
 
-7. **Publish Settlement Summary**  
+7. **Publish Settlement Summary**
    - Publish `settlement.completed` for each race summarizing totals, payouts, refunds, and commission applied.
    - Event Info Service consumes and updates public payout boards.
 

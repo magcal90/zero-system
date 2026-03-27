@@ -148,7 +148,7 @@ wait_connector() {
   local status_json=""
 
   check_connector_status() {
-    if status_json="$(CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
+    if status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
       if CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
 import json
 import os
@@ -180,7 +180,7 @@ PY
 }
 
 list_active_connector_files() {
-  MANIFEST_PATH="./infra/debezium/connectors/manifest.yaml" MANIFEST_MODE="int001" ACTIVE_SERVICES="event-service,wallet-service,wagering-service,pool-service,dividend-service,settlement-service" python3 - <<'PY'
+  MANIFEST_PATH="./ops/debezium/connectors/manifest.yaml" MANIFEST_MODE="int001" ACTIVE_SERVICES="event-service,wallet-service,wagering-service,pool-service,dividend-service,settlement-service" python3 - <<'PY'
 import os
 from pathlib import Path
 
@@ -319,7 +319,7 @@ print(data["name"])
 PY
 )"
   echo "[MVP-RANDOM] Registering ${connector_name}..."
-  CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/register-wallet-connector.sh
+  CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/register-wallet-connector.sh
 done
 for connector_file in "${active_connector_files[@]}"; do
   connector_name="$(python3 - "$connector_file" <<'PY'

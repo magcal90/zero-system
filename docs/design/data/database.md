@@ -1,6 +1,6 @@
 # Database Architecture
 
-This document describes the database layer of the Zero Project Horse Racing System.  
+This document describes the database layer of the Zero Project Horse Racing System.
 It covers storage technologies, design principles, and cloud-native considerations.
 
 ---
@@ -108,5 +108,5 @@ CREATE TABLE outbox_events (
 - [ARCHITECTURE.md](../../architecture/ARCHITECTURE.md) – overall system design.
 - [CLOUD-NATIVE.md](../architecture/CLOUD-NATIVE.md) – deployment and scaling.
 - [bet-rules.yaml](../domain/rules/bet-rules.yaml) – rules snapshots linked to bets.
-- [event-schema.md](../../architecture/event-schema.md) – event contracts.  
+- [event-schema.md](../../architecture/event-schema.md) – event contracts.
 - [infrastructure.md](../shared/infrastructure.md) for standard auto-config integration.

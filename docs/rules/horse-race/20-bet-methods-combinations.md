@@ -2,7 +2,7 @@
 
 Source: Rulebook Appendix “BET COMBINATIONS / SELECTIONS”.
 
-This appendix defines how a customer's input selection expands into **N combinations** (individual bets).  
+This appendix defines how a customer's input selection expands into **N combinations** (individual bets).
 This is critical for:
 - `BetCalculator` (numCombinations, total stake)
 - validation limits (max combos)

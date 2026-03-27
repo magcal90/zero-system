@@ -31,20 +31,20 @@ Do not modify existing business code.
 
 Create the following files with clear documentation.
 
-.agent/AGENT_RULES.md  
-.agent/START_PROMPT.md  
+.agent/AGENT_RULES.md
+.agent/START_PROMPT.md
 .agent/SYSTEM_MAP.md
 
-tasks/README.md  
+tasks/README.md
 scripts/run_tasks.sh
 
 Also create debugging toolkit scripts:
 
-scripts/check_event_pipeline.sh  
-scripts/db_debugger.sh  
-scripts/bet_trace.sh  
-scripts/bet_timeline.sh  
-scripts/debug_system.sh  
+scripts/check_event_pipeline.sh
+scripts/db_debugger.sh
+scripts/bet_trace.sh
+scripts/bet_timeline.sh
+scripts/debug_system.sh
 scripts/generate_event_topology.py
 
 ---
@@ -57,14 +57,14 @@ Create folder:
 
 Add scripts:
 
-build-all  
-start-stack  
-reset-stack  
-run-int001  
-check-events  
-check-db  
-bet-trace  
-generate-topology  
+build-all
+start-stack
+reset-stack
+run-int001
+check-events
+check-db
+bet-trace
+generate-topology
 verify-system
 
 Example commands:
@@ -107,10 +107,10 @@ scripts/check_event_pipeline.sh
 
 Inspect Kafka topics:
 
-zero.wagering.evt.v1  
-zero.wallet.evt.v1  
-zero.pool.evt.v1  
-zero.dividend.evt.v1  
+zero.wagering.evt.v1
+zero.wallet.evt.v1
+zero.pool.evt.v1
+zero.dividend.evt.v1
 zero.settlement.evt.v1
 
 Use kafka-console-consumer to read one message from each topic.
@@ -187,7 +187,7 @@ scripts/generate_event_topology.py
 
 Scan Java files for:
 
-KafkaTemplate publish  
+KafkaTemplate publish
 @KafkaListener topics
 
 Generate PlantUML diagram mapping:
@@ -221,11 +221,11 @@ scripts/verify_system.sh
 
 Commands:
 
-mvn clean package  
+mvn clean package
 docker compose up -d
 
-./scripts/run_int001_happy_path.sh  
-./scripts/check_event_pipeline.sh  
+./scripts/run_int001_happy_path.sh
+./scripts/check_event_pipeline.sh
 ./scripts/db_debugger.sh
 
 python scripts/generate_event_topology.py > docs/architecture/kafka-topology.puml

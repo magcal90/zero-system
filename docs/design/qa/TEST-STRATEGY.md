@@ -1,6 +1,6 @@
 # Test Strategy
 
-This document defines the **testing approach** for the Zero Project Horse Racing System.  
+This document defines the **testing approach** for the Zero Project Horse Racing System.
 It ensures system correctness, resilience, and compliance through structured testing.
 
 ---

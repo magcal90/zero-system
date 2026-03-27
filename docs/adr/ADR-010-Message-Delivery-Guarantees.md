@@ -1,7 +1,6 @@
-
 # ADR-010: Message Delivery Guarantees, Idempotency, and Topic Conventions
 
-**Status:** Accepted  
+**Status:** Accepted
 **Date:** 2025-10-19
 
 ## Context

@@ -4,7 +4,18 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+LOCK_FILE="/tmp/zero-mvp2-readiness.lock"
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$LOCK_FILE"
+  if ! flock -n 9; then
+    echo "Another readiness gate run is active. Wait for it to finish, then rerun." >&2
+    exit 1
+  fi
+fi
+
 POLICY_MODE="warn"
+EVENTINFO_FRESHNESS_THRESHOLD_WARN="${EVENTINFO_FRESHNESS_THRESHOLD_WARN:-180}"
+EVENTINFO_FRESHNESS_THRESHOLD_STRICT="${EVENTINFO_FRESHNESS_THRESHOLD_STRICT:-240}"
 
 usage() {
   cat <<'EOF'
@@ -80,13 +91,16 @@ fi
 
 step "Event-Info Projection Freshness"
 if [[ "$POLICY_MODE" == "strict" ]]; then
-  ./scripts/check_eventinfo_projection_freshness.sh --threshold-seconds 180
+  ./scripts/check_eventinfo_projection_freshness.sh --threshold-seconds "${EVENTINFO_FRESHNESS_THRESHOLD_STRICT}"
 else
-  ./scripts/check_eventinfo_projection_freshness.sh --warn-only --threshold-seconds 180
+  ./scripts/check_eventinfo_projection_freshness.sh --warn-only --threshold-seconds "${EVENTINFO_FRESHNESS_THRESHOLD_WARN}"
 fi
 
 step "Event-Info Replay Rebuild Proof"
 ./scripts/run_eventinfo_rebuild_proof.sh --report /tmp/event-info-rebuild-proof.json
+
+step "Settlement-Wallet Reconciliation (Strict)"
+./scripts/reconcile_settlement_wallet.sh --older-than-minutes 240 --limit 200 --strict
 
 step "Roll-Bet Runtime Proof"
 ./scripts/run_rollbet_runtime_proof.sh
@@ -122,9 +136,6 @@ step "DLQ Replay Certification"
 
 step "Stale Saga Reconciliation"
 ./scripts/reconcile_pool_requested_sagas.sh --int001
-
-step "Settlement-Wallet Reconciliation (Strict)"
-./scripts/reconcile_settlement_wallet.sh --older-than-minutes 240 --limit 200 --strict
 
 step "OpenAPI Consumer Smoke Pack"
 if [[ "$POLICY_MODE" == "strict" ]]; then

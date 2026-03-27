@@ -48,8 +48,58 @@ curl_in_stack() {
   docker run --rm --network zero-system_default curlimages/curl:8.8.0 "$@"
 }
 
+curl_in_stack_dns_retry() {
+  local max_attempts="${INT001_DNS_RETRY_ATTEMPTS:-5}"
+  local delay_seconds="${INT001_DNS_RETRY_DELAY_SEC:-2}"
+  local attempt=1
+  local exit_code=0
+
+  while (( attempt <= max_attempts )); do
+    if curl_in_stack "$@"; then
+      return 0
+    fi
+    exit_code=$?
+    # Retry only transient Docker DNS resolution failures.
+    if (( exit_code != 6 || attempt == max_attempts )); then
+      return "$exit_code"
+    fi
+    sleep "$delay_seconds"
+    ((attempt++))
+  done
+
+  return "$exit_code"
+}
+
 compose() {
   "${DOCKER_COMPOSE[@]}" "$@"
+}
+
+start_minimum_infra() {
+  local attempts="${INT001_INFRA_START_ATTEMPTS:-3}"
+  local retry_delay_sec="${INT001_INFRA_RETRY_DELAY_SEC:-5}"
+  local attempt=1
+  local rc=0
+
+  while (( attempt <= attempts )); do
+    if compose up -d postgres kafka connect; then
+      return 0
+    fi
+    rc=$?
+    echo "[INT-001] Infra startup attempt ${attempt}/${attempts} failed (exit=${rc})." >&2
+    docker inspect -f 'name={{.Name}} state={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' zero-system-kafka-1 2>/dev/null >&2 || true
+    compose logs --no-color --tail=80 kafka >&2 || true
+
+    if (( attempt == attempts )); then
+      return "$rc"
+    fi
+
+    echo "[INT-001] Retrying infra startup after reset..." >&2
+    compose down -v --remove-orphans >/dev/null 2>&1 || true
+    sleep "$retry_delay_sec"
+    ((attempt++))
+  done
+
+  return "$rc"
 }
 
 wait_until() {
@@ -91,7 +141,7 @@ echo "[INT-001] Resetting local compose state..."
 compose down -v --remove-orphans >/dev/null 2>&1 || true
 
 echo "[INT-001] Starting minimum infra..."
-compose up -d postgres kafka connect
+start_minimum_infra
 rm -f /tmp/int001-wallet.json /tmp/int001-settlement.json /tmp/int001-race.json
 
 wait_connect() {
@@ -109,7 +159,7 @@ wait_connector() {
   local status_json=""
 
   check_connector_status() {
-    if status_json="$(CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
+    if status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
       if CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
 import json
 import os
@@ -165,7 +215,7 @@ wait_pool_registration() {
 
 list_active_connector_files() {
   local mode="$1"
-  MANIFEST_PATH="./infra/debezium/connectors/manifest.yaml" MANIFEST_MODE="$mode" python3 - <<'PY'
+  MANIFEST_PATH="./ops/debezium/connectors/manifest.yaml" MANIFEST_MODE="$mode" python3 - <<'PY'
 import os
 from pathlib import Path
 
@@ -283,7 +333,7 @@ print(data["name"])
 PY
 )"
   echo "[INT-001] Registering ${connector_name}..."
-  CONNECTOR_FILE="$connector_file" ./infra/debezium/scripts/register-wallet-connector.sh
+  CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/register-wallet-connector.sh
 done
 
 for connector_file in "${active_connector_files[@]}"; do
@@ -312,7 +362,7 @@ compose exec -T postgres psql -U postgres -d wallet_service -v ON_ERROR_STOP=1 -
    ON CONFLICT (wallet_id) DO NOTHING;"
 
 echo "[INT-001] Creating race..."
-curl_in_stack -fsS -X POST "http://event-service:8080/api/v1/races" \
+curl_in_stack_dns_retry -fsS -X POST "http://event-service:8080/api/v1/races" \
   -H "Content-Type: application/json" \
   -d "{
     \"raceId\":\"$RACE_ID\",
@@ -343,12 +393,12 @@ if not any(pool.get("poolId") == os.environ["POOL_ID"] and pool.get("poolCode") 
 PY
 
 echo "[INT-001] Opening race..."
-curl_in_stack -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/open" \
+curl_in_stack_dns_retry -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/open" \
   -H "Content-Type: application/json" \
   -d "{\"occurredAt\":\"$NOW_UTC\"}" >/dev/null
 
 echo "[INT-001] Creating and activating pool..."
-curl_in_stack -fsS -X POST "http://pool-service:8080/api/v1/pools" \
+curl_in_stack_dns_retry -fsS -X POST "http://pool-service:8080/api/v1/pools" \
   -H "Content-Type: application/json" \
   -d "{
     \"poolId\":\"$POOL_ID\",
@@ -359,13 +409,13 @@ curl_in_stack -fsS -X POST "http://pool-service:8080/api/v1/pools" \
     \"currency\":\"HKD\"
   }" >/dev/null
 
-curl_in_stack -fsS -X PATCH "http://pool-service:8080/api/v1/pools/$POOL_ID/status" \
+curl_in_stack_dns_retry -fsS -X PATCH "http://pool-service:8080/api/v1/pools/$POOL_ID/status" \
   -H "Content-Type: application/json" \
   -d "{\"status\":\"ACTIVE\"}" >/dev/null
 
 echo "[INT-001] Placing one winning and one losing remote/account-wallet bet..."
 CRITICAL_FLOW_STARTED_EPOCH="$(date +%s)"
-curl_in_stack -fsS -X POST "http://wagering-service:8080/api/v1/wagering/tickets" \
+curl_in_stack_dns_retry -fsS -X POST "http://wagering-service:8080/api/v1/wagering/tickets" \
   -H "Content-Type: application/json" \
   -d "{
     \"ticketId\":\"$TICKET_ID\",
@@ -393,7 +443,7 @@ curl_in_stack -fsS -X POST "http://wagering-service:8080/api/v1/wagering/tickets
     ]
   }" >/dev/null
 
-curl_in_stack -fsS -X POST "http://wagering-service:8080/api/v1/wagering/tickets" \
+curl_in_stack_dns_retry -fsS -X POST "http://wagering-service:8080/api/v1/wagering/tickets" \
   -H "Content-Type: application/json" \
   -d "{
     \"ticketId\":\"$LOSING_TICKET_ID\",
@@ -425,11 +475,11 @@ echo "[INT-001] Waiting for pool registration..."
 wait_pool_registration
 
 echo "[INT-001] Closing race and publishing result..."
-curl_in_stack -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/close" \
+curl_in_stack_dns_retry -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/close" \
   -H "Content-Type: application/json" \
   -d "{\"occurredAt\":\"$NOW_UTC\"}" >/dev/null
 
-curl_in_stack -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/result" \
+curl_in_stack_dns_retry -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/result" \
   -H "Content-Type: application/json" \
   -d "{
     \"officialOutcome\":\"1-2-3\",
@@ -439,7 +489,7 @@ curl_in_stack -fsS -X POST "http://event-service:8080/api/v1/races/$RACE_ID/resu
   }" >/dev/null
 
 echo "[INT-001] Verifying race result view..."
-curl_in_stack -fsS "http://event-service:8080/api/v1/races/$RACE_ID" >/tmp/int001-race.json
+curl_in_stack_dns_retry -fsS "http://event-service:8080/api/v1/races/$RACE_ID" >/tmp/int001-race.json
 
 RACE_ID="$RACE_ID" python3 - <<'PY'
 import json
@@ -456,7 +506,22 @@ PY
 
 echo "[INT-001] Waiting for settlement projection..."
 check_settlement_projection() {
-  curl_in_stack -fsS "http://settlement-service:8080/api/v1/settlements/pools/$POOL_ID" >/tmp/int001-settlement.json 2>/dev/null
+  if ! curl_in_stack_dns_retry -fsS "http://settlement-service:8080/api/v1/settlements/pools/$POOL_ID" >/tmp/int001-settlement.json 2>/dev/null; then
+    return 1
+  fi
+
+  POOL_ID="$POOL_ID" python3 - <<'PY' >/dev/null 2>&1
+import json
+import os
+from pathlib import Path
+
+raw = Path("/tmp/int001-settlement.json").read_text()
+if not raw.strip():
+    raise SystemExit(1)
+data = json.loads(raw)
+if data.get("poolId") != os.environ["POOL_ID"]:
+    raise SystemExit(1)
+PY
 }
 
 if ! wait_until \
@@ -491,7 +556,7 @@ if not any(bet.get("betId") == os.environ["BET_ID"] and float(bet.get("payout") 
 PY
 
 echo "[INT-001] Fetching wallet transactions..."
-curl_in_stack -fsS "http://wallet-service:8080/api/v1/wallets/$WALLET_ID" \
+curl_in_stack_dns_retry -fsS "http://wallet-service:8080/api/v1/wallets/$WALLET_ID" \
   -H "X-Account-Id: $ACCOUNT_ID" >/tmp/int001-wallet.json
 
 WALLET_ID="$WALLET_ID" TICKET_ID="$TICKET_ID" BET_ID="$BET_ID" python3 - <<'PY'

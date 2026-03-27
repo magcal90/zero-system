@@ -11,4 +11,10 @@
 
     <artifactId>online-sale-service</artifactId>
     <packaging>jar</packaging>
+    <name>Online Sale Service</name>
+
+    <properties>
+        <!-- Placeholder flat service: no boot composition root in SB4-010. -->
+        <spring-boot.repackage.skip>true</spring-boot.repackage.skip>
+    </properties>
 </project>

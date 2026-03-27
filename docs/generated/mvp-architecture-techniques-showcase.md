@@ -182,7 +182,7 @@ public class OutboxEventEntity {
 Debezium connector routing config:
 
 ```json
-// infra/debezium/connectors/settlement-outbox.json
+// ops/debezium/connectors/settlement-outbox.json
 {
   "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
   "table.include.list": "public.outbox_event",

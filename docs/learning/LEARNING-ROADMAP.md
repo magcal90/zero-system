@@ -22,7 +22,7 @@
 
 ### **Week 1 – Environment Bootstrapping**
 - ✅ Install Docker Desktop + WSL2, Java 17+, Maven 3.9+
-- ✅ Bring up `infra/docker-compose.yml` (`docker compose up -d`)
+- ✅ Bring up local stack via `docker compose up -d`
 - ✅ Verify Postgres, Kafka, Schema Registry, Kafdrop at `http://localhost:9000`
 - ✅ Generate initial DB schema using Flyway
 - ✅ Connect from IntelliJ run profile (`SPRING_PROFILES_ACTIVE=local`)

@@ -1,5 +1,5 @@
 # CONSIDERATIONS.md
-> **Zero Project – Architectural Considerations and Alternatives**  
+> **Zero Project – Architectural Considerations and Alternatives**
 > This document records open discussions, trade-offs, and deferred decisions that shaped (or may later reshape) the architecture.
 
 ---
@@ -117,10 +117,10 @@ It helps future engineers:
 
 ## 10) Summary
 
-✅ Adopt **Clean Architecture + DDD** as foundation.  
-✅ Prioritize **determinism, auditability, and fault isolation**.  
-✅ Favor **asynchronous event propagation** for cross-service business state; use **synchronous RPC only for true decision boundaries**.  
-✅ Maintain **single responsibility and bounded context** per service.  
+✅ Adopt **Clean Architecture + DDD** as foundation.
+✅ Prioritize **determinism, auditability, and fault isolation**.
+✅ Favor **asynchronous event propagation** for cross-service business state; use **synchronous RPC only for true decision boundaries**.
+✅ Maintain **single responsibility and bounded context** per service.
 ✅ Keep **this file alive** — update after every major ADR or post-mortem.
 
 ---

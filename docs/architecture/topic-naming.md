@@ -1,3 +1,5 @@
+# Topic Naming
+
 Canonical topic reference. Active and planned contracts are governed by `docs/contracts/events/event-catalog.yaml` using the naming rule in `docs/contracts/events/EVENT-GOVERNANCE.md`.
 
 | Topic | Service | Type | Contract Examples |

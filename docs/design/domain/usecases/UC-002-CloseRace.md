@@ -22,29 +22,29 @@ This use case describes how a **race** is transitioned from an **OPEN** to **CLO
 ---
 
 ## Main Flow
-1. **Trigger Race Closure**  
+1. **Trigger Race Closure**
    Operator (manual) or system scheduler (auto) initiates closure for the race identified by `raceId`.
 
-2. **Update Race State**  
+2. **Update Race State**
    Event Service updates race status to `CLOSED` in its domain store, and cascades status updates to all associated pools (`LOCKED`).
 
-3. **Publish RaceClosed Event**  
-   Event Service emits `event.race.closed` with payload containing `raceId`, `meetingId`, and timestamps for audit.  
+3. **Publish RaceClosed Event**
+   Event Service emits `event.race.closed` with payload containing `raceId`, `meetingId`, and timestamps for audit.
    (See `EVENT-SCHEMA.md`.)
 
-4. **Downstream Reaction – Wagering Service**  
+4. **Downstream Reaction – Wagering Service**
    Wagering Service consumes `RaceClosed` and immediately:
-   - Stops accepting new bets for the race.  
-   - Rejects in-flight bet requests with reason `RACE_CLOSED`.  
+   - Stops accepting new bets for the race.
+   - Rejects in-flight bet requests with reason `RACE_CLOSED`.
    - Publishes `wallet.refund.requested` events for any Sagas that failed mid-flight.
 
-5. **Downstream Reaction – Bet Pool Service**  
+5. **Downstream Reaction – Bet Pool Service**
    Bet Pool Service consumes `RaceClosed`, sets pool state to `LOCKED`, and freezes total bet amounts for dividend computation.
 
-6. **Downstream Reaction – Event Info Service**  
+6. **Downstream Reaction – Event Info Service**
    Event Info Service updates public race status to `CLOSED`, reflecting in retail terminals, online dashboards, and web feeds.
 
-7. **Eventual Consistency Assurance**  
+7. **Eventual Consistency Assurance**
    Services replay missed events from Kafka offsets upon recovery. Periodic reconciliation ensures that all pools for the race are in `LOCKED` state before resulting.
 
 ---
@@ -66,9 +66,9 @@ This use case describes how a **race** is transitioned from an **OPEN** to **CLO
 ---
 
 ## References
-- [`race.yaml`](../../../schemas/events/race.yaml) – Race schema and lifecycle states.  
-- [`pool.yaml`](../../../schemas/events/pool.yaml) – Pool structure and locking rules.  
-- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md) – Definition of `event.race.closed` payload.  
-- [`RACE-LIFECYCLE.md`](../race_lifecycle.md) – Lifecycle transitions and state machine.  
-- [`UC-001-PlaceBet.md`](./UC-001-PlaceBet.md) – Related upstream use case where race/pool state validation occurs.  
+- [`race.yaml`](../../../schemas/events/race.yaml) – Race schema and lifecycle states.
+- [`pool.yaml`](../../../schemas/events/pool.yaml) – Pool structure and locking rules.
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md) – Definition of `event.race.closed` payload.
+- [`RACE-LIFECYCLE.md`](../race_lifecycle.md) – Lifecycle transitions and state machine.
+- [`UC-001-PlaceBet.md`](./UC-001-PlaceBet.md) – Related upstream use case where race/pool state validation occurs.
 - [`close-race-sequence.puml`](../../diagrams/services/close_race_sequence.puml) – Sequence diagram showing inter-service flow.

@@ -1,4 +1,3 @@
-
 # Event Info Service — Service-Level Design (Updated)
 
 **Role:** Read-optimized gateway that aggregates race lifecycle, pool, dividend, and settlement facts into a race-centric read model for customer-facing channels.

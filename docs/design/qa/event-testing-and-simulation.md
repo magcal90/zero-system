@@ -171,7 +171,7 @@ stage('Kafka Simulation Tests') {
 ---
 
 ## 12. Summary
-This guide ensures that every Zero Project event—from `bet.registered` to `bet.settled`—can be validated in isolation or end-to-end.  
+This guide ensures that every Zero Project event—from `bet.registered` to `bet.settled`—can be validated in isolation or end-to-end.
 Automated simulations protect against contract drift, ensure consumer compatibility, and strengthen event-driven reliability.
 
 **End of File – event-testing-and-simulation.md**

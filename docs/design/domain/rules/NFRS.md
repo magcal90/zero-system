@@ -1,6 +1,6 @@
 # Non-Functional Requirements (NFRs)
 
-This document defines the **operational envelope** for the Zero Project betting system.  
+This document defines the **operational envelope** for the Zero Project betting system.
 These requirements guide architecture, infrastructure, and testing.
 
 ---

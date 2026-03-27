@@ -1,15 +1,15 @@
 # AI Prompts & Usage Guidelines
 
-This document defines the **prompting conventions** for using AI tools in the Zero Project.  
+This document defines the **prompting conventions** for using AI tools in the Zero Project.
 It ensures that specifications (`.md`, `.yaml`, `.json`) drive the design, and generated artifacts are consistent.
 
 ---
 
 ## 1. Principles
-- **Specification-Driven** → AI must always consult YAML/MD specs before generating code.  
-- **Separation of Concerns** → YAML holds parameters, MD holds explanations.  
-- **Traceability** → Every AI-generated artifact must reference the spec it came from.  
-- **Idempotency** → Running the same prompt twice yields equivalent outputs.  
+- **Specification-Driven** → AI must always consult YAML/MD specs before generating code.
+- **Separation of Concerns** → YAML holds parameters, MD holds explanations.
+- **Traceability** → Every AI-generated artifact must reference the spec it came from.
+- **Idempotency** → Running the same prompt twice yields equivalent outputs.
 
 ---
 
@@ -58,8 +58,8 @@ Use:
 ## 3. Use Case Examples
 
 ### Place Bet Workflow
-- **Spec**: `bet-rules.yaml`, `placebet-seq.md`  
-- **Prompt**:  
+- **Spec**: `bet-rules.yaml`, `placebet-seq.md`
+- **Prompt**:
   ```
   Generate Java Spring Boot controller and wagering decision-boundary API for Place Bet.
   REST/gRPC: Channel → Wagering only when the caller needs an immediate accept/reject answer.
@@ -68,8 +68,8 @@ Use:
   ```
 
 ### Settlement Workflow
-- **Spec**: `settle-seq.md`, `rounding-rules.yaml`  
-- **Prompt**:  
+- **Spec**: `settle-seq.md`, `rounding-rules.yaml`
+- **Prompt**:
   ```
   Generate Settlement Service logic.
   Consume pool and result events asynchronously.
@@ -80,19 +80,19 @@ Use:
 ---
 
 ## 4. Guardrails
-- **Never guess** → if spec is unclear, AI must ask for clarification.  
-- **Spec over memory** → always prefer written rules (YAML/MD) over assumptions.  
-- **Explicit outputs** → code must show imports, class names, and package paths.  
-- **No hidden logic** → every rule (e.g., refunds, dead heats) must trace back to `bet-rules.md`.  
+- **Never guess** → if spec is unclear, AI must ask for clarification.
+- **Spec over memory** → always prefer written rules (YAML/MD) over assumptions.
+- **Explicit outputs** → code must show imports, class names, and package paths.
+- **No hidden logic** → every rule (e.g., refunds, dead heats) must trace back to `bet-rules.md`.
 
 ---
 
 ## 5. References
-- [bet-rules.yaml](../rules/bet-rules.yaml) – betting parameters  
+- [bet-rules.yaml](../rules/bet-rules.yaml) – betting parameters
 - [EVENT-GOVERNANCE.md](../../../contracts/events/EVENT-GOVERNANCE.md) – event governance
 - [event-catalog.yaml](../../../contracts/events/event-catalog.yaml) – active contracts
 - [GOVERNANCE.md](../../../GOVERNANCE.md) – documentation governance
-- [TEST-STRATEGY.md](TEST-STRATEGY.md) – testing guidance  
-- [ADRs](../adr/) – decision history  
+- [TEST-STRATEGY.md](TEST-STRATEGY.md) – testing guidance
+- [ADRs](../adr/) – decision history
 
 ---

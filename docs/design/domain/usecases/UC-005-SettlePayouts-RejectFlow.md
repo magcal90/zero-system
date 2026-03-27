@@ -1,7 +1,7 @@
 # UC-005-SettlePayouts – Reject Flow Wiring
 
 ## Context
-Although the Settlement → Wallet payout path is implemented, the **upstream rejection chain** between Pool and Wagering is not yet producing or consuming events.  
+Although the Settlement → Wallet payout path is implemented, the **upstream rejection chain** between Pool and Wagering is not yet producing or consuming events.
 As a result, rejected bets remain unresolved in the Wagering domain and never propagate back to the customer-facing side.
 
 This document defines the missing wiring required to close the loop for bet rejection and refund flows.

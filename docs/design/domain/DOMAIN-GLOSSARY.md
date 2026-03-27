@@ -1,6 +1,6 @@
 # Domain Glossary
 
-This document defines the **ubiquitous language** for the Zero Project Horse Racing System.  
+This document defines the **ubiquitous language** for the Zero Project Horse Racing System.
 It aligns terminology across business, technical, and regulatory stakeholders.
 
 ---

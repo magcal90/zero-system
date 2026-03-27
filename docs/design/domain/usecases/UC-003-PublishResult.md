@@ -22,31 +22,31 @@ This use case describes how the **official race results** are published by the *
 ---
 
 ## Main Flow
-1. **Receive Official Results**  
+1. **Receive Official Results**
    Race Operator enters or confirms results manually, or the Event Service imports results via feed integration (e.g. SFTP, API, or file processing service).
 
-2. **Validate Results Data**  
+2. **Validate Results Data**
    Event Service validates finishing order, scratched runners, and timing consistency. Invalid or incomplete results trigger a hold for manual review.
 
-3. **Update Race Status**  
+3. **Update Race Status**
    Race record is updated from `CLOSED` to `RESULTED`.
 
-4. **Publish RaceResultPublished Event**  
+4. **Publish RaceResultPublished Event**
    Event Service publishes `event.race.result.published` containing:
    - `raceId`, `meetingId`, finishing order, dead-heats, scratched runners.
    - Result timestamp and source metadata.
 
-5. **Downstream Reaction – Settlement Service**  
-   Settlement Service consumes `RaceResultPublished`, retrieves pool totals, and computes dividends using tote formulas and commission rules.  
+5. **Downstream Reaction – Settlement Service**
+   Settlement Service consumes `RaceResultPublished`, retrieves pool totals, and computes dividends using tote formulas and commission rules.
    It then emits `dividend.declared` and `pool.resulted` events per pool.
 
-6. **Downstream Reaction – Bet Pool Service**  
+6. **Downstream Reaction – Bet Pool Service**
    Bet Pool Service updates all relevant pools to `RESULTED`, storing declared dividend information.
 
-7. **Downstream Reaction – Event Info Service**  
+7. **Downstream Reaction – Event Info Service**
    Event Info Service updates public-facing APIs and web displays with the official results and declared dividends.
 
-8. **Auditing and Archival**  
+8. **Auditing and Archival**
    All published results and dividends are written to the audit log for traceability and regulatory compliance.
 
 ---
@@ -68,10 +68,10 @@ This use case describes how the **official race results** are published by the *
 ---
 
 ## References
-- [`race.yaml`](../../../schemas/events/race.yaml) – Race schema with results structure.  
-- [`pool.yaml`](../../../schemas/events/pool.yaml) – Pool schema and dividend attributes.  
-- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md) – Definition of `event.race.result.published` and `dividend.declared`.  
-- [`RACE-LIFECYCLE.md`](../race_lifecycle.md) – Race lifecycle and transition from `Closed` → `Resulted`.  
-- [`POOL-LIFECYCLE.md`](./pool_lifecycle.md) – Pool lifecycle and dividend declaration.  
-- [`UC-002-CloseRace.md`](./UC-002-CloseRace.md) – Upstream use case leading to race closure.  
+- [`race.yaml`](../../../schemas/events/race.yaml) – Race schema with results structure.
+- [`pool.yaml`](../../../schemas/events/pool.yaml) – Pool schema and dividend attributes.
+- [`EVENT-SCHEMA.md`](../../../architecture/event-schema.md) – Definition of `event.race.result.published` and `dividend.declared`.
+- [`RACE-LIFECYCLE.md`](../race_lifecycle.md) – Race lifecycle and transition from `Closed` → `Resulted`.
+- [`POOL-LIFECYCLE.md`](./pool_lifecycle.md) – Pool lifecycle and dividend declaration.
+- [`UC-002-CloseRace.md`](./UC-002-CloseRace.md) – Upstream use case leading to race closure.
 - [`publish-race-result-sequence.puml`](../../diagrams/services/publish_race_result_sequence.puml) – Sequence diagram showing inter-service flow.

@@ -1,8 +1,8 @@
-Non-canonical legacy reference: this design context map is descriptive and may include historical event/topic examples. Active API/event contracts are defined by `docs/specs/openapi/` and `docs/contracts/events/event-catalog.yaml` under `docs/contracts/events/EVENT-GOVERNANCE.md`.
-
 # Context Map
 
-This document describes the **Bounded Contexts** and their relationships in the Zero Project Horse Racing System.  
+Non-canonical legacy reference: this design context map is descriptive and may include historical event/topic examples. Active API/event contracts are defined by `docs/specs/openapi/` and `docs/contracts/events/event-catalog.yaml` under `docs/contracts/events/EVENT-GOVERNANCE.md`.
+
+This document describes the **Bounded Contexts** and their relationships in the Zero Project Horse Racing System.
 It follows Domain-Driven Design (DDD) principles to identify boundaries, responsibilities, and integration patterns.
 
 ---

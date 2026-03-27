@@ -1,6 +1,6 @@
 # ADR-018: CDC Outbox Standard
 
-**Status:** Proposed  
+**Status:** Proposed
 **Date:** 2026-02-28
 
 ## Context

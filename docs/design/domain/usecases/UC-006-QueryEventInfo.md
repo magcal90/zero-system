@@ -22,16 +22,16 @@ This use case describes how retail terminals, web clients, and mobile applicatio
 ---
 
 ## Main Flow
-1. **Initiate Query**  
+1. **Initiate Query**
    Customer or terminal requests race or pool data through `/event-info` API endpoint.
 
-2. **Retrieve Race and Pool Data**  
+2. **Retrieve Race and Pool Data**
    Event Info Service retrieves or serves cached data from Event and Pool Services including race schedule, status, and pool totals.
 
-3. **Retrieve Result and Dividend Data**  
+3. **Retrieve Result and Dividend Data**
    If race is `RESULTED` or `SETTLED`, Event Info Service aggregates declared dividends and payout info from Settlement Service.
 
-4. **Format Aggregated Response**  
+4. **Format Aggregated Response**
    Event Info Service compiles unified response:
    ```json
    {
@@ -45,10 +45,10 @@ This use case describes how retail terminals, web clients, and mobile applicatio
    }
    ```
 
-5. **Return Data to Client**  
+5. **Return Data to Client**
    Event Info Service returns JSON payload or pushes updates via WebSocket stream for real-time display.
 
-6. **Refresh / Sync**  
+6. **Refresh / Sync**
    Client applications periodically refresh or subscribe for incremental updates (Kafka-to-WebSocket bridge).
 
 ---
