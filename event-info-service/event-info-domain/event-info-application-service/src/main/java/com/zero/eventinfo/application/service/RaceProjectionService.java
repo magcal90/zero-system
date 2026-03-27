@@ -15,6 +15,7 @@ import com.zero.eventinfo.domain.model.RaceView;
 import com.zero.eventinfo.domain.model.RaceViewNotFoundException;
 import com.zero.eventinfo.domain.spi.RaceViewRepository;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -54,6 +55,12 @@ public class RaceProjectionService {
     public RaceView onRaceClosed(RaceStatusProjectionCommand command) {
         RaceView raceView = upsertRace(command);
         raceView.applyRaceClosed(command.occurredAt());
+        return raceViewRepository.save(raceView);
+    }
+
+    public RaceView onRaceClosed(UUID raceId, Instant occurredAt) {
+        RaceView raceView = load(raceId);
+        raceView.applyRaceClosed(occurredAt);
         return raceViewRepository.save(raceView);
     }
 

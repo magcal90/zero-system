@@ -44,3 +44,5 @@ Produce fresh end-to-end proof that INT-001 passes after event-info runtime heal
 5. Root-cause evidence from `event-info-service` logs:
    - listener deserialization failures on runtime Kafka messages (`Cannot construct instance of EventEnvelope`, `eventId` null) while consuming Debezium-wrapped records.
 6. Follow-up slice created: `tasks/119-eventinfo-debezium-envelope-deserialization-fix.md`.
+7. Follow-up resolved:
+   - Task 119 implementation restored event-info projection flow and freshness check now passes in runtime proof.

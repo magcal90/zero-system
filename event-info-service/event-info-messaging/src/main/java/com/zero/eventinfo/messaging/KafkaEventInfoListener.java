@@ -1,6 +1,7 @@
 package com.zero.eventinfo.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.identity.IdentifierCompat;
 import com.zero.common.application.kafka.KafkaTopics;
@@ -10,6 +11,8 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.common.domain.events.pool.PoolActivatedData;
+import com.zero.common.domain.events.race.RaceClosedData;
 import com.zero.common.domain.events.race.RaceOpenedData;
 import com.zero.common.domain.events.race.RaceResultCorrectedData;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
@@ -43,6 +46,7 @@ public class KafkaEventInfoListener {
 
     private static final Logger log = LoggerFactory.getLogger(KafkaEventInfoListener.class);
     private static final String EVENT_TYPE_RACE_OPENED = "race.opened.v1";
+    private static final String EVENT_TYPE_RACE_CLOSED = "race.closed.v1";
     private static final String EVENT_TYPE_RACE_RESULT = "race.result.v1";
     private static final String EVENT_TYPE_RACE_RESULT_PUBLISHED = "race.result.published.v1";
     private static final String EVENT_TYPE_RACE_RESULT_CORRECTED = "race.result.corrected.v1";
@@ -50,6 +54,7 @@ public class KafkaEventInfoListener {
     private static final String EVENT_TYPE_BET_REGISTERED = "betting.bet.registered.v1";
     private static final String EVENT_TYPE_DIVIDEND_DECLARED = "betting.dividend.declared.v1";
     private static final String EVENT_TYPE_SETTLEMENT_COMPLETED = "betting.settlement.completed.v1";
+    private static final String EVENT_TYPE_POOL_ACTIVATED = "pool.activated.v1";
     private static final String EVENT_TYPE_ROLL_BET_COMPLETED = "roll-bet.completed.v1";
     private static final String EVENT_TYPE_ROLL_BET_COMPLETED_LEGACY = "roll-bet-completed";
 
@@ -92,7 +97,28 @@ public class KafkaEventInfoListener {
     }
 
     private EventEnvelope<?> readEnvelope(String message) throws JsonProcessingException {
-        return objectMapper.readValue(message, EventEnvelope.class);
+        JsonNode root = objectMapper.readTree(message);
+        JsonNode envelopeNode = resolveEnvelopeNode(root);
+        return objectMapper.treeToValue(envelopeNode, EventEnvelope.class);
+    }
+
+    private JsonNode resolveEnvelopeNode(JsonNode root) throws JsonProcessingException {
+        if (isEnvelopeNode(root)) {
+            return root;
+        }
+        JsonNode payloadNode = root == null ? null : root.get("payload");
+        if (isEnvelopeNode(payloadNode)) {
+            return payloadNode;
+        }
+        throw new JsonProcessingException("Unsupported event record shape: expected envelope or Debezium payload wrapper") { };
+    }
+
+    private boolean isEnvelopeNode(JsonNode node) {
+        return node != null
+                && node.isObject()
+                && node.hasNonNull("eventId")
+                && node.hasNonNull("eventType")
+                && node.has("payload");
     }
 
     private void dispatch(EventEnvelope<?> envelope) {
@@ -103,6 +129,7 @@ public class KafkaEventInfoListener {
         }
         switch (type) {
             case EVENT_TYPE_RACE_OPENED -> handleRaceOpened(envelope);
+            case EVENT_TYPE_RACE_CLOSED -> handleRaceClosed(envelope);
             case EVENT_TYPE_RACE_RESULT, EVENT_TYPE_RACE_RESULT_PUBLISHED ->
                     raceProjectionService.onRaceResult(mapRaceResult(envelope));
             case EVENT_TYPE_RACE_RESULT_CORRECTED ->
@@ -111,6 +138,7 @@ public class KafkaEventInfoListener {
             case EVENT_TYPE_DIVIDEND_DECLARED -> raceProjectionService.onDividendDeclared(mapDividendDeclared(envelope));
             case EVENT_TYPE_SETTLEMENT_COMPLETED ->
                     raceProjectionService.onSettlementCompleted(mapSettlementCompleted(envelope));
+            case EVENT_TYPE_POOL_ACTIVATED -> raceProjectionService.onPoolTotalsUpdated(mapPoolActivated(envelope));
             case EVENT_TYPE_BET_PLACED -> onBetPlacedNoop(envelope);
             case EVENT_TYPE_ROLL_BET_COMPLETED, EVENT_TYPE_ROLL_BET_COMPLETED_LEGACY ->
                     log.debug("Roll bet completion ignored for race projection model");
@@ -162,6 +190,14 @@ public class KafkaEventInfoListener {
         );
     }
 
+    private void handleRaceClosed(EventEnvelope<?> envelope) {
+        RaceClosedData payload = payload(envelope, RaceClosedData.class);
+        raceProjectionService.onRaceClosed(
+                IdentifierCompat.parse("raceId", payload.raceId()),
+                payload.closedAt() == null ? envelope.occurredAt() : payload.closedAt()
+        );
+    }
+
     private RaceResultProjectionCommand mapRaceResultCorrected(EventEnvelope<?> envelope) {
         RaceResultCorrectedData payload = payload(envelope, RaceResultCorrectedData.class);
         return new RaceResultProjectionCommand(
@@ -200,6 +236,18 @@ public class KafkaEventInfoListener {
                 IdentifierCompat.parse("poolId", payload.poolId()),
                 toMinorUnits(payload.totalPayout()),
                 payload.completedAt() == null ? envelope.occurredAt() : payload.completedAt()
+        );
+    }
+
+    private PoolTotalsProjectionCommand mapPoolActivated(EventEnvelope<?> envelope) {
+        PoolActivatedData payload = payload(envelope, PoolActivatedData.class);
+        Instant activatedAt = payload.activatedAt() == null ? envelope.occurredAt() : payload.activatedAt();
+        return new PoolTotalsProjectionCommand(
+                IdentifierCompat.parse("raceId", payload.raceId()),
+                IdentifierCompat.parse("poolId", payload.poolId()),
+                payload.poolCode(),
+                0L,
+                activatedAt
         );
     }
 

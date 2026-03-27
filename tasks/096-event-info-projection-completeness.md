@@ -1,7 +1,7 @@
 # Task 096: Event-Info Projection Completeness
 
 ## Status
-In progress (runtime wiring gap fixed on 2026-03-27; projection acceptance still open).
+Completed on 2026-03-28.
 
 ## Goal
 Raise event-info projection completeness for race/pool/result/dividend/settlement visibility in MVP demos.
@@ -33,3 +33,6 @@ Raise event-info projection completeness for race/pool/result/dividend/settlemen
 5. Root cause captured from `event-info-service` logs:
    - listener attempts to deserialize Debezium-wrapped records as direct `EventEnvelope`, causing `eventId` null failures and dropping projection updates.
    - remediation tracked in `tasks/119-eventinfo-debezium-envelope-deserialization-fix.md`.
+6. Post-remediation runtime evidence:
+   - `INT-001` happy path passes with event-info projection updates.
+   - `check_eventinfo_projection_freshness` now passes with both `latestRaceUpdatedAt` and `latestPoolSettlementUpdatedAt` populated within SLO threshold.

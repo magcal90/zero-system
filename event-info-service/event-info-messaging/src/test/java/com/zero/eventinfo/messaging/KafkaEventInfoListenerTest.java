@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.eventinfo.application.service.RaceProjectionService;
-import com.zero.eventinfo.application.port.in.command.RaceStatusProjectionCommand;
 import com.zero.eventinfo.domain.model.RacePhase;
 import com.zero.eventinfo.domain.model.RaceView;
 import com.zero.eventinfo.domain.spi.RaceViewRepository;
@@ -51,6 +50,38 @@ class KafkaEventInfoListenerTest {
                     "raceNumber":5,
                     "scheduledStart":"2025-01-15T10:00:00Z",
                     "openedAt":"2025-01-15T09:55:00Z"
+                  }
+                }
+                """;
+
+        listener.consume(message, new ConsumerRecord<>("zero.event.evt.v1", 0, 0L, "k", message));
+
+        RaceView view = repository.findById(raceId).orElseThrow();
+        assertThat(view.raceNumber()).isEqualTo(5);
+        assertThat(view.phase()).isEqualTo(RacePhase.OPEN);
+        assertThat(view.updatedAt()).isEqualTo(Instant.parse("2025-01-15T09:55:00Z"));
+    }
+
+    @Test
+    void consumesDebeziumWrappedEnvelopeAndDispatchesRaceOpenedProjection() {
+        UUID raceId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        String message = """
+                {
+                  "schema":{"type":"struct"},
+                  "payload":{
+                    "eventId":"11111111-1111-1111-1111-111111111111",
+                    "eventType":"race.opened.v1",
+                    "eventVersion":"v1",
+                    "occurredAt":"2025-01-15T09:55:00Z",
+                    "source":"event-service",
+                    "correlationId":"corr-1",
+                    "payload":{
+                      "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                      "meetingId":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                      "raceNumber":5,
+                      "scheduledStart":"2025-01-15T10:00:00Z",
+                      "openedAt":"2025-01-15T09:55:00Z"
+                    }
                   }
                 }
                 """;
@@ -116,6 +147,91 @@ class KafkaEventInfoListenerTest {
     }
 
     @Test
+    void poolActivatedCreatesPoolBindingForSettlementProjection() {
+        UUID raceId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        UUID poolId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+        String raceOpened = """
+                {
+                  "eventId":"11111111-1111-1111-1111-111111111111",
+                  "eventType":"race.opened.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T09:55:00Z",
+                  "source":"event-service",
+                  "correlationId":"corr-1",
+                  "payload":{
+                    "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "meetingId":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                    "raceNumber":5,
+                    "scheduledStart":"2025-01-15T10:00:00Z",
+                    "openedAt":"2025-01-15T09:55:00Z"
+                  }
+                }
+                """;
+        String raceClosed = """
+                {
+                  "eventId":"11111111-1111-1111-1111-111111111112",
+                  "eventType":"race.closed.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T10:10:00Z",
+                  "source":"event-service",
+                  "correlationId":"corr-1",
+                  "payload":{
+                    "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "poolIds":["cccccccc-cccc-cccc-cccc-cccccccccccc"],
+                    "closedAt":"2025-01-15T10:10:00Z",
+                    "closureReason":"RACE_CLOSED"
+                  }
+                }
+                """;
+        String poolActivated = """
+                {
+                  "eventId":"11111111-1111-1111-1111-111111111113",
+                  "eventType":"pool.activated.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T09:56:00Z",
+                  "source":"pool-service",
+                  "correlationId":"corr-1",
+                  "payload":{
+                    "poolId":"cccccccc-cccc-cccc-cccc-cccccccccccc",
+                    "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "poolCode":"WIN",
+                    "activatedAt":"2025-01-15T09:56:00Z"
+                  }
+                }
+                """;
+        String settlementCompleted = """
+                {
+                  "eventId":"22222222-2222-2222-2222-222222222222",
+                  "eventType":"betting.settlement.completed.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T10:10:00Z",
+                  "source":"settlement-service",
+                  "correlationId":"corr-2",
+                  "payload":{
+                    "settlementId":"settlement-1",
+                    "poolId":"cccccccc-cccc-cccc-cccc-cccccccccccc",
+                    "totalPayout":12.34,
+                    "totalBets":10,
+                    "status":"COMPLETED",
+                    "completedAt":"2025-01-15T10:10:00Z",
+                    "currency":"HKD"
+                  }
+                }
+                """;
+
+        listener.consume(raceOpened, new ConsumerRecord<>("zero.event.evt.v1", 0, 0L, "k", raceOpened));
+        listener.consume(poolActivated, new ConsumerRecord<>("zero.pool.evt.v1", 0, 0L, "k", poolActivated));
+        listener.consume(raceClosed, new ConsumerRecord<>("zero.event.evt.v1", 0, 1L, "k", raceClosed));
+        listener.consume(settlementCompleted, new ConsumerRecord<>("zero.settlement.evt.v1", 0, 0L, "k", settlementCompleted));
+
+        RaceView view = repository.findById(raceId).orElseThrow();
+        assertThat(view.pool(poolId)).isNotNull();
+        assertThat(view.pool(poolId).settlementUpdatedAt()).isEqualTo(Instant.parse("2025-01-15T10:10:00Z"));
+        assertThat(view.totalPayoutCents()).isEqualTo(1234L);
+    }
+
+    @Test
     void consumesRaceResultCorrectedAndIgnoresOutOfOrderOlderResult() {
         UUID raceId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
@@ -152,6 +268,22 @@ class KafkaEventInfoListenerTest {
                       {"position":2,"runnerNumber":"2","deadHeat":false}
                     ],
                     "publishedAt":"2025-01-15T10:15:00Z"
+                  }
+                }
+                """;
+        String raceClosed = """
+                {
+                  "eventId":"22222222-2222-2222-2222-222222222223",
+                  "eventType":"race.closed.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T10:10:00Z",
+                  "source":"event-service",
+                  "correlationId":"corr-2",
+                  "payload":{
+                    "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "poolIds":["cccccccc-cccc-cccc-cccc-cccccccccccc"],
+                    "closedAt":"2025-01-15T10:10:00Z",
+                    "closureReason":"RACE_CLOSED"
                   }
                 }
                 """;
@@ -195,17 +327,10 @@ class KafkaEventInfoListenerTest {
                 """;
 
         listener.consume(raceOpened, new ConsumerRecord<>("zero.event.evt.v1", 0, 0L, "k", raceOpened));
-        raceProjectionService.onRaceClosed(new RaceStatusProjectionCommand(
-                raceId,
-                UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
-                5,
-                OffsetDateTime.parse("2025-01-15T10:00:00Z"),
-                null,
-                null,
-                Instant.parse("2025-01-15T10:10:00Z")));
-        listener.consume(raceResultPublished, new ConsumerRecord<>("zero.event.evt.v1", 0, 1L, "k", raceResultPublished));
-        listener.consume(raceResultCorrected, new ConsumerRecord<>("zero.event.evt.v1", 0, 2L, "k", raceResultCorrected));
-        listener.consume(olderRaceResult, new ConsumerRecord<>("zero.event.evt.v1", 0, 3L, "k", olderRaceResult));
+        listener.consume(raceClosed, new ConsumerRecord<>("zero.event.evt.v1", 0, 1L, "k", raceClosed));
+        listener.consume(raceResultPublished, new ConsumerRecord<>("zero.event.evt.v1", 0, 2L, "k", raceResultPublished));
+        listener.consume(raceResultCorrected, new ConsumerRecord<>("zero.event.evt.v1", 0, 3L, "k", raceResultCorrected));
+        listener.consume(olderRaceResult, new ConsumerRecord<>("zero.event.evt.v1", 0, 4L, "k", olderRaceResult));
 
         RaceView view = repository.findById(raceId).orElseThrow();
         assertThat(view.officialOutcome()).contains("3-2");
