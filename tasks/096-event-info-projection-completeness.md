@@ -1,7 +1,7 @@
 # Task 096: Event-Info Projection Completeness
 
 ## Status
-Planned (reconfirmed open on 2026-03-27).
+In progress (runtime wiring gap fixed on 2026-03-27; projection acceptance still open).
 
 ## Goal
 Raise event-info projection completeness for race/pool/result/dividend/settlement visibility in MVP demos.
@@ -19,3 +19,11 @@ Raise event-info projection completeness for race/pool/result/dividend/settlemen
 ## Regression Gate
 - `mvn -pl event-info-service -am test`
 - `./scripts/check_event_pipeline.sh --int001`
+
+## Progress Evidence (2026-03-27)
+1. Added `event_info` database and role provisioning in `docker/postgres/init-multi-db.sql`.
+2. Wired `event-info-service` into `docker-compose.yml` and `scripts/run_int001_happy_path.sh`.
+3. Fixed event-info runtime bootstrap:
+   - JPA repository discovery for `com.zero.eventinfo.dataaccess`.
+   - Common messaging auto-configuration import for envelope/payload validators.
+   - Disabled LDAP health indicator for local container profile assumptions so `/actuator/health` is usable for integration checks.

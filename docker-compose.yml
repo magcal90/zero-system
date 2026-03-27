@@ -299,5 +299,30 @@ services:
     ports:
       - "8089:8080"
 
+  event-info-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_MODULE: event-info-service/event-info-application
+        SERVICE_NAME: event-info-service
+        SERVICE_PORT: 8080
+    environment:
+      - EVENT_INFO_DB_URL=jdbc:postgresql://postgres:5432/event_info
+      - EVENT_INFO_DB_USERNAME=event_info
+      - EVENT_INFO_DB_PASSWORD=event_info
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - ZERO_KAFKA_BOOTSTRAP_SERVERS_0=kafka:9092
+      - MANAGEMENT_DATADOG_METRICS_EXPORT_ENABLED=false
+      - SPRING_PROFILES_ACTIVE=container
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8090:8080"
+
 volumes:
   zero-postgres-data:

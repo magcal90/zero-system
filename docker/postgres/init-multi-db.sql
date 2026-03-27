@@ -26,6 +26,9 @@ BEGIN
    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'orchestrator') THEN
       CREATE ROLE orchestrator LOGIN PASSWORD 'orchestrator';
    END IF;
+   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'event_info') THEN
+      CREATE ROLE event_info LOGIN PASSWORD 'event_info';
+   END IF;
 END
 $$;
 
@@ -37,3 +40,4 @@ CREATE DATABASE wallet_service OWNER wallet_service;
 CREATE DATABASE event_service OWNER event_service;
 CREATE DATABASE notification OWNER notification;
 CREATE DATABASE orchestrator OWNER orchestrator;
+CREATE DATABASE event_info OWNER event_info;

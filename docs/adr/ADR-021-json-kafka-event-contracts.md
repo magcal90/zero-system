@@ -1,6 +1,6 @@
 # ADR-021: JSON Kafka Event Contracts
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-03-13
 
 ## Context
