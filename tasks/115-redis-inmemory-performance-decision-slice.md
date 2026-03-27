@@ -1,7 +1,7 @@
 # Task 115: Redis/In-Memory Performance Decision Slice
 
 ## Status
-Planned.
+Planned (decision note drafted; no Redis runtime implementation yet).
 
 ## Goal
 Resolve deferred scope from Task 017 by producing a concrete go/no-go architecture decision and phased rollout criteria for Redis-backed acceleration.
@@ -30,4 +30,3 @@ Resolve deferred scope from Task 017 by producing a concrete go/no-go architectu
 ## Stop Conditions
 - Proposal changes source-of-truth ownership away from DB/Kafka.
 - No rollback/fallback strategy is defined for cache outage scenarios.
-

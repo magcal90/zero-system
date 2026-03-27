@@ -1,6 +1,6 @@
 # Zero System Artifact Status Map
 
-Updated 2026-03-15 — snapshot refreshed against current code/runtime wiring (Debezium outbox connectors, canonical Kafka topics, and generated architecture maps).
+Updated 2026-03-27 — snapshot refreshed after MVP2.1 hardening/status reconciliation (runtime proofs, readiness gates, and task closeout updates).
 
 ## Legend
 - `GREEN` – documented and aligned with the latest implementation.
@@ -11,28 +11,28 @@ Updated 2026-03-15 — snapshot refreshed against current code/runtime wiring (D
 | Artifact | Primary Owner | Key Sources | Status | Highlights |
 |----------|---------------|-------------|--------|------------|
 | ADRs | SAA | `docs/adr/ADR-index.md` | GREEN | ADR catalog is complete and still aligned with module/runtime structure; ADR-003 remains proposed but referenced by settlement behavior. |
-| Service specs | SDA | `docs/design/services/*.md` | AMBER | `WAGERING-SERVICE.md` and `SETTLEMENT-DESIGN.md` are present; other service design briefs are still missing or partial. |
+| Service specs | SDA | `docs/design/services/*.md` | GREEN | Design-layer briefs now cover wagering, settlement, wallet, pool, event, event-info, notification, and orchestrator services. |
 | Use cases | DEA | `docs/design/domain/usecases/*.md` | GREEN | Core horse-racing MVP use cases remain covered and match implemented place-bet/dividend/settlement flow. |
 | YAML schemas | DSA | `docs/schemas/**`, `docs/schemas/SCHEMAS.md` | AMBER | Schemas exist, and payload validation is type-dispatchable, but full schema-registry enforcement is still not active in consumers. |
 | PlantUML diagrams | SAA / EWA | `docs/design/diagrams/**`, `docs/generated/*.puml` | GREEN | Existing architecture/event diagrams plus generated module/context/container/sequence views now reflect current code paths. |
 | Service implementation | SDA | `wagering-service`, `wallet-service`, `pool-service`, `dividend-service`, `settlement-service`, `event-service` | GREEN | MVP core services have active domain + messaging + outbox flows with Debezium connector manifests in place. |
 | Kafka topics/contracts | EWA | `common/.../KafkaTopics.java`, `docs/contracts/events/**` | AMBER | Most consumers/producers use `KafkaTopics`; notable exception remains pool bet-cancel path (`bet.cancelled`) plus mixed legacy event-type aliases. |
-| CDC Outbox / Debezium | EWA / DOA | `infra/debezium/connectors/manifest.yaml`, `infra/debezium/connectors/*.json` | GREEN | Active local runtime connectors: event, wagering, pool, dividend, settlement, wallet; notification connector is implemented but not active in local compose. |
+| CDC Outbox / Debezium | EWA / DOA | `infra/debezium/connectors/manifest.yaml`, `infra/debezium/connectors/*.json` | GREEN | Active local runtime connectors include event, wagering, pool, dividend, settlement, wallet, and notification in bounded compose proofs. |
 | Domain models | DEA | `common/common-domain`, service domain modules | AMBER | Canonical models are centralized, but service-local duplicates/adapters still exist for some bounded contexts. |
-| Workflow orchestration | EWA | `orchestrator-service/**`, `docs/design/events/flows/**` | AMBER | Roll-bet start listener and workflow publisher exist, but leg-settled event ingestion and full end-to-end trigger wiring remain incomplete. |
+| Workflow orchestration | EWA | `orchestrator-service/**`, `docs/design/events/flows/**` | GREEN | Roll-bet runtime/recovery hardening slices are implemented with readiness-gate evidence; continue monitoring residual event-info completeness separately. |
 
 ## Service Delivery Tracker
 | Service | Domain | Status | Missing | Blockers | Tests | Last Checked |
 |---------|--------|--------|---------|----------|-------|--------------|
-| Wagering Service | Bet, Ticket, Saga | 80% | Stricter schema policy + operational hardening (rate limits, replay guardrails) | None for MVP core path | Unit + integration coverage on place-bet and refund flows | 2026-03-15 |
-| Wallet Service | Ledger, Transactions | 80% | Broader command/API coverage and stronger operational reconciliation dashboards | None for MVP core path | Unit + messaging + integration tests present | 2026-03-15 |
-| Bet Pool Service | Pool, Odds | 75% | Remove remaining literal `bet.cancelled` topic path; projection/perf hardening | Topic normalization for cancellation flow | Domain/application/messaging tests; load benchmark available | 2026-03-15 |
-| Dividend Service | Dividend calc | 70% | Expanded edge-case coverage (corrections/revisions) and operational reports | Depends on finalized correction workflow | Domain + messaging tests; needs more scenario breadth | 2026-03-15 |
-| Settlement Service | Settlement, Wallet payout | 75% | Expanded rectification + reconciliation automation and negative-path coverage | Depends on correction/leg-settled rollout | Domain + messaging + outbox tests | 2026-03-15 |
-| Event Service | Races, Meetings | 75% | Service doc depth + broader lifecycle API hardening | None for MVP core path | Domain/controller + messaging publisher tests | 2026-03-15 |
-| Event Info Service | Projections, Query | 55% | Query/API expansion (GraphQL/SSE) and richer projection ops | Depends on broader event coverage | Messaging + controller tests; limited query surface | 2026-03-15 |
-| Notification Service | Alerts, Channels | 55% | Runtime activation in compose + channel integration hardening | Not active in local MVP compose runtime | Listener/publisher tests exist, channel adapters still light | 2026-03-15 |
-| Workflow Orchestrator | Roll bets, workflows | 45% | Wire real roll-bet producers + leg-settled ingestion; evaluate outbox adoption for publisher | Missing end-to-end event wiring from wagering/settlement | Domain + listener + controller tests | 2026-03-15 |
+| Wagering Service | Bet, Ticket, Saga | 90% | Continued schema-governance hardening and optional API ergonomics | None for MVP core path | Unit + integration coverage on place-bet and refund flows | 2026-03-27 |
+| Wallet Service | Ledger, Transactions | 90% | Additional admin/query APIs and dashboards | None for MVP core path | Unit + messaging + integration tests present | 2026-03-27 |
+| Bet Pool Service | Pool, Odds | 88% | Remaining projection/perf optimization backlog | None blocking MVP2.1 readiness | Domain/application/messaging tests; load benchmark available | 2026-03-27 |
+| Dividend Service | Dividend calc | 86% | Extra correction/revision scenario depth | None blocking MVP2.1 readiness | Domain + messaging tests with runtime proof coverage | 2026-03-27 |
+| Settlement Service | Settlement, Wallet payout | 88% | Extended negative-path and audit query surfaces | None for MVP core path | Domain + messaging + outbox tests | 2026-03-27 |
+| Event Service | Races, Meetings | 88% | Optional lifecycle API depth and runbook polish | None for MVP core path | Domain/controller + messaging publisher tests | 2026-03-27 |
+| Event Info Service | Projections, Query | 70% | Projection completeness and richer query surface (Task 096) | Event-info completeness remains open | Messaging + controller tests; runtime checks in place | 2026-03-27 |
+| Notification Service | Alerts, Channels | 80% | Channel integration hardening and retry policy tuning | No runtime-activation blocker | Listener/publisher tests + runtime proof script | 2026-03-27 |
+| Workflow Orchestrator | Roll bets, workflows | 84% | Additional observability and policy drift guard refinements | No core-path blocker | Domain + listener + controller tests + runtime/recovery proofs | 2026-03-27 |
 
 Update tracker rows whenever a service crosses a milestone so the snapshot stays trustworthy.
 
@@ -42,9 +42,9 @@ Update tracker rows whenever a service crosses a milestone so the snapshot stays
 - `docs/adr/ADR-index.md` lists ADR-000 through ADR-017 plus ADR-004b; ADR-003 remains "Proposed" but matches the implemented settlement math.
 - Action: keep ADR-003 in review queue and add entries when proto/schema governance decisions solidify.
 
-### Service Specs — AMBER (Owner: SDA)
-- Only `docs/design/services/WAGERING-SERVICE.md` and `docs/design/services/SETTLEMENT-DESIGN.md` exist; wallet, pool, event, event-info, notification, orchestrator, and sale terminal lack matching briefs even though code exists (`wallet-service`, `pool-service`, etc.).
-- Action: author the missing service specs using the wagering template before expanding APIs.
+### Service Specs — GREEN (Owner: SDA)
+- `docs/design/services/` now includes design-layer briefs for wallet, pool, event, event-info, notification, and orchestrator in addition to wagering and settlement.
+- Action: keep these briefs synchronized with OpenAPI/event contract changes in the same PR.
 
 ### Use Cases — GREEN (Owner: DEA)
 - `docs/design/domain/usecases/` contains UC-001…UC-008, pool lifecycle, and new settlement/event-info use cases; they align with the PlaceBet → Dividend path.

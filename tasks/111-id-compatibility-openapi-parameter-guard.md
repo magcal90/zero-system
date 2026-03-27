@@ -1,7 +1,7 @@
 # Task 111: ID Compatibility Guard for OpenAPI Parameters
 
 ## Status
-Planned.
+Completed on 2026-03-27.
 
 ## Goal
 Close the ID-compatibility governance blind spot by detecting UUID constraints on opaque ID fields in OpenAPI parameter definitions.
@@ -28,4 +28,3 @@ Close the ID-compatibility governance blind spot by detecting UUID constraints o
 ## Stop Conditions
 - Checker creates false positives for intentionally UUID-only boundaries.
 - No deterministic rule can distinguish opaque vs strict UUID fields.
-

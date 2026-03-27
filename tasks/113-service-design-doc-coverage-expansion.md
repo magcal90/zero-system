@@ -1,7 +1,7 @@
 # Task 113: Service Design Doc Coverage Expansion
 
 ## Status
-Planned.
+Completed on 2026-03-27.
 
 ## Goal
 Fill missing service design briefs so documentation ownership in `AGENTS.md` is reflected in `docs/design/services/`.
@@ -30,4 +30,3 @@ Fill missing service design briefs so documentation ownership in `AGENTS.md` is 
 ## Stop Conditions
 - Service behavior cannot be documented without unresolved architecture decisions.
 - New docs duplicate contradictory statements from ADRs/contracts.
-

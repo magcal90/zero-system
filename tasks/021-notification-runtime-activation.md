@@ -1,7 +1,7 @@
 # Task 021: MVP 2.0 WS-3 Notification Runtime Activation
 
 ## Status
-In Progress.
+Completed on 2026-03-27.
 
 ## Goal
 Activate notification flow in compose runtime and prove event-driven notification dispatch for at least one meaningful user/admin scenario.
@@ -31,7 +31,7 @@ Activate notification flow in compose runtime and prove event-driven notificatio
 - `./scripts/run_notification_runtime_proof.sh`
 
 Verification note:
-- Runtime proof execution is currently blocked in this environment because Docker daemon socket is unavailable (`FileNotFoundError` from `docker-compose` while fetching server API version).
+- Runtime proof was executed successfully on 2026-03-27 using `./scripts/run_notification_runtime_proof.sh` with compose runtime access, producing `/tmp/notif-proof-result.json`.
 
 ## Stop Conditions
 - Service runs but does not consume configured topics.

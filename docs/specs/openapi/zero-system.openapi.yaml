@@ -357,7 +357,6 @@ paths:
         required: true
         schema:
           type: string
-          format: uuid
       responses:
         '200':
           description: Workflow details
@@ -376,7 +375,6 @@ paths:
         required: true
         schema:
           type: string
-          format: uuid
       requestBody:
         required: true
         content:
@@ -402,7 +400,6 @@ paths:
         required: true
         schema:
           type: string
-          format: uuid
       requestBody:
         required: true
         content:

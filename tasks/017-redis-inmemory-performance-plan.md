@@ -1,7 +1,7 @@
 # Task 017: Redis / In-Memory Performance Plan
 
 ## Status
-Planned (deferred from current MVP scope; reconfirmed on 2026-03-27).
+Planned (deferred from current MVP scope; no runtime Redis implementation yet).
 
 ## Goal
 Define a safe, bounded plan to introduce Redis-backed in-memory acceleration for hot read paths and transient computation without changing source-of-truth ownership.

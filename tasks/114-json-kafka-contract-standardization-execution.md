@@ -30,4 +30,3 @@ Close the remaining execution gap from Task 011 and lock JSON-first Kafka contra
 ## Stop Conditions
 - Runtime still depends on protobuf-first Kafka assumptions not yet isolated.
 - Governance wording remains ambiguous after updates.
-
