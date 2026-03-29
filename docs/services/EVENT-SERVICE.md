@@ -1,29 +1,28 @@
-
 # EVENT-SERVICE.md
 
 > Zero Project · **System of Record for Meetings, Races, Runners & Pools** · Clean/Hexagonal · DDD · Kafka · CQRS
 
 ## 1) Purpose & Scope
-The **Event Service** is the authoritative source for **race meetings, races, runners, and pool lifecycle**.  
+The **Event Service** is the authoritative source for **race meetings, races, runners, and pool lifecycle**.
 It publishes lifecycle events consumed by Wagering, Pool, Settlement, Sale Terminal, and Event Info services.
 
 ## 2) Architecture
-- **Hexagonal**: domain (Meeting, Race, Runner, PoolRef, LifecyclePolicy), application (OpenRace, CloseRace, ScratchRunner, PublishResult), adapters (REST admin, Kafka).  
-- **DDD Aggregates**: `Meeting`, `Race` (owns `PoolRef` & `Runner` refs).  
-- **CQRS**: writes via admin commands (HTTP/Kafka) → publishes lifecycle events; read endpoints for operator consoles.  
+- **Hexagonal**: domain (Meeting, Race, Runner, PoolRef, LifecyclePolicy), application (OpenRace, CloseRace, ScratchRunner, PublishResult), adapters (REST admin, Kafka).
+- **DDD Aggregates**: `Meeting`, `Race` (owns `PoolRef` & `Runner` refs).
+- **CQRS**: writes via admin commands (HTTP/Kafka) → publishes lifecycle events; read endpoints for operator consoles.
 - **Clocks**: stores `localStartTime` and `operatorStartTime` (design §62).
 
 ## 3) Responsibilities
-- Create/manage meetings, races, and pools; maintain statuses.  
-- Enforce lifecycle transitions and **close/off** times.  
-- Persist official **race results** and publish them.  
+- Create/manage meetings, races, and pools; maintain statuses.
+- Enforce lifecycle transitions and **close/off** times.
+- Persist official **race results** and publish them.
 - Record **scratches** and **abandonments**; cascade to pools.
 
 ## 4) Data Model (write-side)
-- `meeting` (id, venue, date, timezone)  
-- `race` (id, meetingId, number, name, localStartTime, operatorStartTime, status)  
-- `runner` (id, raceId, number, name, scratched, scratchReason)  
-- `pool_ref` (id, raceId, product, status, openAt, closeAt)  
+- `meeting` (id, venue, date, timezone)
+- `race` (id, meetingId, number, name, localStartTime, operatorStartTime, status)
+- `runner` (id, raceId, number, name, scratched, scratchReason)
+- `pool_ref` (id, raceId, product, status, openAt, closeAt)
 - `result` (raceId, placingsJson, deadHeatFlags, declaredAt, correctedOf)
 
 ## 5) Topics & Contracts
@@ -40,12 +39,12 @@ It publishes lifecycle events consumed by Wagering, Pool, Settlement, Sale Termi
 - Current active endpoints are under `/api/v1/races` and `/api/v1/races/{raceId}/*`.
 
 ## 7) Validation & Policies
-- Enforce legal **open/close** windows; prevent reopen after **JUMPED/CLOSED** unless correction path.  
-- Scratches before/after close follow the published product rules: single-leg products refund, while multi-leg products substitute or roll forward at settlement time as applicable.  
+- Enforce legal **open/close** windows; prevent reopen after **JUMPED/CLOSED** unless correction path.
+- Scratches before/after close follow the published product rules: single-leg products refund, while multi-leg products substitute or roll forward at settlement time as applicable.
 - Result corrections create a new internal `result` version; `race-result-corrected` is an active canonical contract in `docs/contracts/events/event-catalog.yaml`.
 
 ## 8) Persistence & Outbox
-- Transactional outbox for event publication.  
+- Transactional outbox for event publication.
 - Idempotent admin commands via `clientRequestId` where applicable.
 
 ## 9) Configuration
@@ -60,25 +59,25 @@ event:
 ```
 
 ## 10) Security
-- Operator JWT roles for admin actions; mTLS for service-to-service; Kafka ACLs.  
+- Operator JWT roles for admin actions; mTLS for service-to-service; Kafka ACLs.
 - Audit trail of all lifecycle transitions with actor and reason.
 
 ## 11) Observability
-- Metrics: races opened/closed on time, correction counts, scratch frequencies.  
-- Tracing: correlate operator actions to downstream consumer lag.  
+- Metrics: races opened/closed on time, correction counts, scratch frequencies.
+- Tracing: correlate operator actions to downstream consumer lag.
 - Logs: structured JSON tagged with meetingId/raceId.
 
 ## 12) Testing Strategy
-- Unit: lifecycle transitions, off-time enforcement, result correction.  
-- Contract: event payload compatibility.  
+- Unit: lifecycle transitions, off-time enforcement, result correction.
+- Contract: event payload compatibility.
 - Integration: downstream replay with Wagering/Pool/Settlement sims.
 
 ## 13) Failure & Compensation
-- If publish fails → Outbox retry/backoff; manual replay tool.  
+- If publish fails → Outbox retry/backoff; manual replay tool.
 - If invalid correction → reject with reason; maintain immutable previous result.
 
 ## 14) Open Questions
-- External calendar/data feed adapters (FTP/S3/SOAP/REST).  
+- External calendar/data feed adapters (FTP/S3/SOAP/REST).
 - Multi-operator synchronization and conflict resolution.
 
 **References**: ADR §73, §80–§88; SYSTEM-DESIGN.md.

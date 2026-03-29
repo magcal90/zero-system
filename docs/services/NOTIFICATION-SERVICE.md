@@ -1,4 +1,3 @@
-
 # Notification Service — Service-Level Design
 
 **Purpose:** Deliver user-facing notifications for a limited set of implemented event flows today, with the long-term design targeting broader ticket, refund, payout, and race-status messaging across Email, SMS, WebPush, and WebSocket/Web Publisher channels.

@@ -2,7 +2,7 @@
 
 ## 1. Overview
 This document describes how betting, event, and settlement–related events
-propagate through the Zero Project system.  
+propagate through the Zero Project system.
 It complements the diagrams:
 - `settlement-sequence.puml`
 - `settlement-data-lifecycle.puml`

@@ -70,4 +70,4 @@
 
 ### Notes
 
-* These Settlement Rules are a **plain-English extraction**. For **bet-type-specific** settlement (e.g., the exact Dead Heat math for Place Forecast, or insufficient finisher handling for Forecast/Quadro/Trio/Quartet), **refer to the Appendix to the Game Rules – Bet Types**. 
+* These Settlement Rules are a **plain-English extraction**. For **bet-type-specific** settlement (e.g., the exact Dead Heat math for Place Forecast, or insufficient finisher handling for Forecast/Quadro/Trio/Quartet), **refer to the Appendix to the Game Rules – Bet Types**.

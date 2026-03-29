@@ -1,25 +1,21 @@
 package com.zero.tests.contract;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.zero.platform.test.contract.ContractFixtureLoader;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 final class ContractTestSupport {
 
     private static final Pattern MODULE_TAG = Pattern.compile("<module>([^<]+)</module>");
 
-    private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
+    private final ContractFixtureLoader fixtureLoader = new ContractFixtureLoader();
     private final Path repoRoot = Path.of("..", "..").toAbsolutePath().normalize();
 
     Path repoRoot() {
@@ -39,27 +35,16 @@ final class ContractTestSupport {
     }
 
     Map<String, Object> loadYaml(Path path) throws IOException {
-        return yamlMapper.readValue(path.toFile(), new TypeReference<>() {
-        });
+        return fixtureLoader.loadYaml(path);
     }
 
     @SuppressWarnings("unchecked")
     List<Map<String, Object>> loadCatalogContracts() throws IOException {
-        Map<String, Object> catalog = loadYaml(eventCatalogPath());
-        return (List<Map<String, Object>>) catalog.get("contracts");
+        return fixtureLoader.loadCatalogContracts(eventCatalogPath());
     }
 
     Set<Path> catalogContractPaths() throws IOException {
-        Path catalogDir = eventCatalogPath().getParent();
-        Set<Path> paths = new LinkedHashSet<>();
-        for (Map<String, Object> contract : loadCatalogContracts()) {
-            Object contractFile = contract.get("contractFile");
-            if (contractFile == null) {
-                continue;
-            }
-            paths.add(catalogDir.resolve(String.valueOf(contractFile)).normalize());
-        }
-        return paths;
+        return fixtureLoader.catalogContractPaths(eventCatalogPath());
     }
 
     List<String> rootModules() throws IOException {

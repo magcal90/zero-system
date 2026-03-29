@@ -1,4 +1,3 @@
-
 # Wallet Service — Service-Level Design
 
 **Context:** Account-based betting requires an immutable ledger with strong consistency at the wallet level and resilient event-driven integration with Wagering, Settlement, and Notification. This document defines contracts, topics, schemas, delivery guarantees, retries, and operational SLOs.
@@ -33,7 +32,7 @@
 **Kafka Contract Source** — see `docs/contracts/events/event-catalog.yaml` and the governed JSON envelope rules in `docs/contracts/events/EVENT-GOVERNANCE.md`.
 
 ## Delivery Guarantees
-- **At-least-once** consumption with **idempotent command handling** (exactly-once semantics per wallet via `IdempotencyKey`).  
+- **At-least-once** consumption with **idempotent command handling** (exactly-once semantics per wallet via `IdempotencyKey`).
 - **Outbox Pattern** for publishing events: DB transaction inserts outbox row with the new Transaction; an outbox relay publishes to Kafka with the **same idempotency key**.
 - **Idempotency rule:** `(walletId, idempotencyKey)` is unique. Duplicate commands are no-ops.
 

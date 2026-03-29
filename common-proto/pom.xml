@@ -14,10 +14,9 @@
     <packaging>jar</packaging>
 
     <properties>
-        <protobuf.version>4.28.2</protobuf.version>
-        <grpc.version>1.61.0</grpc.version>
         <protobuf-plugin.version>0.6.1</protobuf-plugin.version>
         <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
+        <proto-google-common-protos.version>2.41.0</proto-google-common-protos.version>
     </properties>
 
     <dependencies>
@@ -30,7 +29,7 @@
         <dependency>
             <groupId>com.google.api.grpc</groupId>
             <artifactId>proto-google-common-protos</artifactId>
-            <version>2.41.0</version>
+            <version>${proto-google-common-protos.version}</version>
         </dependency>
 
         <!-- Optional: If using gRPC -->
@@ -87,7 +86,7 @@
                                 <artifactItem>
                                     <groupId>com.google.api.grpc</groupId>
                                     <artifactId>proto-google-common-protos</artifactId>
-                                    <version>2.41.0</version>
+                                    <version>${proto-google-common-protos.version}</version>
                                     <type>jar</type>
                                     <overWrite>false</overWrite>
                                     <outputDirectory>${project.build.directory}/protoc-dependencies</outputDirectory>
@@ -108,9 +107,9 @@
                     <protoSourceRoot>${project.basedir}/src/main/proto</protoSourceRoot>
                     <outputDirectory>${project.build.directory}/generated-sources/protobuf/java</outputDirectory>
                     <clearOutputDirectory>false</clearOutputDirectory>
-                    <protocArtifact>com.google.protobuf:protoc:${protobuf.version}:exe:linux-x86_64</protocArtifact>
+                    <protocArtifact>com.google.protobuf:protoc:${protobuf.version}:exe:${os.detected.classifier}</protocArtifact>
                     <pluginId>grpc-java</pluginId>
-                    <pluginArtifact>io.grpc:protoc-gen-grpc-java:${grpc.version}:exe:linux-x86_64</pluginArtifact>
+                    <pluginArtifact>io.grpc:protoc-gen-grpc-java:${grpc.version}:exe:${os.detected.classifier}</pluginArtifact>
                 </configuration>
                 <executions>
                     <execution>

@@ -14,6 +14,7 @@
 
     <modules>
         <module>pool-application</module>
+        <module>pool-boot</module>
         <module>pool-domain</module>
         <module>pool-dataaccess</module>
         <module>pool-messaging</module>

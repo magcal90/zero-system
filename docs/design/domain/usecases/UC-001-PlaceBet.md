@@ -20,22 +20,22 @@ This use case describes how a bettor submits a **bet slip** (one request contain
 ---
 
 ## Main Flow
-1. **Submit Bet Slip**  
+1. **Submit Bet Slip**
    Bettor submits a JSON payload that conforms to `BetSlip` in [`betTicket.yaml`](../../../schemas/bets/betTicket.yaml). The slip is a stack of bet entries, each containing selections, stakes, and channel metadata.
 
-2. **Initial Ticket Record**  
+2. **Initial Ticket Record**
    Wagering Service creates a provisional ticket with status `PENDING`, generates `ticketId`, and records the channel, account, and submitted timestamp.
 
-3. **Validate Bets**  
+3. **Validate Bets**
    For each bet entry on the slip:
    - Decode selection masks (`betSelection.yaml`) using the supplied `selectionFormat`.
    - Check pool state, minimum/maximum stakes, and quick-pick or banker rules (per `BET-RULES.md`).
    - If validation fails, mark the bet `REJECTED` and record `statusReason`.
 
-4. **Reserve / Debit Funds**  
+4. **Reserve / Debit Funds**
  For accepted bets, total stake is calculated (`betUnit × baseStake × combinationsCount`). Online channels request a wallet debit; retail channels simply reserve cash at the terminal.
 
-5. **Persist Ticket Outcome**  
+5. **Persist Ticket Outcome**
    Once all bets are processed:
    - Update ticket status: `ACCEPTED` (all bets), `PARTIALLY_ACCEPTED` (mix), or `REJECTED` (none accepted).
    - Store counts of accepted/rejected bets and embed the original slip for auditing.
@@ -43,10 +43,10 @@ This use case describes how a bettor submits a **bet slip** (one request contain
 
    For roll bets (`betType = ROLL_WIN`), the roll-bet saga records additional leg metadata so subsequent legs can be reinvested automatically (see the `roll-bet-reinvestment` sequence diagram).
 
-6. **Issue Ticket Response**  
+6. **Issue Ticket Response**
    Return the ticket structure (`BetTicket`) to the bettor. The `ticketId`, `requestId`, and `correlationId` are echoed so they can be used for tracking across wallet, pool, and settlement logs. The ticket lists each bet with its final status, lifecycle timestamps, and the ticket-level metadata needed for settlement and auditing.
 
-7. **Downstream Notifications**  
+7. **Downstream Notifications**
    Publish `bet.accepted` / `bet.rejected` events per bet to inform pool updates, wallet settlement, and logging services (see `EVENT-SCHEMA.md`).
 
 ---

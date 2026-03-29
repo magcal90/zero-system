@@ -14,6 +14,7 @@
 
     <modules>
         <module>event-application</module>
+        <module>event-boot</module>
         <module>event-domain</module>
         <module>event-dataaccess</module>
         <module>event-messaging</module>

@@ -1,6 +1,6 @@
 # Pool Registration Benchmark
 
-This module provides a lightweight JMH harness for stressing the pool-registration path.  
+This module provides a lightweight JMH harness for stressing the pool-registration path.
 It wires the `PoolRegistrationCoordinator` with in-memory adapters so we can measure how many bet registrations per second can be ingested without Kafka or the database.
 
 ## Running

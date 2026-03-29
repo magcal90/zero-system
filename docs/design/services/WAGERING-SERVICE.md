@@ -1,4 +1,3 @@
-
 # WAGERING-SERVICE.md
 
 > Zero Project · Clean/Hexagonal Architecture · DDD · Kafka · Saga · Outbox · CQRS
@@ -102,7 +101,7 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
 - `wagering.wallet-refund-requested.v1` (compensation)
 - `wagering.multileg-bet-forwarded.v1`
 
-**TicketIssued v1 (payload)**  
+**TicketIssued v1 (payload)**
 (Only accepted bets included; contains stable, immutable ticket contract.)
 ```json
 {

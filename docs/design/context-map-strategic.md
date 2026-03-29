@@ -2,7 +2,7 @@
 
 This document provides a **strategic view** of the Zero Project’s bounded contexts, their **upstream/downstream relationships**, and **integration patterns** (Customer–Supplier, Conformist, Anticorruption Layer, Shared Kernel).
 
-It complements the visual diagram in  
+It complements the visual diagram in
 [`context-map-strategic.puml`](./context-map-strategic.puml).
 
 ---
@@ -25,7 +25,7 @@ Kafka-based **Event-Driven Services** form the asynchronous backbone, connecting
 ## ⚙️ Bounded Contexts and Relationships
 
 ### **1. Event Bounded Context**
-**Services:** `Event Service`, `Event Info Service`  
+**Services:** `Event Service`, `Event Info Service`
 **Role:** *System of Record* for races, meetings, horses, and pools.
 
 - **Upstream** context for almost every domain.
@@ -36,7 +36,7 @@ Kafka-based **Event-Driven Services** form the asynchronous backbone, connecting
 ---
 
 ### **2. Wagering Bounded Context**
-**Services:** `Sale Terminal Service`, `Retail Wagering Service`, `Online Wagering Service`  
+**Services:** `Sale Terminal Service`, `Retail Wagering Service`, `Online Wagering Service`
 **Role:** *Bet intake and orchestration*.
 
 - Validates pools and races against `Event`.
@@ -51,7 +51,7 @@ Kafka-based **Event-Driven Services** form the asynchronous backbone, connecting
 ---
 
 ### **3. Pool Bounded Context**
-**Service:** `Bet Pool Service`  
+**Service:** `Bet Pool Service`
 **Role:** *Aggregates bets and computes pool totals/odds.*
 
 - Receives bets from Wagering.
@@ -64,7 +64,7 @@ Kafka-based **Event-Driven Services** form the asynchronous backbone, connecting
 ---
 
 ### **4. Settlement Bounded Context**
-**Service:** `Settlement Service`  
+**Service:** `Settlement Service`
 **Role:** *Dividends computation and payout settlement.*
 
 - Consumes race results from Event and pool totals from Pool.
@@ -80,7 +80,7 @@ Kafka-based **Event-Driven Services** form the asynchronous backbone, connecting
 ---
 
 ### **5. Account & Wallet Bounded Context**
-**Services:** `Account Sale Service`, `Wallet Service`  
+**Services:** `Account Sale Service`, `Wallet Service`
 **Role:** *Account management and financial ledger.*
 
 - Provides wallet debit/credit and immutable transaction history.

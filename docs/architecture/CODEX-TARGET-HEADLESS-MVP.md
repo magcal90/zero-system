@@ -3,7 +3,7 @@
 ## Purpose
 This document defines the **target state** that Codex should work toward for the current phase of the Zero Project.
 
-It is not only a demo description.  
+It is not only a demo description.
 It is the **implementation goal** for the current coding phase.
 
 The goal is to deliver a **headless core betting platform MVP** that proves the transactional backbone, event-driven reliability, settlement behavior, and observability of the system before customer-facing and operator-facing UIs are built.
@@ -404,10 +404,10 @@ Codex should treat this document as the **current-phase target definition**.
 
 When choosing what to implement next, prefer work that moves the system closer to:
 
-1. reliable end-to-end betting flow  
-2. consistent failure compensation  
-3. correct settlement behavior  
-4. trustworthy event delivery  
-5. effective troubleshooting and observability  
+1. reliable end-to-end betting flow
+2. consistent failure compensation
+3. correct settlement behavior
+4. trustworthy event delivery
+5. effective troubleshooting and observability
 
 If a task does not materially improve one of those five areas, it is probably not part of the current MVP target.

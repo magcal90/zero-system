@@ -1,0 +1,31 @@
+Spring Boot 4 Migration Baseline - SB4-001
+Date: 2026-03-28
+Timezone: Asia/Singapore
+Workspace: /home/magcyh/projects/zero-system
+
+Purpose:
+Capture baseline unit architecture test health before SB4 migration changes.
+
+Primary SB4-001 command executed:
+mvn -q -pl tests/unit-tests -am test
+
+Result:
+PASS (exit code 0)
+
+Observed output (key line):
+INFO com.tngtech.archunit.core.PluginLoader -- Detected Java version 21.0.8
+
+Pre-existing failures/issues observed:
+none for the SB4-001 command
+
+Issues caused by SB4-001 work:
+none
+
+Additional diagnostic commands run during architecture baseline assessment:
+- mvn -pl tests/unit-tests -am -Dtest='com.zero.tests.unit.architecture.*' test
+  Result: FAIL (reactor modules without matching tests, not a product defect)
+- mvn -pl tests/unit-tests -Dtest='com.zero.tests.unit.architecture.*' test
+  Result: FAIL (missing local com.zero snapshot dependencies without -am)
+
+Interpretation of additional diagnostic failures:
+These are command-shape/environment constraints from targeted invocation, not regressions introduced by SB4-001.

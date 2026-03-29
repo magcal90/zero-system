@@ -1,12 +1,12 @@
 # SECURITY.md
-> **Zero Project – Security Architecture and Controls**  
+> **Zero Project – Security Architecture and Controls**
 > Comprehensive overview of authentication, authorization, data protection, auditing, and operational security for all Zero Project services.
 
 ---
 
 ## 1) Purpose
 
-This document establishes the **security principles**, **mechanisms**, and **operational practices** for the Zero Project betting system.  
+This document establishes the **security principles**, **mechanisms**, and **operational practices** for the Zero Project betting system.
 It aligns with:
 - **Clean Architecture / DDD** boundaries
 - **ISO 27001**, **OWASP ASVS**, and **PCI DSS** standards
@@ -183,10 +183,10 @@ It aligns with:
 
 ## 15) Summary
 
-✅ All services secured with **mutual TLS, JWT, and Vault-managed secrets**.  
-✅ **Immutable ledgers** (Wallet & Settlement) guarantee non-repudiation.  
-✅ **Kafka events signed and idempotent** for traceability.  
-✅ **Defense-in-depth** applied across application, infrastructure, and CI/CD.  
+✅ All services secured with **mutual TLS, JWT, and Vault-managed secrets**.
+✅ **Immutable ledgers** (Wallet & Settlement) guarantee non-repudiation.
+✅ **Kafka events signed and idempotent** for traceability.
+✅ **Defense-in-depth** applied across application, infrastructure, and CI/CD.
 ✅ **Security testing integrated** into every development and deployment stage.
 
 ---

@@ -17,5 +17,6 @@
         <module>wagering-domain</module>
         <module>wagering-dataaccess</module>
         <module>wagering-messaging</module>
+        <module>wagering-boot</module>
     </modules>
 </project>

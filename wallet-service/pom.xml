@@ -14,6 +14,7 @@
 
     <modules>
         <module>wallet-application</module>
+        <module>wallet-boot</module>
         <module>wallet-domain</module>
         <module>wallet-dataaccess</module>
         <module>wallet-messaging</module>

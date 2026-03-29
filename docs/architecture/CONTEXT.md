@@ -1,8 +1,8 @@
 # System Context – Horse Race Betting (Zero Project)
 
 ## 1. Overview
-This system is a **modernized horse racing betting platform** designed for Singapore Pools–style wagering.  
-It enables customers to place bets on horse races, manages wagering pools, computes odds, and settles payouts.  
+This system is a **modernized horse racing betting platform** designed for Singapore Pools–style wagering.
+It enables customers to place bets on horse races, manages wagering pools, computes odds, and settles payouts.
 The system follows **Clean/Hexagonal Architecture** and **Domain-Driven Design (DDD)** principles, and is deployed as a set of independent microservices.
 
 At its core, the system supports **totalisator betting**, where all bets of a given type are placed into a pool and winnings are distributed among successful bets, after deduction of taxes and commissions.

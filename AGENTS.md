@@ -133,6 +133,9 @@ Before claiming completion:
 - Run architecture tests.
 - Run contract/event governance checks.
 - Use repo scripts when available.
+- For Markdown hygiene regressions, run:
+  - `git ls-files '*.md' | xargs scripts/trim_md_trailing_ws.sh --check`
+  - `python3 scripts/lint_docs.py`
 
 ### Subagent Usage Guidance
 
@@ -163,3 +166,37 @@ For Codex multi-agent execution, these conceptual roles may be grouped into a sm
 These subagents are execution-oriented and may consolidate responsibilities from multiple conceptual roles above.
 
 Skills under `.agents/skills/` provide repeatable workflows and checklists that subagents may use.
+
+
+## Spring Boot 4 Blueprint
+
+Canonical reference:
+- `docs/architecture/platform/ZERO-SPRING-BOOT-4-BLUEPRINT.md`
+- Transitional taxonomy reference:
+  - `docs/architecture/platform/COMMON-TAXONOMY-ALIGNMENT.md`
+
+For any task involving Spring Boot 4 migration, platform modules, starter modules, service boot modules, dependency alignment, observability, configuration conventions, HTTP client standardization, or runtime wiring:
+
+1. Read the blueprint first.
+2. If multiple modules are affected, create or update:
+    - `docs/plans/SPRING-BOOT-4-MIGRATION-PLAN.md`
+3. Break work into small, reviewable slices.
+4. Implement one approved slice at a time unless explicitly instructed otherwise.
+5. After each slice, update the migration plan with changes, risks, verification results, and next steps.
+
+Constraints:
+- Preserve Clean/Hexagonal/DDD boundaries.
+- Keep domain modules framework-light.
+- Do not move business rules into controllers or adapters.
+- Prefer shared platform modules/starters over duplicated configuration.
+- Keep API, messaging, persistence, and domain models separated.
+
+Planning deliverables:
+- affected modules/services
+- slice plan with dependencies, acceptance criteria, and verification commands
+- recommended first slice
+
+Implementation deliverables:
+- minimal scoped changes
+- updated migration plan
+- summary of touched modules, verification run, and remaining work

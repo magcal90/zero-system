@@ -2,7 +2,7 @@
 ...
 # Cloud-Native Architecture
 
-This document describes the **cloud-native aspects** of the Zero Project Horse Racing System.  
+This document describes the **cloud-native aspects** of the Zero Project Horse Racing System.
 It explains how the system is designed for scalability, resilience, and operability in a cloud environment.
 
 ---
@@ -77,4 +77,4 @@ It explains how the system is designed for scalability, resilience, and operabil
 ## 9. References
 - [ARCHITECTURE.md](ARCHITECTURE.md) – high-level architecture.
 - [TEST-STRATEGY.md](TEST-STRATEGY.md) – testing in cloud environments.
-- [event-schema.md](../architecture/event-schema.md) – event payloads.  
+- [event-schema.md](../architecture/event-schema.md) – event payloads.

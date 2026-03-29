@@ -23,28 +23,28 @@ This use case describes how the system manages the cancellation or abandonment o
 ---
 
 ## Main Flow
-1. **Trigger Cancellation**  
+1. **Trigger Cancellation**
    Operator issues a cancellation or system imports `RaceCancelled` feed event.
 
-2. **Update Race Status**  
+2. **Update Race Status**
    Event Service updates race status to `CANCELLED`, records reason code, and persists timestamp.
 
-3. **Publish RaceCancelled Event**  
+3. **Publish RaceCancelled Event**
    Event Service emits `event.race.cancelled` containing raceId, meetingId, and reason.
 
-4. **Downstream Reaction – Bet Pool Service**  
+4. **Downstream Reaction – Bet Pool Service**
    Bet Pool Service consumes the event and marks all pools for the race as `VOID`, emitting `pool.voided` per pool.
 
-5. **Downstream Reaction – Wagering Service**  
+5. **Downstream Reaction – Wagering Service**
    Wagering Service updates related bets to `REFUND_PENDING` and emits `wallet.refund.requested` events.
 
-6. **Downstream Reaction – Wallet Service**  
+6. **Downstream Reaction – Wallet Service**
    Wallet Service processes refunds and publishes `wallet.refund.completed` for audit.
 
-7. **Downstream Reaction – Event Info Service**  
+7. **Downstream Reaction – Event Info Service**
    Updates displays to show `CANCELLED` and removes race from active listings.
 
-8. **Audit Logging**  
+8. **Audit Logging**
    Each service logs immutable records of cancellation for regulatory review.
 
 ---

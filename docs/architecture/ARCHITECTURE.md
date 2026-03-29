@@ -2,7 +2,7 @@
 ...
 # System Architecture
 
-This document describes the **high-level architecture** of the Zero Project Horse Racing System.  
+This document describes the **high-level architecture** of the Zero Project Horse Racing System.
 It explains the system’s structure, guiding principles, and microservice boundaries.
 
 ---

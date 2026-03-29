@@ -21,25 +21,25 @@ This use case describes how the **Settlement Service** performs the final payout
 ---
 
 ## Main Flow
-1. **Trigger Payout Settlement**  
+1. **Trigger Payout Settlement**
    Settlement Service triggers the payout phase after verifying that all pool settlements are complete.
 
-2. **Issue Wallet Credit Requests**  
+2. **Issue Wallet Credit Requests**
    For all online bets with `WIN` outcome, publish `wallet.credit.requested` events.
 
-3. **Retail Ticket Validation**  
+3. **Retail Ticket Validation**
    Retail terminals scan ticket IDs and validate payout eligibility via Settlement Service APIs.
 
-4. **Wallet Credit Completion**  
+4. **Wallet Credit Completion**
    Wallet Service processes each credit and responds with `wallet.credit.completed` events, which are consumed by Settlement Service for tracking.
 
-5. **Race-Level Completion Check**  
+5. **Race-Level Completion Check**
    Once all wallet credits and retail payouts are confirmed, Settlement Service marks race as `SETTLED`.
 
-6. **Publish Settlement Completed Event**  
+6. **Publish Settlement Completed Event**
    Settlement Service publishes `settlement.completed` summarizing total payouts, refunds, commission deductions, and carry-forwards.
 
-7. **Event Info Update**  
+7. **Event Info Update**
    Event Info Service updates all displays to show final dividends and race closed as fully settled.
 
 ---

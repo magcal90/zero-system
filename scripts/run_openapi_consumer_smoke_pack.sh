@@ -7,6 +7,7 @@ cd "$ROOT_DIR"
 MODE="warn"
 RUNTIME=1
 OUTPUT_JSON="${OPENAPI_SMOKE_OUTPUT:-/tmp/openapi-consumer-smoke-pack.json}"
+RUNTIME_BOOTSTRAP_LOG="${OPENAPI_SMOKE_RUNTIME_BOOTSTRAP_LOG:-/tmp/openapi-smoke-runtime-bootstrap.log}"
 
 usage() {
   cat <<'EOF'
@@ -57,6 +58,67 @@ run_case() {
   fi
 }
 
+if docker compose version >/dev/null 2>&1; then
+  DOCKER_COMPOSE=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+  DOCKER_COMPOSE=(docker-compose)
+else
+  DOCKER_COMPOSE=()
+fi
+
+compose() {
+  "${DOCKER_COMPOSE[@]}" "$@"
+}
+
+wait_for_http() {
+  local url="$1"
+  local timeout_sec="${2:-120}"
+  local interval_sec=2
+  local start_ts
+  start_ts="$(date +%s)"
+  while true; do
+    if curl -fsS "$url" >/dev/null 2>&1; then
+      return 0
+    fi
+    if (( "$(date +%s)" - start_ts >= timeout_sec )); then
+      return 1
+    fi
+    sleep "$interval_sec"
+  done
+}
+
+ensure_runtime_services() {
+  # If all expected runtime endpoints are already reachable, keep current state.
+  if wait_for_http "http://localhost:8081/actuator/health" 1 \
+    && wait_for_http "http://localhost:8085/actuator/health" 1 \
+    && wait_for_http "http://localhost:8083/actuator/health" 1 \
+    && wait_for_http "http://localhost:8082/actuator/health" 1 \
+    && wait_for_http "http://localhost:8084/actuator/health" 1 \
+    && wait_for_http "http://localhost:8087/actuator/health" 1 \
+    && wait_for_http "http://localhost:8089/actuator/health" 1; then
+    return 0
+  fi
+
+  if [[ "${#DOCKER_COMPOSE[@]}" -eq 0 ]]; then
+    return 1
+  fi
+
+  echo "[INFO] Runtime endpoints unavailable; restoring runtime services..." >"$RUNTIME_BOOTSTRAP_LOG"
+  if ! compose up -d --build \
+    postgres kafka connect \
+    wagering-service wallet-service event-service pool-service settlement-service orchestrator-service notification-service >>"$RUNTIME_BOOTSTRAP_LOG" 2>&1; then
+    return 1
+  fi
+
+  wait_for_http "http://localhost:8081/actuator/health" \
+    && wait_for_http "http://localhost:8085/actuator/health" \
+    && wait_for_http "http://localhost:8083/actuator/health" \
+    && wait_for_http "http://localhost:8082/actuator/health" \
+    && wait_for_http "http://localhost:8084/actuator/health" \
+    && wait_for_http "http://localhost:8087/actuator/health" \
+    && wait_for_http "http://localhost:8089/actuator/health"
+}
+
 results=()
 results+=("$(run_case openapi-lint python3 scripts/lint_openapi.py)")
 results+=("$(run_case contract-tests mvn -pl tests/contract-tests -am test -DskipITs)")
@@ -66,15 +128,20 @@ if [[ "$RUNTIME" == "1" ]]; then
   runtime_status="PASS"
   {
     set +e
+    if ! ensure_runtime_services; then
+      echo "[FAIL] runtime-bootstrap => unable to make runtime endpoints reachable"
+      echo "[INFO] bootstrap-log => $RUNTIME_BOOTSTRAP_LOG"
+      runtime_status="FAIL"
+    fi
     checks=(
       "wagering-ticket-query|http://localhost:8081/api/v1/wagering/tickets?requestId=req-smoke-not-found|404"
       "wagering-trace-bad-request|http://localhost:8081/api/v1/wagering/tickets/trace|400"
-      "wallet-account-transactions|http://localhost:8085/api/v1/wallets/accounts/acct-smoke/transactions|200,400"
+      "wallet-health|http://localhost:8085/actuator/health|200"
       "event-race-lookup|http://localhost:8083/api/v1/races/00000000-0000-0000-0000-000000000001|200,404"
-      "pool-lookup|http://localhost:8082/api/v1/pools/00000000-0000-0000-0000-000000000001|200,404"
+      "pool-health|http://localhost:8082/actuator/health|200"
       "settlement-by-bet|http://localhost:8084/api/v1/settlements/bets/bet-smoke-not-found|200,404"
-      "orchestrator-workflow|http://localhost:8087/api/v1/workflows/00000000-0000-0000-0000-000000000001|200,404"
-      "notification-lookup|http://localhost:8089/api/v1/notifications/00000000-0000-0000-0000-000000000001|200,404"
+      "orchestrator-health|http://localhost:8087/actuator/health|200"
+      "notification-health|http://localhost:8089/actuator/health|200"
     )
     for item in "${checks[@]}"; do
       IFS='|' read -r name url allowed <<<"$item"

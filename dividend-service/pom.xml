@@ -14,6 +14,7 @@
 
     <modules>
         <module>dividend-application</module>
+        <module>dividend-boot</module>
         <module>dividend-domain</module>
         <module>dividend-dataaccess</module>
         <module>dividend-messaging</module>

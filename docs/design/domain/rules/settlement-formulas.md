@@ -1,6 +1,6 @@
 # Settlement Formulas
 
-This document defines the **canonical settlement formulas** for the Zero Project betting system.  
+This document defines the **canonical settlement formulas** for the Zero Project betting system.
 It ensures deterministic, auditable, and reproducible payout calculations across all bet types.
 
 ---
@@ -66,7 +66,7 @@ The important rule is that breakage is evaluated at the **pool total** level. It
 
 ## 3. Refund Rules
 
-- **Scratched Horse**:  
+- **Scratched Horse**:
   Stake fully refunded.
 
 - **Non-Runners in Exotic Bets**:
@@ -90,7 +90,7 @@ The important rule is that breakage is evaluated at the **pool total** level. It
 ## 5. Rounding Rules
 
 - All dividends are **rounded down to the nearest whole dollar**.
-- Payouts are then computed as:  
+- Payouts are then computed as:
 - Payout = Dividend × Stake Units
 - Any remainder left in the net pool after declared payouts is **breakage**.
 - Payout amounts also follow whole-dollar truncation where needed.

@@ -1,4 +1,3 @@
-
 # Zero Project — Kafka Topics (Unified Registry & Schemas)
 
 This document unifies **topic registry + ACL guidance** and **schema governance** into one source of truth.

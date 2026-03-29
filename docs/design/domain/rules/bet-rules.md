@@ -69,7 +69,7 @@ Selections can be structured in different ways:
 
 > **Reminder:** Every bet type obeys the same cost formula: `total stake = declared units × number of expanded combinations/permutations × unit value`. Boxed or banker bets therefore multiply the stake by the expansion count (e.g., a Tierce box on four runners yields 24 permutations, so a 5-unit wager costs 5 × 24 × $2 = $240).
 
-> Monetary amounts, minimum starters, and pool policies mirror **Singapore Pools Horse Race Betting Game Rules** (effective 3 Jun 2025).  
+> Monetary amounts, minimum starters, and pool policies mirror **Singapore Pools Horse Race Betting Game Rules** (effective 3 Jun 2025).
 > Bracketed starters share a starter number; bets are evaluated against the starter number, not the individual horse.
 
 ### WIN
@@ -192,16 +192,16 @@ Selections can be structured in different ways:
 
 ## 6. Worked Examples
 
-- **Place Forecast – Two-Horse Dead Heat for 2nd**  
-  Result: Horse 4 (1st), Horses 6 & 7 (dead heat for 2nd), Horse 9 (3rd).  
-  Winning combinations: `(4,6)`, `(4,7)`, `(6,7)`.  
+- **Place Forecast – Two-Horse Dead Heat for 2nd**
+  Result: Horse 4 (1st), Horses 6 & 7 (dead heat for 2nd), Horse 9 (3rd).
+  Winning combinations: `(4,6)`, `(4,7)`, `(6,7)`.
   Pool split: each backed combination receives `1/3` of the net pool per Appendix A5 and `place-forecast-dead-heat.yaml`. Example: S$300k net pool → S$100k allocated to each combination, then divided by the combination’s unit bet count.
 
-- **Roll Win – Two Legs**  
-  Unit stake S$5 on Horse 3 (Leg 1) and Horse 8 (Leg 2).  
-  Leg 1 dividend = S$14 → winnings convert to `14 / 5 = 2.8` unit stakes for Leg 2.  
+- **Roll Win – Two Legs**
+  Unit stake S$5 on Horse 3 (Leg 1) and Horse 8 (Leg 2).
+  Leg 1 dividend = S$14 → winnings convert to `14 / 5 = 2.8` unit stakes for Leg 2.
   Leg 2 dividend = S$21 → payout `2.8 × 21 = S$58.80`. If Leg 2 is refunded, the S$14 from Leg 1 rolls forward to the next configured leg per `legLimits` and `winningsRollForward`.
 
-- **Triple Trio – Insufficient Finishers**  
-  Leg 1 finishes normally, Leg 2 has only two finishers, Leg 3 completes.  
+- **Triple Trio – Insufficient Finishers**
+  Leg 1 finishes normally, Leg 2 has only two finishers, Leg 3 completes.
   Rule: jackpot portion is withheld (carried forward) and bets selecting the podium set in Legs 1 and 3 remain valid winners. Validation consumes `minStarters.perLeg` and `insufficientFinishers.perLeg` to enforce this.

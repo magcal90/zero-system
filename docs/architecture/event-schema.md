@@ -1,3 +1,5 @@
+# Event Schema
+
 Non-canonical legacy reference: this file is historical and does not define active contracts.
 
 Canonical event contracts:

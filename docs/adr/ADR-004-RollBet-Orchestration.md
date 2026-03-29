@@ -4,7 +4,7 @@
 Accepted
 
 ## Context
-Roll Bets require winnings/refunds from one leg to become stake for the next leg.  
+Roll Bets require winnings/refunds from one leg to become stake for the next leg.
 Wallet should only be debited once at the start, with final payout credited at the end.
 
 ## Decision

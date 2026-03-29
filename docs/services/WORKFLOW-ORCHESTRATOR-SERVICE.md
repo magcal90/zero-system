@@ -1,4 +1,3 @@
-
 # Workflow Orchestrator Service — Service-Level Design
 
 **Scope:** Coordinate multi-step workflows with a current implementation focus on **Roll Bets**. The broader operational-job scope (file ingest, web publishing) remains design intent rather than active implemented behavior.
