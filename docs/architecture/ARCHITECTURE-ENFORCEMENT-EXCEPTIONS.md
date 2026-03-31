@@ -74,6 +74,12 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 - Resolution: `AGENTS.md` now explicitly bans Java package paths under `.../out/...`.
 - Resolution: `Makefile` now includes `arch-ignored-java-check` helper for targeted local validation.
 
+## Resolved In Phase4-Slice-12
+
+1. Hardened architecture-enforcement CI determinism.
+- Resolution: `run_architecture_enforcement_gate.sh` now uses one shared isolated Maven local repo for both compile and ArchUnit stages.
+- Resolution: Maven runs in batch/no-transfer-progress mode (`-B -ntp`) for stable CI behavior and logs.
+
 ## Fully Enforced Families
 
 - `pool-*`
@@ -90,3 +96,21 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 
 1. Add package-level ArchUnit coverage for `sale-terminal-service` and `online-sale-service` once those services move beyond placeholder packages and expose stable layering boundaries.
 2. Keep architecture gate as release-blocking CI and monitor for newly introduced module families that must be added to the adapter isolation matrix.
+
+## Flat-Service Activation Trigger
+
+`sale-terminal-service` and `online-sale-service` are currently flat placeholders. Activate architecture-enforcement onboarding for each service when all conditions below are true:
+
+1. Source packages include at least two distinct layered concerns (for example application + dataaccess, or application + messaging).
+2. Module graph introduces service-specific adapter artifacts or equivalent package boundaries.
+3. Service has a stable runtime composition pattern (either explicit `*-boot` module or documented flat-runtime exception).
+
+When triggered, execute this onboarding checklist in one slice:
+
+1. Add the service package roots to `tests/unit-tests/src/test/java/com/zero/architecture/BaseArchitectureTest.java`.
+2. Extend package constants/arrays in `tests/unit-tests/src/test/java/com/zero/architecture/ArchitecturePackages.java`.
+3. Wire minimal Enforcer executions in the service POMs matching the selected structure.
+4. Add cross-service adapter isolation entries to `CrossServiceAdapterIsolationTest` if adapters exist.
+5. Run:
+   - `./scripts/run_architecture_enforcement_gate.sh`
+   - targeted `mvn -q -pl <service-module> -am -DskipTests test-compile`
