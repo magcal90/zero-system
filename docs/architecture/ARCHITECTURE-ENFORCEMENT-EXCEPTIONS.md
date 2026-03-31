@@ -80,6 +80,11 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 - Resolution: `run_architecture_enforcement_gate.sh` now uses one shared isolated Maven local repo for both compile and ArchUnit stages.
 - Resolution: Maven runs in batch/no-transfer-progress mode (`-B -ntp`) for stable CI behavior and logs.
 
+## Resolved In Phase4-Slice-13
+
+1. Stabilized common-proto unpack behavior to reduce intermittent protoc dependency path failures.
+- Resolution: architecture gate now clears `common-proto/target/protoc-dependencies` and `common-proto/target/dependency-maven-plugin-markers` before compile stage.
+
 ## Fully Enforced Families
 
 - `pool-*`

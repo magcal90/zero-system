@@ -10,6 +10,9 @@ echo "[arch-gate] Ignored Java source safety check..."
 echo "[arch-gate] Scope-aware test library dependency check..."
 python3 scripts/check_test_lib_scope.py --roots "${ROOT_MODULES}"
 
+echo "[arch-gate] Proto unpack stability pre-step..."
+rm -rf common-proto/target/protoc-dependencies common-proto/target/dependency-maven-plugin-markers
+
 echo "[arch-gate] Enforcer compile gate across covered service families..."
 mvn -q -B -ntp -Dmaven.repo.local="${MAVEN_REPO_LOCAL}" -pl "${ROOT_MODULES}" -am -DskipTests compile
 
