@@ -1,15 +1,14 @@
 package com.zero.settlement.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.bets.BetSettlementStatus;
+import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
 import com.zero.common.domain.events.settlement.BetAdjustmentReason;
 import com.zero.common.domain.events.settlement.SettlementCompletedData;
-import com.zero.settlement.dataaccess.OutboxEventEntity;
-import com.zero.settlement.dataaccess.OutboxEventRepository;
+import com.zero.infrastructure.outbox.OutboxEventWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -19,133 +18,93 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class OutboxPublishingSettlementEventGatewayTest {
 
-    private OutboxEventRepository outboxRepository;
+    private OutboxEventWriter outboxWriter;
     private OutboxPublishingSettlementEventGateway gateway;
 
     @BeforeEach
     void setup() {
-        outboxRepository = mock(OutboxEventRepository.class);
-        ObjectMapper objectMapper = new ObjectMapper();
-        objectMapper.findAndRegisterModules();
-        gateway = new OutboxPublishingSettlementEventGateway(outboxRepository, objectMapper);
-        when(outboxRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        outboxWriter = mock(OutboxEventWriter.class);
+        gateway = new OutboxPublishingSettlementEventGateway(outboxWriter);
     }
 
     @Test
     void persistsBetSettledOutboxEvent() {
         BetSettledData payload = new BetSettledData(
-                "bet-11",
-                "ticket-11",
-                "acct-11",
-                "pool-11",
-                "settlement-11",
-                BetSettlementStatus.WON,
-                new BigDecimal("10.00"),
-                BigDecimal.ZERO,
-                "HKD",
-                Instant.parse("2025-01-06T09:30:00Z")
-        );
+                "bet-11", "ticket-11", "acct-11", "pool-11", "settlement-11",
+                BetSettlementStatus.WON, new BigDecimal("10.00"), BigDecimal.ZERO,
+                "HKD", Instant.parse("2025-01-06T09:30:00Z"));
         EventEnvelope<BetSettledData> envelope = new EventEnvelope<>(
-                UUID.randomUUID().toString(),
-                "betting.bet.settled.v1",
-                "v1",
-                payload.settledAt(),
-                payload.betId(),
-                "settlement-service",
-                payload
-        );
+                UUID.randomUUID().toString(), "betting.bet.settled.v1", "v1",
+                payload.settledAt(), payload.betId(), "settlement-service", payload);
 
         gateway.publishBetSettled(envelope);
 
-        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
-        verify(outboxRepository).save(captor.capture());
-        OutboxEventEntity entity = captor.getValue();
-        assertThat(entity.getAggregateType()).isEqualTo("SETTLEMENT");
-        assertThat(entity.getAggregateId()).isEqualTo("bet-11");
-        assertThat(entity.getEventType()).isEqualTo("betting.bet.settled.v1");
-        assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
-        assertThat(entity.getPayload()).contains("\"eventType\":\"betting.bet.settled.v1\"");
-        assertThat(entity.getCreatedAt()).isNotNull();
+        verifyPersist("bet-11", KafkaTopics.SETTLEMENT_EVENTS, "betting.bet.settled.v1");
     }
 
     @Test
     void persistsSettlementCompletedOutboxEvent() {
         SettlementCompletedData payload = new SettlementCompletedData(
-                "settlement-22",
-                "pool-22",
-                new BigDecimal("100.00"),
-                5L,
-                "COMPLETED",
-                Instant.parse("2025-01-06T10:00:00Z"),
-                "HKD"
-        );
+                "settlement-22", "pool-22", new BigDecimal("100.00"), 5L,
+                "COMPLETED", Instant.parse("2025-01-06T10:00:00Z"), "HKD");
         EventEnvelope<SettlementCompletedData> envelope = new EventEnvelope<>(
-                UUID.randomUUID().toString(),
-                "betting.settlement.completed.v1",
-                "v1",
-                payload.completedAt(),
-                payload.poolId(),
-                "settlement-service",
-                payload
-        );
+                UUID.randomUUID().toString(), "betting.settlement.completed.v1", "v1",
+                payload.completedAt(), payload.poolId(), "settlement-service", payload);
 
         gateway.publishSettlementCompleted(envelope);
 
-        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
-        verify(outboxRepository).save(captor.capture());
-        OutboxEventEntity entity = captor.getValue();
-        assertThat(entity.getAggregateId()).isEqualTo("settlement-22");
-        assertThat(entity.getEventType()).isEqualTo("betting.settlement.completed.v1");
-        assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
-        assertThat(entity.getPayload()).contains("\"eventType\":\"betting.settlement.completed.v1\"");
-        assertThat(entity.getCreatedAt()).isNotNull();
+        verifyPersist("settlement-22", KafkaTopics.SETTLEMENT_EVENTS, "betting.settlement.completed.v1");
     }
 
     @Test
     void persistsBetAdjustmentComputedOutboxEvent() {
         BetAdjustmentComputedData payload = new BetAdjustmentComputedData(
-                "bet-44",
-                "ticket-44",
-                "acct-44",
-                "race-44",
-                "pool-44",
-                1,
-                2,
-                new BigDecimal("20.00"),
-                new BigDecimal("15.00"),
-                new BigDecimal("-5.00"),
-                BetAdjustmentReason.RESULT_RECTIFIED,
-                Instant.parse("2025-01-06T10:30:00Z"),
-                "HKD",
-                "WALLET_ACCOUNT",
-                "RECTIFIABLE"
-        );
+                "bet-44", "ticket-44", "acct-44", "race-44", "pool-44", 1, 2,
+                new BigDecimal("20.00"), new BigDecimal("15.00"), new BigDecimal("-5.00"),
+                BetAdjustmentReason.RESULT_RECTIFIED, Instant.parse("2025-01-06T10:30:00Z"),
+                "HKD", "WALLET_ACCOUNT", "RECTIFIABLE");
         EventEnvelope<BetAdjustmentComputedData> envelope = new EventEnvelope<>(
-                "adj-44",
-                "bet-adjustment.computed.v1",
-                "v1",
-                payload.occurredAt(),
-                payload.poolId(),
-                "settlement-service",
-                payload
-        );
+                "adj-44", "bet-adjustment.computed.v1", "v1",
+                payload.occurredAt(), payload.poolId(), "settlement-service", payload);
 
         gateway.publishBetAdjustmentComputed(envelope);
 
-        ArgumentCaptor<OutboxEventEntity> captor = ArgumentCaptor.forClass(OutboxEventEntity.class);
-        verify(outboxRepository).save(captor.capture());
-        OutboxEventEntity entity = captor.getValue();
-        assertThat(entity.getAggregateId()).isEqualTo("bet-44");
-        assertThat(entity.getEventType()).isEqualTo("bet-adjustment.computed.v1");
-        assertThat(entity.getTopic()).isEqualTo(KafkaTopics.SETTLEMENT_EVENTS);
-        assertThat(entity.getPayload()).contains("\"eventType\":\"bet-adjustment.computed.v1\"");
+        verifyPersist("bet-44", KafkaTopics.SETTLEMENT_EVENTS, "bet-adjustment.computed.v1");
+    }
+
+    @Test
+    void persistsDividendDeclaredOutboxEvent() {
+        DividendDeclaredData payload = new DividendDeclaredData(
+                "pool-9",
+                "race-9",
+                Instant.parse("2025-01-06T11:00:00Z"),
+                java.util.Map.of(1, BigDecimal.TEN),
+                "DIVIDEND_RULE_V1",
+                "HALF_UP",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0);
+        EventEnvelope<DividendDeclaredData> envelope = new EventEnvelope<>(
+                "div-1", "dividend.declared.v1", "v1",
+                payload.declaredAt(), payload.poolId(), "settlement-service", payload);
+
+        gateway.publishDividendDeclared(envelope);
+
+        verifyPersist("pool-9", KafkaTopics.DIVIDEND_EVENTS, "dividend.declared.v1");
+    }
+
+    private void verifyPersist(String aggregateId, String topic, String eventType) {
+        ArgumentCaptor<EventEnvelope> envelopeCaptor = ArgumentCaptor.forClass(EventEnvelope.class);
+        verify(outboxWriter).persist(eq("SETTLEMENT"), eq(aggregateId), eq(topic), envelopeCaptor.capture());
+        assertThat(envelopeCaptor.getValue().eventType()).isEqualTo(eventType);
     }
 }

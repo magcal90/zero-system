@@ -9,6 +9,7 @@ import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
 import com.zero.wagering.domain.application.service.PoolAvailabilityService;
 import com.zero.wagering.domain.application.service.IdempotencyRecordRepository;
 import com.zero.wagering.domain.application.service.RollBetReinvestmentService;
+import com.zero.wagering.domain.application.service.StalePoolRequestedSagaReconciliationService;
 import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.WageringEventGateway;
 import com.zero.wagering.domain.core.BetPlacementService;
@@ -84,6 +85,20 @@ public class WageringApplicationConfiguration {
                 idempotencyRecordRepository,
                 idempotencyTtl,
                 wageringIdGenerator
+        );
+    }
+
+    @Bean
+    public StalePoolRequestedSagaReconciliationService stalePoolRequestedSagaReconciliationService(
+            BetPlacementSagaRepository sagaRepository,
+            TicketRepository ticketRepository,
+            PlaceBetApplicationService placeBetApplicationService,
+            Clock wageringClock) {
+        return new StalePoolRequestedSagaReconciliationService(
+                sagaRepository,
+                ticketRepository,
+                placeBetApplicationService,
+                wageringClock
         );
     }
 }

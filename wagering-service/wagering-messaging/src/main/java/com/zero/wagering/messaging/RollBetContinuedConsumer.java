@@ -1,7 +1,7 @@
 package com.zero.wagering.messaging;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.core.type.TypeReference;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.domain.events.EventEnvelope;

@@ -1,8 +1,9 @@
 package com.zero.infrastructure.outbox;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.domain.events.EventEnvelope;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 
@@ -10,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class JacksonOutboxEventSerializerTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
     private final OutboxEventSerializer serializer = new JacksonOutboxEventSerializer(objectMapper);
 
     @Test

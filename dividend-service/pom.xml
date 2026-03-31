@@ -12,6 +12,10 @@
     <artifactId>dividend-service</artifactId>
     <packaging>pom</packaging>
 
+    <properties>
+        <zero.arch.enforcer.slice.skip>false</zero.arch.enforcer.slice.skip>
+    </properties>
+
     <modules>
         <module>dividend-application</module>
         <module>dividend-boot</module>

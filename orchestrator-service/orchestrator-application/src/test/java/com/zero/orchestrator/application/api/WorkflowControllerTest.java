@@ -1,6 +1,6 @@
 package com.zero.orchestrator.application.api;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.orchestrator.application.api.dto.StartWorkflowRequest;
 import com.zero.orchestrator.application.service.WorkflowService;
 import com.zero.orchestrator.domain.model.Workflow;
@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.util.List;
@@ -30,7 +31,7 @@ class WorkflowControllerTest {
 
     private MockMvc mockMvc;
 
-    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
 
     @Mock
     private WorkflowService workflowService;

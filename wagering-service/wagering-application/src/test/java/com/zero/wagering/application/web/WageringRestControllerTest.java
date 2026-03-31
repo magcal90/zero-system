@@ -1,6 +1,5 @@
 package com.zero.wagering.application.web;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.wagering.domain.application.service.BetPlacementSaga;
@@ -15,7 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class WageringRestControllerTest {
 
     private MockMvc mockMvc;
-    private ObjectMapper objectMapper;
+    private JsonMapper jsonMapper;
     private RecordingTicketRepository ticketRepository;
     private RecordingEventGateway eventGateway;
     private RecordingSagaRepository sagaRepository;
@@ -43,7 +43,7 @@ class WageringRestControllerTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        jsonMapper = JsonMapper.builder().findAndAddModules().build();
         clock = Clock.fixed(Instant.parse("2025-01-01T00:00:00Z"), ZoneOffset.UTC);
         ticketRepository = new RecordingTicketRepository();
         eventGateway = new RecordingEventGateway();
@@ -54,7 +54,7 @@ class WageringRestControllerTest {
         WageringRestController controller = new WageringRestController(placeBetApplicationService);
 
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
-                .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
                 .build();
 
         BetSelectionDto selectionDto = new BetSelectionDto(
@@ -88,7 +88,7 @@ class WageringRestControllerTest {
     void placeBetReturnsCreatedWithTicket() throws Exception {
         mockMvc.perform(post("/api/v1/wagering/tickets")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsBytes(requestDto)))
+                        .content(jsonMapper.writeValueAsBytes(requestDto)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.ticketId").isNotEmpty())
                 .andExpect(jsonPath("$.status").value("PENDING"))

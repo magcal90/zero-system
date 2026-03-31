@@ -1,7 +1,7 @@
 package com.zero.wagering.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
 import com.zero.wagering.messaging.command.PlaceBetCommandMessage;
@@ -9,6 +9,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -27,12 +28,12 @@ class PlaceBetCommandConsumerTest {
     @BeforeEach
     void setUp() {
         placeBetApplicationService = mock(PlaceBetApplicationService.class);
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         consumer = new PlaceBetCommandConsumer(objectMapper, new JsonEventEnvelopeReader(objectMapper), placeBetApplicationService);
     }
 
     @Test
-    void consumesPlaceBetCommand() throws JsonProcessingException {
+    void consumesPlaceBetCommand() throws JacksonException {
         PlaceBetCommandMessage.BetSelectionMessage selection = new PlaceBetCommandMessage.BetSelectionMessage(
                 com.zero.common.domain.bets.BetPoolType.WIN,
                 com.zero.common.domain.bets.SelectionFormat.SIMPLE,

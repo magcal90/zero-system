@@ -12,6 +12,10 @@
     <artifactId>pool-service</artifactId>
     <packaging>pom</packaging>
 
+    <properties>
+        <zero.arch.enforcer.slice.skip>false</zero.arch.enforcer.slice.skip>
+    </properties>
+
     <modules>
         <module>pool-application</module>
         <module>pool-boot</module>

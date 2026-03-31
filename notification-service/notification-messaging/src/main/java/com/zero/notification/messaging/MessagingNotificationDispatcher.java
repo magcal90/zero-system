@@ -1,6 +1,6 @@
 package com.zero.notification.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.notification.application.service.dispatch.NotificationDispatcher;
 import com.zero.notification.domain.model.Notification;
 import com.zero.notification.domain.model.NotificationChannel;

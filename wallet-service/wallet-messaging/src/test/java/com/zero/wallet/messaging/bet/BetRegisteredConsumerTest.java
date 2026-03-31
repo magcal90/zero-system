@@ -1,6 +1,6 @@
 package com.zero.wallet.messaging.bet;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
@@ -8,6 +8,7 @@ import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -27,7 +28,7 @@ class BetRegisteredConsumerTest {
     @BeforeEach
     void setUp() {
         handler = mock(WalletBetLifecycleHandler.class);
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {

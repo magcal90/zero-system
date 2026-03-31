@@ -1,7 +1,7 @@
 package com.zero.notification.application.service;
 
 import com.zero.notification.application.port.in.command.ScheduleNotificationCommand;
-import com.zero.notification.application.port.out.NotificationEventPublisher;
+import com.zero.notification.application.port.output.NotificationEventPublisher;
 import com.zero.notification.application.service.dispatch.NotificationDispatcher;
 import com.zero.notification.domain.event.NotificationDomainEvent;
 import com.zero.notification.domain.model.Notification;

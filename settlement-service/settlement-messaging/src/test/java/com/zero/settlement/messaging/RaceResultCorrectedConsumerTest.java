@@ -1,6 +1,6 @@
 package com.zero.settlement.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.race.RaceResultCorrectedData;
@@ -8,6 +8,7 @@ import com.zero.common.domain.events.race.RaceRunnerResult;
 import com.zero.settlement.domain.application.service.SettlementProcessingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 
@@ -26,7 +27,7 @@ class RaceResultCorrectedConsumerTest {
     @BeforeEach
     void setUp() {
         processingService = mock(SettlementProcessingService.class);
-        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
         consumer = new RaceResultCorrectedConsumer(
                 new JsonEventEnvelopeReader(objectMapper),
                 processingService
@@ -74,7 +75,7 @@ class RaceResultCorrectedConsumerTest {
     }
 
     private static byte[] correctedEventBytes(String eventId, String eventType) throws Exception {
-        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
         RaceResultCorrectedData corrected = new RaceResultCorrectedData(
                 "race-1",
                 1,

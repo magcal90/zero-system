@@ -1,7 +1,8 @@
 package com.zero.wagering.application.grpc;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.Timestamp;
 import com.zero.common.domain.BetSelection;
@@ -103,7 +104,7 @@ public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImpl
                     .build();
             responseObserver.onNext(response);
             responseObserver.onCompleted();
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             responseObserver.onError(Status.INTERNAL
                     .withDescription("Failed to serialize ticket")
                     .withCause(ex)

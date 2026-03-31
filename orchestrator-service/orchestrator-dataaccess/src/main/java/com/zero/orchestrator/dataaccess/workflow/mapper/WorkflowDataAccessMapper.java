@@ -1,8 +1,8 @@
 package com.zero.orchestrator.dataaccess.workflow.mapper;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.orchestrator.dataaccess.workflow.entity.WorkflowEntity;
 import com.zero.orchestrator.domain.model.Workflow;
 import com.zero.orchestrator.domain.model.WorkflowStatus;
@@ -66,7 +66,7 @@ public class WorkflowDataAccessMapper {
     private String writeJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Failed to serialize workflow state field", ex);
         }
     }
@@ -77,7 +77,7 @@ public class WorkflowDataAccessMapper {
         }
         try {
             return objectMapper.readValue(json, PLACE_MASKS_TYPE);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Failed to deserialize workflow placeMasks", ex);
         }
     }
@@ -88,7 +88,7 @@ public class WorkflowDataAccessMapper {
         }
         try {
             return objectMapper.readValue(json, LEG_POOL_IDS_TYPE);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Failed to deserialize workflow legPoolIds", ex);
         }
     }

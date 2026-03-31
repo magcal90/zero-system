@@ -1,8 +1,8 @@
 package com.zero.wagering.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.domain.events.EventEnvelope;
@@ -74,7 +74,7 @@ class PlaceBetCommandConsumer {
         );
         try {
             return mapper.writeValueAsBytes(envelope);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Failed to serialize place-bet command envelope", ex);
         }
     }

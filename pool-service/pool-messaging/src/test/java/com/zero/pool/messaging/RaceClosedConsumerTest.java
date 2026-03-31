@@ -1,6 +1,6 @@
 package com.zero.pool.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
@@ -9,6 +9,7 @@ import com.zero.common.domain.events.race.RaceCreatedData;
 import com.zero.pool.domain.application.service.PoolLifecycleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 
@@ -24,7 +25,7 @@ class RaceClosedConsumerTest {
     @BeforeEach
     void setUp() {
         lifecycleService = mock(PoolLifecycleService.class);
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         consumer = new RaceClosedConsumer(
                 lifecycleService,
                 new JsonEventEnvelopeReader(objectMapper),

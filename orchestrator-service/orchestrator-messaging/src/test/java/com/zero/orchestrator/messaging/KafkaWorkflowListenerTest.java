@@ -1,6 +1,6 @@
 package com.zero.orchestrator.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.orchestrator.application.service.WorkflowService;
 import com.zero.orchestrator.domain.model.Workflow;
@@ -8,6 +8,7 @@ import com.zero.orchestrator.domain.model.WorkflowStatus;
 import com.zero.orchestrator.domain.spi.WorkflowRepository;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.nio.charset.StandardCharsets;
@@ -31,7 +32,7 @@ class KafkaWorkflowListenerTest {
         WorkflowService workflowService = new WorkflowService(repository, events -> {
         });
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
@@ -76,7 +77,7 @@ class KafkaWorkflowListenerTest {
         WorkflowService workflowService = new WorkflowService(repository, events -> {
         });
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
@@ -100,7 +101,7 @@ class KafkaWorkflowListenerTest {
         RecordingEventPublisher publisher = new RecordingEventPublisher();
         WorkflowService workflowService = new WorkflowService(repository, publisher);
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
@@ -120,7 +121,7 @@ class KafkaWorkflowListenerTest {
         WorkflowService workflowService = new WorkflowService(repository, events -> {
         });
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
@@ -139,7 +140,7 @@ class KafkaWorkflowListenerTest {
         WorkflowService workflowService = new WorkflowService(repository, events -> {
         });
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         String rollBetId = "roll-ulid-01K4M8M2F4AS7S3F5Q8M6ZJ8Y3";
@@ -184,7 +185,7 @@ class KafkaWorkflowListenerTest {
         WorkflowService workflowService = new WorkflowService(repository, events -> {
         });
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
@@ -209,7 +210,7 @@ class KafkaWorkflowListenerTest {
         WorkflowService workflowService = new WorkflowService(repository, events -> {
         });
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
@@ -237,7 +238,7 @@ class KafkaWorkflowListenerTest {
         RecordingEventPublisher publisher = new RecordingEventPublisher();
         WorkflowService workflowService = new WorkflowService(repository, publisher);
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
@@ -256,7 +257,7 @@ class KafkaWorkflowListenerTest {
         RecordingEventPublisher publisher = new RecordingEventPublisher();
         WorkflowService workflowService = new WorkflowService(repository, publisher);
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
@@ -328,7 +329,7 @@ class KafkaWorkflowListenerTest {
         WorkflowService workflowService = new WorkflowService(repository, events -> {
         });
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         String malformed = "{not-json";
@@ -345,7 +346,7 @@ class KafkaWorkflowListenerTest {
         RecordingEventPublisher publisher = new RecordingEventPublisher();
         WorkflowService workflowService = new WorkflowService(repository, publisher);
         RecordingDeadLetterPublisher deadLetterPublisher = new RecordingDeadLetterPublisher();
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaWorkflowListener listener = new KafkaWorkflowListener(mapper, workflowService, deadLetterPublisher);
 
         UUID rollBetId = UUID.randomUUID();
@@ -459,7 +460,7 @@ class KafkaWorkflowListenerTest {
         }
     }
 
-    private static final class RecordingEventPublisher implements com.zero.orchestrator.application.port.out.WorkflowEventPublisher {
+    private static final class RecordingEventPublisher implements com.zero.orchestrator.application.port.output.WorkflowEventPublisher {
         private final List<com.zero.orchestrator.domain.event.WorkflowDomainEvent> events = new java.util.ArrayList<>();
 
         @Override

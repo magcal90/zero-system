@@ -3,7 +3,7 @@ package com.zero.orchestrator.application.config;
 import com.zero.orchestrator.application.service.MicrometerWorkflowMetricsRecorder;
 import com.zero.orchestrator.application.service.WorkflowMetricsRecorder;
 import com.zero.orchestrator.application.service.WorkflowService;
-import com.zero.orchestrator.application.port.out.WorkflowEventPublisher;
+import com.zero.orchestrator.application.port.output.WorkflowEventPublisher;
 import com.zero.orchestrator.domain.spi.WorkflowRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.context.annotation.Bean;

@@ -51,3 +51,8 @@ openapi-lint:
 
 event-contract-compat:
 	python3 scripts/check_event_contract_compatibility.py
+
+.PHONY: architecture-enforcement
+
+architecture-enforcement:
+	./scripts/run_architecture_enforcement_gate.sh

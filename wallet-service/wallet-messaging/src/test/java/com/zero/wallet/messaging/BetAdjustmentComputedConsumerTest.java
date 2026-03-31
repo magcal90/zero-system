@@ -1,6 +1,6 @@
 package com.zero.wallet.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
@@ -11,6 +11,7 @@ import com.zero.wallet.domain.application.service.HandleBetAdjustmentCommand;
 import com.zero.wallet.domain.application.service.WalletRectificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -28,7 +29,7 @@ class BetAdjustmentComputedConsumerTest {
     @BeforeEach
     void setUp() {
         rectificationService = new RecordingWalletRectificationService();
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {
