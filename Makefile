@@ -52,10 +52,13 @@ openapi-lint:
 event-contract-compat:
 	python3 scripts/check_event_contract_compatibility.py
 
-.PHONY: architecture-enforcement arch-ignored-java-check
+.PHONY: architecture-enforcement architecture-preflight arch-ignored-java-check
 
 architecture-enforcement:
 	./scripts/run_architecture_enforcement_gate.sh
+
+architecture-preflight:
+	./scripts/run_architecture_preflight.sh
 
 arch-ignored-java-check:
 	./scripts/check_ignored_java_sources.sh
