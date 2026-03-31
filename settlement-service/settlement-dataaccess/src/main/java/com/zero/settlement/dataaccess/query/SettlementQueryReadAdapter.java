@@ -1,6 +1,6 @@
 package com.zero.settlement.dataaccess.query;
 
-import com.zero.settlement.application.port.out.SettlementQueryReadPort;
+import com.zero.settlement.application.port.output.SettlementQueryReadPort;
 import com.zero.settlement.application.query.SettlementBetView;
 import com.zero.settlement.application.query.SettlementNotFoundException;
 import com.zero.settlement.application.query.SettlementView;

@@ -1,6 +1,6 @@
 package com.zero.settlement.application.query;
 
-import com.zero.settlement.application.port.out.SettlementQueryReadPort;
+import com.zero.settlement.application.port.output.SettlementQueryReadPort;
 import org.springframework.stereotype.Service;
 
 @Service
