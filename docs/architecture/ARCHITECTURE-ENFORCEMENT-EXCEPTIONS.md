@@ -62,6 +62,12 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 1. Cross-service adapter isolation moved from pair-by-pair checks to full matrix enforcement.
 - Resolution: `CrossServiceAdapterIsolationTest` now enforces adapter isolation across all covered service families in a single exhaustive rule loop.
 
+## Resolved In Phase4-Slice-10
+
+1. Added guard against local-only ignored Java sources causing CI/local drift.
+- Resolution: architecture gate now runs `scripts/check_ignored_java_sources.sh` before compile/test steps.
+- Resolution: CI workflow paths include the new script so updates to this guard are always validated.
+
 ## Fully Enforced Families
 
 - `pool-*`

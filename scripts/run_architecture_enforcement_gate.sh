@@ -3,6 +3,9 @@ set -euo pipefail
 
 ROOT_MODULES="pool-service,wagering-service,wallet-service,event-service,event-info-service,settlement-service,dividend-service,orchestrator-service,notification-service,sale-terminal-service,online-sale-service"
 
+echo "[arch-gate] Ignored Java source safety check..."
+./scripts/check_ignored_java_sources.sh
+
 echo "[arch-gate] Scope-aware test library dependency check..."
 python3 scripts/check_test_lib_scope.py --roots "${ROOT_MODULES}"
 
