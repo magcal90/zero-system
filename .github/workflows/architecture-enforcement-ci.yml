@@ -17,6 +17,7 @@ on:
       - 'online-sale-service/**'
       - 'tests/unit-tests/**'
       - 'scripts/run_architecture_enforcement_gate.sh'
+      - 'scripts/check_ignored_java_sources.sh'
       - 'scripts/check_test_lib_scope.py'
       - '.github/workflows/architecture-enforcement-ci.yml'
   pull_request:
@@ -35,6 +36,7 @@ on:
       - 'online-sale-service/**'
       - 'tests/unit-tests/**'
       - 'scripts/run_architecture_enforcement_gate.sh'
+      - 'scripts/check_ignored_java_sources.sh'
       - 'scripts/check_test_lib_scope.py'
       - '.github/workflows/architecture-enforcement-ci.yml'
 
