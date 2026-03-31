@@ -5,7 +5,7 @@ import com.zero.event.application.port.in.command.CloseRaceCommand;
 import com.zero.event.application.port.in.command.CreateRaceCommand;
 import com.zero.event.application.port.in.command.OpenRaceCommand;
 import com.zero.event.application.port.in.command.PublishRaceResultCommand;
-import com.zero.event.application.port.out.RaceEventPublisher;
+import com.zero.event.application.port.output.RaceEventPublisher;
 import com.zero.event.domain.event.RaceDomainEvent;
 import com.zero.event.domain.model.Pool;
 import com.zero.event.domain.model.Race;

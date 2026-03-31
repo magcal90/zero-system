@@ -10,7 +10,7 @@ import com.zero.common.domain.events.race.RaceCreatedData;
 import com.zero.common.domain.events.race.RaceOpenedData;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
 import com.zero.common.domain.events.race.RaceRunnerResult;
-import com.zero.event.application.port.out.RaceEventPublisher;
+import com.zero.event.application.port.output.RaceEventPublisher;
 import com.zero.event.domain.event.PoolActivatedEvent;
 import com.zero.event.domain.event.PoolCancelledEvent;
 import com.zero.event.domain.event.RaceCancelledEvent;
