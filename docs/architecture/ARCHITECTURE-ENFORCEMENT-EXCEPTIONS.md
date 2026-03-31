@@ -80,6 +80,17 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 - Resolution: `run_architecture_enforcement_gate.sh` now uses one shared isolated Maven local repo for both compile and ArchUnit stages.
 - Resolution: Maven runs in batch/no-transfer-progress mode (`-B -ntp`) for stable CI behavior and logs.
 
+## Resolved In Phase4-Slice-13
+
+1. Stabilized common-proto unpack behavior to reduce intermittent protoc dependency path failures.
+- Resolution: architecture gate now clears `common-proto/target/protoc-dependencies` and `common-proto/target/dependency-maven-plugin-markers` before compile stage.
+
+## Resolved In Phase4-Slice-14
+
+1. Added unified preflight wrapper and CI parity helper command.
+- Resolution: `scripts/run_architecture_preflight.sh` runs ignored-source check, test-lib-scope check, then full architecture gate.
+- Resolution: `Makefile` includes `architecture-ci-parity` target to run preflight + gate exactly as local release checklist.
+
 ## Fully Enforced Families
 
 - `pool-*`
@@ -114,3 +125,26 @@ When triggered, execute this onboarding checklist in one slice:
 5. Run:
    - `./scripts/run_architecture_enforcement_gate.sh`
    - targeted `mvn -q -pl <service-module> -am -DskipTests test-compile`
+
+## CI Parity Checklist
+
+Run this sequence before pushing architecture-enforcement changes:
+
+1. `make architecture-preflight`
+2. `make architecture-enforcement`
+
+Expected pass signals:
+
+1. `[arch-gate] ignored-java-source check PASS`
+2. `[arch-gate] test-lib-scope check PASS`
+3. `[arch-gate] PASS`
+
+Common failure signatures and first checks:
+
+1. `package ...application.port.out does not exist`:
+- Cause: source file likely under ignored `.../out/...` path.
+- Fix: rename package segment to `output` (or other non-ignored path) and update imports.
+
+2. `google/type/money.proto: File not found` during `common-proto` compile:
+- Cause: stale proto unpack/cache marker state.
+- Fix: gate now resets `common-proto/target` before compile to avoid stale unpack/temp state; if still failing, inspect local filesystem permissions for `common-proto/target`.

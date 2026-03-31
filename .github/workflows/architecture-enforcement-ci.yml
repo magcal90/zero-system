@@ -51,6 +51,9 @@ jobs:
       - name: Check out sources
         uses: actions/checkout@v5
 
+      - name: Fail fast on ignored Java sources
+        run: ./scripts/check_ignored_java_sources.sh
+
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
