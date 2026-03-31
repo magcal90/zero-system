@@ -68,6 +68,12 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 - Resolution: architecture gate now runs `scripts/check_ignored_java_sources.sh` before compile/test steps.
 - Resolution: CI workflow paths include the new script so updates to this guard are always validated.
 
+## Resolved In Phase4-Slice-11
+
+1. Added closeout-level contributor guidance to prevent recurring `out/` package drift.
+- Resolution: `AGENTS.md` now explicitly bans Java package paths under `.../out/...`.
+- Resolution: `Makefile` now includes `arch-ignored-java-check` helper for targeted local validation.
+
 ## Fully Enforced Families
 
 - `pool-*`
