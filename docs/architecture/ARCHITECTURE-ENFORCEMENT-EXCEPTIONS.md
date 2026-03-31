@@ -9,6 +9,7 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 - Workflow: `.github/workflows/architecture-enforcement-ci.yml`
 - Script: `scripts/run_architecture_enforcement_gate.sh`
 - Local command: `make architecture-enforcement`
+- Runbook: `docs/architecture/ARCHITECTURE-ENFORCEMENT-RUNBOOK.md`
 
 ## Temporary Exceptions
 
@@ -85,6 +86,11 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 1. Stabilized common-proto unpack behavior to reduce intermittent protoc dependency path failures.
 - Resolution: architecture gate now clears `common-proto/target/protoc-dependencies` and `common-proto/target/dependency-maven-plugin-markers` before compile stage.
 
+## Resolved In Phase4-Slice-15
+
+1. Added architecture-enforcement troubleshooting runbook.
+- Resolution: `docs/architecture/ARCHITECTURE-ENFORCEMENT-RUNBOOK.md` maps common failure signatures to fast fixes and verification commands.
+
 ## Resolved In Phase4-Slice-14
 
 1. Added unified preflight wrapper and CI parity helper command.
@@ -148,3 +154,15 @@ Common failure signatures and first checks:
 2. `google/type/money.proto: File not found` during `common-proto` compile:
 - Cause: stale proto unpack/cache marker state.
 - Fix: gate now resets `common-proto/target` before compile to avoid stale unpack/temp state; if still failing, inspect local filesystem permissions for `common-proto/target`.
+
+## Runtime Budget (Warn-Only)
+
+Architecture gate emits warn-only runtime budget signals using environment variables:
+
+1. `ARCH_GATE_WARN_TOTAL_SEC` (default `120`)
+2. `ARCH_GATE_WARN_ARCHUNIT_SEC` (default `60`)
+
+Behavior:
+
+1. If threshold is exceeded, script prints `[arch-gate][warn] ...`.
+2. Build result remains pass/fail based on core checks only (no budget hard-fail yet).
