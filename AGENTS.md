@@ -200,3 +200,13 @@ Implementation deliverables:
 - minimal scoped changes
 - updated migration plan
 - summary of touched modules, verification run, and remaining work
+
+
+## Architecture enforcement
+Before changing module boundaries, starters, ArchUnit rules, or Maven Enforcer rules, read:
+- docs/architecture/ARCHITECTURE-ENFORCEMENT-BLUEPRINT.md
+
+For multi-step architecture refactors, plan first, then implement in slices.
+
+Guardrail:
+- Do not place Java source packages under `.../out/...` (for example `application.port.out`) because repository `.gitignore` includes `out/`, which can silently exclude source files from commits and break CI.
