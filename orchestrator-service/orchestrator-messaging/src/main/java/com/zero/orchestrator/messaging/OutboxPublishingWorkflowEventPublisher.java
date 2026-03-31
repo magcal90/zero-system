@@ -3,7 +3,7 @@ package com.zero.orchestrator.messaging;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.infrastructure.outbox.OutboxEventWriter;
-import com.zero.orchestrator.application.port.out.WorkflowEventPublisher;
+import com.zero.orchestrator.application.port.output.WorkflowEventPublisher;
 import com.zero.orchestrator.domain.event.RollBetContinuedEvent;
 import com.zero.orchestrator.domain.event.WorkflowCompletedEvent;
 import com.zero.orchestrator.domain.event.WorkflowDomainEvent;

@@ -1,7 +1,7 @@
 package com.zero.notification.application.config;
 
 import com.zero.notification.application.config.properties.NotificationChannelProperties;
-import com.zero.notification.application.port.out.NotificationEventPublisher;
+import com.zero.notification.application.port.output.NotificationEventPublisher;
 import com.zero.notification.application.service.NotificationService;
 import com.zero.notification.application.service.dispatch.DefaultNotificationDispatcher;
 import com.zero.notification.application.service.dispatch.EmailNotificationAdapter;

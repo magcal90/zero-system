@@ -460,7 +460,7 @@ class KafkaWorkflowListenerTest {
         }
     }
 
-    private static final class RecordingEventPublisher implements com.zero.orchestrator.application.port.out.WorkflowEventPublisher {
+    private static final class RecordingEventPublisher implements com.zero.orchestrator.application.port.output.WorkflowEventPublisher {
         private final List<com.zero.orchestrator.domain.event.WorkflowDomainEvent> events = new java.util.ArrayList<>();
 
         @Override

@@ -3,7 +3,7 @@ package com.zero.orchestrator.application.service;
 import com.zero.orchestrator.application.port.in.command.FailWorkflowCommand;
 import com.zero.orchestrator.application.port.in.command.LegSettledCommand;
 import com.zero.orchestrator.application.port.in.command.StartWorkflowCommand;
-import com.zero.orchestrator.application.port.out.WorkflowEventPublisher;
+import com.zero.orchestrator.application.port.output.WorkflowEventPublisher;
 import com.zero.orchestrator.domain.event.WorkflowDomainEvent;
 import com.zero.orchestrator.domain.model.Workflow;
 import com.zero.orchestrator.domain.model.WorkflowLifecycleException;

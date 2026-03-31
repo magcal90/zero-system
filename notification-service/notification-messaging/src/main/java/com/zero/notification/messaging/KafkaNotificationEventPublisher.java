@@ -3,7 +3,7 @@ package com.zero.notification.messaging;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.infrastructure.outbox.OutboxEventWriter;
-import com.zero.notification.application.port.out.NotificationEventPublisher;
+import com.zero.notification.application.port.output.NotificationEventPublisher;
 import com.zero.notification.domain.event.NotificationDispatchedEvent;
 import com.zero.notification.domain.event.NotificationDomainEvent;
 import com.zero.notification.domain.event.NotificationFailedEvent;
