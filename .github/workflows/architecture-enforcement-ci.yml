@@ -44,6 +44,8 @@ jobs:
   architecture-enforcement:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      MAVEN_REPO_LOCAL: /tmp/zero-system-m2-arch
 
     steps:
       - name: Check out sources
