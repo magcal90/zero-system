@@ -23,7 +23,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
-                <executions combine.self="override">
+                <executions>
                     <execution>
                         <id>zero-ban-boot-dependencies-outside-boot</id>
                         <goals>
