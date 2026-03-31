@@ -25,13 +25,12 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>event-dataaccess</artifactId>
+            <artifactId>common-application</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.zero</groupId>
-            <artifactId>event-messaging</artifactId>
-            <version>${project.version}</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -41,5 +40,33 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-jackson</artifactId>
+        </dependency>
+
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions combine.self="override">
+                    <execution>
+                        <id>zero-ban-adapters-in-application</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>zero-ban-boot-dependencies-outside-boot</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

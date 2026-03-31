@@ -1,0 +1,58 @@
+name: Architecture Enforcement CI
+
+on:
+  push:
+    paths:
+      - 'pom.xml'
+      - 'pool-service/**'
+      - 'wagering-service/**'
+      - 'wallet-service/**'
+      - 'event-service/**'
+      - 'event-info-service/**'
+      - 'settlement-service/**'
+      - 'dividend-service/**'
+      - 'orchestrator-service/**'
+      - 'notification-service/**'
+      - 'sale-terminal-service/**'
+      - 'online-sale-service/**'
+      - 'tests/unit-tests/**'
+      - 'scripts/run_architecture_enforcement_gate.sh'
+      - 'scripts/check_test_lib_scope.py'
+      - '.github/workflows/architecture-enforcement-ci.yml'
+  pull_request:
+    paths:
+      - 'pom.xml'
+      - 'pool-service/**'
+      - 'wagering-service/**'
+      - 'wallet-service/**'
+      - 'event-service/**'
+      - 'event-info-service/**'
+      - 'settlement-service/**'
+      - 'dividend-service/**'
+      - 'orchestrator-service/**'
+      - 'notification-service/**'
+      - 'sale-terminal-service/**'
+      - 'online-sale-service/**'
+      - 'tests/unit-tests/**'
+      - 'scripts/run_architecture_enforcement_gate.sh'
+      - 'scripts/check_test_lib_scope.py'
+      - '.github/workflows/architecture-enforcement-ci.yml'
+
+jobs:
+  architecture-enforcement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run architecture enforcement gate
+        run: ./scripts/run_architecture_enforcement_gate.sh

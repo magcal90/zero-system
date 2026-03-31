@@ -1,6 +1,6 @@
 package com.zero.wagering.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.application.schema.SchemaRegistryResolver;
@@ -30,6 +30,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -45,7 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class WalletRefundFlowIntegrationTest {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper().findAndRegisterModules();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().findAndAddModules().build();
 
     @Autowired
     private PlaceBetApplicationService placeBetApplicationService;

@@ -12,6 +12,10 @@
     <artifactId>wagering-service</artifactId>
     <packaging>pom</packaging>
 
+    <properties>
+        <zero.arch.enforcer.slice.skip>false</zero.arch.enforcer.slice.skip>
+    </properties>
+
     <modules>
         <module>wagering-application</module>
         <module>wagering-domain</module>

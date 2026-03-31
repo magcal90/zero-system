@@ -1,9 +1,9 @@
 package com.zero.orchestrator.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.JavaType;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JavaType;
 import com.zero.common.application.identity.IdentifierCompat;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
@@ -106,7 +106,7 @@ public class KafkaWorkflowListener {
             }
             metricsRecorder.recordInboundEvent(record.topic(), envelope.eventType(), "ignored");
             log.debug("Ignoring event type {} on topic {}", envelope.eventType(), record.topic());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             deadLetterPublisher.publish(message, record, "DESERIALIZATION_ERROR", e);
             metricsRecorder.recordInboundEvent(record.topic(), eventType, "deserialization_error");
             metricsRecorder.recordDeadLetter(record.topic(), "DESERIALIZATION_ERROR");
@@ -126,7 +126,7 @@ public class KafkaWorkflowListener {
         }
     }
 
-    private EventEnvelope<Map<String, Object>> readEnvelope(String message) throws JsonProcessingException {
+    private EventEnvelope<Map<String, Object>> readEnvelope(String message) throws JacksonException {
         JsonNode root = objectMapper.readTree(message);
         JsonNode candidate = unwrapEnvelopeNode(root);
         JavaType envelopeType = objectMapper.getTypeFactory()

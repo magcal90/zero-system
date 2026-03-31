@@ -1,7 +1,7 @@
 package com.zero.infrastructure.outbox;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.dataaccess.outbox.OutboxEventEntity;
 import com.zero.common.dataaccess.outbox.OutboxEventRepository;
 import com.zero.common.domain.events.EventEnvelope;
@@ -63,7 +63,7 @@ public class OutboxEventWriter {
     private String toJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Failed to serialize outbox headers", ex);
         }
     }

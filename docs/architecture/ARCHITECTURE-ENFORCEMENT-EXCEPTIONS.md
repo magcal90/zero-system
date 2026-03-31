@@ -1,0 +1,80 @@
+# Architecture Enforcement Exceptions
+
+## Scope
+
+This file tracks temporary enforcement exceptions and deferred hardening items for the architecture-enforcement rollout.
+
+## Active CI Gate
+
+- Workflow: `.github/workflows/architecture-enforcement-ci.yml`
+- Script: `scripts/run_architecture_enforcement_gate.sh`
+- Local command: `make architecture-enforcement`
+
+## Temporary Exceptions
+
+- None.
+
+## Resolved In Phase4-Slice-02
+
+1. `wagering-application` now wires `zero-ban-adapters-in-application`.
+- Resolution: integration tests that needed adapter modules were moved to `wagering-boot` test scope.
+
+2. `settlement-application` now wires `zero-ban-adapters-in-application`.
+- Resolution: query orchestration and query DTOs moved to `settlement-application-service`; application now depends on query ports rather than dataaccess types.
+
+## Resolved In Phase4-Slice-03
+
+1. Scope-aware guard for test-library leakage in production scope is now active in the architecture gate.
+- Resolution: `scripts/check_test_lib_scope.py` validates direct dependencies in covered families and fails when test libraries are declared outside `<scope>test</scope>`.
+- Resolution: obsolete root Enforcer execution `zero-ban-test-libs-in-main-modules` has been removed to avoid conflicting/unused governance paths.
+
+## Resolved In Phase4-Slice-04
+
+1. ArchUnit coverage is expanded from pool/wagering-only to all layered enforced families.
+- Resolution: architecture package maps and import scope now include wallet/event/event-info/settlement/dividend/orchestrator/notification.
+- Resolution: controller package rule generalized to `com.zero..application..` to support `application.api` and `application.web` delivery styles consistently.
+
+## Resolved In Phase4-Slice-05
+
+1. Cross-service adapter isolation checks extended beyond pool/wagering baseline.
+- Resolution: `CrossServiceAdapterIsolationTest` now includes wallet adapter isolation assertions against pool/wagering adapters and reciprocal checks.
+
+## Resolved In Phase4-Slice-06
+
+1. Cross-service adapter isolation checks expanded to event/event-info adapters.
+- Resolution: `CrossServiceAdapterIsolationTest` now asserts event adapters do not depend on event-info adapters and vice versa.
+- Resolution: `tests/unit-tests` includes event/event-info adapter modules on test classpath to ensure rules run against concrete classes.
+
+## Resolved In Phase4-Slice-07
+
+1. Cross-service adapter isolation checks expanded to settlement/dividend adapters.
+- Resolution: `CrossServiceAdapterIsolationTest` now asserts settlement adapters do not depend on dividend adapters and vice versa.
+- Resolution: `tests/unit-tests` includes settlement/dividend adapter modules on test classpath to ensure rules run against concrete classes.
+
+## Resolved In Phase4-Slice-08
+
+1. Cross-service adapter isolation checks expanded to orchestrator/notification adapters.
+- Resolution: `CrossServiceAdapterIsolationTest` now asserts orchestrator adapters do not depend on notification adapters and vice versa.
+- Resolution: `tests/unit-tests` includes orchestrator/notification adapter modules on test classpath to ensure rules run against concrete classes.
+
+## Resolved In Phase4-Slice-09
+
+1. Cross-service adapter isolation moved from pair-by-pair checks to full matrix enforcement.
+- Resolution: `CrossServiceAdapterIsolationTest` now enforces adapter isolation across all covered service families in a single exhaustive rule loop.
+
+## Fully Enforced Families
+
+- `pool-*`
+- `wagering-*`
+- `wallet-*`
+- `event-*`
+- `event-info-*`
+- `settlement-*`
+- `dividend-*`
+- `orchestrator-*`
+- `notification-*`
+
+## Next Hardening Step
+
+1. Add package-level ArchUnit coverage for `sale-terminal-service` and `online-sale-service` once those services move beyond placeholder packages and expose stable layering boundaries.
+2. Keep architecture gate as release-blocking CI and monitor for newly introduced module families that must be added to the adapter isolation matrix.

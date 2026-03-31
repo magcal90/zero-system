@@ -1,6 +1,6 @@
 package com.zero.pool.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
@@ -15,6 +15,7 @@ import com.zero.pool.domain.application.service.PoolRegistrationCoordinator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -39,7 +40,7 @@ class PoolRegistrationConsumerTest {
     void setUp() {
         pendingBetRepository = mock(PendingBetRepository.class);
         coordinator = mock(PoolRegistrationCoordinator.class);
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {

@@ -1,7 +1,7 @@
 package com.zero.wagering.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.wagering.domain.application.service.RollBetContinuationCommand;
 import com.zero.wagering.domain.application.service.RollBetReinvestmentService;
@@ -9,6 +9,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
@@ -29,12 +30,12 @@ class RollBetContinuedConsumerTest {
     @BeforeEach
     void setUp() {
         reinvestmentService = mock(RollBetReinvestmentService.class);
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         consumer = new RollBetContinuedConsumer(new JsonEventEnvelopeReader(objectMapper), reinvestmentService);
     }
 
     @Test
-    void ignoresBootstrapContinuationAtLegOne() throws JsonProcessingException {
+    void ignoresBootstrapContinuationAtLegOne() throws JacksonException {
         byte[] message = envelope(1, "roll-1", "pool-1");
 
         consumer.onMessage(message, new ConsumerRecord<>("zero.orchestrator.evt.v1", 0, 0L, null, message));
@@ -43,7 +44,7 @@ class RollBetContinuedConsumerTest {
     }
 
     @Test
-    void processesContinuationForSubsequentLeg() throws JsonProcessingException {
+    void processesContinuationForSubsequentLeg() throws JacksonException {
         byte[] message = envelope(2, "roll-2", "pool-2");
 
         consumer.onMessage(message, new ConsumerRecord<>("zero.orchestrator.evt.v1", 0, 0L, null, message));
@@ -60,7 +61,7 @@ class RollBetContinuedConsumerTest {
     }
 
     @Test
-    void rejectsContinuationWhenToLegExceedsTotalLegs() throws JsonProcessingException {
+    void rejectsContinuationWhenToLegExceedsTotalLegs() throws JacksonException {
         byte[] message = envelope(4, "roll-3", "pool-3");
 
         assertThatThrownBy(() ->
@@ -70,7 +71,7 @@ class RollBetContinuedConsumerTest {
         verifyNoInteractions(reinvestmentService);
     }
 
-    private byte[] envelope(int toLeg, String rollBetId, String poolId) throws JsonProcessingException {
+    private byte[] envelope(int toLeg, String rollBetId, String poolId) throws JacksonException {
         Map<String, Object> payload = new HashMap<>();
         payload.put("rollBetId", rollBetId);
         payload.put("fromLeg", toLeg - 1);

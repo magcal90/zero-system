@@ -1,7 +1,7 @@
 package com.zero.wallet.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -53,7 +53,7 @@ public class KafkaWalletCommandDeadLetterPublisher implements WalletCommandDeadL
                 record.headers().add(new RecordHeader("x-exception-message", message.getBytes(StandardCharsets.UTF_8)));
             }
             kafkaTemplate.send(record);
-        } catch (JsonProcessingException serializationError) {
+        } catch (JacksonException serializationError) {
             LOGGER.error("Failed to serialize wallet command {} for DLQ", envelope.eventId(), serializationError);
         } catch (Exception kafkaError) {
             LOGGER.error("Failed to publish wallet command {} to DLQ", envelope.eventId(), kafkaError);

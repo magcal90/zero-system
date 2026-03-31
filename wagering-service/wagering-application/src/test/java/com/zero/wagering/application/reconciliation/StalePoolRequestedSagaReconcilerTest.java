@@ -6,6 +6,7 @@ import com.zero.wagering.domain.application.service.BetPlacementSaga;
 import com.zero.wagering.domain.application.service.BetPlacementSagaRepository;
 import com.zero.wagering.domain.application.service.BetPlacementSagaStatus;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
+import com.zero.wagering.domain.application.service.StalePoolRequestedSagaReconciliationService;
 import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.TicketStatus;
 import com.zero.wagering.domain.application.service.WageringTicket;
@@ -31,11 +32,14 @@ class StalePoolRequestedSagaReconcilerTest {
         InMemorySagaRepository sagaRepository = new InMemorySagaRepository(staleSaga(now.minusSeconds(3600)));
         InMemoryTicketRepository ticketRepository = new InMemoryTicketRepository(Optional.empty());
         RecordingPlaceBetApplicationService placeBetApplicationService = new RecordingPlaceBetApplicationService();
-        StalePoolRequestedSagaReconciler reconciler = new StalePoolRequestedSagaReconciler(
+        StalePoolRequestedSagaReconciliationService reconciliationService = new StalePoolRequestedSagaReconciliationService(
                 sagaRepository,
                 ticketRepository,
                 placeBetApplicationService,
-                Clock.fixed(now, ZoneOffset.UTC),
+                Clock.fixed(now, ZoneOffset.UTC)
+        );
+        StalePoolRequestedSagaReconciler reconciler = new StalePoolRequestedSagaReconciler(
+                reconciliationService,
                 true,
                 true,
                 java.time.Duration.ofMinutes(15),
@@ -67,11 +71,14 @@ class StalePoolRequestedSagaReconcilerTest {
         );
         InMemoryTicketRepository ticketRepository = new InMemoryTicketRepository(Optional.of(rejectedTicket));
         RecordingPlaceBetApplicationService placeBetApplicationService = new RecordingPlaceBetApplicationService();
-        StalePoolRequestedSagaReconciler reconciler = new StalePoolRequestedSagaReconciler(
+        StalePoolRequestedSagaReconciliationService reconciliationService = new StalePoolRequestedSagaReconciliationService(
                 sagaRepository,
                 ticketRepository,
                 placeBetApplicationService,
-                Clock.fixed(now, ZoneOffset.UTC),
+                Clock.fixed(now, ZoneOffset.UTC)
+        );
+        StalePoolRequestedSagaReconciler reconciler = new StalePoolRequestedSagaReconciler(
+                reconciliationService,
                 true,
                 true,
                 java.time.Duration.ofMinutes(15),
@@ -90,11 +97,14 @@ class StalePoolRequestedSagaReconcilerTest {
         InMemorySagaRepository sagaRepository = new InMemorySagaRepository(staleSaga(now.minusSeconds(3600)));
         InMemoryTicketRepository ticketRepository = new InMemoryTicketRepository(Optional.empty());
         RecordingPlaceBetApplicationService placeBetApplicationService = new RecordingPlaceBetApplicationService();
-        StalePoolRequestedSagaReconciler reconciler = new StalePoolRequestedSagaReconciler(
+        StalePoolRequestedSagaReconciliationService reconciliationService = new StalePoolRequestedSagaReconciliationService(
                 sagaRepository,
                 ticketRepository,
                 placeBetApplicationService,
-                Clock.fixed(now, ZoneOffset.UTC),
+                Clock.fixed(now, ZoneOffset.UTC)
+        );
+        StalePoolRequestedSagaReconciler reconciler = new StalePoolRequestedSagaReconciler(
+                reconciliationService,
                 false,
                 true,
                 java.time.Duration.ofMinutes(15),
@@ -125,11 +135,14 @@ class StalePoolRequestedSagaReconcilerTest {
         );
         InMemoryTicketRepository ticketRepository = new InMemoryTicketRepository(Optional.of(rejectedTicket));
         RecordingPlaceBetApplicationService placeBetApplicationService = new RecordingPlaceBetApplicationService();
-        StalePoolRequestedSagaReconciler reconciler = new StalePoolRequestedSagaReconciler(
+        StalePoolRequestedSagaReconciliationService reconciliationService = new StalePoolRequestedSagaReconciliationService(
                 sagaRepository,
                 ticketRepository,
                 placeBetApplicationService,
-                Clock.fixed(now, ZoneOffset.UTC),
+                Clock.fixed(now, ZoneOffset.UTC)
+        );
+        StalePoolRequestedSagaReconciler reconciler = new StalePoolRequestedSagaReconciler(
+                reconciliationService,
                 true,
                 false,
                 java.time.Duration.ofMinutes(15),

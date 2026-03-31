@@ -1,6 +1,6 @@
 package com.zero.notification.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.notification.application.port.in.command.ScheduleNotificationCommand;
 import com.zero.notification.application.service.NotificationService;
@@ -12,6 +12,7 @@ import com.zero.notification.domain.spi.NotificationIdempotencyRepository;
 import com.zero.notification.domain.spi.NotificationRepository;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -38,7 +39,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         UUID workflowId = UUID.randomUUID();
@@ -73,7 +74,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         UUID workflowId = UUID.randomUUID();
@@ -123,7 +124,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener firstListener = new KafkaNotificationListener(mapper, firstService, settings);
         KafkaNotificationListener secondListener = new KafkaNotificationListener(mapper, secondService, settings);
 
@@ -165,7 +166,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         UUID workflowId = UUID.randomUUID();
@@ -199,7 +200,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         String rollBetId = "roll-ulid-01K4M8M2F4AS7S3F5Q8M6ZJ8Y3";
@@ -235,7 +236,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         String rollBetId = "01JTVY7KHT2Q7G5N4D8YQ4QW8N";
@@ -271,7 +272,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         UUID raceId = UUID.randomUUID();
@@ -309,7 +310,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         UUID raceId = UUID.randomUUID();
@@ -348,7 +349,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         UUID raceId = UUID.randomUUID();
@@ -384,7 +385,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         UUID raceId = UUID.randomUUID();
@@ -423,7 +424,7 @@ class KafkaNotificationListenerTest {
                 "+6511111111",
                 "https://example.com/hook"
         );
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
         KafkaNotificationListener listener = new KafkaNotificationListener(mapper, notificationService, settings);
 
         UUID settlementId = UUID.randomUUID();

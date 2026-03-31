@@ -1,6 +1,6 @@
 package com.zero.wagering.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
@@ -9,6 +9,7 @@ import com.zero.common.domain.events.race.RaceCreatedData;
 import com.zero.wagering.domain.application.service.PoolAvailabilitySnapshotRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 
@@ -25,7 +26,7 @@ class RaceClosedEventConsumerTest {
     void setUp() {
         PoolAvailabilitySnapshotRepository snapshotRepository = mock(PoolAvailabilitySnapshotRepository.class);
         projection = new PoolStateProjection(snapshotRepository);
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         consumer = new RaceClosedEventConsumer(
                 projection,
                 new JsonEventEnvelopeReader(objectMapper),

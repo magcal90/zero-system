@@ -1,6 +1,6 @@
 package com.zero.infrastructure.outbox;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.dataaccess.outbox.OutboxEventEntity;
 import com.zero.common.dataaccess.outbox.OutboxEventRepository;
 import com.zero.common.domain.events.EventEnvelope;

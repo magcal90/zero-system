@@ -1,6 +1,6 @@
 package com.zero.dividend.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
@@ -9,6 +9,7 @@ import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.dividend.domain.application.service.DividendCalculationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -28,7 +29,7 @@ class PoolSnapshotConsumerTest {
     @BeforeEach
     void setUp() {
         calculationService = mock(DividendCalculationService.class);
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         PayloadValidator payloadValidator = new PayloadValidator() {
             @Override
             public <T> void validate(T payload) {

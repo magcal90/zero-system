@@ -130,6 +130,36 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
+            <artifactId>pool-application-service</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>pool-dataaccess</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>pool-messaging</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>pool-application</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>pool-boot</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
             <artifactId>dividend-domain-core</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
@@ -142,7 +172,43 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
+            <artifactId>settlement-dataaccess</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>settlement-messaging</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>dividend-dataaccess</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>dividend-messaging</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
             <artifactId>wallet-domain-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>wallet-dataaccess</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>wallet-messaging</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -160,6 +226,30 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
+            <artifactId>event-dataaccess</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>event-messaging</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>event-info-dataaccess</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>event-info-messaging</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
             <artifactId>orchestrator-domain-core</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
@@ -167,6 +257,60 @@
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>notification-domain-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>orchestrator-dataaccess</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>orchestrator-messaging</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>notification-dataaccess</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>notification-messaging</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>wagering-application-service</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>wagering-dataaccess</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>wagering-messaging</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>wagering-application</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zero</groupId>
+            <artifactId>wagering-boot</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

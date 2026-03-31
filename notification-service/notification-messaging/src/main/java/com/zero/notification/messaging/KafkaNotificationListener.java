@@ -1,9 +1,9 @@
 package com.zero.notification.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.identity.IdentifierCompat;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
@@ -59,14 +59,14 @@ public class KafkaNotificationListener {
             EventEnvelope<Map<String, Object>> envelope = readEnvelope(message);
             validateEnvelope(envelope);
             dispatch(envelope);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to parse notification event from {}: {}", record.topic(), e.getMessage(), e);
         } catch (Exception e) {
             log.error("Failed to handle notification event: {}", e.getMessage(), e);
         }
     }
 
-    private EventEnvelope<Map<String, Object>> readEnvelope(String message) throws JsonProcessingException {
+    private EventEnvelope<Map<String, Object>> readEnvelope(String message) throws JacksonException {
         JsonNode root = objectMapper.readTree(message);
         JsonNode envelopeNode = unwrapConnectPayload(root);
         JavaType envelopeType = objectMapper.getTypeFactory()

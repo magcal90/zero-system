@@ -1,6 +1,6 @@
 package com.zero.wagering.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
@@ -20,6 +20,7 @@ import com.zero.wagering.domain.core.BetPlacementResult;
 import com.zero.wagering.domain.core.BetPlacementService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -43,7 +44,7 @@ class BetRegisteredConsumerTest {
     void setUp() {
         sagaRepository = new RecordingSagaRepository();
         applicationService = new RecordingPlaceBetApplicationService(sagaRepository);
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         consumer = new BetRegisteredConsumer(
                 applicationService,
                 new JsonEventEnvelopeReader(objectMapper),

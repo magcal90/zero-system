@@ -1,6 +1,6 @@
 package com.zero.eventinfo.messaging;
 
-import com.fasterxml.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.eventinfo.application.service.RaceProjectionService;

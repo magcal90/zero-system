@@ -12,6 +12,10 @@
     <artifactId>event-service</artifactId>
     <packaging>pom</packaging>
 
+    <properties>
+        <zero.arch.enforcer.slice.skip>false</zero.arch.enforcer.slice.skip>
+    </properties>
+
     <modules>
         <module>event-application</module>
         <module>event-boot</module>
