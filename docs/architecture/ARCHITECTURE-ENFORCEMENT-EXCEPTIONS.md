@@ -103,6 +103,13 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 - Resolution: no Java source files remain under `src/main|test/java/**/port/out/**`.
 - Resolution: active service code uses `port.output` naming convention to avoid `.gitignore` `out/` collisions.
 
+## Assessed In Phase5-Slice-01
+
+1. Flat-service activation assessment for `sale-terminal-service` and `online-sale-service`.
+- Finding: both services still contain placeholder-only source roots (`package-info.java` only) with no layered concerns and no service-specific adapter artifacts.
+- Decision: keep both services deferred from architecture-enforcement onboarding; activation trigger remains unchanged.
+- Next check: re-run onboarding assessment when either service introduces concrete application plus adapter package boundaries or a documented runtime composition pattern.
+
 ## Fully Enforced Families
 
 - `pool-*`
