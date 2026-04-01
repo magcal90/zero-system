@@ -17,8 +17,7 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
+      datatype.datetime.write-dates-as-timestamps: false
 
 management:
   endpoints:
