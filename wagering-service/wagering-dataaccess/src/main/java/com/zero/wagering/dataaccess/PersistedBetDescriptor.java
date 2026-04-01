@@ -2,6 +2,7 @@ package com.zero.wagering.dataaccess;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.SelectionFormat;
 
@@ -23,6 +24,7 @@ class PersistedBetDescriptor {
     PersistedBetDescriptor() {
     }
 
+    @JsonCreator
     PersistedBetDescriptor(String betId,
                            String poolId,
                            BigDecimal betUnit,
@@ -79,6 +81,7 @@ class PersistedBetDescriptor {
         PersistedBetSelectionDescriptor() {
         }
 
+        @JsonCreator
         PersistedBetSelectionDescriptor(BetPoolType poolType,
                                         SelectionFormat selectionFormat,
                                         List<Long> placeMasks,

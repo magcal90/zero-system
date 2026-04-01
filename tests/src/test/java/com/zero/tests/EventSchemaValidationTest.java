@@ -8,7 +8,7 @@ import com.zero.common.infra.schema.SchemaRegistryResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.util.UUID;
 
 import com.zero.common.infra.schema.ContractViolationException;
@@ -24,7 +24,7 @@ class EventSchemaValidationTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        String basePath = Paths.get("..", "docs", "schemas").toAbsolutePath().normalize().toString();
+        String basePath = Path.of("..", "docs", "schemas").toAbsolutePath().normalize().toString();
         resolver = new SchemaRegistryResolver(basePath, objectMapper);
         envelopeValidator = new EnvelopeValidator(resolver);
         payloadValidator = new PayloadValidator(resolver);
