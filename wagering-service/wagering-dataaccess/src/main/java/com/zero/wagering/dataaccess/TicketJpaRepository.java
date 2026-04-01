@@ -1,7 +1,7 @@
 package com.zero.wagering.dataaccess;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
@@ -18,10 +18,10 @@ interface TicketJpaRepository extends JpaRepository<TicketEntity, String> {
 
     long countByAccountId(String accountId);
 
-    @Query(value = """
+    @NativeQuery("""
             select * from wagering_ticket wt
             where wt.accepted_bets like concat('%\\"betId\\":\\"', :betId, '\\"%')
             limit 1
-            """, nativeQuery = true)
+            """)
     Optional<TicketEntity> findFirstByAcceptedBetId(@Param("betId") String betId);
 }

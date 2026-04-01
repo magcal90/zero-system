@@ -86,16 +86,29 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 1. Stabilized common-proto unpack behavior to reduce intermittent protoc dependency path failures.
 - Resolution: architecture gate now clears `common-proto/target/protoc-dependencies` and `common-proto/target/dependency-maven-plugin-markers` before compile stage.
 
-## Resolved In Phase4-Slice-15
-
-1. Added architecture-enforcement troubleshooting runbook.
-- Resolution: `docs/architecture/ARCHITECTURE-ENFORCEMENT-RUNBOOK.md` maps common failure signatures to fast fixes and verification commands.
-
 ## Resolved In Phase4-Slice-14
 
 1. Added unified preflight wrapper and CI parity helper command.
 - Resolution: `scripts/run_architecture_preflight.sh` runs ignored-source check, test-lib-scope check, then full architecture gate.
 - Resolution: `Makefile` includes `architecture-ci-parity` target to run preflight + gate exactly as local release checklist.
+
+## Resolved In Phase4-Slice-15
+
+1. Added architecture-enforcement troubleshooting runbook.
+- Resolution: `docs/architecture/ARCHITECTURE-ENFORCEMENT-RUNBOOK.md` maps common failure signatures to fast fixes and verification commands.
+
+## Resolved In Phase4-Slice-22
+
+1. Completed legacy `port.out` source cleanup for active service code.
+- Resolution: no Java source files remain under `src/main|test/java/**/port/out/**`.
+- Resolution: active service code uses `port.output` naming convention to avoid `.gitignore` `out/` collisions.
+
+## Assessed In Phase5-Slice-01
+
+1. Flat-service activation assessment for `sale-terminal-service` and `online-sale-service`.
+- Finding: both services still contain placeholder-only source roots (`package-info.java` only) with no layered concerns and no service-specific adapter artifacts.
+- Decision: keep both services deferred from architecture-enforcement onboarding; activation trigger remains unchanged.
+- Next check: re-run onboarding assessment when either service introduces concrete application plus adapter package boundaries or a documented runtime composition pattern.
 
 ## Fully Enforced Families
 
@@ -147,9 +160,9 @@ Expected pass signals:
 
 Common failure signatures and first checks:
 
-1. `package ...application.port.out does not exist`:
-- Cause: source file likely under ignored `.../out/...` path.
-- Fix: rename package segment to `output` (or other non-ignored path) and update imports.
+1. `package ...application.port.output does not exist` (or stale `...port.out...` import):
+- Cause: source file likely under ignored `.../out/...` path or mixed old/new imports.
+- Fix: use `port.output` consistently and update all imports/usages.
 
 2. `google/type/money.proto: File not found` during `common-proto` compile:
 - Cause: stale proto unpack/cache marker state.

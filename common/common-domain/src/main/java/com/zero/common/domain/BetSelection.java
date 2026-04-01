@@ -57,7 +57,7 @@ public record BetSelection(BetPoolType poolType,
      */
     public List<String> placeMasksHex() {
         return placeMasks.stream()
-                .map(mask -> String.format("0x%016X", mask))
+                .map(mask -> "0x%016X".formatted(mask))
                 .collect(Collectors.toUnmodifiableList());
     }
 }

@@ -78,8 +78,7 @@ public class KafkaProducerAutoConfiguration {
         }
         config.put(CommonClientConfigs.SECURITY_PROTOCOL_CONFIG, security.getProtocol());
         config.put(SaslConfigs.SASL_MECHANISM, security.getSaslMechanism());
-        String jaas = String.format(
-                "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"%s\" password=\"%s\";",
+        String jaas = "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"%s\" password=\"%s\";".formatted(
                 Objects.requireNonNull(security.getUsername(), "username"),
                 Objects.requireNonNull(security.getPassword(), "password")
         );
