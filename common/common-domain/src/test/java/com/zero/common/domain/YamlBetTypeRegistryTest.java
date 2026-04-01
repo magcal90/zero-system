@@ -2,68 +2,65 @@ package com.zero.common.domain;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class YamlBetTypeRegistryTest {
 
     @Test
-    void loadsListStructuredYaml() throws IOException {
+    void loadsListStructuredYaml() throws Exception {
         YamlBetTypeRegistry registry = new YamlBetTypeRegistry();
 
         registry.load("/fixtures/bet-types-list.yaml");
 
         BetTypeSpec spec = registry.findByCode("WIN").orElseThrow();
-        assertEquals("Win Pool", spec.displayName());
+        assertThat(spec.displayName()).isEqualTo("Win Pool");
 
         List<LegSpec> legs = spec.legs();
-        assertEquals(1, legs.size());
+        assertThat(legs.size()).isEqualTo(1);
         LegSpec primary = legs.get(0);
-        assertEquals("primary", primary.name());
-        assertTrue(primary.ordered());
-        assertEquals(1, primary.selectionsRequired());
-        assertEquals(List.of("SIMPLE"), primary.allowedSelectionMethods());
+        assertThat(primary.name()).isEqualTo("primary");
+        assertThat(primary.ordered()).isTrue();
+        assertThat(primary.selectionsRequired()).isEqualTo(1);
+        assertThat(primary.allowedSelectionMethods()).isEqualTo(List.of("SIMPLE"));
 
         SettlementSpec settlement = spec.settlement();
-        assertEquals("ORDERED_EQUALS_TOP_N", settlement.strategy());
-        assertEquals(0, settlement.commissionRate().compareTo(new BigDecimal("0.18")));
-        assertEquals(List.of("first"), settlement.winningConditions());
+        assertThat(settlement.strategy()).isEqualTo("ORDERED_EQUALS_TOP_N");
+        assertThat(settlement.commissionRate().compareTo(new BigDecimal("0.18"))).isEqualTo(0);
+        assertThat(settlement.winningConditions()).isEqualTo(List.of("first"));
 
         Map<String, Object> attributes = spec.attributes();
-        assertEquals(List.of("SIMPLE", "BOX"), attributes.get("selectionFormats"));
-        assertEquals("UNION_MASK", attributes.get("storage"));
+        assertThat(attributes.get("selectionFormats")).isEqualTo(List.of("SIMPLE", "BOX"));
+        assertThat(attributes.get("storage")).isEqualTo("UNION_MASK");
     }
 
     @Test
-    void loadsMapStructuredYaml() throws IOException {
+    void loadsMapStructuredYaml() throws Exception {
         YamlBetTypeRegistry registry = new YamlBetTypeRegistry();
 
         registry.load("/fixtures/bet-types-map.yaml");
 
         BetTypeSpec spec = registry.findByCode("TRI").orElseThrow();
-        assertEquals("Trio", spec.displayName());
+        assertThat(spec.displayName()).isEqualTo("Trio");
 
         List<LegSpec> legs = spec.legs();
-        assertEquals(1, legs.size());
+        assertThat(legs.size()).isEqualTo(1);
         LegSpec defaultLeg = legs.get(0);
-        assertEquals("leg-1", defaultLeg.name());
-        assertFalse(defaultLeg.ordered());
-        assertEquals(1, defaultLeg.selectionsRequired());
-        assertEquals(List.of("BOX", "SIMPLE"), defaultLeg.allowedSelectionMethods());
+        assertThat(defaultLeg.name()).isEqualTo("leg-1");
+        assertThat(defaultLeg.ordered()).isFalse();
+        assertThat(defaultLeg.selectionsRequired()).isEqualTo(1);
+        assertThat(defaultLeg.allowedSelectionMethods()).isEqualTo(List.of("BOX", "SIMPLE"));
 
         SettlementSpec settlement = spec.settlement();
-        assertEquals("SET_EQUALS_TOP_N", settlement.strategy());
-        assertEquals(0, settlement.commissionRate().compareTo(new BigDecimal("0.30")));
-        assertEquals(List.of("topThree"), settlement.winningConditions());
+        assertThat(settlement.strategy()).isEqualTo("SET_EQUALS_TOP_N");
+        assertThat(settlement.commissionRate().compareTo(new BigDecimal("0.30"))).isEqualTo(0);
+        assertThat(settlement.winningConditions()).isEqualTo(List.of("topThree"));
 
         Map<String, Object> attributes = spec.attributes();
-        assertEquals(List.of("BOX", "SIMPLE"), attributes.get("selectionFormats"));
-        assertEquals("UNION_MASK", attributes.get("storage"));
+        assertThat(attributes.get("selectionFormats")).isEqualTo(List.of("BOX", "SIMPLE"));
+        assertThat(attributes.get("storage")).isEqualTo("UNION_MASK");
     }
 }

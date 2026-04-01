@@ -4,13 +4,12 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class SettlementVectorsContractTest {
 
@@ -18,7 +17,7 @@ class SettlementVectorsContractTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    void settlementVectorsRespectRoundingAndBreakage() throws IOException {
+    void settlementVectorsRespectRoundingAndBreakage() throws Exception {
         Path vectorsPath = support.repoRoot().resolve("docs/tests/settlement-vectors.json");
         Map<String, Object> root = objectMapper.readValue(vectorsPath.toFile(), new TypeReference<>() {
         });
@@ -34,10 +33,8 @@ class SettlementVectorsContractTest {
             int declaredDividend = netPool / winningUnits;
             int breakage = netPool - (declaredDividend * winningUnits);
 
-            assertEquals(expectedDividend, declaredDividend,
-                    "declared dividend mismatch for " + v.get("betType"));
-            assertEquals(expectedBreakage, breakage,
-                    "breakage mismatch for " + v.get("betType"));
+            assertThat(declaredDividend).as("declared dividend mismatch for " + v.get("betType")).isEqualTo(expectedDividend);
+            assertThat(breakage).as("breakage mismatch for " + v.get("betType")).isEqualTo(expectedBreakage);
         }
     }
 }

@@ -2,20 +2,19 @@ package com.zero.tests.contract;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class EventCatalogIdempotencyMetadataContractTest {
 
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void activeCatalogContractsDeclareIdempotencyMetadata() throws IOException {
+    void activeCatalogContractsDeclareIdempotencyMetadata() throws Exception {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         Set<String> missing = new LinkedHashSet<>();
 
@@ -31,7 +30,7 @@ class EventCatalogIdempotencyMetadataContractTest {
             }
         }
 
-        assertTrue(missing.isEmpty(), "active catalog events missing idempotency.key: " + missing);
+        assertThat(missing.isEmpty()).as("active catalog events missing idempotency.key: " + missing).isTrue();
     }
 }
 

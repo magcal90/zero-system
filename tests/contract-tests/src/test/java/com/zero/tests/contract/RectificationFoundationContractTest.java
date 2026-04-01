@@ -9,10 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class RectificationFoundationContractTest {
 
@@ -21,22 +18,20 @@ class RectificationFoundationContractTest {
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void raceResultCorrectedIsActiveWithRectificationModeOptionB() throws IOException {
+    void raceResultCorrectedIsActiveWithRectificationModeOptionB() throws Exception {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         Optional<Map<String, Object>> corrected = contracts.stream()
                 .filter(contract -> "race-result-corrected".equals(String.valueOf(contract.get("eventName"))))
                 .findFirst();
 
-        assertTrue(corrected.isPresent(), "event catalog must include race-result-corrected contract");
+        assertThat(corrected.isPresent()).as("event catalog must include race-result-corrected contract").isTrue();
         Map<String, Object> contract = corrected.orElseThrow();
-        assertEquals("active", String.valueOf(contract.get("status")),
-                "race-result-corrected must be active in RECT-002");
-        assertEquals(OPTION_B_MODE, String.valueOf(contract.get("rectificationMode")),
-                "race-result-corrected must declare COMPENSATING_DELTA_OPTION_B mode");
+        assertThat(String.valueOf(contract.get("status"))).as("race-result-corrected must be active in RECT-002").isEqualTo("active");
+        assertThat(String.valueOf(contract.get("rectificationMode"))).as("race-result-corrected must declare COMPENSATING_DELTA_OPTION_B mode").isEqualTo(OPTION_B_MODE);
     }
 
     @Test
-    void correctionDocsDeclareBoundedActivationMode() throws IOException {
+    void correctionDocsDeclareBoundedActivationMode() throws Exception {
         assertFileContains(support.repoRoot().resolve("docs/services/DIVIDEND-SERVICE.md"),
                 "RECT-002 mode: COMPENSATING_DELTA_OPTION_B");
         assertFileContains(support.repoRoot().resolve("docs/services/SETTLEMENT-SERVICE.md"),
@@ -48,7 +43,7 @@ class RectificationFoundationContractTest {
     }
 
     @Test
-    void channelBasedRectificationPolicyIsDocumented() throws IOException {
+    void channelBasedRectificationPolicyIsDocumented() throws Exception {
         Path settlementRule = support.repoRoot().resolve("docs/rules/settlement/rectification-and-dividend-versioning.md");
         assertFileContains(settlementRule, "Channel-based rectification policy (active)");
         assertFileContains(settlementRule, "Retail / cash payout");
@@ -62,7 +57,7 @@ class RectificationFoundationContractTest {
     }
 
     @Test
-    void adjustmentAndReceivableSpecsAreActiveAndActivationGated() throws IOException {
+    void adjustmentAndReceivableSpecsAreActiveAndActivationGated() throws Exception {
         assertActiveWithActivationBlock("docs/contracts/events/bet-adjustment-computed.yaml");
         assertActiveWithActivationBlock("docs/contracts/events/receivable-created.yaml");
         assertActiveWithActivationBlock("docs/contracts/events/receivable-reduced.yaml");
@@ -70,12 +65,11 @@ class RectificationFoundationContractTest {
     }
 
     @Test
-    void dividendDeclaredVersionLinkageContractIsExplicit() throws IOException {
+    void dividendDeclaredVersionLinkageContractIsExplicit() throws Exception {
         Path contractPath = support.repoRoot().resolve("docs/contracts/events/dividend-declared.yaml");
         Map<String, Object> spec = support.loadYaml(contractPath);
-        assertEquals("active", String.valueOf(spec.get("status")),
-                "dividend-declared must be active");
-        assertNotNull(spec.get("fields"), "dividend-declared fields section is required");
+        assertThat(String.valueOf(spec.get("status"))).as("dividend-declared must be active").isEqualTo("active");
+        assertThat(spec.get("fields")).as("dividend-declared fields section is required").isNotNull();
         assertFileContains(contractPath, "resultVersion");
         assertFileContains(contractPath, "dividendVersion");
         assertFileContains(contractPath, "previousDividendVersion");
@@ -83,7 +77,7 @@ class RectificationFoundationContractTest {
     }
 
     @Test
-    void betAdjustmentIdempotencyIdentityIsDeterministic() throws IOException {
+    void betAdjustmentIdempotencyIdentityIsDeterministic() throws Exception {
         Path contractPath = support.repoRoot().resolve("docs/contracts/events/bet-adjustment-computed.yaml");
         assertFileContains(contractPath, "betId+poolId+fromDividendVersion+toDividendVersion");
     }
@@ -91,19 +85,17 @@ class RectificationFoundationContractTest {
     private void assertActiveWithActivationBlock(String relativePath) throws IOException {
         Path path = support.repoRoot().resolve(relativePath);
         Map<String, Object> spec = support.loadYaml(path);
-        assertEquals("active", String.valueOf(spec.get("status")),
-                () -> relativePath + " must be status=active in RECT-002");
+        assertThat(String.valueOf(spec.get("status"))).as(() -> relativePath + " must be status=active in RECT-002").isEqualTo("active");
         Object activation = spec.get("activation");
-        assertNotNull(activation, () -> relativePath + " must include activation prerequisites");
-        assertTrue(activation instanceof Map<?, ?>, () -> relativePath + " activation must be a map");
+        assertThat(activation).as(() -> relativePath + " must include activation prerequisites").isNotNull();
+        assertThat(activation).as(() -> relativePath + " activation must be a map").isInstanceOf(Map.class);
         Object requires = ((Map<?, ?>) activation).get("requires");
-        assertTrue(requires instanceof List<?>, () -> relativePath + " activation.requires must be a list");
-        assertFalse(((List<?>) requires).isEmpty(),
-                () -> relativePath + " activation.requires must not be empty");
+        assertThat(requires).as(() -> relativePath + " activation.requires must be a list").isInstanceOf(List.class);
+        assertThat(((List<?>) requires).isEmpty()).as(() -> relativePath + " activation.requires must not be empty").isFalse();
     }
 
     private void assertFileContains(Path file, String token) throws IOException {
         String content = Files.readString(file);
-        assertTrue(content.contains(token), () -> "expected token '" + token + "' in " + file);
+        assertThat(content.contains(token)).as(() -> "expected token '" + token + "' in " + file).isTrue();
     }
 }

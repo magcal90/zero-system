@@ -32,8 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class WalletDebitFailedConsumerTest {
 
@@ -84,8 +83,8 @@ class WalletDebitFailedConsumerTest {
 
         consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
-        assertTrue(applicationService.failureCalled);
-        assertEquals("INSUFFICIENT_FUNDS", applicationService.lastReason);
+        assertThat(applicationService.failureCalled).isTrue();
+        assertThat(applicationService.lastReason).isEqualTo("INSUFFICIENT_FUNDS");
     }
 
     @Test
@@ -101,8 +100,8 @@ class WalletDebitFailedConsumerTest {
         );
         consumer.onMessage(walletDebitFailedOutboxPayload(payload, Instant.parse("2025-01-01T00:00:02Z"), "corr-failed-1"));
 
-        assertTrue(applicationService.failureCalled);
-        assertEquals("INSUFFICIENT_FUNDS", applicationService.lastReason);
+        assertThat(applicationService.failureCalled).isTrue();
+        assertThat(applicationService.lastReason).isEqualTo("INSUFFICIENT_FUNDS");
     }
 
     private BetPlacementSaga sampleSaga() {

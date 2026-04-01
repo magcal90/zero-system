@@ -2,12 +2,10 @@ package com.zero.common.domain.shared;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-public class SelectionMaskTest {
+class SelectionMaskTest {
 
     @Test
     void togglesRunnersUsingBitOperations() {
@@ -15,26 +13,26 @@ public class SelectionMaskTest {
                 .withRunner(new RunnerId(1))
                 .withRunner(new RunnerId(5));
 
-        assertTrue(mask.contains(new RunnerId(1)));
-        assertTrue(mask.contains(new RunnerId(5)));
-        assertFalse(mask.contains(new RunnerId(3)));
+        assertThat(mask.contains(new RunnerId(1))).isTrue();
+        assertThat(mask.contains(new RunnerId(5))).isTrue();
+        assertThat(mask.contains(new RunnerId(3))).isFalse();
 
         SelectionMask removed = mask.withoutRunner(new RunnerId(1));
-        assertFalse(removed.contains(new RunnerId(1)));
-        assertEquals(1, removed.count());
+        assertThat(removed.contains(new RunnerId(1))).isFalse();
+        assertThat(removed.count()).isEqualTo(1);
     }
 
     @Test
     void parsesAndRendersHex() {
         SelectionMask mask = SelectionMask.fromHex("0x10");
-        assertEquals("0x10", mask.toHexString());
-        assertTrue(mask.contains(new RunnerId(5)));
+        assertThat(mask.toHexString()).isEqualTo("0x10");
+        assertThat(mask.contains(new RunnerId(5))).isTrue();
     }
 
     @Test
     void rejectsInvalidValues() {
-        assertThrows(IllegalArgumentException.class, () -> new RunnerId(0));
-        assertThrows(IllegalArgumentException.class, () -> SelectionMask.of(-1));
-        assertThrows(IllegalArgumentException.class, () -> SelectionMask.fromHex("10"));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> new RunnerId(0));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> SelectionMask.of(-1));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> SelectionMask.fromHex("10"));
     }
 }

@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class BetRegisteredConsumerTest {
 
@@ -88,7 +88,7 @@ class BetRegisteredConsumerTest {
 
         consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
-        assertTrue(applicationService.handleCalled);
+        assertThat(applicationService.handleCalled).isTrue();
     }
 
     private BetPlacementSaga sampleSaga() {

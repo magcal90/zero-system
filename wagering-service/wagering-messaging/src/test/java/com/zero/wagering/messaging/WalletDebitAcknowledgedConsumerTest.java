@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class WalletDebitAcknowledgedConsumerTest {
 
@@ -91,8 +91,8 @@ class WalletDebitAcknowledgedConsumerTest {
 
         consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
-        assertTrue(applicationService.completeCalled);
-        assertTrue(applicationService.lastSaga.ticketId().equals(saga.ticketId()));
+        assertThat(applicationService.completeCalled).isTrue();
+        assertThat(saga.ticketId()).isEqualTo(applicationService.lastSaga.ticketId());
     }
 
     @Test
@@ -113,8 +113,8 @@ class WalletDebitAcknowledgedConsumerTest {
 
         consumer.onMessage(walletDebitedOutboxPayload(payload, Instant.parse("2025-01-01T00:00:02Z"), "corr-1"));
 
-        assertTrue(applicationService.completeCalled);
-        assertTrue(applicationService.lastSaga.ticketId().equals(saga.ticketId()));
+        assertThat(applicationService.completeCalled).isTrue();
+        assertThat(saga.ticketId()).isEqualTo(applicationService.lastSaga.ticketId());
     }
 
     private BetPlacementSaga sampleSaga() {

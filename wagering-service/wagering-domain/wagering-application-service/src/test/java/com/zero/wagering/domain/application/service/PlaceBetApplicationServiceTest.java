@@ -37,10 +37,8 @@ import java.util.regex.Pattern;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class PlaceBetApplicationServiceTest {
 
@@ -80,21 +78,21 @@ class PlaceBetApplicationServiceTest {
 
         PlaceBetResult result = service.placeBet(command);
 
-        assertEquals(TicketStatus.PENDING, result.status());
-        assertEquals(0, result.acceptedCount());
-        assertTrue(result.acceptedBets().isEmpty());
+        assertThat(result.status()).isEqualTo(TicketStatus.PENDING);
+        assertThat(result.acceptedCount()).isEqualTo(0);
+        assertThat(result.acceptedBets().isEmpty()).isTrue();
 
-        assertTrue(eventGateway.betRequestedEvents.isEmpty());
-        assertNotNull(eventGateway.walletDebitRequested);
-        assertEquals(1, eventGateway.poolRegisterRequestedEvents.size());
-        assertEquals(1, eventGateway.betPlacedEvents.size());
-        assertTrue(eventGateway.rollBetPlacedEvents.isEmpty());
+        assertThat(eventGateway.betRequestedEvents.isEmpty()).isTrue();
+        assertThat(eventGateway.walletDebitRequested).isNotNull();
+        assertThat(eventGateway.poolRegisterRequestedEvents.size()).isEqualTo(1);
+        assertThat(eventGateway.betPlacedEvents.size()).isEqualTo(1);
+        assertThat(eventGateway.rollBetPlacedEvents.isEmpty()).isTrue();
 
         BetPlacementSaga savedSaga = sagaRepository.sagasByRequest.get(command.requestId());
-        assertNotNull(savedSaga);
-        assertEquals(BetPlacementSagaStatus.POOL_REQUESTED, savedSaga.status());
-        assertEquals(result.ticketId(), savedSaga.ticketId());
-        assertEquals(1, savedSaga.betDescriptors().size());
+        assertThat(savedSaga).isNotNull();
+        assertThat(savedSaga.status()).isEqualTo(BetPlacementSagaStatus.POOL_REQUESTED);
+        assertThat(savedSaga.ticketId()).isEqualTo(result.ticketId());
+        assertThat(savedSaga.betDescriptors().size()).isEqualTo(1);
     }
 
     @Test
@@ -104,9 +102,9 @@ class PlaceBetApplicationServiceTest {
         PlaceBetResult first = service.placeBet(command);
         PlaceBetResult second = service.placeBet(command);
 
-        assertEquals(first.ticketId(), second.ticketId());
-        assertEquals(TicketStatus.PENDING, second.status());
-        assertTrue(eventGateway.betRequestedEvents.isEmpty());
+        assertThat(second.ticketId()).isEqualTo(first.ticketId());
+        assertThat(second.status()).isEqualTo(TicketStatus.PENDING);
+        assertThat(eventGateway.betRequestedEvents.isEmpty()).isTrue();
     }
 
     @Test
@@ -114,31 +112,31 @@ class PlaceBetApplicationServiceTest {
         PlaceBetCommand command = sampleCommand();
         eventGateway.failNextWalletDebitPublish = true;
 
-        assertThrows(RuntimeException.class, () -> service.placeBet(command));
+        assertThatExceptionOfType(RuntimeException.class).isThrownBy(() -> service.placeBet(command));
         BetPlacementSaga pendingSaga = sagaRepository.sagasByRequest.get(command.requestId());
-        assertNotNull(pendingSaga);
-        assertEquals(BetPlacementSagaStatus.PENDING_DEBIT, pendingSaga.status());
+        assertThat(pendingSaga).isNotNull();
+        assertThat(pendingSaga.status()).isEqualTo(BetPlacementSagaStatus.PENDING_DEBIT);
 
         PlaceBetResult resumed = service.placeBet(command);
 
-        assertEquals(TicketStatus.PENDING, resumed.status());
+        assertThat(resumed.status()).isEqualTo(TicketStatus.PENDING);
         BetPlacementSaga resumedSaga = sagaRepository.sagasByRequest.get(command.requestId());
-        assertEquals(BetPlacementSagaStatus.DEBIT_REQUESTED, resumedSaga.status());
-        assertEquals(2, eventGateway.walletDebitRequestedPublishAttempts);
+        assertThat(resumedSaga.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_REQUESTED);
+        assertThat(eventGateway.walletDebitRequestedPublishAttempts).isEqualTo(2);
     }
 
     @Test
     void retriesPoolRegistrationWhenFirstPostDebitAttemptFailed() {
         PlaceBetCommand command = sampleCommand();
         eventGateway.failNextPoolRegistrationPublish = true;
-        assertThrows(RuntimeException.class, () -> service.placeBet(command));
+        assertThatExceptionOfType(RuntimeException.class).isThrownBy(() -> service.placeBet(command));
         BetPlacementSaga midSaga = sagaRepository.sagasByRequest.get(command.requestId());
-        assertEquals(BetPlacementSagaStatus.DEBIT_REQUESTED, midSaga.status());
+        assertThat(midSaga.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_REQUESTED);
 
         service.placeBet(command);
-        assertEquals(0, eventGateway.poolRegisterRequestedEvents.size());
+        assertThat(eventGateway.poolRegisterRequestedEvents.size()).isEqualTo(0);
         BetPlacementSaga updated = sagaRepository.sagasByRequest.get(command.requestId());
-        assertEquals(BetPlacementSagaStatus.DEBIT_REQUESTED, updated.status());
+        assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_REQUESTED);
     }
 
     @Test
@@ -176,12 +174,11 @@ class PlaceBetApplicationServiceTest {
         PlaceBetCommand command = sampleCommand();
         PlaceBetResult result = localService.placeBet(command);
 
-        assertEquals(TicketStatus.PENDING, result.status());
-        assertEquals(1, localEventGateway.poolRegisterRequestedEvents.size());
-        assertEquals(1, localEventGateway.betPlacedEvents.size());
-        assertTrue(localEventGateway.rollBetPlacedEvents.isEmpty());
-        assertEquals(BetPlacementSagaStatus.POOL_REQUESTED,
-                localSagaRepository.sagasByRequest.get(command.requestId()).status());
+        assertThat(result.status()).isEqualTo(TicketStatus.PENDING);
+        assertThat(localEventGateway.poolRegisterRequestedEvents.size()).isEqualTo(1);
+        assertThat(localEventGateway.betPlacedEvents.size()).isEqualTo(1);
+        assertThat(localEventGateway.rollBetPlacedEvents.isEmpty()).isTrue();
+        assertThat(localSagaRepository.sagasByRequest.get(command.requestId()).status()).isEqualTo(BetPlacementSagaStatus.POOL_REQUESTED);
     }
 
     @Test
@@ -190,17 +187,17 @@ class PlaceBetApplicationServiceTest {
 
         PlaceBetResult result = service.placeBet(command);
 
-        assertEquals(TicketStatus.PENDING, result.status());
-        assertEquals(1, eventGateway.rollBetPlacedEvents.size());
-        assertEquals(1, eventGateway.poolRegisterRequestedEvents.size());
+        assertThat(result.status()).isEqualTo(TicketStatus.PENDING);
+        assertThat(eventGateway.rollBetPlacedEvents.size()).isEqualTo(1);
+        assertThat(eventGateway.poolRegisterRequestedEvents.size()).isEqualTo(1);
         EventEnvelope<Map<String, Object>> rollBetEnvelope = eventGateway.rollBetPlacedEvents.getFirst();
         EventEnvelope<PoolRegistrationRequestedData> poolRegistrationEnvelope = eventGateway.poolRegisterRequestedEvents.getFirst();
-        assertEquals("roll-bet.placed.v1", rollBetEnvelope.eventType());
-        assertEquals("corr-roll", rollBetEnvelope.correlationId());
-        assertNotNull(rollBetEnvelope.payload().get("rollBetId"));
-        assertEquals(rollBetEnvelope.payload().get("rollBetId"), poolRegistrationEnvelope.correlationId());
-        assertEquals("bet-roll-1", rollBetEnvelope.payload().get("betId"));
-        assertEquals(3, rollBetEnvelope.payload().get("totalLegs"));
+        assertThat(rollBetEnvelope.eventType()).isEqualTo("roll-bet.placed.v1");
+        assertThat(rollBetEnvelope.correlationId()).isEqualTo("corr-roll");
+        assertThat(rollBetEnvelope.payload().get("rollBetId")).isNotNull();
+        assertThat(poolRegistrationEnvelope.correlationId()).isEqualTo(rollBetEnvelope.payload().get("rollBetId"));
+        assertThat(rollBetEnvelope.payload().get("betId")).isEqualTo("bet-roll-1");
+        assertThat(rollBetEnvelope.payload().get("totalLegs")).isEqualTo(3);
     }
 
     @Test
@@ -221,12 +218,12 @@ class PlaceBetApplicationServiceTest {
         );
         service.completeBetAfterWalletDebit(saga, walletDebited, NOW.plusSeconds(5));
 
-        assertEquals(1, eventGateway.poolRegisterRequestedEvents.size());
-        assertEquals(1, eventGateway.betPlacedEvents.size());
+        assertThat(eventGateway.poolRegisterRequestedEvents.size()).isEqualTo(1);
+        assertThat(eventGateway.betPlacedEvents.size()).isEqualTo(1);
 
         BetPlacementSaga updated = sagaRepository.sagasByRequest.get(command.requestId());
-        assertEquals(BetPlacementSagaStatus.POOL_REQUESTED, updated.status());
-        assertTrue(ticketRepository.ticketsById.isEmpty());
+        assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.POOL_REQUESTED);
+        assertThat(ticketRepository.ticketsById.isEmpty()).isTrue();
     }
 
     @Test
@@ -263,17 +260,17 @@ class PlaceBetApplicationServiceTest {
         service.handlePoolRegisterAccepted(betRegistered, NOW.plusSeconds(4));
 
         WageringTicket ticket = ticketRepository.ticketsById.get(pending.ticketId());
-        assertNotNull(ticket);
-        assertEquals(TicketStatus.ACCEPTED, ticket.status());
-        assertEquals(1, ticket.acceptedCount());
-        assertEquals(1, eventGateway.ticketUpdatedEvents.size());
-        assertEquals(1, eventGateway.ticketIssuedEvents.size());
+        assertThat(ticket).isNotNull();
+        assertThat(ticket.status()).isEqualTo(TicketStatus.ACCEPTED);
+        assertThat(ticket.acceptedCount()).isEqualTo(1);
+        assertThat(eventGateway.ticketUpdatedEvents.size()).isEqualTo(1);
+        assertThat(eventGateway.ticketIssuedEvents.size()).isEqualTo(1);
         TicketUpdatedData payload = eventGateway.ticketUpdatedEvents.get(0).payload();
-        assertEquals(ticket.ticketId(), payload.ticketId());
-        assertEquals("ACCEPTED", payload.status());
+        assertThat(payload.ticketId()).isEqualTo(ticket.ticketId());
+        assertThat(payload.status()).isEqualTo("ACCEPTED");
 
         BetPlacementSaga completed = sagaRepository.sagasByRequest.get(command.requestId());
-        assertEquals(BetPlacementSagaStatus.COMPLETED, completed.status());
+        assertThat(completed.status()).isEqualTo(BetPlacementSagaStatus.COMPLETED);
     }
 
     @Test
@@ -281,17 +278,17 @@ class PlaceBetApplicationServiceTest {
         poolAvailabilityService.addStatus("pool-1", false);
         PlaceBetCommand command = sampleCommand();
 
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> service.placeBet(command));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> service.placeBet(command));
     }
 
     @Test
     void placeBetRejectsInvalidBetInputBeforeWalletDebitDispatch() {
         PlaceBetCommand invalid = invalidStakeCommand();
 
-        assertThrows(IllegalArgumentException.class, () -> service.placeBet(invalid));
-        assertTrue(eventGateway.betRequestedEvents.isEmpty());
-        assertEquals(0, eventGateway.walletDebitRequestedPublishAttempts);
-        assertTrue(sagaRepository.sagasByRequest.isEmpty());
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> service.placeBet(invalid));
+        assertThat(eventGateway.betRequestedEvents.isEmpty()).isTrue();
+        assertThat(eventGateway.walletDebitRequestedPublishAttempts).isEqualTo(0);
+        assertThat(sagaRepository.sagasByRequest.isEmpty()).isTrue();
     }
 
     @Test
@@ -312,12 +309,11 @@ class PlaceBetApplicationServiceTest {
 
         service.handlePoolRegisterRejected(betRejected, NOW.plusSeconds(3));
 
-        assertEquals(1, eventGateway.walletRefundRequestedEvents.size());
-        assertEquals("refund:%s:%s".formatted(saga.ticketId(), saga.betDescriptors().get(0).betId()),
-                eventGateway.walletRefundRequestedEvents.get(0).payload().referenceId());
-        assertEquals(TicketStatus.REJECTED, ticketRepository.ticketsById.get(pending.ticketId()).status());
+        assertThat(eventGateway.walletRefundRequestedEvents.size()).isEqualTo(1);
+        assertThat(eventGateway.walletRefundRequestedEvents.get(0).payload().referenceId()).isEqualTo("refund:%s:%s".formatted(saga.ticketId(), saga.betDescriptors().get(0).betId()));
+        assertThat(ticketRepository.ticketsById.get(pending.ticketId()).status()).isEqualTo(TicketStatus.REJECTED);
         BetPlacementSaga updated = sagaRepository.sagasByRequest.get(command.requestId());
-        assertEquals(BetPlacementSagaStatus.DEBIT_FAILED, updated.status());
+        assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_FAILED);
     }
 
     @Test
@@ -353,13 +349,13 @@ class PlaceBetApplicationServiceTest {
         service.finalizeAfterWalletRefund(failedSaga, walletRefunded, NOW.plusSeconds(10));
 
         WageringTicket updatedTicket = ticketRepository.ticketsById.get(pending.ticketId());
-        assertEquals(TicketStatus.REJECTED, updatedTicket.status());
-        assertEquals(1, eventGateway.ticketUpdatedEvents.size());
+        assertThat(updatedTicket.status()).isEqualTo(TicketStatus.REJECTED);
+        assertThat(eventGateway.ticketUpdatedEvents.size()).isEqualTo(1);
         TicketUpdatedData payload = eventGateway.ticketUpdatedEvents.get(0).payload();
-        assertEquals(saga.ticketId(), payload.ticketId());
-        assertEquals("REJECTED", payload.status());
-        assertEquals(BigDecimal.valueOf(5), payload.refundAmount());
-        assertEquals("HKD", payload.currency());
+        assertThat(payload.ticketId()).isEqualTo(saga.ticketId());
+        assertThat(payload.status()).isEqualTo("REJECTED");
+        assertThat(payload.refundAmount()).isEqualTo(BigDecimal.valueOf(5));
+        assertThat(payload.currency()).isEqualTo("HKD");
     }
 
     @Test
@@ -370,14 +366,14 @@ class PlaceBetApplicationServiceTest {
 
         boolean requested = service.requestTimeoutRefund(saga, NOW.plusSeconds(20), "POOL_REQUEST_TIMEOUT");
 
-        assertTrue(requested);
-        assertEquals(1, eventGateway.walletRefundRequestedEvents.size());
+        assertThat(requested).isTrue();
+        assertThat(eventGateway.walletRefundRequestedEvents.size()).isEqualTo(1);
         BetPlacementSaga updated = sagaRepository.sagasByRequest.get(command.requestId());
-        assertEquals(BetPlacementSagaStatus.DEBIT_FAILED, updated.status());
-        assertEquals("POOL_REQUEST_TIMEOUT", updated.failureReason());
+        assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_FAILED);
+        assertThat(updated.failureReason()).isEqualTo("POOL_REQUEST_TIMEOUT");
         WageringTicket ticket = ticketRepository.ticketsById.get(command.ticketId());
-        assertNotNull(ticket);
-        assertEquals(TicketStatus.REJECTED, ticket.status());
+        assertThat(ticket).isNotNull();
+        assertThat(ticket.status()).isEqualTo(TicketStatus.REJECTED);
     }
 
     @Test
@@ -397,11 +393,11 @@ class PlaceBetApplicationServiceTest {
         PlaceBetResult result = ulidService.placeBet(commandWithGeneratedIds());
         BetPlacementSaga saga = sagaRepository.sagasByTicket.get(result.ticketId());
 
-        assertTrue(ULID_PATTERN.matcher(result.ticketId()).matches(), "ticketId should be ULID");
-        assertTrue(ULID_PATTERN.matcher(result.correlationId()).matches(), "requestId/correlationId should be ULID");
-        assertNotNull(saga);
-        assertTrue(ULID_PATTERN.matcher(saga.requestId()).matches(), "requestId should be ULID");
-        assertTrue(ULID_PATTERN.matcher(saga.betDescriptors().getFirst().betId()).matches(), "betId should be ULID");
+        assertThat(ULID_PATTERN.matcher(result.ticketId()).matches()).as("ticketId should be ULID").isTrue();
+        assertThat(ULID_PATTERN.matcher(result.correlationId()).matches()).as("requestId/correlationId should be ULID").isTrue();
+        assertThat(saga).isNotNull();
+        assertThat(ULID_PATTERN.matcher(saga.requestId()).matches()).as("requestId should be ULID").isTrue();
+        assertThat(ULID_PATTERN.matcher(saga.betDescriptors().getFirst().betId()).matches()).as("betId should be ULID").isTrue();
     }
 
     @Test
@@ -422,10 +418,10 @@ class PlaceBetApplicationServiceTest {
         PlaceBetResult result = ulidService.placeBet(command);
         BetPlacementSaga saga = sagaRepository.sagasByRequest.get(command.requestId());
 
-        assertEquals(command.ticketId(), result.ticketId());
-        assertEquals(command.correlationId(), result.correlationId());
-        assertNotNull(saga);
-        assertEquals("bet-1", saga.betDescriptors().getFirst().betId());
+        assertThat(result.ticketId()).isEqualTo(command.ticketId());
+        assertThat(result.correlationId()).isEqualTo(command.correlationId());
+        assertThat(saga).isNotNull();
+        assertThat(saga.betDescriptors().getFirst().betId()).isEqualTo("bet-1");
     }
 
     @Test
@@ -454,12 +450,12 @@ class PlaceBetApplicationServiceTest {
         PlaceBetCommand command = sampleCommandWithoutOpaqueIds();
         PlaceBetResult result = localService.placeBet(command);
 
-        assertEquals("ulid-test-2", result.ticketId());
+        assertThat(result.ticketId()).isEqualTo("ulid-test-2");
         BetPlacementSaga saga = localSagaRepository.sagasByTicket.get(result.ticketId());
-        assertNotNull(saga);
-        assertEquals("ulid-test-1", saga.requestId());
-        assertEquals("ulid-test-3", saga.betDescriptors().getFirst().betId());
-        assertEquals("ulid-test-1", saga.correlationId());
+        assertThat(saga).isNotNull();
+        assertThat(saga.requestId()).isEqualTo("ulid-test-1");
+        assertThat(saga.betDescriptors().getFirst().betId()).isEqualTo("ulid-test-3");
+        assertThat(saga.correlationId()).isEqualTo("ulid-test-1");
     }
 
     private PlaceBetCommand sampleCommand() {

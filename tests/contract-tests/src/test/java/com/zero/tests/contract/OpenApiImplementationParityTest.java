@@ -16,7 +16,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class OpenApiImplementationParityTest {
 
@@ -32,7 +32,7 @@ class OpenApiImplementationParityTest {
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void documentedOpenApiCoversImplementedRestEndpoints() throws IOException {
+    void documentedOpenApiCoversImplementedRestEndpoints() throws Exception {
         List<String> serviceModules = support.rootModules().stream()
                 .filter(module -> module.endsWith("-service"))
                 .toList();
@@ -59,8 +59,7 @@ class OpenApiImplementationParityTest {
             }
         }
 
-        assertTrue(undocumentedByModule.isEmpty(),
-                "implemented REST endpoints missing from OpenAPI spec: " + undocumentedByModule);
+        assertThat(undocumentedByModule.isEmpty()).as("implemented REST endpoints missing from OpenAPI spec: " + undocumentedByModule).isTrue();
     }
 
     private Set<String> extractImplementedEndpoints(Path moduleRoot) throws IOException {

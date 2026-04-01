@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -95,9 +96,9 @@ class WageringRestControllerTest {
                 .andExpect(jsonPath("$.acceptedCount").value(0))
                 .andExpect(jsonPath("$.acceptedBets").isEmpty());
 
-        org.junit.jupiter.api.Assertions.assertNull(ticketRepository.savedTicket);
-        org.junit.jupiter.api.Assertions.assertEquals(1, eventGateway.betRequestedEvents.size());
-        org.junit.jupiter.api.Assertions.assertNotNull(eventGateway.walletDebitRequested);
+        assertThat(ticketRepository.savedTicket).isNull();
+        assertThat(eventGateway.betRequestedEvents.size()).isEqualTo(1);
+        assertThat(eventGateway.walletDebitRequested).isNotNull();
     }
 
     private static final class RecordingTicketRepository implements TicketRepository {

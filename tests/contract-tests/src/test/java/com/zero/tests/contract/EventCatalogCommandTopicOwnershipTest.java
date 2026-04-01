@@ -5,15 +5,13 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.dataformat.yaml.YAMLFactory;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class EventCatalogCommandTopicOwnershipTest {
 
@@ -26,7 +24,7 @@ class EventCatalogCommandTopicOwnershipTest {
     private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
 
     @Test
-    void walletCommandsUseWalletCommandTopic() throws IOException {
+    void walletCommandsUseWalletCommandTopic() throws Exception {
         Path catalogPath = Path.of("..", "..", "docs", "contracts", "events", "event-catalog.yaml")
                 .toAbsolutePath()
                 .normalize();
@@ -34,7 +32,7 @@ class EventCatalogCommandTopicOwnershipTest {
         Map<String, Object> catalog = yamlMapper.readValue(catalogPath.toFile(), new TypeReference<>() {
         });
         Object contractsRaw = catalog.get("contracts");
-        assertNotNull(contractsRaw, "event catalog must include contracts");
+        assertThat(contractsRaw).as("event catalog must include contracts").isNotNull();
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> contracts = (List<Map<String, Object>>) contractsRaw;
@@ -46,11 +44,9 @@ class EventCatalogCommandTopicOwnershipTest {
                         contract -> (String) contract.get("topic")
                 ));
 
-        assertEquals(WALLET_COMMAND_EVENTS, topicsByEvent.keySet(),
-                "wallet command events must all exist in event-catalog");
+        assertThat(topicsByEvent.keySet()).as("wallet command events must all exist in event-catalog").isEqualTo(WALLET_COMMAND_EVENTS);
 
         topicsByEvent.forEach((eventName, topic) ->
-                assertEquals("zero.wallet.cmd.v1", topic,
-                        () -> eventName + " must publish on zero.wallet.cmd.v1"));
+                assertThat(topic).as(() -> eventName + " must publish on zero.wallet.cmd.v1").isEqualTo("zero.wallet.cmd.v1"));
     }
 }

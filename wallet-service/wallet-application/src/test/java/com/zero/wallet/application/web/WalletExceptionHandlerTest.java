@@ -9,8 +9,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class WalletExceptionHandlerTest {
 
@@ -21,9 +20,9 @@ class WalletExceptionHandlerTest {
         ResponseEntity<WalletExceptionHandler.ErrorResponse> response =
                 handler.handleNotFound(new WalletNotFoundException("wallet-404"));
 
-        assertEquals(404, response.getStatusCode().value());
-        assertEquals("WALLET_NOT_FOUND", response.getBody().code());
-        assertNotNull(response.getBody().timestamp());
+        assertThat(response.getStatusCode().value()).isEqualTo(404);
+        assertThat(response.getBody().code()).isEqualTo("WALLET_NOT_FOUND");
+        assertThat(response.getBody().timestamp()).isNotNull();
     }
 
     @Test
@@ -31,9 +30,9 @@ class WalletExceptionHandlerTest {
         ResponseEntity<WalletExceptionHandler.ErrorResponse> response =
                 handler.handleInsufficientFunds(new WalletInsufficientFundsException("wallet-1", BigDecimal.ZERO, BigDecimal.TEN));
 
-        assertEquals(422, response.getStatusCode().value());
-        assertEquals("WALLET_INSUFFICIENT_FUNDS", response.getBody().code());
-        assertNotNull(response.getBody().timestamp());
+        assertThat(response.getStatusCode().value()).isEqualTo(422);
+        assertThat(response.getBody().code()).isEqualTo("WALLET_INSUFFICIENT_FUNDS");
+        assertThat(response.getBody().timestamp()).isNotNull();
     }
 
     @Test
@@ -41,9 +40,9 @@ class WalletExceptionHandlerTest {
         ResponseEntity<WalletExceptionHandler.ErrorResponse> response =
                 handler.handleDuplicateReference(new WalletDuplicateReferenceException("wallet-1", "ref-1"));
 
-        assertEquals(409, response.getStatusCode().value());
-        assertEquals("WALLET_DUPLICATE_REFERENCE", response.getBody().code());
-        assertNotNull(response.getBody().timestamp());
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+        assertThat(response.getBody().code()).isEqualTo("WALLET_DUPLICATE_REFERENCE");
+        assertThat(response.getBody().timestamp()).isNotNull();
     }
 
     @Test
@@ -51,9 +50,9 @@ class WalletExceptionHandlerTest {
         ResponseEntity<WalletExceptionHandler.ErrorResponse> response =
                 handler.handleAccountMismatch(new WalletAccountMismatchException("wallet-1", "acct-2", "acct-1"));
 
-        assertEquals(403, response.getStatusCode().value());
-        assertEquals("WALLET_ACCOUNT_MISMATCH", response.getBody().code());
-        assertNotNull(response.getBody().timestamp());
+        assertThat(response.getStatusCode().value()).isEqualTo(403);
+        assertThat(response.getBody().code()).isEqualTo("WALLET_ACCOUNT_MISMATCH");
+        assertThat(response.getBody().timestamp()).isNotNull();
     }
 
     @Test
@@ -61,9 +60,9 @@ class WalletExceptionHandlerTest {
         ResponseEntity<WalletExceptionHandler.ErrorResponse> response =
                 handler.handleIllegalArgument(new IllegalArgumentException("bad request"));
 
-        assertEquals(400, response.getStatusCode().value());
-        assertEquals("INVALID_REQUEST", response.getBody().code());
-        assertNotNull(response.getBody().message());
-        assertNotNull(response.getBody().timestamp());
+        assertThat(response.getStatusCode().value()).isEqualTo(400);
+        assertThat(response.getBody().code()).isEqualTo("INVALID_REQUEST");
+        assertThat(response.getBody().message()).isNotNull();
+        assertThat(response.getBody().timestamp()).isNotNull();
     }
 }

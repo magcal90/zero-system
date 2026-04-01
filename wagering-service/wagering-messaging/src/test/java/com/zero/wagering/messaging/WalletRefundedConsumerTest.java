@@ -34,8 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class WalletRefundedConsumerTest {
 
@@ -92,12 +91,12 @@ class WalletRefundedConsumerTest {
 
         consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
-        assertTrue(applicationService.finalizeCalled);
-        assertEquals(saga.ticketId(), applicationService.lastSaga.ticketId());
-        assertEquals(0, payload.amount().compareTo(applicationService.lastRefund.amount()));
-        assertEquals(0, payload.balanceAfter().compareTo(applicationService.lastRefund.balanceAfter()));
-        assertEquals(payload.referenceId(), applicationService.lastRefund.referenceId());
-        assertEquals(payload.reasonCode(), applicationService.lastRefund.reasonCode());
+        assertThat(applicationService.finalizeCalled).isTrue();
+        assertThat(applicationService.lastSaga.ticketId()).isEqualTo(saga.ticketId());
+        assertThat(payload.amount().compareTo(applicationService.lastRefund.amount())).isEqualTo(0);
+        assertThat(payload.balanceAfter().compareTo(applicationService.lastRefund.balanceAfter())).isEqualTo(0);
+        assertThat(applicationService.lastRefund.referenceId()).isEqualTo(payload.referenceId());
+        assertThat(applicationService.lastRefund.reasonCode()).isEqualTo(payload.reasonCode());
     }
 
     @Test
@@ -119,8 +118,8 @@ class WalletRefundedConsumerTest {
 
         consumer.onMessage(walletRefundedOutboxPayload(payload, Instant.parse("2025-01-01T00:00:06Z"), "corr-1"));
 
-        assertTrue(applicationService.finalizeCalled);
-        assertEquals(saga.ticketId(), applicationService.lastSaga.ticketId());
+        assertThat(applicationService.finalizeCalled).isTrue();
+        assertThat(applicationService.lastSaga.ticketId()).isEqualTo(saga.ticketId());
     }
 
     private BetPlacementSaga sampleSaga() {

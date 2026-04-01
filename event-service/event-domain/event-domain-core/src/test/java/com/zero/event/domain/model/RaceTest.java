@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class RaceTest {
 
@@ -113,8 +113,7 @@ class RaceTest {
         race.close(Instant.now(), LifecycleMetadata.empty());
         race.publishResult(new RaceResult("1-2-3", Instant.now(), "Stewards", null), LifecycleMetadata.empty());
 
-        assertThrows(RaceLifecycleException.class,
-                () -> race.cancel("Too late", Instant.now(), LifecycleMetadata.empty()));
+        assertThatExceptionOfType(RaceLifecycleException.class).isThrownBy(() -> race.cancel("Too late", Instant.now(), LifecycleMetadata.empty()));
     }
 
     private Race raceWithPool(Pool pool) {

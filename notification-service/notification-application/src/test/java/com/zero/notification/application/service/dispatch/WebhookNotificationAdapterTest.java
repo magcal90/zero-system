@@ -17,8 +17,8 @@ import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class WebhookNotificationAdapterTest {
 
@@ -54,8 +54,8 @@ class WebhookNotificationAdapterTest {
         adapter.send(notification);
 
         String body = payloadRef.get();
-        assertTrue(body != null && body.contains("\"workflowId\""), "webhook payload should contain workflowId");
-        assertTrue(body.contains("\"message\":\"workflow completed\""), "webhook payload should contain message");
+        assertThat(body != null && body.contains("\"workflowId\"")).as("webhook payload should contain workflowId").isTrue();
+        assertThat(body.contains("\"message\":\"workflow completed\"")).as("webhook payload should contain message").isTrue();
     }
 
     @Test
@@ -71,7 +71,7 @@ class WebhookNotificationAdapterTest {
                 Instant.now()
         );
 
-        assertThrows(NotificationDispatchException.class, () -> adapter.send(notification));
+        assertThatExceptionOfType(NotificationDispatchException.class).isThrownBy(() -> adapter.send(notification));
     }
 
     private static void handle(HttpExchange exchange, AtomicReference<String> payloadRef) throws IOException {

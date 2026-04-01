@@ -1,13 +1,13 @@
 package com.zero.common.application.schema;
 
 import com.zero.common.domain.events.EventEnvelope;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class EnvelopeValidatorTest {
 
@@ -27,7 +27,7 @@ class EnvelopeValidatorTest {
                 .schemaRef("https://schemas.zero-project.io/events/betting.bet.placed.v1.json")
                 .build();
 
-        assertDoesNotThrow(() -> validator.validate(envelope));
+        Assertions.assertThatCode(() -> validator.validate(envelope)).doesNotThrowAnyException();
     }
 
     @Test
@@ -43,7 +43,7 @@ class EnvelopeValidatorTest {
                 .schemaRef(" ")
                 .build();
 
-        assertDoesNotThrow(() -> validator.validate(envelope));
+        Assertions.assertThatCode(() -> validator.validate(envelope)).doesNotThrowAnyException();
     }
 
     @Test
@@ -58,6 +58,6 @@ class EnvelopeValidatorTest {
                 .correlationId("corr-2")
                 .build();
 
-        assertThrows(ContractViolationException.class, () -> validator.validate(envelope));
+        assertThatExceptionOfType(ContractViolationException.class).isThrownBy(() -> validator.validate(envelope));
     }
 }
