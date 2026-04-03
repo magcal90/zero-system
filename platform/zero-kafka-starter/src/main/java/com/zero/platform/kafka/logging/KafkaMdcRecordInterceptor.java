@@ -15,9 +15,9 @@ import java.nio.charset.StandardCharsets;
  */
 public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Object> {
 
-    private static final String TOPIC = "topic";
-    private static final String PARTITION = "partition";
-    private static final String OFFSET = "offset";
+    private static final String TOPIC = "kafkaTopic";
+    private static final String PARTITION = "kafkaPartition";
+    private static final String OFFSET = "kafkaOffset";
     private static final String EVENT_ID = "eventId";
     private static final String EVENT_TYPE = "eventType";
     private static final String CORRELATION_ID = "correlationId";
