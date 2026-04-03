@@ -36,6 +36,7 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
     public KafkaMdcRecordInterceptor(ObjectMapper objectMapper, MeterRegistry meterRegistry) {
         this.objectMapper = objectMapper;
         this.meterRegistry = meterRegistry;
+        registerBaselineMeters();
     }
 
     @Override
@@ -193,6 +194,32 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
                 .tags("topic", topic, "eventType", eventType, "outcome", outcome)
                 .register(meterRegistry)
                 .record(elapsedNanos, TimeUnit.NANOSECONDS);
+    }
+
+    private void registerBaselineMeters() {
+        if (meterRegistry == null) {
+            return;
+        }
+        meterRegistry.counter(
+                METRIC_EVENTS_TOTAL,
+                "topic", "unknown",
+                "eventType", "unknown",
+                "outcome", "success",
+                "errorType", "none");
+        meterRegistry.counter(
+                METRIC_EVENTS_TOTAL,
+                "topic", "unknown",
+                "eventType", "unknown",
+                "outcome", "failure",
+                "errorType", "unknown");
+        Timer.builder(METRIC_EVENTS_LATENCY)
+                .description("Kafka record processing latency by topic and event type")
+                .tags("topic", "unknown", "eventType", "unknown", "outcome", "success")
+                .register(meterRegistry);
+        Timer.builder(METRIC_EVENTS_LATENCY)
+                .description("Kafka record processing latency by topic and event type")
+                .tags("topic", "unknown", "eventType", "unknown", "outcome", "failure")
+                .register(meterRegistry);
     }
 
     private record ProcessingSample(String topic, String eventType, long startedNanos) {
