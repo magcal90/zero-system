@@ -66,3 +66,12 @@ Provide **real-time visibility** into event flow health, consumer lag, processin
 - PromQL snippets: `ops/observability/promql/log-006-mvp2-observability.promql`
 - LogQL snippets: `ops/observability/logql/log-006-mvp2-observability.logql`
 - Snapshot export: `./scripts/run_demo_observability_stack.sh --int001 --out-dir /tmp/mvp-observability`
+
+
+## 12. Alert Pack (LOG-007)
+- Alert rules: `ops/observability/alerts/log-007-mvp2-alert-rules.yaml`
+- Baseline alerts:
+  - Kafka processing failure ratio
+  - Kafka processing p95 latency
+  - Orchestrator workflow command failure ratio
+  - Wallet debit/refund failure rate
