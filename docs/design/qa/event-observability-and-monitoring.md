@@ -60,3 +60,9 @@ Provide **real-time visibility** into event flow health, consumer lag, processin
 - Projection lag: scale Settlement consumers, check partitions, backpressure.
 - DLQ spike: sample payloads, validate schema versions, roll back/forward producer.
 - Slow credits: inspect Wallet idempotency locks, DB contention.
+
+
+## 11. Query Pack (LOG-006)
+- PromQL snippets: `ops/observability/promql/log-006-mvp2-observability.promql`
+- LogQL snippets: `ops/observability/logql/log-006-mvp2-observability.logql`
+- Snapshot export: `./scripts/run_demo_observability_stack.sh --int001 --out-dir /tmp/mvp-observability`

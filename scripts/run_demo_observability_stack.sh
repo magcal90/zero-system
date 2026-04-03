@@ -77,6 +77,10 @@ else
   ./scripts/bet_timeline.sh >"$OUT_DIR/bet-timeline.log" 2>&1 || true
 fi
 
+mkdir -p "$OUT_DIR/query-pack"
+cp -f ops/observability/promql/log-006-mvp2-observability.promql "$OUT_DIR/query-pack/" 2>/dev/null || true
+cp -f ops/observability/logql/log-006-mvp2-observability.logql "$OUT_DIR/query-pack/" 2>/dev/null || true
+
 cat <<EOF
 [PASS] demo observability snapshot generated
   outputDir: $OUT_DIR
@@ -85,4 +89,6 @@ cat <<EOF
     - $OUT_DIR/event-pipeline.log
     - $OUT_DIR/db-debugger.log
     - $OUT_DIR/bet-timeline.log
+    - $OUT_DIR/query-pack/log-006-mvp2-observability.promql
+    - $OUT_DIR/query-pack/log-006-mvp2-observability.logql
 EOF
