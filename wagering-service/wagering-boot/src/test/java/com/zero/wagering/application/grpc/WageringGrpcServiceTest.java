@@ -13,7 +13,7 @@ import com.zero.wagering.v1.GetTicketRequest;
 import com.zero.wagering.v1.GetTicketResponse;
 import com.zero.wagering.v1.PlaceInternalBetRequest;
 import com.zero.wagering.v1.PlaceInternalBetResponse;
-import com.zero.wagering.application.WageringApplication;
+import com.zero.wagering.boot.WageringBootApplication;
 import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.WageringTicket;
 import com.zero.wagering.domain.application.service.BetPlacementSaga;
@@ -37,7 +37,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(classes = WageringApplication.class, properties = "spring.kafka.listener.auto-startup=false")
+@SpringBootTest(classes = WageringBootApplication.class, properties = "spring.kafka.listener.auto-startup=false")
 @ActiveProfiles("test")
 @Transactional
 class WageringGrpcServiceTest {
@@ -75,7 +75,7 @@ class WageringGrpcServiceTest {
 
         assertThat(outboxEventRepository.findAll())
                 .extracting(message -> message.getEventType())
-                .contains("betting.bet.requested.v1", "account.wallet.debit-requested.v1");
+                .contains("betting.bet.placed.v1", "account.wallet.debit-requested.v1");
     }
 
     @Test

@@ -15,17 +15,17 @@
     <dependencies>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>orchestrator-application</artifactId>
+            <artifactId>orchestrator-api</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>orchestrator-dataaccess</artifactId>
+            <artifactId>orchestrator-persistence-adapter</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>orchestrator-messaging</artifactId>
+            <artifactId>orchestrator-messaging-adapter</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>

@@ -34,7 +34,7 @@ Reduce manual intervention for stale `POOL_REQUESTED` wagering sagas by introduc
 - Run full INT-001 gate and verify no regression in existing compensation paths.
 
 ## Regression Gate
-- `mvn -pl wagering-service/wagering-application,wagering-service/wagering-domain/wagering-application-service,wagering-service/wagering-dataaccess -am test`
+- `mvn -pl wagering-service/wagering-api,wagering-service/wagering-domain/wagering-usecase,wagering-service/wagering-persistence-adapter -am test`
 - `./scripts/run_int001_happy_path.sh`
 
 ## Latest Verification Snapshot (2026-03-24)

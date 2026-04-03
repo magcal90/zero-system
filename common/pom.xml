@@ -13,8 +13,8 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>common-application</module>
-        <module>common-dataaccess</module>
+        <module>common-api</module>
+        <module>common-persistence-adapter</module>
         <module>common-domain</module>
     </modules>
 

@@ -23,6 +23,8 @@ Then load the task-specific sources in this order:
 - Preserve service boundaries, topic naming, and schema versioning.
 - Update contracts and docs in the same slice when interfaces change.
 - Run verification after meaningful changes.
+- Follow module taxonomy: `*-api`, `*-usecase`, `*-domain-core`, `*-persistence-adapter`, `*-messaging-adapter`, `*-boot`.
+- Use `docs/architecture/MODULE-RENAMING.md` when touching module references.
 
 ## Stop Conditions
 - Contract conflict

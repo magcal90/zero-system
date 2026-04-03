@@ -47,4 +47,4 @@ Establish one canonical dividend and payout rounding policy across rules, contra
 - `./tools/verify-docs.sh`
 - `mvn -pl tests/contract-tests test -Dtest=RoundingPolicyContractTest -Dsurefire.failIfNoSpecifiedTests=false`
 - `mvn -pl dividend-service/dividend-domain/dividend-domain-core -am test -Dtest=DividendCalculatorTest -Dsurefire.failIfNoSpecifiedTests=false`
-- `mvn -pl settlement-service/settlement-domain/settlement-application-service -am test -Dtest=SettlementProcessingServiceTest -Dsurefire.failIfNoSpecifiedTests=false`
+- `mvn -pl settlement-service/settlement-domain/settlement-usecase -am test -Dtest=SettlementProcessingServiceTest -Dsurefire.failIfNoSpecifiedTests=false`

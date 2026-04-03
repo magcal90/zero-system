@@ -13,7 +13,7 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>wagering-application-service</module>
+        <module>wagering-usecase</module>
         <module>wagering-domain-core</module>
     </modules>
 </project>

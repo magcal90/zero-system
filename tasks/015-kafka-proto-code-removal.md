@@ -26,14 +26,14 @@ Remove Kafka-side production code dependencies on protobuf compatibility paths.
 - Remaining protobuf code is clearly tied to approved gRPC surfaces only.
 
 ## Outcome
-- Removed Kafka-side protobuf publisher/mapper classes from `common/common-application`.
+- Removed Kafka-side protobuf publisher/mapper classes from `common/common-api`.
 - Simplified `MessagingAutoConfiguration` and `kafka-producer` to JSON-only Kafka wiring.
-- Removed Kafka-side `common-proto` dependencies from the migrated messaging modules while preserving approved gRPC usage in `wagering-application`.
+- Removed Kafka-side `common-proto` dependencies from the migrated messaging modules while preserving approved gRPC usage in `wagering-api`.
 - Converted remaining messaging consumers and their tests in wagering, pool, dividend, settlement, and wallet modules to JSON envelope fixtures and JSON-only constructor wiring.
 - Eliminated Kafka production references to `ProtobufEnvelopeMapper`, `ProtobufEventMapper`, `KafkaEventPublisher`, and raw protobuf envelope parsing in the targeted modules.
 
 ## Verification
-- `mvn -pl common/common-application,infrastructure/kafka/kafka-producer,wallet-service/wallet-messaging,pool-service/pool-messaging,dividend-service/dividend-messaging,settlement-service/settlement-messaging,wagering-service/wagering-messaging -am -DskipTests test-compile`
+- `mvn -pl common/common-api,infrastructure/kafka/kafka-producer,wallet-service/wallet-messaging-adapter,pool-service/pool-messaging-adapter,dividend-service/dividend-messaging-adapter,settlement-service/settlement-messaging-adapter,wagering-service/wagering-messaging-adapter -am -DskipTests test-compile`
   - Result: `BUILD SUCCESS`
 
 ## Residual Risks

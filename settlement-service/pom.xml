@@ -17,10 +17,10 @@
     </properties>
 
     <modules>
-        <module>settlement-application</module>
+        <module>settlement-api</module>
         <module>settlement-boot</module>
         <module>settlement-domain</module>
-        <module>settlement-dataaccess</module>
-        <module>settlement-messaging</module>
+        <module>settlement-persistence-adapter</module>
+        <module>settlement-messaging-adapter</module>
     </modules>
 </project>

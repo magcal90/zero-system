@@ -14,6 +14,6 @@
 
     <modules>
         <module>orchestrator-domain-core</module>
-        <module>orchestrator-application-service</module>
+        <module>orchestrator-usecase</module>
     </modules>
 </project>

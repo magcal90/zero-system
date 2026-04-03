@@ -28,5 +28,5 @@ Normalize API error response structure and error codes across active REST servic
 ## Verification
 - `make openapi-lint`
 - `mvn -pl tests/contract-tests -am -Dtest=OpenApiImplementationParityTest,ServiceContractDocumentationCoverageTest test`
-- `mvn -pl wagering-service/wagering-application -am -Dtest=WageringRestIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test`
-- `mvn -pl wallet-service/wallet-application -am -Dtest=WalletExceptionHandlerTest -Dsurefire.failIfNoSpecifiedTests=false test`
+- `mvn -pl wagering-service/wagering-api -am -Dtest=WageringRestIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test`
+- `mvn -pl wallet-service/wallet-api -am -Dtest=WalletExceptionHandlerTest -Dsurefire.failIfNoSpecifiedTests=false test`

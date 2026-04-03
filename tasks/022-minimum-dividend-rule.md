@@ -27,7 +27,7 @@ Introduce a configurable minimum dividend policy that coexists with current roun
 
 ## Verification
 - `mvn -pl dividend-service/dividend-domain/dividend-domain-core,settlement-service/settlement-domain/settlement-domain-core -am -Dtest=DividendCalculatorTest,SettlementCalculatorTest -Dsurefire.failIfNoSpecifiedTests=false test`
-- `mvn -pl dividend-service/dividend-application,settlement-service/settlement-application -am -DskipTests test-compile`
+- `mvn -pl dividend-service/dividend-api,settlement-service/settlement-api -am -DskipTests test-compile`
 - Minimum-dividend branch covered by:
   - `DividendCalculatorTest#appliesMinimumDividendAfterRoundingWhenConfiguredForPoolType`
   - `SettlementCalculatorTest#appliesConfiguredMinimumDividendWhenDeclaredDividendIsBelowFloor`

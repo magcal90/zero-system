@@ -4,8 +4,8 @@ This directory remains intentionally stable during Spring Boot 4 migration slice
 
 ## Current Modules
 - `common-domain`
-- `common-application`
-- `common-dataaccess`
+- `common-api`
+- `common-persistence-adapter`
 
 ## Taxonomy Note
 The Spring Boot 4 blueprint target taxonomy is capability-oriented (`common-events`, `common-api`, `common-security`, `common-test-fixtures`). Current modules are still layer-oriented and widely consumed.

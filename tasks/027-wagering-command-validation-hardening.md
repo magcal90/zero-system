@@ -15,8 +15,8 @@ Strengthen wagering command/input validation and normalize API error responses s
 
 ## Source Of Truth
 1. `tasks/024-mvp-2.0-hardening-slices.md`
-2. `wagering-service/wagering-domain/wagering-application-service/src/main/java/com/zero/wagering/domain/application/service/PlaceBetCommand.java`
-3. `wagering-service/wagering-application/src/main/java/com/zero/wagering/application/web/WageringExceptionHandler.java`
+2. `wagering-service/wagering-domain/wagering-usecase/src/main/java/com/zero/wagering/domain/application/service/PlaceBetCommand.java`
+3. `wagering-service/wagering-api/src/main/java/com/zero/wagering/application/web/WageringExceptionHandler.java`
 
 ## Deliverables
 - Domain command validation updates:
@@ -33,7 +33,7 @@ Strengthen wagering command/input validation and normalize API error responses s
 
 ## Verification
 - Targeted regression tests:
-  - `mvn -pl wagering-service/wagering-application,wagering-service/wagering-domain/wagering-application-service,wagering-service/wagering-messaging -am -Dtest=PlaceBetApplicationServiceTest,WageringRestIntegrationTest,PlaceBetCommandMessageMapperTest,PlaceBetCommandConsumerTest -Dsurefire.failIfNoSpecifiedTests=false test`
+  - `mvn -pl wagering-service/wagering-api,wagering-service/wagering-domain/wagering-usecase,wagering-service/wagering-messaging-adapter -am -Dtest=PlaceBetApplicationServiceTest,WageringRestIntegrationTest,PlaceBetCommandMessageMapperTest,PlaceBetCommandConsumerTest -Dsurefire.failIfNoSpecifiedTests=false test`
   - Pass (`BUILD SUCCESS`).
 - Runtime gate:
   - `./scripts/run_int001_happy_path.sh`

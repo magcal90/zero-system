@@ -13,8 +13,8 @@ Prevent ambiguous roll-leg settlement transitions and enforce deterministic carr
 
 ## Source Of Truth
 1. `tasks/024-mvp-2.0-hardening-slices.md`
-2. `settlement-service/settlement-domain/settlement-application-service/src/main/java/com/zero/settlement/domain/application/service/SettlementProcessingService.java`
-3. `settlement-service/settlement-domain/settlement-application-service/src/test/java/com/zero/settlement/domain/application/service/SettlementProcessingServiceTest.java`
+2. `settlement-service/settlement-domain/settlement-usecase/src/main/java/com/zero/settlement/domain/application/service/SettlementProcessingService.java`
+3. `settlement-service/settlement-domain/settlement-usecase/src/test/java/com/zero/settlement/domain/application/service/SettlementProcessingServiceTest.java`
 
 ## Deliverables
 - `SettlementProcessingService.recordBet(...)` now enforces:
@@ -27,7 +27,7 @@ Prevent ambiguous roll-leg settlement transitions and enforce deterministic carr
 
 ## Verification
 - Passed:
-  - `mvn -pl settlement-service/settlement-domain/settlement-application-service -am -Dtest=SettlementProcessingServiceTest -Dsurefire.failIfNoSpecifiedTests=false test`
+  - `mvn -pl settlement-service/settlement-domain/settlement-usecase -am -Dtest=SettlementProcessingServiceTest -Dsurefire.failIfNoSpecifiedTests=false test`
   - `./scripts/run_rollbet_runtime_proof.sh` (`[ROLLBET-RUNTIME] SUCCESS`)
 
 ## Stop Conditions

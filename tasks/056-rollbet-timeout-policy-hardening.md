@@ -35,6 +35,6 @@ Define and enforce deterministic timeout/retry behavior for roll-bet workflow pr
 5. Updated orchestrator messaging test repository stub to satisfy the expanded repository contract.
 
 ## Verification
-- `mvn -pl orchestrator-service/orchestrator-application -am test -DskipITs` *(fails in this environment due existing Mockito inline-agent/JDK attach limitation in `WorkflowControllerTest`; orchestrator domain/data/messaging tests pass)*
+- `mvn -pl orchestrator-service/orchestrator-api -am test -DskipITs` *(fails in this environment due existing Mockito inline-agent/JDK attach limitation in `WorkflowControllerTest`; orchestrator domain/data/messaging tests pass)*
 - `./scripts/run_rollbet_runtime_proof.sh`
 - `./scripts/run_rollbet_recovery_proof.sh`

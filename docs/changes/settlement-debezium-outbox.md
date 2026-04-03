@@ -7,7 +7,7 @@
 - Added settlement outbox entity/repository:
   - `OutboxEventEntity` (`outbox_event`)
   - `OutboxEventRepository`
-- Added Flyway migration in `settlement-dataaccess`:
+- Added Flyway migration in `settlement-persistence-adapter`:
   - `V001__create_outbox_event_table.sql`
 - Updated event gateways to persist outbox rows only:
   - `OutboxPublishingSettlementEventGateway`

@@ -36,4 +36,4 @@ Remove protobuf-first assumptions from Kafka-side tests, validation, and tooling
 - `mvn -pl tests/contract-tests test`
 
 ## Residual Risks
-- Runtime modules and unit tests under `common/common-application` still contain protobuf mappers and protobuf-focused tests. Those are deferred to later slices because they are runtime/code migration work, not contract-tooling governance.
+- Runtime modules and unit tests under `common/common-api` still contain protobuf mappers and protobuf-focused tests. Those are deferred to later slices because they are runtime/code migration work, not contract-tooling governance.

@@ -14,14 +14,14 @@ This note records the low-risk SB4-011 alignment between the Spring Boot 4 bluep
 | Current module | Transitional target mapping | SB4-011 decision |
 |---|---|---|
 | `common/common-domain` | `common-domain` (plus temporary event envelope overlap) | Keep as-is, document overlap |
-| `common/common-application` | future split candidates: `common-events` / `common-api` / `common-security` | Defer physical split |
-| `common/common-dataaccess` | shared data/infrastructure concern (outside target taxonomy) | Keep as-is, defer redesign |
+| `common/common-api` | future split candidates: `common-events` / `common-api` / `common-security` | Defer physical split |
+| `common/common-persistence-adapter` | shared data/infrastructure concern (outside target taxonomy) | Keep as-is, defer redesign |
 | `common-proto` | contract/schema support alongside common taxonomy | Keep as-is, defer ownership remap |
 
 ## Deferred High-Churn Work
 - Creating and adopting new `common-events`, `common-api`, `common-security`, and `common-test-fixtures` modules.
 - Moving Java packages/classes from `com.zero.common.*` to new module namespaces.
-- Renaming existing artifacts (`common-application`, `common-dataaccess`) and rewriting consumers.
+- Renaming existing artifacts (`common-api`, `common-persistence-adapter`) and rewriting consumers.
 
 ## Guardrails Until Physical Alignment
 - Do not introduce new broad cross-cutting runtime logic into `common-domain`.

@@ -38,6 +38,18 @@ zero-project/
 │       ├── agents-collaboration.puml
 ```
 
+## Module Taxonomy
+
+Layered service modules use this naming:
+- `*-api`
+- `*-usecase`
+- `*-domain-core`
+- `*-persistence-adapter`
+- `*-messaging-adapter`
+- `*-boot`
+
+See `docs/architecture/MODULE-RENAMING.md` for the canonical rename map.
+
 ---
 
 ## Docker Demo

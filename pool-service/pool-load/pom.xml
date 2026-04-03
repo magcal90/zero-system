@@ -30,7 +30,7 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>pool-application-service</artifactId>
+            <artifactId>pool-usecase</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>

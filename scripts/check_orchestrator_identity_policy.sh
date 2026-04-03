@@ -6,7 +6,7 @@ cd "$ROOT_DIR"
 
 ADR_FILE="docs/adr/ADR-022-orchestrator-identity-policy-lock.md"
 GOV_FILE="docs/contracts/events/EVENT-GOVERNANCE.md"
-LISTENER_FILE="orchestrator-service/orchestrator-messaging/src/main/java/com/zero/orchestrator/messaging/KafkaWorkflowListener.java"
+LISTENER_FILE="orchestrator-service/orchestrator-messaging-adapter/src/main/java/com/zero/orchestrator/messaging/KafkaWorkflowListener.java"
 
 fail() {
   echo "[FAIL] $1" >&2

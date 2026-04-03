@@ -93,7 +93,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.service
       args:
-        SERVICE_MODULE: wagering-service/wagering-application
+        SERVICE_MODULE: wagering-service/wagering-boot
         SERVICE_NAME: wagering-service
         SERVICE_PORT: 8080
     environment:
@@ -122,7 +122,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.service
       args:
-        SERVICE_MODULE: event-service/event-application
+        SERVICE_MODULE: event-service/event-boot
         SERVICE_NAME: event-service
         SERVICE_PORT: 8080
     environment:
@@ -148,7 +148,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.service
       args:
-        SERVICE_MODULE: pool-service/pool-application
+        SERVICE_MODULE: pool-service/pool-boot
         SERVICE_NAME: pool-service
         SERVICE_PORT: 8080
     environment:
@@ -175,7 +175,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.service
       args:
-        SERVICE_MODULE: dividend-service/dividend-application
+        SERVICE_MODULE: dividend-service/dividend-boot
         SERVICE_NAME: dividend-service
         SERVICE_PORT: 8080
     environment:
@@ -201,7 +201,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.service
       args:
-        SERVICE_MODULE: settlement-service/settlement-application
+        SERVICE_MODULE: settlement-service/settlement-boot
         SERVICE_NAME: settlement-service
         SERVICE_PORT: 8080
     environment:
@@ -227,7 +227,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.service
       args:
-        SERVICE_MODULE: wallet-service/wallet-application
+        SERVICE_MODULE: wallet-service/wallet-boot
         SERVICE_NAME: wallet-service
         SERVICE_PORT: 8080
     environment:
@@ -253,7 +253,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.service
       args:
-        SERVICE_MODULE: orchestrator-service/orchestrator-application
+        SERVICE_MODULE: orchestrator-service/orchestrator-api
         SERVICE_NAME: orchestrator-service
         SERVICE_PORT: 8080
     environment:
@@ -279,7 +279,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.service
       args:
-        SERVICE_MODULE: notification-service/notification-application
+        SERVICE_MODULE: notification-service/notification-boot
         SERVICE_NAME: notification-service
         SERVICE_PORT: 8080
     environment:
@@ -305,7 +305,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.service
       args:
-        SERVICE_MODULE: event-info-service/event-info-application
+        SERVICE_MODULE: event-info-service/event-info-boot
         SERVICE_NAME: event-info-service
         SERVICE_PORT: 8080
     environment:

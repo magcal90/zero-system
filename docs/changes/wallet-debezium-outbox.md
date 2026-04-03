@@ -7,7 +7,7 @@
 - Added a wallet outbox entity and repository:
   - `OutboxEventEntity` mapped to `outbox_event`
   - `OutboxEventRepository` for persistence/verification
-- Added Flyway migration `V002__create_outbox_event_table.sql` in `wallet-dataaccess` to create `outbox_event` with:
+- Added Flyway migration `V002__create_outbox_event_table.sql` in `wallet-persistence-adapter` to create `outbox_event` with:
   - `id` (UUID PK)
   - `aggregate_type`, `aggregate_id`, `event_type`, `topic`
   - `payload`, `headers`

@@ -13,7 +13,7 @@ This record closes the currently approved SB4 slice program executed in `docs/pl
 
 ## Deferred by Design
 - Full physical split/adoption of `common-events`, `common-api`, `common-security`, `common-test-fixtures`.
-- Full extraction/retirement of `common-application` and `common-dataaccess`.
+- Full extraction/retirement of `common-api` and `common-persistence-adapter`.
 - `zero-security-starter` implementation and broad adoption.
 - Any broad service/runtime redesign beyond completed slice acceptance criteria.
 

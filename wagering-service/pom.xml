@@ -17,10 +17,10 @@
     </properties>
 
     <modules>
-        <module>wagering-application</module>
+        <module>wagering-api</module>
         <module>wagering-domain</module>
-        <module>wagering-dataaccess</module>
-        <module>wagering-messaging</module>
+        <module>wagering-persistence-adapter</module>
+        <module>wagering-messaging-adapter</module>
         <module>wagering-boot</module>
     </modules>
 </project>

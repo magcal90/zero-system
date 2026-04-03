@@ -3,7 +3,7 @@ package com.zero.wagering.application.web;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.zero.common.dataaccess.outbox.OutboxEventRepository;
-import com.zero.wagering.application.WageringApplication;
+import com.zero.wagering.boot.WageringBootApplication;
 import com.zero.wagering.domain.application.service.PoolAvailabilitySnapshotRepository;
 import com.zero.wagering.domain.application.service.PoolAvailabilityService;
 import com.zero.wagering.domain.application.service.PoolAvailabilityStatus;
@@ -23,9 +23,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,9 +42,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(classes = WageringApplication.class, properties = "spring.kafka.listener.auto-startup=false")
+@SpringBootTest(
+        classes = WageringBootApplication.class,
+        properties = {
+                "spring.kafka.listener.auto-startup=false",
+                "spring.main.allow-bean-definition-overriding=true"
+        }
+)
 @AutoConfigureMockMvc(addFilters = false)
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "wagering-rest-test"})
 @Import(WageringRestIntegrationTest.TestOverrides.class)
 @Transactional
 class WageringRestIntegrationTest {
@@ -341,7 +348,8 @@ class WageringRestIntegrationTest {
         );
     }
 
-    @Configuration(proxyBeanMethods = false)
+    @TestConfiguration(proxyBeanMethods = false)
+    @Profile("wagering-rest-test")
     static class TestOverrides {
         @Bean
         PoolAvailabilityService poolAvailabilityService() {

@@ -7,9 +7,9 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
-@SpringBootApplication(scanBasePackages = "com.zero.settlement")
-@EntityScan(basePackages = {"com.zero.settlement", "com.zero.common"})
-@EnableJpaRepositories(basePackages = {"com.zero.settlement", "com.zero.common"})
+@SpringBootApplication(scanBasePackages = {"com.zero.settlement", "com.zero.common"})
+@EntityScan(basePackages = {"com.zero.settlement", "com.zero.common.dataaccess"})
+@EnableJpaRepositories(basePackages = {"com.zero.settlement", "com.zero.common.dataaccess"})
 @Import(MessagingAutoConfiguration.class)
 public class SettlementBootApplication {
 

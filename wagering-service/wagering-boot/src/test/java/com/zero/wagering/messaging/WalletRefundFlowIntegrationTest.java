@@ -22,12 +22,13 @@ import com.zero.wagering.domain.application.service.TicketRepository;
 import com.zero.wagering.domain.application.service.TicketStatus;
 import com.zero.wagering.domain.application.service.WageringTicket;
 import org.junit.jupiter.api.Test;
-import com.zero.wagering.application.WageringApplication;
+import com.zero.wagering.boot.WageringBootApplication;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Profile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
@@ -41,8 +42,14 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(classes = WageringApplication.class, properties = "spring.kafka.listener.auto-startup=false")
-@ActiveProfiles("test")
+@SpringBootTest(
+        classes = WageringBootApplication.class,
+        properties = {
+                "spring.kafka.listener.auto-startup=false",
+                "spring.main.allow-bean-definition-overriding=true"
+        }
+)
+@ActiveProfiles({"test", "wallet-refund-flow-test"})
 @Transactional
 class WalletRefundFlowIntegrationTest {
 
@@ -176,6 +183,7 @@ class WalletRefundFlowIntegrationTest {
     }
 
     @TestConfiguration
+    @Profile("wallet-refund-flow-test")
     static class TestOverrides {
 
         @Bean

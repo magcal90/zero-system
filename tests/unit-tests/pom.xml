@@ -40,13 +40,13 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>common-application</artifactId>
+            <artifactId>common-api</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>common-dataaccess</artifactId>
+            <artifactId>common-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -130,25 +130,25 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>pool-application-service</artifactId>
+            <artifactId>pool-usecase</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>pool-dataaccess</artifactId>
+            <artifactId>pool-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>pool-messaging</artifactId>
+            <artifactId>pool-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>pool-application</artifactId>
+            <artifactId>pool-api</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -172,25 +172,25 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>settlement-dataaccess</artifactId>
+            <artifactId>settlement-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>settlement-messaging</artifactId>
+            <artifactId>settlement-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>dividend-dataaccess</artifactId>
+            <artifactId>dividend-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>dividend-messaging</artifactId>
+            <artifactId>dividend-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -202,13 +202,13 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>wallet-dataaccess</artifactId>
+            <artifactId>wallet-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>wallet-messaging</artifactId>
+            <artifactId>wallet-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -226,25 +226,25 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>event-dataaccess</artifactId>
+            <artifactId>event-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>event-messaging</artifactId>
+            <artifactId>event-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>event-info-dataaccess</artifactId>
+            <artifactId>event-info-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>event-info-messaging</artifactId>
+            <artifactId>event-info-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -262,49 +262,49 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>orchestrator-dataaccess</artifactId>
+            <artifactId>orchestrator-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>orchestrator-messaging</artifactId>
+            <artifactId>orchestrator-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>notification-dataaccess</artifactId>
+            <artifactId>notification-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>notification-messaging</artifactId>
+            <artifactId>notification-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>wagering-application-service</artifactId>
+            <artifactId>wagering-usecase</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>wagering-dataaccess</artifactId>
+            <artifactId>wagering-persistence-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>wagering-messaging</artifactId>
+            <artifactId>wagering-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>wagering-application</artifactId>
+            <artifactId>wagering-api</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

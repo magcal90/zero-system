@@ -17,10 +17,10 @@
     </properties>
 
     <modules>
-        <module>notification-application</module>
+        <module>notification-api</module>
         <module>notification-boot</module>
         <module>notification-domain</module>
-        <module>notification-dataaccess</module>
-        <module>notification-messaging</module>
+        <module>notification-persistence-adapter</module>
+        <module>notification-messaging-adapter</module>
     </modules>
 </project>

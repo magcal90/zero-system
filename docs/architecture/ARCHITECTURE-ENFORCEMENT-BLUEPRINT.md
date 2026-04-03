@@ -62,16 +62,16 @@ This layer must stay framework-light and infrastructure-independent.
 
 #### B. Application Service
 Examples:
-- `common-application`
-- `wagering-application-service`
-- `wallet-application-service`
-- `pool-application-service`
-- `dividend-application-service`
-- `settlement-application-service`
-- `event-application-service`
-- `event-info-application-service`
-- `orchestrator-application-service`
-- `notification-application-service`
+- `common-api`
+- `wagering-usecase`
+- `wallet-usecase`
+- `pool-usecase`
+- `dividend-usecase`
+- `settlement-usecase`
+- `event-usecase`
+- `event-info-usecase`
+- `orchestrator-usecase`
+- `notification-usecase`
 
 Responsibility:
 - use-case orchestration
@@ -86,15 +86,15 @@ This layer owns what the use case does.
 
 #### C. Delivery / Application Adapter
 Examples:
-- `wagering-application`
-- `wallet-application`
-- `pool-application`
-- `dividend-application`
-- `settlement-application`
-- `event-application`
-- `event-info-application`
-- `orchestrator-application`
-- `notification-application`
+- `wagering-api`
+- `wallet-api`
+- `pool-api`
+- `dividend-api`
+- `settlement-api`
+- `event-api`
+- `event-info-api`
+- `orchestrator-api`
+- `notification-api`
 
 Responsibility:
 - controllers
@@ -185,7 +185,7 @@ Allowed dependencies:
 
 ### 4.2 Application Service Rules
 
-`*-application-service` and `common-application` must not depend on:
+`*-application-service` and `common-api` must not depend on:
 
 - `*-dataaccess`
 - `*-messaging`
@@ -434,16 +434,16 @@ ArchUnit:
 ---
 
 ### 8.2 Application Service
-- `common-application`
-- `wagering-application-service`
-- `wallet-application-service`
-- `pool-application-service`
-- `dividend-application-service`
-- `settlement-application-service`
-- `event-application-service`
-- `event-info-application-service`
-- `orchestrator-application-service`
-- `notification-application-service`
+- `common-api`
+- `wagering-usecase`
+- `wallet-usecase`
+- `pool-usecase`
+- `dividend-usecase`
+- `settlement-usecase`
+- `event-usecase`
+- `event-info-usecase`
+- `orchestrator-usecase`
+- `notification-usecase`
 
 Enforcer:
 - apply application-service purity execution
@@ -458,15 +458,15 @@ ArchUnit:
 ---
 
 ### 8.3 Delivery / Application
-- `wagering-application`
-- `wallet-application`
-- `pool-application`
-- `dividend-application`
-- `settlement-application`
-- `event-application`
-- `event-info-application`
-- `orchestrator-application`
-- `notification-application`
+- `wagering-api`
+- `wallet-api`
+- `pool-api`
+- `dividend-api`
+- `settlement-api`
+- `event-api`
+- `event-info-api`
+- `orchestrator-api`
+- `notification-api`
 
 Enforcer:
 - apply no-boot-dependency-outside-boot
@@ -481,16 +481,16 @@ ArchUnit:
 ---
 
 ### 8.4 Dataaccess
-- `common-dataaccess`
-- `wagering-dataaccess`
-- `wallet-dataaccess`
-- `pool-dataaccess`
-- `dividend-dataaccess`
-- `settlement-dataaccess`
-- `event-dataaccess`
-- `event-info-dataaccess`
-- `orchestrator-dataaccess`
-- `notification-dataaccess`
+- `common-persistence-adapter`
+- `wagering-persistence-adapter`
+- `wallet-persistence-adapter`
+- `pool-persistence-adapter`
+- `dividend-persistence-adapter`
+- `settlement-persistence-adapter`
+- `event-persistence-adapter`
+- `event-info-persistence-adapter`
+- `orchestrator-persistence-adapter`
+- `notification-persistence-adapter`
 
 Enforcer:
 - dataaccess isolation
@@ -505,15 +505,15 @@ ArchUnit:
 ---
 
 ### 8.5 Messaging
-- `wagering-messaging`
-- `wallet-messaging`
-- `pool-messaging`
-- `dividend-messaging`
-- `settlement-messaging`
-- `event-messaging`
-- `event-info-messaging`
-- `orchestrator-messaging`
-- `notification-messaging`
+- `wagering-messaging-adapter`
+- `wallet-messaging-adapter`
+- `pool-messaging-adapter`
+- `dividend-messaging-adapter`
+- `settlement-messaging-adapter`
+- `event-messaging-adapter`
+- `event-info-messaging-adapter`
+- `orchestrator-messaging-adapter`
+- `notification-messaging-adapter`
 
 Enforcer:
 - messaging isolation

@@ -33,7 +33,7 @@ Make notification deduplication durable across process restart and horizontal sc
 
 ## Verification Snapshot (2026-03-24)
 - Passed:
-  - `mvn -pl notification-service/notification-domain/notification-application-service,notification-service/notification-domain/notification-domain-core,notification-service/notification-dataaccess,notification-service/notification-messaging -am test`
+  - `mvn -pl notification-service/notification-domain/notification-usecase,notification-service/notification-domain/notification-domain-core,notification-service/notification-persistence-adapter,notification-service/notification-messaging-adapter -am test`
   - `./scripts/verify_runtime_mvp.sh` (includes INT-001 success, connector health, DLQ empty, diagnostics)
 - Environment note:
-  - Full `notification-application` web test (`NotificationControllerTest`) may fail in this runner due Mockito inline agent attach limitations (`AttachNotSupportedException`), unrelated to idempotency changes.
+  - Full `notification-api` web test (`NotificationControllerTest`) may fail in this runner due Mockito inline agent attach limitations (`AttachNotSupportedException`), unrelated to idempotency changes.

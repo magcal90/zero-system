@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: wagering-service
+  autoconfigure:
+    exclude:
+      - org.springframework.grpc.autoconfigure.server.security.GrpcSecurityAutoConfiguration
+  datasource:
+    url: ${WAGERING_DB_URL:jdbc:postgresql://localhost:5432/wagering}
+    username: ${WAGERING_DB_USERNAME:wagering}
+    password: ${WAGERING_DB_PASSWORD:password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  session:
+    store-type: none
+  jackson:
+      datatype.datetime.write-dates-as-timestamps: false
+
+grpc:
+  server:
+    port: ${WAGERING_GRPC_PORT:9091}
+
+zero:
+  kafka:
+    bootstrap-servers:
+      - ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    client-id-prefix: wagering-service
+    consumer:
+      group-id-prefix: wagering-service
+      concurrency: ${KAFKA_CONCURRENCY:3}
+      auto-offset-reset: earliest
+    topics:
+      bet-events:
+        name: ${KAFKA_TOPIC_BET_EVENTS:bet.events}
+      wallet-events:
+        name: ${KAFKA_TOPIC_WALLET_EVENTS:wallet.events}
+  outbox:
+    enabled: true
+  observability:
+    service-name: wagering-service
+wagering:
+  id-generation:
+    strategy: ${WAGERING_ID_GENERATION_STRATEGY:UUID}
+  idempotency:
+    ttl: ${WAGERING_IDEMPOTENCY_TTL:PT10M}
+  reconciliation:
+    stale-pool-requested:
+      enabled: ${WAGERING_STALE_POOL_RECONCILIATION_ENABLED:false}
+      dry-run: ${WAGERING_STALE_POOL_RECONCILIATION_DRY_RUN:true}
+      interval: ${WAGERING_STALE_POOL_RECONCILIATION_INTERVAL:PT1M}
+      stale-after: ${WAGERING_STALE_POOL_RECONCILIATION_STALE_AFTER:PT15M}
+      batch-size: ${WAGERING_STALE_POOL_RECONCILIATION_BATCH_SIZE:20}
+
+management:
+  endpoints:
+    access:
+      default: unrestricted
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      access: unrestricted

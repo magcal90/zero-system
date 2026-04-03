@@ -41,11 +41,11 @@ Move roll-bet from partial orchestration to a runtime-proven, event-driven end-t
   - `docs/contracts/events/event-catalog.yaml`
 
 Targeted tests executed and passing:
-- `mvn -pl wagering-service/wagering-domain/wagering-application-service -am -Dtest=PlaceBetApplicationServiceTest,PlaceBetSagaWalletFailureIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
-- `mvn -pl wagering-service/wagering-messaging -am -Dtest=OutboxPublishingWageringEventGatewayTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
-- `mvn -pl settlement-service/settlement-domain/settlement-application-service -am -Dtest=SettlementProcessingServiceTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
-- `mvn -pl settlement-service/settlement-messaging -am -Dtest=OutboxPublishingSettlementEventGatewayTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
-- `mvn -pl orchestrator-service/orchestrator-messaging -am -Dtest=KafkaWorkflowListenerTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
+- `mvn -pl wagering-service/wagering-domain/wagering-usecase -am -Dtest=PlaceBetApplicationServiceTest,PlaceBetSagaWalletFailureIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
+- `mvn -pl wagering-service/wagering-messaging-adapter -am -Dtest=OutboxPublishingWageringEventGatewayTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
+- `mvn -pl settlement-service/settlement-domain/settlement-usecase -am -Dtest=SettlementProcessingServiceTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
+- `mvn -pl settlement-service/settlement-messaging-adapter -am -Dtest=OutboxPublishingSettlementEventGatewayTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
+- `mvn -pl orchestrator-service/orchestrator-messaging-adapter -am -Dtest=KafkaWorkflowListenerTest -Dsurefire.failIfNoSpecifiedTests=false test -DskipITs`
 
 Open item to close this slice:
 - Dedicated runtime proof executed successfully:
