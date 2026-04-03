@@ -4,6 +4,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+source "${ROOT_DIR}/scripts/lib/runtime_connector_guardrails.sh"
 
 ACCOUNT_ID="acct-int001-1"
 WALLET_ID="$ACCOUNT_ID"
@@ -159,147 +160,21 @@ wait_connect() {
 wait_connector() {
   local label="$1"
   local connector_file="$2"
-  local connector_name=""
-  local status_json=""
-  local restarted_failed_task=0
-
-  connector_name="$(
-    python3 - "$connector_file" <<'PY'
-import json
-import sys
-from pathlib import Path
-data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-print(data.get("name", ""))
-PY
-  )"
-
-  check_connector_status() {
-    if status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
-      local state_rc=0
-      if ! CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
-import json
-import os
-import sys
-
-data = json.loads(os.environ["CONNECTOR_STATUS_JSON"])
-connector_state = data.get("connector", {}).get("state")
-task_states = [task.get("state") for task in data.get("tasks", [])]
-if connector_state != "RUNNING":
-    if connector_state == "FAILED":
-        raise SystemExit(2)
-    raise SystemExit(1)
-if not task_states:
-    raise SystemExit(1)
-if any(state == "FAILED" for state in task_states):
-    raise SystemExit(2)
-if any(state != "RUNNING" for state in task_states):
-    raise SystemExit(1)
-PY
-      then
-        state_rc=$?
-        if [[ "$state_rc" -eq 2 && "$restarted_failed_task" -eq 0 && -n "$connector_name" ]]; then
-          echo "[INT-001] ${label} connector has FAILED task state; attempting one restart"
-          if ! curl -fsS -X POST \
-            "http://localhost:18083/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1; then
-            compose exec -T connect curl -fsS -X POST \
-              "http://localhost:8083/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1 || true
-          fi
-          restarted_failed_task=1
-          sleep 3
-        fi
-        return 1
-      fi
-      printf '%s\n' "$status_json"
-      return 0
-    fi
-    return 1
-  }
-
-  dump_connector_diagnostics() {
-    echo "[INT-001] Connector diagnostics for ${label}" >&2
-    if [[ -n "$status_json" ]]; then
-      echo "$status_json" >&2
-    fi
-    compose exec -T postgres psql -U postgres -d postgres -tAc \
-      "select 'max=' || current_setting('max_connections') || ',active=' || count(*) from pg_stat_activity;" >&2 || true
-    curl -fsS "http://localhost:18083/connectors" >&2 || true
-  }
-
-  if ! wait_until \
-    "$CONNECTOR_TIMEOUT_SEC" \
-    2 \
-    "${label} connector RUNNING" \
-    "${label} connector did not reach RUNNING with at least one RUNNING task" \
-    check_connector_status; then
-    dump_connector_diagnostics
-    if [[ -n "$status_json" ]]; then
-      printf '%s\n' "$status_json" >&2
-    fi
+  if ! rg_wait_for_connector_running "[INT-001]" "http://localhost:18083" "$connector_file" "$CONNECTOR_TIMEOUT_SEC" >/dev/null; then
+    echo "[INT-001] ${label} connector did not reach RUNNING with at least one RUNNING task" >&2
     exit 1
   fi
 }
 
 wait_pre_connector_capacity() {
-  check_postgres_connection_usage() {
-    local usage_pct
-    usage_pct="$(compose exec -T postgres psql -U postgres -d postgres -tAc \
-      "with s as (select count(*)::float as active from pg_stat_activity),
-            m as (select current_setting('max_connections')::float as max_conn)
-       select ceil((s.active / nullif(m.max_conn, 0)) * 100)::int from s, m;" 2>/dev/null | tr -d '[:space:]')"
-    if [[ -z "${usage_pct}" ]]; then
-      return 1
-    fi
-    (( usage_pct <= POSTGRES_CONN_USAGE_MAX_PCT ))
-  }
-
-  check_connect_task_capacity() {
-    local running_tasks
-    running_tasks="$(python3 - <<'PY'
-import json
-import subprocess
-import sys
-
-try:
-    connectors = json.loads(subprocess.check_output(
-        ["curl", "-fsS", "http://localhost:18083/connectors"], text=True
-    ))
-except Exception:
-    raise SystemExit(1)
-
-count = 0
-for name in connectors:
-    try:
-        status = json.loads(subprocess.check_output(
-            ["curl", "-fsS", f"http://localhost:18083/connectors/{name}/status"], text=True
-        ))
-    except Exception:
-        raise SystemExit(1)
-    for task in status.get("tasks", []):
-        if task.get("state") == "RUNNING":
-            count += 1
-print(count)
-PY
-)"
-    if [[ -z "${running_tasks}" ]]; then
-      return 1
-    fi
-    (( running_tasks <= CONNECT_RUNNING_TASKS_MAX ))
-  }
-
-  echo "[INT-001] Preflight connector capacity checks..."
-  wait_until \
+  if ! rg_wait_pre_connector_capacity \
+    "[INT-001]" \
+    "http://localhost:18083" \
     "$PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC" \
-    2 \
-    "postgres connection usage <= ${POSTGRES_CONN_USAGE_MAX_PCT}%" \
-    "Postgres connection usage remained above ${POSTGRES_CONN_USAGE_MAX_PCT}% before connector registration" \
-    check_postgres_connection_usage || exit 1
-
-  wait_until \
-    "$PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC" \
-    2 \
-    "connect running tasks <= ${CONNECT_RUNNING_TASKS_MAX}" \
-    "Kafka Connect running tasks remained above ${CONNECT_RUNNING_TASKS_MAX} before connector registration" \
-    check_connect_task_capacity || exit 1
+    "$POSTGRES_CONN_USAGE_MAX_PCT" \
+    "$CONNECT_RUNNING_TASKS_MAX"; then
+    exit 1
+  fi
 }
 
 wait_pool_registration() {

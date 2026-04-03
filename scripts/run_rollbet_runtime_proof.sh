@@ -11,6 +11,7 @@ CONNECT_RUNNING_TASKS_MAX="${CONNECT_RUNNING_TASKS_MAX:-32}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
+source "${ROOT_DIR}/scripts/lib/runtime_connector_guardrails.sh"
 
 EVENT_LOG="/tmp/rollbet-orchestrator-events.log"
 WORKFLOW_JSON="/tmp/rollbet-workflow.json"
@@ -89,118 +90,16 @@ wait_for_table() {
 
 wait_for_connector() {
   local connector_file="$1"
-  local connector_name
-  local failed_restart_attempted=0
-  local status_json=""
-  connector_name="$(python3 - "${connector_file}" <<'PY'
-import json
-import sys
-with open(sys.argv[1], "r", encoding="utf-8") as fh:
-    print(json.load(fh)["name"])
-PY
-)"
-  local deadline
-  deadline="$(deadline_after "${BOOT_WAIT_SECONDS}")"
-  while (( "$(date +%s)" < deadline )); do
-    if status_json="$(curl -fsS "${CONNECT_URL}/connectors/${connector_name}/status" 2>/dev/null)"; then
-      :
-    elif status_json="$(docker compose exec -T connect curl -fsS "http://localhost:8083/connectors/${connector_name}/status" 2>/dev/null)"; then
-      :
-    else
-      sleep 2
-      continue
-    fi
-    local state_code=0
-    CONNECTOR_STATUS_JSON="${status_json}" python3 - <<'PY'
-import json
-import os
-import sys
-
-data = json.loads(os.environ["CONNECTOR_STATUS_JSON"])
-connector_state = data.get("connector", {}).get("state")
-task_states = [task.get("state") for task in data.get("tasks", [])]
-if connector_state == "RUNNING" and task_states and all(state == "RUNNING" for state in task_states):
-    sys.exit(0)
-if connector_state == "FAILED" or any(state == "FAILED" for state in task_states):
-    sys.exit(2)
-sys.exit(1)
-PY
-    state_code=$?
-    if [[ "${state_code}" == "0" ]]; then
-      return 0
-    fi
-    if [[ "${state_code}" == "2" && "${failed_restart_attempted}" == "0" ]]; then
-      log "Connector ${connector_name} has FAILED task state; attempting one restart"
-      if curl -fsS -X POST \
-        "${CONNECT_URL}/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1; then
-        :
-      else
-        docker compose exec -T connect curl -fsS -X POST \
-          "http://localhost:8083/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1 || true
-      fi
-      failed_restart_attempted=1
-    fi
-    sleep 2
-  done
-  log "Connector diagnostics for ${connector_name}"
-  if [[ -n "${status_json}" ]]; then
-    printf '%s\n' "${status_json}" >&2
-  fi
-  in_postgres psql -U postgres -d postgres -tAc \
-    "select 'max=' || current_setting('max_connections') || ',active=' || count(*) from pg_stat_activity;" >&2 || true
-  curl -fsS "${CONNECT_URL}/connectors" >&2 || true
-  return 1
+  rg_wait_for_connector_running "[ROLLBET-RUNTIME]" "${CONNECT_URL}" "${connector_file}" "${BOOT_WAIT_SECONDS}" >/dev/null
 }
 
 wait_pre_connector_capacity() {
-  local deadline usage_pct running_tasks
-  deadline="$(deadline_after "${PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC}")"
-
-  while (( "$(date +%s)" < deadline )); do
-    usage_pct="$(in_postgres psql -U postgres -d postgres -tAc \
-      "with s as (select count(*)::float as active from pg_stat_activity),
-            m as (select current_setting('max_connections')::float as max_conn)
-       select ceil((s.active / nullif(m.max_conn, 0)) * 100)::int from s, m;" 2>/dev/null | tr -d '[:space:]')"
-    running_tasks="$(python3 - <<'PY'
-import json
-import subprocess
-import sys
-try:
-    connectors = json.loads(subprocess.check_output(
-        ["curl", "-fsS", "http://localhost:18083/connectors"], text=True
-    ))
-except Exception:
-    print("")
-    raise SystemExit(0)
-count = 0
-for name in connectors:
-    try:
-        status = json.loads(subprocess.check_output(
-            ["curl", "-fsS", f"http://localhost:18083/connectors/{name}/status"], text=True
-        ))
-    except Exception:
-        print("")
-        raise SystemExit(0)
-    for task in status.get("tasks", []):
-        if task.get("state") == "RUNNING":
-            count += 1
-print(count)
-PY
-)"
-    if [[ -n "${usage_pct}" && -n "${running_tasks}" ]] && \
-       (( usage_pct <= POSTGRES_CONN_USAGE_MAX_PCT )) && \
-       (( running_tasks <= CONNECT_RUNNING_TASKS_MAX )); then
-      log "Preflight connector capacity checks passed (postgres=${usage_pct}%, connectTasks=${running_tasks})"
-      return 0
-    fi
-    sleep 2
-  done
-
-  log "Preflight connector capacity checks failed"
-  in_postgres psql -U postgres -d postgres -tAc \
-    "select 'max=' || current_setting('max_connections') || ',active=' || count(*) from pg_stat_activity;" >&2 || true
-  curl -fsS "${CONNECT_URL}/connectors" >&2 || true
-  return 1
+  rg_wait_pre_connector_capacity \
+    "[ROLLBET-RUNTIME]" \
+    "${CONNECT_URL}" \
+    "${PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC}" \
+    "${POSTGRES_CONN_USAGE_MAX_PCT}" \
+    "${CONNECT_RUNNING_TASKS_MAX}"
 }
 
 consume_topic_snapshot() {
