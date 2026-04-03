@@ -75,3 +75,15 @@ Provide **real-time visibility** into event flow health, consumer lag, processin
   - Kafka processing p95 latency
   - Orchestrator workflow command failure ratio
   - Wallet debit/refund failure rate
+
+
+## 13. Metrics Smoke Evidence (LOG-009)
+- Runtime smoke script: `./scripts/check_observability_metrics_smoke.sh`
+- Snapshot integration output:
+  - `/tmp/mvp-observability-*/metrics-smoke.log`
+- Required metric families:
+  - `zero_kafka_record_processed_count_total`
+  - `zero_kafka_record_processed_latency_seconds_*`
+  - `orchestrator_workflow_command_count_total`
+  - `wallet_debit_count_total`
+  - `wallet_refund_count_total`

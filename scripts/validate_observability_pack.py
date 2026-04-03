@@ -13,6 +13,7 @@ REQUIRED_FILES = [
     ROOT / "ops/observability/promql/log-006-mvp2-observability.promql",
     ROOT / "ops/observability/logql/log-006-mvp2-observability.logql",
     ROOT / "ops/observability/alerts/log-007-mvp2-alert-rules.yaml",
+    ROOT / "scripts/check_observability_metrics_smoke.sh",
     ROOT / "scripts/run_demo_observability_stack.sh",
 ]
 
@@ -20,6 +21,7 @@ REQUIRED_SCRIPT_SNIPPETS = [
     "log-006-mvp2-observability.promql",
     "log-006-mvp2-observability.logql",
     "log-007-mvp2-alert-rules.yaml",
+    "check_observability_metrics_smoke.sh",
 ]
 
 
