@@ -156,11 +156,24 @@ wait_connect() {
 wait_connector() {
   local label="$1"
   local connector_file="$2"
+  local connector_name=""
   local status_json=""
+  local restarted_failed_task=0
+
+  connector_name="$(
+    python3 - "$connector_file" <<'PY'
+import json
+import sys
+from pathlib import Path
+data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+print(data.get("name", ""))
+PY
+  )"
 
   check_connector_status() {
     if status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
-      if CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
+      local state_rc=0
+      if ! CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
 import json
 import os
 import sys
@@ -169,16 +182,32 @@ data = json.loads(os.environ["CONNECTOR_STATUS_JSON"])
 connector_state = data.get("connector", {}).get("state")
 task_states = [task.get("state") for task in data.get("tasks", [])]
 if connector_state != "RUNNING":
+    if connector_state == "FAILED":
+        raise SystemExit(2)
     raise SystemExit(1)
 if not task_states:
     raise SystemExit(1)
+if any(state == "FAILED" for state in task_states):
+    raise SystemExit(2)
 if any(state != "RUNNING" for state in task_states):
     raise SystemExit(1)
 PY
       then
-        printf '%s\n' "$status_json"
-        return 0
+        state_rc=$?
+        if [[ "$state_rc" -eq 2 && "$restarted_failed_task" -eq 0 && -n "$connector_name" ]]; then
+          echo "[INT-001] ${label} connector has FAILED task state; attempting one restart"
+          if ! curl -fsS -X POST \
+            "http://localhost:18083/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1; then
+            compose exec -T connect curl -fsS -X POST \
+              "http://localhost:8083/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1 || true
+          fi
+          restarted_failed_task=1
+          sleep 3
+        fi
+        return 1
       fi
+      printf '%s\n' "$status_json"
+      return 0
     fi
     return 1
   }
