@@ -210,3 +210,15 @@ For multi-step architecture refactors, plan first, then implement in slices.
 
 Guardrail:
 - Do not place Java source packages under `.../out/...` (for example `application.port.out`) because repository `.gitignore` includes `out/`, which can silently exclude source files from commits and break CI.
+
+## Module naming taxonomy
+Current module naming standard:
+- `*-api`
+- `*-usecase`
+- `*-domain-core`
+- `*-persistence-adapter`
+- `*-messaging-adapter`
+- `*-boot`
+
+Do not introduce legacy names (`*-application`, `*-application-service`, `*-dataaccess`, `*-messaging`) for new modules.
+Canonical rename map: `docs/architecture/MODULE-RENAMING.md`.

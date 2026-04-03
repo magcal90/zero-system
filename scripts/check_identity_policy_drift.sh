@@ -59,7 +59,7 @@ check_contains "docs/adr/ADR-022-orchestrator-identity-policy-lock.md" "Tolerant
 check_contains "docs/adr/ADR-022-orchestrator-identity-policy-lock.md" "Strict internal identity" "ADR-022 documents strict internal identity policy"
 check_contains "docs/contracts/events/EVENT-GOVERNANCE.md" "opaque strings" "Event governance declares opaque identifier semantics"
 check_contains "docs/contracts/events/EVENT-GOVERNANCE.md" "Orchestrator may map opaque ingress IDs to strict internal keys" "Event governance links tolerant ingress to internal strict mapping"
-check_contains "orchestrator-service/orchestrator-messaging/src/main/java/com/zero/orchestrator/messaging/KafkaWorkflowListener.java" "UUID.nameUUIDFromBytes" "Orchestrator ingress keeps deterministic mapping for non-UUID opaque IDs"
+check_contains "orchestrator-service/orchestrator-messaging-adapter/src/main/java/com/zero/orchestrator/messaging/KafkaWorkflowListener.java" "UUID.nameUUIDFromBytes" "Orchestrator ingress keeps deterministic mapping for non-UUID opaque IDs"
 
 if [[ "$fail_count" -gt 0 ]]; then
   printf '[FAIL] identity policy drift check failed (%s issue(s))\n' "$fail_count"

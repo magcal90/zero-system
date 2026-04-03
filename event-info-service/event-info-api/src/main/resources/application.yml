@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: event-info-service
+  datasource:
+    url: ${EVENT_INFO_DB_URL:jdbc:postgresql://localhost:5432/event_info}
+    username: ${EVENT_INFO_DB_USERNAME:event_info}
+    password: ${EVENT_INFO_DB_PASSWORD:event_info}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: event-info-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        spring.json.trusted.packages: '*'
+
+management:
+  endpoints:
+    access:
+      default: unrestricted
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      access: unrestricted
+  health:
+    ldap:
+      enabled: false
+
+logging:
+  level:
+    com.zero.eventinfo: INFO

@@ -17,11 +17,11 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 
 ## Resolved In Phase4-Slice-02
 
-1. `wagering-application` now wires `zero-ban-adapters-in-application`.
+1. `wagering-api` now wires `zero-ban-adapters-in-application`.
 - Resolution: integration tests that needed adapter modules were moved to `wagering-boot` test scope.
 
-2. `settlement-application` now wires `zero-ban-adapters-in-application`.
-- Resolution: query orchestration and query DTOs moved to `settlement-application-service`; application now depends on query ports rather than dataaccess types.
+2. `settlement-api` now wires `zero-ban-adapters-in-application`.
+- Resolution: query orchestration and query DTOs moved to `settlement-usecase`; application now depends on query ports rather than dataaccess types.
 
 ## Resolved In Phase4-Slice-03
 

@@ -15,8 +15,8 @@ Strengthen wallet debit/refund idempotency invariants so retries are replay-safe
 
 ## Source Of Truth
 1. `tasks/024-mvp-2.0-hardening-slices.md`
-2. `wallet-service/wallet-domain/wallet-application-service/src/main/java/com/zero/wallet/domain/application/service/WalletApplicationService.java`
-3. `wallet-service/wallet-domain/wallet-application-service/src/test/java/com/zero/wallet/domain/application/service/WalletApplicationServiceTest.java`
+2. `wallet-service/wallet-domain/wallet-usecase/src/main/java/com/zero/wallet/domain/application/service/WalletApplicationService.java`
+3. `wallet-service/wallet-domain/wallet-usecase/src/test/java/com/zero/wallet/domain/application/service/WalletApplicationServiceTest.java`
 
 ## Deliverables
 - `WalletApplicationService` hardening:
@@ -31,7 +31,7 @@ Strengthen wallet debit/refund idempotency invariants so retries are replay-safe
 
 ## Verification
 - Passed:
-  - `mvn -pl wallet-service/wallet-domain/wallet-application-service -am -Dtest=WalletApplicationServiceTest -Dsurefire.failIfNoSpecifiedTests=false test`
+  - `mvn -pl wallet-service/wallet-domain/wallet-usecase -am -Dtest=WalletApplicationServiceTest -Dsurefire.failIfNoSpecifiedTests=false test`
   - `./scripts/run_int001_happy_path.sh` (`[INT-001] SUCCESS`)
 - Observed pre-existing unrelated suite issues when attempting wider wallet regression:
   - `WalletCreditRequestedConsumerTest.consumesDebeziumJsonWalletCreditRequest` fails due missing `eventId` in test payload

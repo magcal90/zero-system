@@ -15,17 +15,17 @@
     <dependencies>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>event-info-application</artifactId>
+            <artifactId>event-info-api</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>event-info-dataaccess</artifactId>
+            <artifactId>event-info-persistence-adapter</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>event-info-messaging</artifactId>
+            <artifactId>event-info-messaging-adapter</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>
@@ -48,5 +48,21 @@
             <artifactId>zero-observability-starter</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.zero.eventinfo.boot.EventInfoBootApplication</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

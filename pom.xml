@@ -208,24 +208,24 @@
                                         <searchTransitive>true</searchTransitive>
                                         <message>Dataaccess modules must stay isolated from messaging/dataaccess adapters and boot modules.</message>
                                         <excludes>
-                                            <exclude>com.zero:pool-dataaccess</exclude>
-                                            <exclude>com.zero:wagering-dataaccess</exclude>
-                                            <exclude>com.zero:wallet-dataaccess</exclude>
-                                            <exclude>com.zero:event-dataaccess</exclude>
-                                            <exclude>com.zero:event-info-dataaccess</exclude>
-                                            <exclude>com.zero:settlement-dataaccess</exclude>
-                                            <exclude>com.zero:dividend-dataaccess</exclude>
-                                            <exclude>com.zero:orchestrator-dataaccess</exclude>
-                                            <exclude>com.zero:notification-dataaccess</exclude>
-                                            <exclude>com.zero:pool-messaging</exclude>
-                                            <exclude>com.zero:wagering-messaging</exclude>
-                                            <exclude>com.zero:wallet-messaging</exclude>
-                                            <exclude>com.zero:event-messaging</exclude>
-                                            <exclude>com.zero:event-info-messaging</exclude>
-                                            <exclude>com.zero:settlement-messaging</exclude>
-                                            <exclude>com.zero:dividend-messaging</exclude>
-                                            <exclude>com.zero:orchestrator-messaging</exclude>
-                                            <exclude>com.zero:notification-messaging</exclude>
+                                            <exclude>com.zero:pool-persistence-adapter</exclude>
+                                            <exclude>com.zero:wagering-persistence-adapter</exclude>
+                                            <exclude>com.zero:wallet-persistence-adapter</exclude>
+                                            <exclude>com.zero:event-persistence-adapter</exclude>
+                                            <exclude>com.zero:event-info-persistence-adapter</exclude>
+                                            <exclude>com.zero:settlement-persistence-adapter</exclude>
+                                            <exclude>com.zero:dividend-persistence-adapter</exclude>
+                                            <exclude>com.zero:orchestrator-persistence-adapter</exclude>
+                                            <exclude>com.zero:notification-persistence-adapter</exclude>
+                                            <exclude>com.zero:pool-messaging-adapter</exclude>
+                                            <exclude>com.zero:wagering-messaging-adapter</exclude>
+                                            <exclude>com.zero:wallet-messaging-adapter</exclude>
+                                            <exclude>com.zero:event-messaging-adapter</exclude>
+                                            <exclude>com.zero:event-info-messaging-adapter</exclude>
+                                            <exclude>com.zero:settlement-messaging-adapter</exclude>
+                                            <exclude>com.zero:dividend-messaging-adapter</exclude>
+                                            <exclude>com.zero:orchestrator-messaging-adapter</exclude>
+                                            <exclude>com.zero:notification-messaging-adapter</exclude>
                                             <exclude>com.zero:*-boot</exclude>
                                         </excludes>
                                     </bannedDependencies>
@@ -258,24 +258,24 @@
                                         <searchTransitive>true</searchTransitive>
                                         <message>Messaging modules must stay isolated from dataaccess/messaging adapters and boot modules.</message>
                                         <excludes>
-                                            <exclude>com.zero:pool-dataaccess</exclude>
-                                            <exclude>com.zero:wagering-dataaccess</exclude>
-                                            <exclude>com.zero:wallet-dataaccess</exclude>
-                                            <exclude>com.zero:event-dataaccess</exclude>
-                                            <exclude>com.zero:event-info-dataaccess</exclude>
-                                            <exclude>com.zero:settlement-dataaccess</exclude>
-                                            <exclude>com.zero:dividend-dataaccess</exclude>
-                                            <exclude>com.zero:orchestrator-dataaccess</exclude>
-                                            <exclude>com.zero:notification-dataaccess</exclude>
-                                            <exclude>com.zero:pool-messaging</exclude>
-                                            <exclude>com.zero:wagering-messaging</exclude>
-                                            <exclude>com.zero:wallet-messaging</exclude>
-                                            <exclude>com.zero:event-messaging</exclude>
-                                            <exclude>com.zero:event-info-messaging</exclude>
-                                            <exclude>com.zero:settlement-messaging</exclude>
-                                            <exclude>com.zero:dividend-messaging</exclude>
-                                            <exclude>com.zero:orchestrator-messaging</exclude>
-                                            <exclude>com.zero:notification-messaging</exclude>
+                                            <exclude>com.zero:pool-persistence-adapter</exclude>
+                                            <exclude>com.zero:wagering-persistence-adapter</exclude>
+                                            <exclude>com.zero:wallet-persistence-adapter</exclude>
+                                            <exclude>com.zero:event-persistence-adapter</exclude>
+                                            <exclude>com.zero:event-info-persistence-adapter</exclude>
+                                            <exclude>com.zero:settlement-persistence-adapter</exclude>
+                                            <exclude>com.zero:dividend-persistence-adapter</exclude>
+                                            <exclude>com.zero:orchestrator-persistence-adapter</exclude>
+                                            <exclude>com.zero:notification-persistence-adapter</exclude>
+                                            <exclude>com.zero:pool-messaging-adapter</exclude>
+                                            <exclude>com.zero:wagering-messaging-adapter</exclude>
+                                            <exclude>com.zero:wallet-messaging-adapter</exclude>
+                                            <exclude>com.zero:event-messaging-adapter</exclude>
+                                            <exclude>com.zero:event-info-messaging-adapter</exclude>
+                                            <exclude>com.zero:settlement-messaging-adapter</exclude>
+                                            <exclude>com.zero:dividend-messaging-adapter</exclude>
+                                            <exclude>com.zero:orchestrator-messaging-adapter</exclude>
+                                            <exclude>com.zero:notification-messaging-adapter</exclude>
                                             <exclude>com.zero:*-boot</exclude>
                                         </excludes>
                                     </bannedDependencies>

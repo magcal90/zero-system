@@ -17,10 +17,10 @@
     </properties>
 
     <modules>
-        <module>orchestrator-application</module>
+        <module>orchestrator-api</module>
         <module>orchestrator-boot</module>
         <module>orchestrator-domain</module>
-        <module>orchestrator-dataaccess</module>
-        <module>orchestrator-messaging</module>
+        <module>orchestrator-persistence-adapter</module>
+        <module>orchestrator-messaging-adapter</module>
     </modules>
 </project>

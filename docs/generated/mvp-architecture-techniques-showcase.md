@@ -28,7 +28,7 @@ flowchart LR
 Example: application composes domain service + ports (dependency inversion):
 
 ```java
-// wagering-application/.../WageringApplicationConfiguration.java
+// wagering-api/.../WageringApplicationConfiguration.java
 @Bean
 public PlaceBetApplicationService placeBetApplicationService(
         BetPlacementService betPlacementService,
@@ -56,7 +56,7 @@ public interface WageringEventGateway {
 ```
 
 ```java
-// wagering-messaging/.../OutboxPublishingWageringEventGateway.java (adapter)
+// wagering-messaging-adapter/.../OutboxPublishingWageringEventGateway.java (adapter)
 @Override
 @Transactional
 public void publishWalletDebitRequested(EventEnvelope<WalletDebitRequestedData> envelope) {
@@ -126,7 +126,7 @@ sequenceDiagram
 Services consume domain events/commands with typed envelopes and `@KafkaListener`.
 
 ```java
-// settlement-messaging/.../DividendDeclaredConsumer.java
+// settlement-messaging-adapter/.../DividendDeclaredConsumer.java
 @KafkaListener(topics = KafkaTopics.DIVIDEND_EVENTS, groupId = "settlement-dividend-declared")
 public void onMessage(@Payload byte[] payload) {
     EventEnvelope<DividendDeclaredData> envelope = jsonEnvelopeReader.fromJson(payload, DividendDeclaredData.class);
@@ -138,7 +138,7 @@ public void onMessage(@Payload byte[] payload) {
 Canonical topic constants:
 
 ```java
-// common-application/.../KafkaTopics.java
+// common-api/.../KafkaTopics.java
 public static final String WAGERING_EVENTS = "zero.wagering.evt.v1";
 public static final String POOL_EVENTS = "zero.pool.evt.v1";
 public static final String DIVIDEND_EVENTS = "zero.dividend.evt.v1";
@@ -153,7 +153,7 @@ The system writes business state and integration events in the same DB transacti
 Outbox table:
 
 ```sql
--- settlement-dataaccess/.../V001__create_outbox_event_table.sql
+-- settlement-persistence-adapter/.../V001__create_outbox_event_table.sql
 CREATE TABLE IF NOT EXISTS outbox_event (
     id UUID PRIMARY KEY,
     aggregate_type VARCHAR(255) NOT NULL,
@@ -169,7 +169,7 @@ CREATE TABLE IF NOT EXISTS outbox_event (
 JPA outbox entity:
 
 ```java
-// settlement-dataaccess/.../OutboxEventEntity.java
+// settlement-persistence-adapter/.../OutboxEventEntity.java
 @Entity
 @Table(name = "outbox_event")
 public class OutboxEventEntity {
@@ -199,7 +199,7 @@ Data access uses JPA entities/repositories and PostgreSQL datasource configurati
 PostgreSQL datasource:
 
 ```yaml
-# settlement-application/src/main/resources/application.yml
+# settlement-api/src/main/resources/application.yml
 spring:
   datasource:
     url: ${SETTLEMENT_DB_URL:jdbc:postgresql://localhost:5432/settlement_service}
@@ -211,7 +211,7 @@ spring:
 Domain persistence entity example:
 
 ```java
-// settlement-dataaccess/.../BetSettlementEntity.java
+// settlement-persistence-adapter/.../BetSettlementEntity.java
 @Entity
 @Table(name = "bet_settlement",
        uniqueConstraints = @UniqueConstraint(

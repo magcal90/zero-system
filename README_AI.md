@@ -30,6 +30,11 @@ If two sources conflict, stop and report the conflict instead of guessing.
 - Treat `docs/contracts/events/` and `docs/specs/openapi/` as normative.
 - Prefer targeted tests and diagnostics for the modules you changed.
 
+## Module Naming Guardrail
+- Use the current module taxonomy: `*-api`, `*-usecase`, `*-domain-core`, `*-persistence-adapter`, `*-messaging-adapter`, `*-boot`.
+- Do not introduce new legacy names (`*-application`, `*-application-service`, `*-dataaccess`, `*-messaging`) in new modules.
+- Reference: `docs/architecture/MODULE-RENAMING.md`.
+
 ## Bootstrap Entry Points
 - Launcher: `scripts/start_codex.sh`
 - Codex bootstrap: `.codex/bootstrap.md`

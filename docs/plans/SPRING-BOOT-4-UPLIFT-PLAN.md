@@ -29,10 +29,10 @@ Status: completed on 2026-03-29 (planning/governance only, no dependency upgrade
   - `testcontainers-bom=1.21.3` (`platform/zero-platform-bom/pom.xml`)
 - springdoc anchors:
   - `org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0` pinned in:
-    - `event-service/event-application/pom.xml`
-    - `event-info-service/event-info-application/pom.xml`
-    - `notification-service/notification-application/pom.xml`
-    - `orchestrator-service/orchestrator-application/pom.xml`
+    - `event-service/event-api/pom.xml`
+    - `event-info-service/event-info-api/pom.xml`
+    - `notification-service/notification-api/pom.xml`
+    - `orchestrator-service/orchestrator-api/pom.xml`
 - gRPC / protobuf anchors:
   - root properties: `grpc.version=1.69.0`, `protobuf.version=4.29.2` (root `pom.xml`)
   - `common-proto` local drift:
@@ -81,10 +81,10 @@ Status: completed on 2026-03-29 (pre-upgrade governance normalization only, no r
    - Added `springdoc.version=2.8.13` to `platform/zero-platform-bom/pom.xml`.
    - Added BOM-managed `org.springdoc:springdoc-openapi-starter-webmvc-ui` dependency version.
 2. Removed module-local springdoc pin drift (`2.6.0`) from:
-   - `event-service/event-application/pom.xml`
-   - `event-info-service/event-info-application/pom.xml`
-   - `notification-service/notification-application/pom.xml`
-   - `orchestrator-service/orchestrator-application/pom.xml`
+   - `event-service/event-api/pom.xml`
+   - `event-info-service/event-info-api/pom.xml`
+   - `notification-service/notification-api/pom.xml`
+   - `orchestrator-service/orchestrator-api/pom.xml`
 3. Normalized `common-proto` protobuf/gRPC version ownership to root properties:
    - Removed local `protobuf.version` and `grpc.version` overrides from `common-proto/pom.xml`.
    - `common-proto` now inherits root-governed `protobuf.version=4.29.2` and `grpc.version=1.69.0`.
@@ -100,8 +100,8 @@ Status: completed on 2026-03-29 (pre-upgrade governance normalization only, no r
 3. Springdoc version is now centralized, which reduces drift, but runtime behavior validation remains for post-parent-bump slices.
 
 ### Verification commands for SB4-UP-003
-1. `mvn -q -pl platform/zero-platform-bom,common-proto,event-service/event-application,event-info-service/event-info-application,notification-service/notification-application,orchestrator-service/orchestrator-application -am -DskipTests compile`
-2. `mvn -q -pl platform/zero-platform-bom,event-service/event-application,event-info-service/event-info-application,notification-service/notification-application,orchestrator-service/orchestrator-application -am -DskipTests compile`
+1. `mvn -q -pl platform/zero-platform-bom,common-proto,event-service/event-api,event-info-service/event-info-api,notification-service/notification-api,orchestrator-service/orchestrator-api -am -DskipTests compile`
+2. `mvn -q -pl platform/zero-platform-bom,event-service/event-api,event-info-service/event-info-api,notification-service/notification-api,orchestrator-service/orchestrator-api -am -DskipTests compile`
 3. `python3 scripts/lint_docs.py`
 
 ### Verification results for SB4-UP-003
@@ -221,64 +221,64 @@ Status: completed on 2026-03-29 (targeted compatibility fixes only).
 ### Verification results for SB4-UP-006
 1. Command 1: passed.
 2. Command 2: passed.
-3. Command 3 failed in `common/common-application` with newly discovered Boot 4 compile incompatibilities:
+3. Command 3 failed in `common/common-api` with newly discovered Boot 4 compile incompatibilities:
    - `KafkaProducerConfiguration` imports from removed `org.springframework.boot.autoconfigure.kafka.*` (`KafkaProperties` not found in old package)
    - `ObservabilityAutoConfiguration` import from removed `org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer`
 4. Command 4: passed.
 
 ### SB4-UP-006 Deferred for Later Slices
-1. `common/common-application` Boot 4 API migrations (Kafka/metrics package moves) were completed in a narrow follow-up pass (recorded below).
+1. `common/common-api` Boot 4 API migrations (Kafka/metrics package moves) were completed in a narrow follow-up pass (recorded below).
 2. Runtime/readiness and full integration requalification (SB4-UP-007) after compile baseline is restored.
 3. Remaining ecosystem adjustments (Cloud/gRPC/Camel/springdoc fine-tuning if surfaced).
 
-## Slice SB4-UP-006 Follow-Up: common/common-application Compile Signal Restoration
+## Slice SB4-UP-006 Follow-Up: common/common-api Compile Signal Restoration
 Status: completed on 2026-03-29 (narrow compatibility follow-up only; SB4-UP-007 not started).
 
 ### Follow-Up Root Cause
-1. Boot 4 package relocations broke `common/common-application` imports:
+1. Boot 4 package relocations broke `common/common-api` imports:
    - `KafkaProperties` old Boot 3 import path was no longer valid.
    - `MeterRegistryCustomizer` moved to `org.springframework.boot.micrometer.metrics.autoconfigure`.
-2. `common/common-application` required explicit Boot 4 Kafka module exposure for direct `KafkaProperties` usage.
+2. `common/common-api` required explicit Boot 4 Kafka module exposure for direct `KafkaProperties` usage.
 
 ### Follow-Up Fixes Applied
 1. Updated `KafkaProducerConfiguration`:
    - migrated import from `org.springframework.boot.autoconfigure.kafka.KafkaProperties` to `org.springframework.boot.kafka.autoconfigure.KafkaProperties`.
    - retained `KafkaProperties`-based producer property assembly (`properties.buildProducerProperties()`), preserving prior behavior.
-2. Updated `common/common-application/pom.xml`:
+2. Updated `common/common-api/pom.xml`:
    - added `org.springframework.boot:spring-boot-kafka` dependency for direct Boot 4 Kafka auto-config API usage in this module.
-3. Updated import in `common/common-application/src/main/java/com/zero/common/application/observability/ObservabilityAutoConfiguration.java`:
+3. Updated import in `common/common-api/src/main/java/com/zero/common/application/observability/ObservabilityAutoConfiguration.java`:
    - `org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer` -> `org.springframework.boot.micrometer.metrics.autoconfigure.MeterRegistryCustomizer`.
 
 ### Verification commands for this follow-up slice
-1. `mvn -q -pl common/common-application -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
+1. `mvn -q -pl common/common-api -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
 2. `mvn -q -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
 3. `python3 scripts/lint_docs.py`
 
 ### Verification results for this follow-up slice
 1. Command 1: passed.
-2. Command 2: failed with newly discovered Boot 4 compile break in `wagering-service/wagering-application` (`EntityScan` package move).
+2. Command 2: failed with newly discovered Boot 4 compile break in `wagering-service/wagering-api` (`EntityScan` package move).
 3. Command 3: passed.
 
 ### Follow-Up Deferred Scope
-1. `wagering-service/wagering-application` Boot 4 compile migration for `EntityScan` package relocation (newly discovered, out of this narrow slice).
+1. `wagering-service/wagering-api` Boot 4 compile migration for `EntityScan` package relocation (newly discovered, out of this narrow slice).
 2. Runtime/readiness requalification remains deferred until compile baseline is restored across affected modules.
 
-## Slice SB4-UP-006 Follow-Up: wagering-service/wagering-application Compile Signal Restoration
+## Slice SB4-UP-006 Follow-Up: wagering-service/wagering-api Compile Signal Restoration
 Status: completed on 2026-03-29 (narrow compatibility follow-up only; SB4-UP-007 not started).
 
 ### Follow-Up Root Cause
-1. `wagering-service/wagering-application` still referenced Boot 3 `EntityScan` package:
+1. `wagering-service/wagering-api` still referenced Boot 3 `EntityScan` package:
    - `org.springframework.boot.autoconfigure.domain.EntityScan`
 2. Under Boot 4, `EntityScan` moved to:
    - `org.springframework.boot.persistence.autoconfigure.EntityScan`
 
 ### Follow-Up Fixes Applied
-1. Updated import in `wagering-service/wagering-application/src/main/java/com/zero/wagering/application/WageringApplication.java`:
+1. Updated import in `wagering-service/wagering-api/src/main/java/com/zero/wagering/application/WageringApplication.java`:
    - `org.springframework.boot.autoconfigure.domain.EntityScan` -> `org.springframework.boot.persistence.autoconfigure.EntityScan`
 2. No behavioral or structural changes; import migration only.
 
 ### Verification commands for this follow-up slice
-1. `mvn -q -pl wagering-service/wagering-application -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
+1. `mvn -q -pl wagering-service/wagering-api -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
 2. `mvn -q -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
 3. `python3 scripts/lint_docs.py`
 
@@ -314,32 +314,32 @@ Status: completed on 2026-03-29 (narrow compatibility follow-up only; SB4-UP-007
 
 ### Verification results for this follow-up slice
 1. Command 1: passed.
-2. Command 2: failed with newly discovered compile break in `wagering-service/wagering-application` gRPC types (`com.zero.*.v1` symbols missing in `WageringGrpcService`).
+2. Command 2: failed with newly discovered compile break in `wagering-service/wagering-api` gRPC types (`com.zero.*.v1` symbols missing in `WageringGrpcService`).
 3. Command 3: passed.
 
 ### Follow-Up Deferred Scope
-1. `wagering-service/wagering-application` gRPC/generated-type compile break (`WageringGrpcService`) discovered after restoring `wagering-boot` compile signal.
+1. `wagering-service/wagering-api` gRPC/generated-type compile break (`WageringGrpcService`) discovered after restoring `wagering-boot` compile signal.
 2. Runtime/readiness requalification remains deferred until compile baseline is restored across affected modules.
 
-## Slice SB4-UP-006 Follow-Up: wagering-service/wagering-application gRPC/generated-type Compile Signal Restoration
+## Slice SB4-UP-006 Follow-Up: wagering-service/wagering-api gRPC/generated-type Compile Signal Restoration
 Status: completed on 2026-03-29 (narrow compile-compatibility follow-up only; SB4-UP-007 not started).
 
 ### Follow-Up Root Cause
 1. The previously observed `WageringGrpcService` missing `com.zero.*.v1` symbols occurred while upstream modules in the compile chain were not stable.
-2. `common/common-application` lacked required Boot 4 Kafka module exposure for `KafkaProperties`, causing upstream compile breakage and unstable downstream signal.
+2. `common/common-api` lacked required Boot 4 Kafka module exposure for `KafkaProperties`, causing upstream compile breakage and unstable downstream signal.
 
 ### Follow-Up Fixes Applied
-1. Updated `common/common-application/pom.xml` to add:
+1. Updated `common/common-api/pom.xml` to add:
    - `org.springframework.boot:spring-boot-kafka`
 2. No behavioral refactor in wagering gRPC code; this follow-up restored compile path prerequisites needed to validate gRPC/generated-type resolution meaningfully.
 
 ### Verification commands for this follow-up slice
-1. `mvn -q -pl wagering-service/wagering-application -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
+1. `mvn -q -pl wagering-service/wagering-api -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
 2. `mvn -q -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
 3. `python3 scripts/lint_docs.py`
 
 ### Verification results for this follow-up slice
-1. Command 1: passed (`wagering-service/wagering-application` compile signal restored).
+1. Command 1: passed (`wagering-service/wagering-api` compile signal restored).
 2. Command 2: failed with newly discovered compile blocker in `infrastructure/kafka-config-data`:
    - `InvalidConfigurationMetadataException` due invalid `META-INF/spring-configuration-metadata.json` (empty/invalid additional metadata input).
 3. Command 3: passed.
@@ -368,19 +368,19 @@ Status: completed on 2026-03-29 (narrow compile-compatibility follow-up only; SB
 
 ### Verification results for this follow-up slice
 1. Command 1: passed.
-2. Command 2: failed due environment dependency resolution (`Unknown host repo.maven.apache.org` while resolving `org.testcontainers:junit-jupiter:1.21.3` in `pool-dataaccess`), not metadata parse failure.
+2. Command 2: failed due environment dependency resolution (`Unknown host repo.maven.apache.org` while resolving `org.testcontainers:junit-jupiter:1.21.3` in `pool-persistence-adapter`), not metadata parse failure.
 3. Command 3: passed.
 
 ### Follow-Up Deferred Scope
 1. Re-run full compile in stable network conditions to reveal next code-level blocker after metadata fix.
 2. Runtime/readiness requalification remains deferred until compile baseline is restored across affected modules.
 
-## Slice SB4-UP-006 Follow-Up: pool-service/pool-application Compile Signal Restoration
+## Slice SB4-UP-006 Follow-Up: pool-service/pool-api Compile Signal Restoration
 Status: completed on 2026-03-29 (narrow compile-compatibility follow-up only; SB4-UP-007 not started).
 
 ### Follow-Up Root Cause
 1. Full compile in stable network conditions surfaced Boot 3 `EntityScan` package usage in:
-   - `pool-service/pool-application/src/main/java/com/zero/pool/application/PoolApplication.java`
+   - `pool-service/pool-api/src/main/java/com/zero/pool/application/PoolApplication.java`
 2. Under Boot 4, `EntityScan` is in:
    - `org.springframework.boot.persistence.autoconfigure.EntityScan`
 
@@ -390,7 +390,7 @@ Status: completed on 2026-03-29 (narrow compile-compatibility follow-up only; SB
 2. No behavioral changes; import migration only.
 
 ### Verification commands for this follow-up slice
-1. `mvn -q -pl pool-service/pool-application -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
+1. `mvn -q -pl pool-service/pool-api -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
 2. `mvn -q -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-sb4-up006-common compile`
 3. `python3 scripts/lint_docs.py`
 
@@ -413,10 +413,10 @@ Recommendation: **do not start SB4-UP-007 yet**.
 
 Reason:
 - `ZeroJacksonAutoConfiguration` and adjacent `zero-kafka-starter` Boot 4 breaks were fixed in this slice.
-- `common/common-application` import/package breakages were fixed in the narrow follow-up pass.
-- `wagering-service/wagering-application` import/package breakage was fixed in the narrow follow-up pass.
+- `common/common-api` import/package breakages were fixed in the narrow follow-up pass.
+- `wagering-service/wagering-api` import/package breakage was fixed in the narrow follow-up pass.
 - `wagering-service/wagering-boot` import/package breakage was fixed in the narrow follow-up pass.
-- `wagering-service/wagering-application` gRPC/generated-type compile signal is restored in scoped verification.
+- `wagering-service/wagering-api` gRPC/generated-type compile signal is restored in scoped verification.
 - `infrastructure/kafka-config-data` metadata validity issue was fixed in a narrow follow-up pass.
 - Full reactor compile in stable network conditions now surfaces next code-level blocker in `pool-service/pool-boot` (`EntityScan` package relocation).
 - One more targeted compile-compatibility follow-up is needed before runtime/readiness requalification.
@@ -439,12 +439,12 @@ Status: attempted on 2026-03-29; not yet complete due newly surfaced Boot 4 comp
    - rerun with stable network access passed (`COMPILE_OK` baseline confirmed).
 2. Command 2:
    - strict gate started and infra boot progressed (Postgres/Kafka/Connect healthy).
-   - failed during service image build when Maven test-compile reached `wagering-service/wagering-dataaccess` and surfaced Boot 4 API/package moves not yet migrated in test sources:
+   - failed during service image build when Maven test-compile reached `wagering-service/wagering-persistence-adapter` and surfaced Boot 4 API/package moves not yet migrated in test sources:
      - `org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest` no longer present at old package.
      - `@org.springframework.boot.persistence.autoconfigure.EntityScan` old package no longer present.
    - affected files:
-     - `wagering-service/wagering-dataaccess/src/test/java/com/zero/wagering/dataaccess/JpaPoolAvailabilitySnapshotRepositoryTest.java`
-     - `wagering-service/wagering-dataaccess/src/test/java/com/zero/wagering/dataaccess/JpaTicketRepositoryTest.java`
+     - `wagering-service/wagering-persistence-adapter/src/test/java/com/zero/wagering/dataaccess/JpaPoolAvailabilitySnapshotRepositoryTest.java`
+     - `wagering-service/wagering-persistence-adapter/src/test/java/com/zero/wagering/dataaccess/JpaTicketRepositoryTest.java`
 
 ### SB4-UP-007 Outcome
 1. Runtime/infra sequencing is no longer the primary blocker in this run; the gate reached deep build/verify stages.
@@ -453,9 +453,9 @@ Status: attempted on 2026-03-29; not yet complete due newly surfaced Boot 4 comp
 
 ### Immediate Next Slice Recommendation
 Before retrying SB4-UP-007, execute one narrow follow-up compile-compatibility slice:
-1. Migrate Boot 3 test import/package usage in `wagering-service/wagering-dataaccess` tests:
+1. Migrate Boot 3 test import/package usage in `wagering-service/wagering-persistence-adapter` tests:
    - `DataJpaTest` import relocation
    - `EntityScan` annotation package relocation to Boot 4 location
 2. Re-run:
-   - `mvn -q -pl wagering-service/wagering-dataaccess -am -DskipTests compile`
+   - `mvn -q -pl wagering-service/wagering-persistence-adapter -am -DskipTests compile`
    - `./scripts/run_mvp2_readiness_gate.sh --strict`

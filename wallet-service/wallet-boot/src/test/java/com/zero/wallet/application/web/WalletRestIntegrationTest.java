@@ -3,8 +3,9 @@ package com.zero.wallet.application.web;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.schema.EnvelopeValidator;
 import com.zero.common.application.schema.PayloadValidator;
-import com.zero.wallet.dataaccess.OutboxEventEntity;
-import com.zero.wallet.dataaccess.OutboxEventRepository;
+import com.zero.common.dataaccess.outbox.OutboxEventEntity;
+import com.zero.common.dataaccess.outbox.OutboxEventRepository;
+import com.zero.wallet.boot.WalletBootApplication;
 import com.zero.wallet.domain.application.service.DebitWalletCommand;
 import com.zero.wallet.domain.application.service.WalletApplicationService;
 import com.zero.wallet.domain.application.service.WalletRepository;
@@ -27,6 +28,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(
+        classes = WalletBootApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = {
                 "spring.kafka.listener.auto-startup=false",

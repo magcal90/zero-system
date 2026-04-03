@@ -15,7 +15,7 @@ Ensure duplicate delivery remains idempotent while out-of-order leg progression 
 ## Source Of Truth
 1. `tasks/024-mvp-2.0-hardening-slices.md`
 2. `orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/model/Workflow.java`
-3. `orchestrator-service/orchestrator-messaging/src/main/java/com/zero/orchestrator/messaging/KafkaWorkflowListener.java`
+3. `orchestrator-service/orchestrator-messaging-adapter/src/main/java/com/zero/orchestrator/messaging/KafkaWorkflowListener.java`
 
 ## Deliverables
 - Sequential guard in `Workflow.recordLegSettled(...)`:
@@ -27,7 +27,7 @@ Ensure duplicate delivery remains idempotent while out-of-order leg progression 
   - messaging: out-of-order `leg.settled` dead-letter routing
 
 ## Verification
-- `mvn -pl orchestrator-service/orchestrator-domain/orchestrator-domain-core,orchestrator-service/orchestrator-domain/orchestrator-application-service,orchestrator-service/orchestrator-messaging -am -Dtest=WorkflowTest,WorkflowServiceTest,KafkaWorkflowListenerTest -Dsurefire.failIfNoSpecifiedTests=false test`
+- `mvn -pl orchestrator-service/orchestrator-domain/orchestrator-domain-core,orchestrator-service/orchestrator-domain/orchestrator-usecase,orchestrator-service/orchestrator-messaging-adapter -am -Dtest=WorkflowTest,WorkflowServiceTest,KafkaWorkflowListenerTest -Dsurefire.failIfNoSpecifiedTests=false test`
 - `./scripts/run_rollbet_runtime_proof.sh`
   - pass (`workflowId` resolved and proof artifacts produced).
 

@@ -14,8 +14,8 @@ Define and execute a safe retirement path for legacy `schemaRef` envelope metada
 ## Source Of Truth
 1. `docs/contracts/events/event-envelope.yaml`
 2. `docs/contracts/events/EVENT-GOVERNANCE.md`
-3. `common/common-application/src/main/java/com/zero/common/application/schema/EnvelopeValidator.java`
-4. `common/common-application/src/test/java/com/zero/common/application/schema/EnvelopeValidatorTest.java`
+3. `common/common-api/src/main/java/com/zero/common/application/schema/EnvelopeValidator.java`
+4. `common/common-api/src/test/java/com/zero/common/application/schema/EnvelopeValidatorTest.java`
 5. `docs/adr/ADR-021-json-kafka-event-contracts.md`
 
 ## Deliverables
@@ -24,8 +24,8 @@ Define and execute a safe retirement path for legacy `schemaRef` envelope metada
 - Migration note for producers/consumers if behavior changes.
 
 ## Verification
-- `rg -n "schemaRef" docs/contracts/events common/common-application`
-- `mvn -pl common/common-application -am test -Dtest=EnvelopeValidatorTest`
+- `rg -n "schemaRef" docs/contracts/events common/common-api`
+- `mvn -pl common/common-api -am test -Dtest=EnvelopeValidatorTest`
 - `python3 scripts/check_event_contract_compatibility.py`
 
 ## Stop Conditions

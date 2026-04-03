@@ -17,10 +17,10 @@
     </properties>
 
     <modules>
-        <module>event-application</module>
+        <module>event-api</module>
         <module>event-boot</module>
         <module>event-domain</module>
-        <module>event-dataaccess</module>
-        <module>event-messaging</module>
+        <module>event-persistence-adapter</module>
+        <module>event-messaging-adapter</module>
     </modules>
 </project>

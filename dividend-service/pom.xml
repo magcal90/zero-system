@@ -17,10 +17,10 @@
     </properties>
 
     <modules>
-        <module>dividend-application</module>
+        <module>dividend-api</module>
         <module>dividend-boot</module>
         <module>dividend-domain</module>
-        <module>dividend-dataaccess</module>
-        <module>dividend-messaging</module>
+        <module>dividend-persistence-adapter</module>
+        <module>dividend-messaging-adapter</module>
     </modules>
 </project>

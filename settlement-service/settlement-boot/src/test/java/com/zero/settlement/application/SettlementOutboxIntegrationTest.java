@@ -5,6 +5,7 @@ import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.application.schema.PayloadValidator;
 import com.zero.common.domain.events.bets.BetRegisteredData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.settlement.boot.SettlementBootApplication;
 import com.zero.settlement.dataaccess.OutboxEventEntity;
 import com.zero.settlement.dataaccess.OutboxEventRepository;
 import com.zero.settlement.domain.application.service.SettlementProcessingService;
@@ -24,6 +25,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(
+        classes = SettlementBootApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = {
                 "spring.kafka.listener.auto-startup=false",

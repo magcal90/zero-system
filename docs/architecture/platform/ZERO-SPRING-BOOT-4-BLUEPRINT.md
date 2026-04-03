@@ -99,16 +99,16 @@ zero-system/
       pom.xml
       src/main/java/com/zero/wagering/boot/
       src/main/resources/
-    wagering-application/
+    wagering-api/
       pom.xml
     wagering-domain/
       wagering-domain-core/
         pom.xml
-      wagering-application-service/
+      wagering-usecase/
         pom.xml
-    wagering-dataaccess/
+    wagering-persistence-adapter/
       pom.xml
-    wagering-messaging/
+    wagering-messaging-adapter/
       pom.xml
     wagering-api-contract/
       pom.xml
@@ -441,11 +441,11 @@ Suggested `wagering-service/pom.xml`:
 
     <modules>
         <module>wagering-boot</module>
-        <module>wagering-application</module>
+        <module>wagering-api</module>
         <module>wagering-domain/wagering-domain-core</module>
-        <module>wagering-domain/wagering-application-service</module>
-        <module>wagering-dataaccess</module>
-        <module>wagering-messaging</module>
+        <module>wagering-domain/wagering-usecase</module>
+        <module>wagering-persistence-adapter</module>
+        <module>wagering-messaging-adapter</module>
         <module>wagering-api-contract</module>
     </modules>
 </project>
@@ -500,17 +500,17 @@ Suggested `wagering-service/wagering-boot/pom.xml`:
 
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>wagering-application</artifactId>
+            <artifactId>wagering-api</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>wagering-dataaccess</artifactId>
+            <artifactId>wagering-persistence-adapter</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>wagering-messaging</artifactId>
+            <artifactId>wagering-messaging-adapter</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

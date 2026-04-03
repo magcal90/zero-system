@@ -17,11 +17,11 @@
     </properties>
 
     <modules>
-        <module>pool-application</module>
+        <module>pool-api</module>
         <module>pool-boot</module>
         <module>pool-domain</module>
-        <module>pool-dataaccess</module>
-        <module>pool-messaging</module>
+        <module>pool-persistence-adapter</module>
+        <module>pool-messaging-adapter</module>
         <module>pool-load</module>
     </modules>
 </project>

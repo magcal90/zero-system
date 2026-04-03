@@ -12,8 +12,8 @@ Make `event-info-service` consume Debezium outbox topic records correctly so pro
 3. Add/adjust tests covering both Debezium-wrapped and raw envelope message shapes.
 
 ## Source Of Truth
-1. `event-info-service/event-info-messaging/src/main/java/com/zero/eventinfo/messaging/KafkaEventInfoListener.java`
-2. `event-info-service/event-info-messaging/src/test/java/com/zero/eventinfo/messaging/KafkaEventInfoListenerTest.java`
+1. `event-info-service/event-info-messaging-adapter/src/main/java/com/zero/eventinfo/messaging/KafkaEventInfoListener.java`
+2. `event-info-service/event-info-messaging-adapter/src/test/java/com/zero/eventinfo/messaging/KafkaEventInfoListenerTest.java`
 3. `scripts/run_int001_happy_path.sh`
 4. `scripts/check_eventinfo_projection_freshness.sh`
 
@@ -23,7 +23,7 @@ Make `event-info-service` consume Debezium outbox topic records correctly so pro
 - Event-info `race_view`/`pool_view` populated in INT-001 flow.
 
 ## Verification
-- `mvn -pl event-info-service/event-info-messaging -am test`
+- `mvn -pl event-info-service/event-info-messaging-adapter -am test`
 - `./scripts/run_int001_happy_path.sh`
 - `./scripts/check_eventinfo_projection_freshness.sh`
 
@@ -41,7 +41,7 @@ Make `event-info-service` consume Debezium outbox topic records correctly so pro
 3. Expanded listener tests to cover Debezium-wrapped envelope and pool activation + settlement path.
 
 ## Execution Outcome
-1. `mvn -pl event-info-service/event-info-messaging -am test` passed.
+1. `mvn -pl event-info-service/event-info-messaging-adapter -am test` passed.
 2. `./scripts/run_int001_happy_path.sh` passed with `[INT-001] SUCCESS`.
 3. `./scripts/check_eventinfo_projection_freshness.sh` passed:
    - `latestRaceUpdatedAt` and `latestPoolSettlementUpdatedAt` populated

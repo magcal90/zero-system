@@ -23,7 +23,7 @@ Current service aggregators and composition modules:
 - Flat single-module services: `sale-terminal-service`, `online-sale-service`.
 
 Current Spring Boot application entrypoints are in `*-application` modules:
-- `wagering-application`, `wallet-application`, `pool-application`, `settlement-application`, `event-application`, `event-info-application`, `orchestrator-application`, `notification-application`, `dividend-application`.
+- `wagering-api`, `wallet-api`, `pool-api`, `settlement-api`, `event-api`, `event-info-api`, `orchestrator-api`, `notification-api`, `dividend-api`.
 
 ### 2.3 Architecture Enforcement Baseline
 - ArchUnit and Spring Modulith checks exist in `tests/unit-tests`.
@@ -61,7 +61,7 @@ Current Spring Boot application entrypoints are in `*-application` modules:
 | Version ownership | `zero-platform-bom` is central version source | Root POM + explicit versions scattered; root inherits Boot parent `3.5.6` | Version governance not centralized |
 | Dependency direction | `boot -> adapters -> application -> domain` | `*-application` modules currently depend on `*-dataaccess` and `*-messaging` | Composition root is in application, not dedicated boot module |
 | Boot module naming | Each service has `*-boot` | None today | Structural mismatch |
-| Common module taxonomy | `common-domain`, `common-events`, `common-api`, `common-security`, `common-test-fixtures` | `common-domain`, `common-application`, `common-dataaccess`, plus `common-proto` | Taxonomy mismatch; requires staged alignment |
+| Common module taxonomy | `common-domain`, `common-events`, `common-api`, `common-security`, `common-test-fixtures` | `common-domain`, `common-api`, `common-persistence-adapter`, plus `common-proto` | Taxonomy mismatch; requires staged alignment |
 | Service topology parity | All major services follow layered pattern | `sale-terminal-service` and `online-sale-service` are flat jars | Need explicit strategy (defer/reshape) |
 | Test starter | Shared `zero-test-starter` | Test utilities are spread across tests and modules | Consolidation not done |
 | Security/observability conventions | Shared platform starters | Config likely duplicated in service modules | High drift risk until centralized |
@@ -223,7 +223,7 @@ Use a **foundation-first, behavior-preserving** approach:
   - Root no longer carries redundant platform version pins.
   - Build remains green for unchanged modules.
 - Verification commands:
-  - `mvn -q -DskipTests help:effective-pom -pl wagering-service/wagering-application`
+  - `mvn -q -DskipTests help:effective-pom -pl wagering-service/wagering-api`
   - `mvn -q -DskipTests compile`
 - Execution status: completed on 2026-03-28 (minimal root governance cleanup).
 - Execution notes:
@@ -244,7 +244,7 @@ Use a **foundation-first, behavior-preserving** approach:
     - root dependency surface is still broad and should be decomposed in later slices with explicit module dependencies.
     - plugin governance remains in root `build/plugins`; future normalization should be planned separately.
   - Verification results:
-    - `mvn -q -DskipTests help:effective-pom -pl wagering-service/wagering-application`: FAIL
+    - `mvn -q -DskipTests help:effective-pom -pl wagering-service/wagering-api`: FAIL
       - pre-existing tool/environment issue: `No plugin found for prefix 'help'`.
     - `mvn -q -DskipTests compile`: PASS
   - Separation of issues:
@@ -260,7 +260,7 @@ Use a **foundation-first, behavior-preserving** approach:
 - Risks: component scan wiring regressions.
 - Acceptance criteria:
   - `@SpringBootApplication` entrypoint moves to `wagering-boot`.
-  - `wagering-application` no longer depends directly on `wagering-dataaccess`/`wagering-messaging`.
+  - `wagering-api` no longer depends directly on `wagering-persistence-adapter`/`wagering-messaging-adapter`.
   - Startup and core tests still pass.
 - Verification commands:
   - `mvn -q -pl wagering-service -am test`
@@ -276,14 +276,14 @@ Use a **foundation-first, behavior-preserving** approach:
   - What moved into `wagering-boot`:
     - new runtime entrypoint class: `com.zero.wagering.boot.WageringBootApplication`
     - boot annotations and wiring equivalent to current wagering runtime composition root
-    - module dependency edge: `wagering-boot -> wagering-application`
+    - module dependency edge: `wagering-boot -> wagering-api`
   - What was intentionally deferred:
-    - removal of legacy `WageringApplication` class from `wagering-application`
-    - dependency-edge cleanup in `wagering-application` (`wagering-dataaccess` / `wagering-messaging` still present)
+    - removal of legacy `WageringApplication` class from `wagering-api`
+    - dependency-edge cleanup in `wagering-api` (`wagering-persistence-adapter` / `wagering-messaging-adapter` still present)
     - moving runtime resources/tests to `wagering-boot`
     - platform starter adoption (`zero-*-starter`) and runtime convention migration
   - Risks / follow-ups for SB4-006:
-    - dual entrypoint state exists temporarily (`wagering-application` and `wagering-boot`) and should be converged in the next slice.
+    - dual entrypoint state exists temporarily (`wagering-api` and `wagering-boot`) and should be converged in the next slice.
     - dependency-edge cleanup should be completed alongside starter adoption to avoid mixed composition-root ownership.
   - Verification results:
     - `mvn -q -pl wagering-service -am test`: PASS
@@ -316,14 +316,14 @@ Use a **foundation-first, behavior-preserving** approach:
     - `zero-kafka-starter` -> `spring-kafka`
     - `zero-observability-starter` -> `spring-boot-starter-actuator`
   - Dependency-edge convergence applied:
-    - added explicit `wagering-boot -> wagering-dataaccess`
-    - added explicit `wagering-boot -> wagering-messaging`
-    - retained `wagering-boot -> wagering-application`
+    - added explicit `wagering-boot -> wagering-persistence-adapter`
+    - added explicit `wagering-boot -> wagering-messaging-adapter`
+    - retained `wagering-boot -> wagering-api`
   - SB4-006 follow-up correction (narrow scope):
-    - root cause: legacy `wagering-application` still contains `WageringApplication` with JPA repository annotations; removing `wagering-dataaccess` removed transitive Spring Data JPA types and broke compile.
+    - root cause: legacy `wagering-api` still contains `WageringApplication` with JPA repository annotations; removing `wagering-persistence-adapter` removed transitive Spring Data JPA types and broke compile.
     - minimal fix: restored
-      - `wagering-application -> wagering-dataaccess`
-      - `wagering-application -> wagering-messaging`
+      - `wagering-api -> wagering-persistence-adapter`
+      - `wagering-api -> wagering-messaging-adapter`
     - rationale: keep legacy entrypoint buildable for current INT-001 runtime path while `wagering-boot` pilot adoption remains in place.
   - Intentionally deferred:
     - `zero-security-starter` adoption (module not created yet).
@@ -338,7 +338,7 @@ Use a **foundation-first, behavior-preserving** approach:
     - `./scripts/run_int001_happy_path.sh`: PASS
   - Separation of issues:
     - pre-existing/environmental (earlier run): Docker unavailable for runtime script; resolved after Docker start.
-    - introduced by SB4-006 and fixed in-slice: compile break in `wagering-application` caused by removed transitive JPA dependency; resolved by restoring legacy entrypoint dependencies.
+    - introduced by SB4-006 and fixed in-slice: compile break in `wagering-api` caused by removed transitive JPA dependency; resolved by restoring legacy entrypoint dependencies.
 
 ## Slice SB4-007: Roll Out Boot Split to Remaining Layered Services
 - Objective: Replicate proven boot split across wallet/pool/settlement/event/event-info/orchestrator/notification/dividend.
@@ -595,7 +595,7 @@ Use a **foundation-first, behavior-preserving** approach:
 - Execution notes:
   - Taxonomy issues identified against blueprint target (`common-domain`, `common-events`, `common-api`, `common-security`, `common-test-fixtures`):
     - missing modules: `common-events`, `common-api`, `common-security`, `common-test-fixtures`
-    - current layer-oriented modules (`common-application`, `common-dataaccess`) do not match capability-oriented taxonomy
+    - current layer-oriented modules (`common-api`, `common-persistence-adapter`) do not match capability-oriented taxonomy
     - event-model responsibilities currently mixed into `common-domain`
     - `common-proto` sits outside `common/*` taxonomy and requires explicit mapping
   - Build-risk assessment for physical renames/moves:
@@ -609,7 +609,7 @@ Use a **foundation-first, behavior-preserving** approach:
   - Intentionally deferred to later slices:
     - physical creation/adoption of `common-events`, `common-api`, `common-security`, `common-test-fixtures`
     - extracting event classes out of `common-domain`
-    - retiring/renaming `common-application` and `common-dataaccess`
+    - retiring/renaming `common-api` and `common-persistence-adapter`
     - remapping `common-proto` ownership beyond documentation.
   - Verification results:
     - `mvn -q -pl common -am test`: PASS
@@ -649,7 +649,7 @@ Use a **foundation-first, behavior-preserving** approach:
   - What remains intentionally deferred (unchanged by SB4-012):
     - `zero-security-starter` implementation and adoption
     - physical `common/*` taxonomy split (`common-events`, `common-api`, `common-security`, `common-test-fixtures`)
-    - deeper extraction from `common-application` / `common-dataaccess`
+    - deeper extraction from `common-api` / `common-persistence-adapter`
     - any additional runtime feature refactors beyond completed slices
   - Verification results:
     - `python3 scripts/lint_docs.py`: FAIL (pre-existing repo-wide docs lint debt: trailing whitespace, missing heading-first-line conventions, and empty placeholder skill docs in legacy/non-SB4 files)

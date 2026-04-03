@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "docs/contracts/events/event-catalog.yaml"
 TOPOLOGY_YAML = ROOT / "docs/architecture/event-topology.yaml"
-KAFKA_TOPICS = ROOT / "common/common-application/src/main/java/com/zero/common/application/kafka/KafkaTopics.java"
+KAFKA_TOPICS = ROOT / "common/common-api/src/main/java/com/zero/common/application/kafka/KafkaTopics.java"
 OUTPUT = ROOT / "docs/architecture/kafka-topology.puml"
 
 

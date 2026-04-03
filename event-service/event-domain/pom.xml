@@ -13,7 +13,7 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>event-application-service</module>
+        <module>event-usecase</module>
         <module>event-domain-core</module>
     </modules>
 </project>

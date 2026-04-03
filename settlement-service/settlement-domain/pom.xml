@@ -13,7 +13,7 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>settlement-application-service</module>
+        <module>settlement-usecase</module>
         <module>settlement-domain-core</module>
     </modules>
 </project>

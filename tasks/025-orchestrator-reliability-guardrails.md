@@ -15,8 +15,8 @@ Replace log-and-drop behavior for malformed/unprocessable orchestrator events wi
 
 ## Source Of Truth
 1. `tasks/024-mvp-2.0-hardening-slices.md`
-2. `orchestrator-service/orchestrator-messaging/src/main/java/com/zero/orchestrator/messaging/KafkaWorkflowListener.java`
-3. `common/common-application/src/main/java/com/zero/common/application/kafka/KafkaTopics.java`
+2. `orchestrator-service/orchestrator-messaging-adapter/src/main/java/com/zero/orchestrator/messaging/KafkaWorkflowListener.java`
+3. `common/common-api/src/main/java/com/zero/common/application/kafka/KafkaTopics.java`
 
 ## Deliverables
 - `ORCHESTRATOR_EVENT_DLQ` topic constant (`zero.orchestrator.evt.dlq.v1`).
@@ -30,7 +30,7 @@ Replace log-and-drop behavior for malformed/unprocessable orchestrator events wi
 
 ## Verification
 - Completed:
-  - `mvn -pl orchestrator-service/orchestrator-messaging -am -Dtest=KafkaWorkflowListenerTest -Dsurefire.failIfNoSpecifiedTests=false test`
+  - `mvn -pl orchestrator-service/orchestrator-messaging-adapter -am -Dtest=KafkaWorkflowListenerTest -Dsurefire.failIfNoSpecifiedTests=false test`
 - Runtime gate:
   - `./scripts/check_event_pipeline.sh --int001`
   - Pass (Kafka topics sampled, connectors `RUNNING`, expected DLQ topics empty).

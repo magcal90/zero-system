@@ -13,7 +13,7 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>dividend-application-service</module>
+        <module>dividend-usecase</module>
         <module>dividend-domain-core</module>
     </modules>
 </project>

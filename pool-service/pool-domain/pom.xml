@@ -13,7 +13,7 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>pool-application-service</module>
+        <module>pool-usecase</module>
         <module>pool-domain-core</module>
     </modules>
 </project>

@@ -12,36 +12,36 @@ Date: 2026-03-28
 ## Service/Module Inventory
 | Service | Pattern | Modules |
 |---|---|---|
-| `wagering-service` | layered (multi-module) | `wagering-application`, `wagering-domain` -> (`wagering-application-service`, `wagering-domain-core`), `wagering-dataaccess`, `wagering-messaging` |
-| `pool-service` | layered (multi-module + utility) | `pool-application`, `pool-domain` -> (`pool-application-service`, `pool-domain-core`), `pool-dataaccess`, `pool-messaging`, `pool-load` |
-| `dividend-service` | layered (multi-module) | `dividend-application`, `dividend-domain` -> (`dividend-application-service`, `dividend-domain-core`), `dividend-dataaccess`, `dividend-messaging` |
-| `settlement-service` | layered (multi-module) | `settlement-application`, `settlement-domain` -> (`settlement-application-service`, `settlement-domain-core`), `settlement-dataaccess`, `settlement-messaging` |
-| `wallet-service` | layered (multi-module) | `wallet-application`, `wallet-domain` -> (`wallet-application-service`, `wallet-domain-core`), `wallet-dataaccess`, `wallet-messaging` |
-| `event-service` | layered (multi-module) | `event-application`, `event-domain` -> (`event-application-service`, `event-domain-core`), `event-dataaccess`, `event-messaging` |
-| `event-info-service` | layered (multi-module) | `event-info-application`, `event-info-domain` -> (`event-info-application-service`, `event-info-domain-core`), `event-info-dataaccess`, `event-info-messaging` |
-| `orchestrator-service` | layered (multi-module) | `orchestrator-application`, `orchestrator-domain` -> (`orchestrator-application-service`, `orchestrator-domain-core`), `orchestrator-dataaccess`, `orchestrator-messaging` |
-| `notification-service` | layered (multi-module) | `notification-application`, `notification-domain` -> (`notification-application-service`, `notification-domain-core`), `notification-dataaccess`, `notification-messaging` |
+| `wagering-service` | layered (multi-module) | `wagering-api`, `wagering-domain` -> (`wagering-usecase`, `wagering-domain-core`), `wagering-persistence-adapter`, `wagering-messaging-adapter` |
+| `pool-service` | layered (multi-module + utility) | `pool-api`, `pool-domain` -> (`pool-usecase`, `pool-domain-core`), `pool-persistence-adapter`, `pool-messaging-adapter`, `pool-load` |
+| `dividend-service` | layered (multi-module) | `dividend-api`, `dividend-domain` -> (`dividend-usecase`, `dividend-domain-core`), `dividend-persistence-adapter`, `dividend-messaging-adapter` |
+| `settlement-service` | layered (multi-module) | `settlement-api`, `settlement-domain` -> (`settlement-usecase`, `settlement-domain-core`), `settlement-persistence-adapter`, `settlement-messaging-adapter` |
+| `wallet-service` | layered (multi-module) | `wallet-api`, `wallet-domain` -> (`wallet-usecase`, `wallet-domain-core`), `wallet-persistence-adapter`, `wallet-messaging-adapter` |
+| `event-service` | layered (multi-module) | `event-api`, `event-domain` -> (`event-usecase`, `event-domain-core`), `event-persistence-adapter`, `event-messaging-adapter` |
+| `event-info-service` | layered (multi-module) | `event-info-api`, `event-info-domain` -> (`event-info-usecase`, `event-info-domain-core`), `event-info-persistence-adapter`, `event-info-messaging-adapter` |
+| `orchestrator-service` | layered (multi-module) | `orchestrator-api`, `orchestrator-domain` -> (`orchestrator-usecase`, `orchestrator-domain-core`), `orchestrator-persistence-adapter`, `orchestrator-messaging-adapter` |
+| `notification-service` | layered (multi-module) | `notification-api`, `notification-domain` -> (`notification-usecase`, `notification-domain-core`), `notification-persistence-adapter`, `notification-messaging-adapter` |
 | `sale-terminal-service` | flat/single-module | `sale-terminal-service` only (`jar`) |
 | `online-sale-service` | flat/single-module | `online-sale-service` only (`jar`) |
 
 ## Spring Boot Entrypoints
 `@SpringBootApplication` entrypoints found in 9 application modules:
-- `dividend-application`
-- `event-application`
-- `event-info-application`
-- `notification-application`
-- `orchestrator-application`
-- `pool-application`
-- `settlement-application`
-- `wagering-application`
-- `wallet-application`
+- `dividend-api`
+- `event-api`
+- `event-info-api`
+- `notification-api`
+- `orchestrator-api`
+- `pool-api`
+- `settlement-api`
+- `wagering-api`
+- `wallet-api`
 
 No Spring Boot entrypoint detected in:
 - `sale-terminal-service`
 - `online-sale-service`
 
 ## Shared Foundations
-- Common: `common/common-domain`, `common/common-application`, `common/common-dataaccess`, `common-proto`
+- Common: `common/common-domain`, `common/common-api`, `common/common-persistence-adapter`, `common-proto`
 - Infrastructure: `infrastructure/kafka/*`, `infrastructure/outbox-framework`, `infrastructure/saga-framework`, `infrastructure/file-processing`, `infrastructure/notification`, `infrastructure/web-publisher`, `infrastructure/data-sync`, `infrastructure/logging-monitoring`
 - Tests: `tests/unit-tests`, `tests/integration-tests`, `tests/contract-tests`
 

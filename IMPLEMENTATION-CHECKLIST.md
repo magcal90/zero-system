@@ -24,13 +24,13 @@ This checklist tracks hands-on implementation work needed to bring the Zero Proj
 * [ ] Deduplicate wallet/pool aggregate definitions (also reimplemented inside `wallet-domain` and `pool-domain`) and document canonical ownership in `docs/design/domain/DOMAIN-GLOSSARY.md`.
 * [ ] Publish fresh diagrams under `docs/design/diagrams/domain/` that reference the actual Java packages.
 
-### `common-application`
+### `common-api`
 * [x] `KafkaTopics`, `KafkaEventPublisher`, envelope/schema validators, and observability/resilience auto-configs exist.
 * [ ] Extend `PayloadValidator`/`SchemaRegistryResolver` to load JSON schema + protobuf descriptors so consumers fail fast when payloads drift from `docs/schemas`.
 * [ ] Provide a starter `KafkaClientProperties` bean (bootstrap servers, DLQ topics, error handlers) that every service can import instead of hard-coded YAML.
 * [ ] Export OpenTelemetry starter defaults (service.name, propagators) and wire `EventHeaders` tracing metadata into all publishers/consumers.
 
-### `common-dataaccess` + `infrastructure/outbox-framework`
+### `common-persistence-adapter` + `infrastructure/outbox-framework`
 * [x] Outbox entities/repositories and the Spring Boot starter exist (see `infrastructure/outbox-framework/src/main/java/com/zero/infrastructure/outbox/**`).
 * [ ] Add DDL/Flyway scripts for the shared outbox table and expose migration snippets for each service schema.
 * [ ] Publish examples/tests showing how to embed `OutboxMessageWriter` into new services beyond wallet/pool/settlement.
@@ -61,13 +61,13 @@ This checklist tracks hands-on implementation work needed to bring the Zero Proj
 ### Pool Service (`pool-service/*`)
 * [x] Domain + application services for pool management, reconciliation, and odds projections exist.
 * [ ] Align all messaging components (`PoolRegistrationConsumer`, `BetCancelledConsumer`, `PoolOutboxPublisher`) with `KafkaTopics` and schema validation; remove literals like `bet.cancelled`.
-* [ ] Provide Flyway migrations for pool_def, pool_ledger, pending_bet, and projection tables used by `pool-dataaccess`.
+* [ ] Provide Flyway migrations for pool_def, pool_ledger, pending_bet, and projection tables used by `pool-persistence-adapter`.
 * [ ] Harden Redis + JDBC projection writers with TTL/purge jobs and add reconciliation APIs/tests for `PoolReconciliationController`.
 * [ ] Document pool-service design (missing under `docs/design/services/`).
 
 ### Dividend Service (`dividend-service/*`)
 * [x] Domain calculator + repository interfaces implemented.
-* [ ] Add Kafka listeners for `PoolSnapshotData` and `RaceResultPublishedData`, persisting snapshots/results through `dividend-dataaccess`.
+* [ ] Add Kafka listeners for `PoolSnapshotData` and `RaceResultPublishedData`, persisting snapshots/results through `dividend-persistence-adapter`.
 * [ ] Emit `DividendDeclaredData` via Kafka using canonical envelopes and schema refs; extend `ProtobufEventMapper` accordingly.
 * [ ] Supply Flyway migrations/tests for snapshot + declaration tables and document failure/backfill strategies.
 

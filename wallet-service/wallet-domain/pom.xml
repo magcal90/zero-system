@@ -13,7 +13,7 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>wallet-application-service</module>
+        <module>wallet-usecase</module>
         <module>wallet-domain-core</module>
     </modules>
 </project>

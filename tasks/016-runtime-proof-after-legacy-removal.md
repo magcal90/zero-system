@@ -35,8 +35,8 @@ Prove the platform still works after Kafka-side protobuf legacy is removed.
 ## Verification
 - `./scripts/verify_runtime_mvp.sh`
 - `./scripts/db_debugger.sh --int001`
-- `mvn -pl dividend-service/dividend-messaging -am test -Dtest=RaceResultConsumerTest,PoolSnapshotConsumerTest -Dsurefire.failIfNoSpecifiedTests=false`
-- `mvn -pl wallet-service/wallet-messaging -am test -Dtest=BetAdjustmentComputedConsumerTest,BetRegisteredConsumerTest,BetRejectedConsumerTest -Dsurefire.failIfNoSpecifiedTests=false`
+- `mvn -pl dividend-service/dividend-messaging-adapter -am test -Dtest=RaceResultConsumerTest,PoolSnapshotConsumerTest -Dsurefire.failIfNoSpecifiedTests=false`
+- `mvn -pl wallet-service/wallet-messaging-adapter -am test -Dtest=BetAdjustmentComputedConsumerTest,BetRegisteredConsumerTest,BetRejectedConsumerTest -Dsurefire.failIfNoSpecifiedTests=false`
 
 ## Residual Notes
 - Aggregate events remain aggregate-scoped (`poolId`) while bet-flow tracing uses `req-int001-1`; lineage is linked with `causationId`.

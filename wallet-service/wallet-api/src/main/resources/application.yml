@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: wallet-api
+  datasource:
+    url: ${WALLET_DB_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/wallet_service}}
+    username: ${WALLET_DB_USERNAME:${SPRING_DATASOURCE_USERNAME:wallet_service}}
+    password: ${WALLET_DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:wallet_service}}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  session:
+    store-type: none
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  jackson:
+      datatype.datetime.write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

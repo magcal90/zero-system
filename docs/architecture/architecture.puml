@@ -15,59 +15,59 @@ title Zero Project - Service Architecture Overview
 
 ' Common Shared Packages
 package "common" {
-  [common-application]
+  [common-api]
   [common-domain]
-  [common-dataaccess]
+  [common-persistence-adapter]
 }
 
 ' Core Services
 package "wagering-service" {
-  [wagering-application]
+  [wagering-api]
   [wagering-domain]
-  [wagering-dataaccess]
-  [wagering-messaging]
+  [wagering-persistence-adapter]
+  [wagering-messaging-adapter]
 }
 
 package "pool-service" {
-  [pool-application]
+  [pool-api]
   [pool-domain]
-  [pool-dataaccess]
-  [pool-messaging]
+  [pool-persistence-adapter]
+  [pool-messaging-adapter]
 }
 
 package "dividend-service" {
-  [dividend-application]
+  [dividend-api]
   [dividend-domain]
-  [dividend-dataaccess]
-  [dividend-messaging]
+  [dividend-persistence-adapter]
+  [dividend-messaging-adapter]
 }
 
 package "settlement-service" {
-  [settlement-application]
+  [settlement-api]
   [settlement-domain]
-  [settlement-dataaccess]
-  [settlement-messaging]
+  [settlement-persistence-adapter]
+  [settlement-messaging-adapter]
 }
 
 package "wallet-service" {
-  [wallet-application]
+  [wallet-api]
   [wallet-domain]
-  [wallet-dataaccess]
-  [wallet-messaging]
+  [wallet-persistence-adapter]
+  [wallet-messaging-adapter]
 }
 
 package "event-service" {
-  [event-application]
+  [event-api]
   [event-domain]
-  [event-dataaccess]
-  [event-messaging]
+  [event-persistence-adapter]
+  [event-messaging-adapter]
 }
 
 package "event-info-service" {
-  [event-info-application]
+  [event-info-api]
   [event-info-domain]
-  [event-info-dataaccess]
-  [event-info-messaging]
+  [event-info-persistence-adapter]
+  [event-info-messaging-adapter]
 }
 
 ' Sale Channels
@@ -92,46 +92,46 @@ package "infrastructure" {
 }
 
 ' Dependencies between services (simplified high-level)
-[wagering-application] --> [wagering-domain]
-[wagering-application] --> [wagering-dataaccess]
-[wagering-application] --> [wagering-messaging]
+[wagering-api] --> [wagering-domain]
+[wagering-api] --> [wagering-persistence-adapter]
+[wagering-api] --> [wagering-messaging-adapter]
 
-[pool-application] --> [pool-domain]
-[pool-application] --> [pool-dataaccess]
-[pool-application] --> [pool-messaging]
+[pool-api] --> [pool-domain]
+[pool-api] --> [pool-persistence-adapter]
+[pool-api] --> [pool-messaging-adapter]
 
-[dividend-application] --> [dividend-domain]
-[dividend-application] --> [dividend-dataaccess]
-[dividend-application] --> [dividend-messaging]
+[dividend-api] --> [dividend-domain]
+[dividend-api] --> [dividend-persistence-adapter]
+[dividend-api] --> [dividend-messaging-adapter]
 
-[settlement-application] --> [settlement-domain]
-[settlement-application] --> [settlement-dataaccess]
-[settlement-application] --> [settlement-messaging]
+[settlement-api] --> [settlement-domain]
+[settlement-api] --> [settlement-persistence-adapter]
+[settlement-api] --> [settlement-messaging-adapter]
 
-[wallet-application] --> [wallet-domain]
-[wallet-application] --> [wallet-dataaccess]
-[wallet-application] --> [wallet-messaging]
+[wallet-api] --> [wallet-domain]
+[wallet-api] --> [wallet-persistence-adapter]
+[wallet-api] --> [wallet-messaging-adapter]
 
-[event-application] --> [event-domain]
-[event-application] --> [event-dataaccess]
-[event-application] --> [event-messaging]
+[event-api] --> [event-domain]
+[event-api] --> [event-persistence-adapter]
+[event-api] --> [event-messaging-adapter]
 
-[event-info-application] --> [event-info-domain]
-[event-info-application] --> [event-info-dataaccess]
-[event-info-application] --> [event-info-messaging]
+[event-info-api] --> [event-info-domain]
+[event-info-api] --> [event-info-persistence-adapter]
+[event-info-api] --> [event-info-messaging-adapter]
 
 ' Service-to-service flows (key high-level arrows)
-[sale-terminal-service] --> [wagering-application]
-[online-sale-service] --> [wagering-application]
+[sale-terminal-service] --> [wagering-api]
+[online-sale-service] --> [wagering-api]
 
-[wagering-messaging] --> [pool-application]
+[wagering-messaging-adapter] --> [pool-api]
 
-[pool-messaging] --> [dividend-application]
-[dividend-messaging] --> [settlement-application]
+[pool-messaging-adapter] --> [dividend-api]
+[dividend-messaging-adapter] --> [settlement-api]
 
-[settlement-messaging] --> [wallet-application]
-[event-messaging] --> [event-info-application]
-[pool-messaging] --> [event-info-application]
-[settlement-messaging] --> [event-info-application]
+[settlement-messaging-adapter] --> [wallet-api]
+[event-messaging-adapter] --> [event-info-api]
+[pool-messaging-adapter] --> [event-info-api]
+[settlement-messaging-adapter] --> [event-info-api]
 
 @enduml

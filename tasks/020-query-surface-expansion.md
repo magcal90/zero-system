@@ -31,7 +31,7 @@ Provide customer/admin read surfaces needed to inspect account activity and trac
 - Manual endpoint checks via existing Postman/demo request set
 
 Executed verification (focused):
-- `mvn -pl wagering-service/wagering-application,settlement-service/settlement-application,wallet-service/wallet-application -am -Dtest=WageringTicketQueryControllerTest,SettlementQueryServiceTest,SettlementQueryControllerTest,WalletRestControllerTest -Dsurefire.failIfNoSpecifiedTests=false test`
+- `mvn -pl wagering-service/wagering-api,settlement-service/settlement-api,wallet-service/wallet-api -am -Dtest=WageringTicketQueryControllerTest,SettlementQueryServiceTest,SettlementQueryControllerTest,WalletRestControllerTest -Dsurefire.failIfNoSpecifiedTests=false test`
 
 ## Stop Conditions
 - Read surfaces expose inconsistent identifiers across services.

@@ -17,10 +17,10 @@
     </properties>
 
     <modules>
-        <module>wallet-application</module>
+        <module>wallet-api</module>
         <module>wallet-boot</module>
         <module>wallet-domain</module>
-        <module>wallet-dataaccess</module>
-        <module>wallet-messaging</module>
+        <module>wallet-persistence-adapter</module>
+        <module>wallet-messaging-adapter</module>
     </modules>
 </project>

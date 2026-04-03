@@ -92,7 +92,7 @@ Use these to seed focused Codex sessions.
 - Replace literal Kafka topics in `PoolRegistrationConsumer`/`BetCancelledConsumer`, add schema references, and create Flyway migrations for pool tables.
 
 ### Dividend Service
-- Wire Kafka listeners for `PoolSnapshotData` and `RaceResultPublishedData`, persist snapshots via `dividend-dataaccess`, and emit `DividendDeclaredData` through the gateway.
+- Wire Kafka listeners for `PoolSnapshotData` and `RaceResultPublishedData`, persist snapshots via `dividend-persistence-adapter`, and emit `DividendDeclaredData` through the gateway.
 
 ### Settlement Service
 - Connect `DividendDeclaredConsumer` → `SettlementProcessingService` → wallet instruction gateway with canonical topics + DLQ handling and add integration tests.
