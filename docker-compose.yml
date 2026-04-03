@@ -11,6 +11,8 @@ services:
       - max_wal_senders=10
       - -c
       - max_slot_wal_keep_size=1GB
+      - -c
+      - max_connections=300
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
