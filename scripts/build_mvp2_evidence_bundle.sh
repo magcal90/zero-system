@@ -6,12 +6,18 @@ cd "$ROOT_DIR"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_DIR="/tmp/mvp2-evidence-${STAMP}"
+OBS_DIR="${OBSERVABILITY_OUTPUT_DIR:-/tmp/mvp-observability}"
+SINCE_EPOCH="${EVIDENCE_SINCE_EPOCH:-0}"
 mkdir -p "${OUT_DIR}"
 
 copy_if_exists() {
   local path="$1"
+  local mtime
   if [[ -f "$path" ]]; then
-    cp "$path" "${OUT_DIR}/"
+    mtime="$(stat -c %Y "$path" 2>/dev/null || echo 0)"
+    if (( mtime >= SINCE_EPOCH )); then
+      cp "$path" "${OUT_DIR}/"
+    fi
   fi
 }
 
@@ -35,10 +41,10 @@ copy_if_exists /tmp/runtime-chaos-pack-summary.json
 copy_if_exists /tmp/runtime-chaos-pack-int001.log
 copy_if_exists /tmp/runtime-chaos-pack-rollbet-recovery.log
 copy_if_exists /tmp/settlement-wallet-reconciliation.json
-copy_if_exists /tmp/mvp-observability/presentation-view.log
-copy_if_exists /tmp/mvp-observability/event-pipeline.log
-copy_if_exists /tmp/mvp-observability/db-debugger.log
-copy_if_exists /tmp/mvp-observability/bet-timeline.log
+copy_if_exists "${OBS_DIR}/presentation-view.log"
+copy_if_exists "${OBS_DIR}/event-pipeline.log"
+copy_if_exists "${OBS_DIR}/db-debugger.log"
+copy_if_exists "${OBS_DIR}/bet-timeline.log"
 copy_if_exists /tmp/dlq-cert-summary.json
 copy_if_exists /tmp/dup-proof.log
 copy_if_exists /tmp/order-proof.log

@@ -4,6 +4,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+GATE_RUN_ID="${GATE_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}"
+GATE_STARTED_EPOCH="$(date +%s)"
+OBSERVABILITY_OUT_DIR="${OBSERVABILITY_OUT_DIR:-/tmp/mvp-observability-${GATE_RUN_ID}}"
+
 LOCK_FILE="/tmp/zero-mvp2-readiness.lock"
 if command -v flock >/dev/null 2>&1; then
   exec 9>"$LOCK_FILE"
@@ -145,9 +149,11 @@ else
 fi
 
 step "Demo Observability Stack (Bounded)"
-./scripts/run_demo_observability_stack.sh --int001 --out-dir /tmp/mvp-observability
+./scripts/run_demo_observability_stack.sh --int001 --out-dir "${OBSERVABILITY_OUT_DIR}"
 
 step "Evidence Bundle"
+EVIDENCE_SINCE_EPOCH="${GATE_STARTED_EPOCH}" \
+OBSERVABILITY_OUTPUT_DIR="${OBSERVABILITY_OUT_DIR}" \
 ./scripts/build_mvp2_evidence_bundle.sh
 
 printf '\nMVP 2.0 readiness gate completed.\n'

@@ -129,6 +129,40 @@ status_line() {
   printf '\n'
 }
 
+int001_identifiers_present() {
+  local c
+
+  if table_exists wagering "wagering_ticket"; then
+    c="$(count_query wagering "SELECT COUNT(*) FROM wagering_ticket WHERE ticket_id = '$INT001_TICKET_ID' OR request_id = '$INT001_REQUEST_ID' OR account_id = '$INT001_ACCOUNT_ID';")"
+    if [[ "$c" -gt 0 ]]; then
+      return 0
+    fi
+  fi
+
+  if table_exists wagering "outbox_event"; then
+    c="$(count_query wagering "SELECT COUNT(*) FROM outbox_event WHERE payload LIKE '%$INT001_BET_ID%' OR payload LIKE '%$INT001_REQUEST_ID%' OR payload LIKE '%$INT001_ACCOUNT_ID%';")"
+    if [[ "$c" -gt 0 ]]; then
+      return 0
+    fi
+  fi
+
+  if table_exists settlement_service "bet_settlement"; then
+    c="$(count_query settlement_service "SELECT COUNT(*) FROM bet_settlement WHERE bet_id = '$INT001_BET_ID';")"
+    if [[ "$c" -gt 0 ]]; then
+      return 0
+    fi
+  fi
+
+  if table_exists wallet_service "wallet_transaction"; then
+    c="$(count_query wallet_service "SELECT COUNT(*) FROM wallet_transaction WHERE wallet_id = '$INT001_WALLET_ID' OR reference_id = '$INT001_BET_ID' OR reference_id = '$INT001_TICKET_ID';")"
+    if [[ "$c" -gt 0 ]]; then
+      return 0
+    fi
+  fi
+
+  return 1
+}
+
 debug_wagering() {
   table_exists wagering "wagering_ticket" && run_query \
     "Recent wagering tickets" wagering \
@@ -313,6 +347,10 @@ debug_identifier() {
 
 debug_int001_summary() {
   printf '\n=== INT-001 Summary ===\n'
+  if ! int001_identifiers_present; then
+    printf '[SKIP] INT-001 summary not applicable: no INT-001 identifiers found in current runtime dataset.\n'
+    return 0
+  fi
   resolve_int001_pool_id
 
   if table_exists wagering "wagering_ticket"; then
