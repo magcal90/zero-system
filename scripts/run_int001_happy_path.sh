@@ -26,6 +26,9 @@ CONNECTOR_TIMEOUT_SEC="${INT001_CONNECTOR_TIMEOUT_SEC:-120}"
 SERVICE_HEALTH_TIMEOUT_SEC="${INT001_SERVICE_HEALTH_TIMEOUT_SEC:-180}"
 POOL_REG_TIMEOUT_SEC="${INT001_POOL_REG_TIMEOUT_SEC:-90}"
 SETTLEMENT_TIMEOUT_SEC="${INT001_SETTLEMENT_TIMEOUT_SEC:-120}"
+PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${INT001_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC:-90}"
+POSTGRES_CONN_USAGE_MAX_PCT="${INT001_POSTGRES_CONN_USAGE_MAX_PCT:-85}"
+CONNECT_RUNNING_TASKS_MAX="${INT001_CONNECT_RUNNING_TASKS_MAX:-32}"
 
 required_cmds=(docker uuidgen grep curl python3)
 for cmd in "${required_cmds[@]}"; do
@@ -212,17 +215,91 @@ PY
     return 1
   }
 
+  dump_connector_diagnostics() {
+    echo "[INT-001] Connector diagnostics for ${label}" >&2
+    if [[ -n "$status_json" ]]; then
+      echo "$status_json" >&2
+    fi
+    compose exec -T postgres psql -U postgres -d postgres -tAc \
+      "select 'max=' || current_setting('max_connections') || ',active=' || count(*) from pg_stat_activity;" >&2 || true
+    curl -fsS "http://localhost:18083/connectors" >&2 || true
+  }
+
   if ! wait_until \
     "$CONNECTOR_TIMEOUT_SEC" \
     2 \
     "${label} connector RUNNING" \
     "${label} connector did not reach RUNNING with at least one RUNNING task" \
     check_connector_status; then
+    dump_connector_diagnostics
     if [[ -n "$status_json" ]]; then
       printf '%s\n' "$status_json" >&2
     fi
     exit 1
   fi
+}
+
+wait_pre_connector_capacity() {
+  check_postgres_connection_usage() {
+    local usage_pct
+    usage_pct="$(compose exec -T postgres psql -U postgres -d postgres -tAc \
+      "with s as (select count(*)::float as active from pg_stat_activity),
+            m as (select current_setting('max_connections')::float as max_conn)
+       select ceil((s.active / nullif(m.max_conn, 0)) * 100)::int from s, m;" 2>/dev/null | tr -d '[:space:]')"
+    if [[ -z "${usage_pct}" ]]; then
+      return 1
+    fi
+    (( usage_pct <= POSTGRES_CONN_USAGE_MAX_PCT ))
+  }
+
+  check_connect_task_capacity() {
+    local running_tasks
+    running_tasks="$(python3 - <<'PY'
+import json
+import subprocess
+import sys
+
+try:
+    connectors = json.loads(subprocess.check_output(
+        ["curl", "-fsS", "http://localhost:18083/connectors"], text=True
+    ))
+except Exception:
+    raise SystemExit(1)
+
+count = 0
+for name in connectors:
+    try:
+        status = json.loads(subprocess.check_output(
+            ["curl", "-fsS", f"http://localhost:18083/connectors/{name}/status"], text=True
+        ))
+    except Exception:
+        raise SystemExit(1)
+    for task in status.get("tasks", []):
+        if task.get("state") == "RUNNING":
+            count += 1
+print(count)
+PY
+)"
+    if [[ -z "${running_tasks}" ]]; then
+      return 1
+    fi
+    (( running_tasks <= CONNECT_RUNNING_TASKS_MAX ))
+  }
+
+  echo "[INT-001] Preflight connector capacity checks..."
+  wait_until \
+    "$PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC" \
+    2 \
+    "postgres connection usage <= ${POSTGRES_CONN_USAGE_MAX_PCT}%" \
+    "Postgres connection usage remained above ${POSTGRES_CONN_USAGE_MAX_PCT}% before connector registration" \
+    check_postgres_connection_usage || exit 1
+
+  wait_until \
+    "$PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC" \
+    2 \
+    "connect running tasks <= ${CONNECT_RUNNING_TASKS_MAX}" \
+    "Kafka Connect running tasks remained above ${CONNECT_RUNNING_TASKS_MAX} before connector registration" \
+    check_connect_task_capacity || exit 1
 }
 
 wait_pool_registration() {
@@ -348,6 +425,8 @@ wait_health "dividend-service" "http://dividend-service:8080/actuator/health"
 wait_health "settlement-service" "http://settlement-service:8080/actuator/health"
 wait_health "notification-service" "http://notification-service:8080/actuator/health"
 wait_health "event-info-service" "http://event-info-service:8080/actuator/health"
+
+wait_pre_connector_capacity
 
 mapfile -t active_connector_files < <(list_active_connector_files int001)
 
