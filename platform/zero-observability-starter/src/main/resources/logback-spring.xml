@@ -1,0 +1,45 @@
+<configuration>
+    <springProperty scope="context" name="appName" source="spring.application.name" defaultValue="unknown-service"/>
+    <springProperty scope="context" name="obsEnv" source="zero.observability.environment" defaultValue="local"/>
+
+    <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <timestamp>
+                    <timeZone>UTC</timeZone>
+                </timestamp>
+                <logLevel/>
+                <threadName/>
+                <loggerName>
+                    <shortenedLoggerNameLength>80</shortenedLoggerNameLength>
+                </loggerName>
+                <message/>
+                <arguments/>
+                <mdc/>
+                <stackTrace/>
+                <pattern>
+                    <pattern>
+                        {
+                        "service":"${appName}",
+                        "env":"${obsEnv}",
+                        "traceId":"%mdc{traceId:-}",
+                        "spanId":"%mdc{spanId:-}",
+                        "correlationId":"%mdc{correlationId:-}",
+                        "eventId":"%mdc{eventId:-}",
+                        "eventType":"%mdc{eventType:-}",
+                        "topic":"%mdc{kafkaTopic:-}",
+                        "partition":"%mdc{kafkaPartition:-}",
+                        "offset":"%mdc{kafkaOffset:-}",
+                        "workflowId":"%mdc{workflowId:-}",
+                        "requestId":"%mdc{requestId:-}"
+                        }
+                    </pattern>
+                </pattern>
+            </providers>
+        </encoder>
+    </appender>
+
+    <root level="${LOG_LEVEL_ROOT:-INFO}">
+        <appender-ref ref="JSON_CONSOLE"/>
+    </root>
+</configuration>
