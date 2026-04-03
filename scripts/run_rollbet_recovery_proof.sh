@@ -164,6 +164,28 @@ wait_for_topic_growth() {
   return 1
 }
 
+consume_topic_snapshot() {
+  local topic="$1"
+  local max_messages="$2"
+  local output_file="$3"
+  local err_file
+  err_file="$(mktemp)"
+  in_kafka /opt/kafka/bin/kafka-console-consumer.sh \
+    --bootstrap-server kafka:9092 \
+    --topic "$topic" \
+    --from-beginning \
+    --timeout-ms 10000 \
+    --max-messages "$max_messages" >"${output_file}" 2>"${err_file}" || true
+  if [[ -s "${err_file}" ]]; then
+    if grep -q 'TimeoutException' "${err_file}"; then
+      log "INFO: timed out while sampling ${topic}; continuing with collected messages"
+    else
+      cat "${err_file}" >&2
+    fi
+  fi
+  rm -f "${err_file}"
+}
+
 log "Resetting compose state"
 docker compose down -v --remove-orphans >/dev/null 2>&1 || true
 
@@ -309,12 +331,7 @@ fi
 log "Orchestrator event offset after recovery: ${recovered_offset}"
 
 log "Collecting orchestrator events"
-in_kafka /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server kafka:9092 \
-  --topic zero.orchestrator.evt.v1 \
-  --from-beginning \
-  --timeout-ms 10000 \
-  --max-messages 200 >"${EVENT_LOG}" || true
+consume_topic_snapshot "zero.orchestrator.evt.v1" 200 "${EVENT_LOG}"
 
 if ! grep -q '"eventType":"roll-bet.continued.v1"' "${EVENT_LOG}"; then
   log "Missing roll-bet.continued.v1 in ${EVENT_LOG}"
@@ -327,7 +344,14 @@ if ! grep "\"rollBetId\":\"${workflow_id}\"" "${EVENT_LOG}" | grep -q "\"toLeg\"
 fi
 
 curl -fsS "${WORKFLOW_API_URL}/api/v1/workflows/${workflow_id}" >"${WORKFLOW_JSON}"
-if ! grep -q '"status":"WAITING_NEXT_LEG"' "${WORKFLOW_JSON}"; then
+if ! python3 - "${WORKFLOW_JSON}" <<'PY'
+import json
+import sys
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    data = json.load(fh)
+sys.exit(0 if data.get("status") == "WAITING_NEXT_LEG" else 1)
+PY
+then
   log "Workflow did not reach WAITING_NEXT_LEG state after recovery: $(cat "${WORKFLOW_JSON}")"
   exit 1
 fi

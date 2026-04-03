@@ -142,6 +142,28 @@ PY
   return 1
 }
 
+consume_topic_snapshot() {
+  local topic="$1"
+  local max_messages="$2"
+  local output_file="$3"
+  local err_file
+  err_file="$(mktemp)"
+  in_kafka /opt/kafka/bin/kafka-console-consumer.sh \
+    --bootstrap-server kafka:9092 \
+    --topic "$topic" \
+    --from-beginning \
+    --timeout-ms 10000 \
+    --max-messages "$max_messages" >"${output_file}" 2>"${err_file}" || true
+  if [[ -s "${err_file}" ]]; then
+    if grep -q 'TimeoutException' "${err_file}"; then
+      log "INFO: timed out while sampling ${topic}; continuing with collected messages"
+    else
+      cat "${err_file}" >&2
+    fi
+  fi
+  rm -f "${err_file}"
+}
+
 cleanup() { :; }
 trap cleanup EXIT
 
@@ -273,12 +295,7 @@ printf '%s\n' "${workflow_id}:${leg_settled_json}" | in_kafka /opt/kafka/bin/kaf
 sleep 3
 
 log "Collecting orchestrator events"
-in_kafka /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server kafka:9092 \
-  --topic zero.orchestrator.evt.v1 \
-  --from-beginning \
-  --timeout-ms 10000 \
-  --max-messages 50 >"${EVENT_LOG}" || true
+consume_topic_snapshot "zero.orchestrator.evt.v1" 50 "${EVENT_LOG}"
 
 if ! grep -q '"eventType":"roll-bet.continued.v1"' "${EVENT_LOG}"; then
   log "Missing roll-bet.continued.v1 in ${EVENT_LOG}"
@@ -296,12 +313,7 @@ if ! grep -q "\"rollBetId\":\"${workflow_id}\"" "${EVENT_LOG}"; then
 fi
 
 log "Collecting wagering events"
-in_kafka /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server kafka:9092 \
-  --topic zero.wagering.evt.v1 \
-  --from-beginning \
-  --timeout-ms 10000 \
-  --max-messages 200 >"${WAGERING_EVENT_LOG}" || true
+consume_topic_snapshot "zero.wagering.evt.v1" 200 "${WAGERING_EVENT_LOG}"
 
 if ! grep -q '"eventType":"betting.bet.placed.v1"' "${WAGERING_EVENT_LOG}"; then
   log "Missing betting.bet.placed.v1 in ${WAGERING_EVENT_LOG}"
@@ -324,12 +336,7 @@ if ! grep -q '"legNumber":"2"' "${WAGERING_EVENT_LOG}"; then
 fi
 
 log "Collecting pool command events"
-in_kafka /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server kafka:9092 \
-  --topic zero.pool.cmd.v1 \
-  --from-beginning \
-  --timeout-ms 10000 \
-  --max-messages 200 >"${POOL_COMMAND_LOG}" || true
+consume_topic_snapshot "zero.pool.cmd.v1" 200 "${POOL_COMMAND_LOG}"
 
 if ! grep -q '"eventType":"pool.register.requested.v1"' "${POOL_COMMAND_LOG}"; then
   log "Missing pool.register.requested.v1 in ${POOL_COMMAND_LOG}"
@@ -348,7 +355,14 @@ fi
 
 log "Querying workflow status"
 curl -fsS "${WORKFLOW_API_URL}/api/v1/workflows/${workflow_id}" >"${WORKFLOW_JSON}"
-if ! grep -q '"status":"WAITING_NEXT_LEG"' "${WORKFLOW_JSON}"; then
+if ! python3 - "${WORKFLOW_JSON}" <<'PY'
+import json
+import sys
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    data = json.load(fh)
+sys.exit(0 if data.get("status") == "WAITING_NEXT_LEG" else 1)
+PY
+then
   log "Workflow did not reach WAITING_NEXT_LEG state: $(cat "${WORKFLOW_JSON}")"
   exit 1
 fi
