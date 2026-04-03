@@ -21,6 +21,7 @@ public class MicrometerWalletMetricsRecorder implements WalletMetricsRecorder {
 
     public MicrometerWalletMetricsRecorder(MeterRegistry registry) {
         this.registry = Objects.requireNonNull(registry, "registry must not be null");
+        registerBaselineMeters();
     }
 
     @Override
@@ -36,7 +37,6 @@ public class MicrometerWalletMetricsRecorder implements WalletMetricsRecorder {
     @Override
     public void recordDebitDuplicate(String walletId, String referenceId) {
         Counter.builder("wallet.debit.duplicate.count")
-                .tag("walletId", safe(walletId))
                 .register(registry)
                 .increment();
     }
@@ -54,7 +54,6 @@ public class MicrometerWalletMetricsRecorder implements WalletMetricsRecorder {
     @Override
     public void recordRefundDuplicate(String walletId, String referenceId) {
         Counter.builder("wallet.refund.duplicate.count")
-                .tag("walletId", safe(walletId))
                 .register(registry)
                 .increment();
     }
@@ -76,7 +75,6 @@ public class MicrometerWalletMetricsRecorder implements WalletMetricsRecorder {
         Counter.builder(metricPrefix + ".count")
                 .tag(OUTCOME_TAG, outcome)
                 .tag(REASON_TAG, safe(reason))
-                .tag("walletId", safe(walletId))
                 .register(registry)
                 .increment();
 
@@ -84,7 +82,6 @@ public class MicrometerWalletMetricsRecorder implements WalletMetricsRecorder {
             DistributionSummary.builder(metricPrefix + ".amount")
                     .tag(OUTCOME_TAG, outcome)
                     .tag(REASON_TAG, safe(reason))
-                    .tag("walletId", safe(walletId))
                     .register(registry)
                     .record(amount.doubleValue());
         }
@@ -93,10 +90,28 @@ public class MicrometerWalletMetricsRecorder implements WalletMetricsRecorder {
             Timer.builder(metricPrefix + ".latency")
                     .tag(OUTCOME_TAG, outcome)
                     .tag(REASON_TAG, safe(reason))
-                    .tag("walletId", safe(walletId))
                     .register(registry)
                     .record(Duration.ofNanos(durationNanos));
         }
+    }
+
+    private void registerBaselineMeters() {
+        Counter.builder("wallet.debit.count")
+                .tag(OUTCOME_TAG, "success")
+                .tag(REASON_TAG, "NONE")
+                .register(registry);
+        Counter.builder("wallet.debit.count")
+                .tag(OUTCOME_TAG, "failure")
+                .tag(REASON_TAG, "UNKNOWN")
+                .register(registry);
+        Counter.builder("wallet.refund.count")
+                .tag(OUTCOME_TAG, "success")
+                .tag(REASON_TAG, "NONE")
+                .register(registry);
+        Counter.builder("wallet.refund.count")
+                .tag(OUTCOME_TAG, "failure")
+                .tag(REASON_TAG, "UNKNOWN")
+                .register(registry);
     }
 
     private String safe(String value) {

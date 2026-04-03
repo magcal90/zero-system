@@ -34,12 +34,12 @@ public class WalletApplicationService {
     private final WalletEventGateway eventGateway;
     private final WalletMetricsRecorder metrics;
 
-    @Autowired
     public WalletApplicationService(WalletRepository walletRepository,
                                     WalletEventGateway eventGateway) {
         this(walletRepository, eventGateway, WalletMetricsRecorder.NOOP);
     }
 
+    @Autowired
     public WalletApplicationService(WalletRepository walletRepository,
                                     WalletEventGateway eventGateway,
                                     WalletMetricsRecorder metricsRecorder) {

@@ -22,11 +22,8 @@ required_patterns=(
   '^zero_kafka_record_processed_count_total'
   '^zero_kafka_record_processed_latency_seconds(_count|_sum|_bucket|_max)'
   '^orchestrator_workflow_command_count_total'
-)
-
-optional_patterns=(
-  '^wallet_.*debit.*count_total'
-  '^wallet_.*refund.*count_total'
+  '^wallet_debit_count_total'
+  '^wallet_refund_count_total'
 )
 
 tmp_metrics="$(mktemp)"
@@ -61,14 +58,6 @@ for pattern in "${required_patterns[@]}"; do
   else
     echo "[FAIL] pattern missing: $pattern" | tee -a "$OUT_FILE"
     missing=1
-  fi
-done
-
-for pattern in "${optional_patterns[@]}"; do
-  if grep -Eq "$pattern" "$tmp_metrics"; then
-    echo "[PASS] optional pattern present: $pattern" | tee -a "$OUT_FILE"
-  else
-    echo "[WARN] optional pattern missing for this run: $pattern" | tee -a "$OUT_FILE"
   fi
 done
 
