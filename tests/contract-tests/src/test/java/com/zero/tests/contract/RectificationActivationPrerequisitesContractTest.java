@@ -12,9 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class RectificationActivationPrerequisitesContractTest {
 
@@ -35,7 +33,7 @@ class RectificationActivationPrerequisitesContractTest {
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void rectificationContractSetExistsWithYamlContracts() throws IOException {
+    void rectificationContractSetExistsWithYamlContracts() throws Exception {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         Map<String, Map<String, Object>> byName = new LinkedHashMap<>();
         for (Map<String, Object> contract : contracts) {
@@ -49,21 +47,18 @@ class RectificationActivationPrerequisitesContractTest {
                 missing.add(eventName);
                 continue;
             }
-            assertEquals(GROUP, String.valueOf(contract.get("activationGroup")),
-                    () -> eventName + " must be in activationGroup " + GROUP);
+            assertThat(String.valueOf(contract.get("activationGroup"))).as(() -> eventName + " must be in activationGroup " + GROUP).isEqualTo(GROUP);
             assertYamlContractResolves(eventName, contract);
 
             String status = String.valueOf(contract.get("status"));
-            assertTrue(STATUS_PLANNED.equals(status) || STATUS_ACTIVE.equals(status),
-                    () -> eventName + " must be planned or active, but was " + status);
+            assertThat(STATUS_PLANNED.equals(status) || STATUS_ACTIVE.equals(status)).as(() -> eventName + " must be planned or active, but was " + status).isTrue();
         }
 
-        assertTrue(missing.isEmpty(),
-                () -> "missing required rectification contract entries: " + missing);
+        assertThat(missing.isEmpty()).as(() -> "missing required rectification contract entries: " + missing).isTrue();
     }
 
     @Test
-    void rectificationActivationCannotBePartialOrModeInconsistent() throws IOException {
+    void rectificationActivationCannotBePartialOrModeInconsistent() throws Exception {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         Map<String, Map<String, Object>> byName = new LinkedHashMap<>();
         for (Map<String, Object> contract : contracts) {
@@ -73,33 +68,29 @@ class RectificationActivationPrerequisitesContractTest {
         int activeCount = 0;
         for (String eventName : REQUIRED_EVENTS) {
             Map<String, Object> contract = byName.get(eventName);
-            assertNotNull(contract, "missing required rectification event: " + eventName);
+            assertThat(contract).as("missing required rectification event: " + eventName).isNotNull();
             if (STATUS_ACTIVE.equals(String.valueOf(contract.get("status")))) {
                 activeCount++;
             }
         }
 
-        assertTrue(activeCount == 0 || activeCount == REQUIRED_EVENTS.size(),
-                "rectification contracts must be activated together; active count=" + activeCount);
+        assertThat(activeCount == 0 || activeCount == REQUIRED_EVENTS.size()).as("rectification contracts must be activated together; active count=" + activeCount).isTrue();
 
         Map<String, Object> raceCorrected = byName.get("race-result-corrected");
         String mode = String.valueOf(raceCorrected.get("rectificationMode"));
-        assertTrue(MODE_NO_OP.equals(mode) || MODE_OPTION_B.equals(mode),
-                () -> "race-result-corrected rectificationMode must be one of [" + MODE_NO_OP + ", " + MODE_OPTION_B + "]");
+        assertThat(MODE_NO_OP.equals(mode) || MODE_OPTION_B.equals(mode)).as(() -> "race-result-corrected rectificationMode must be one of [" + MODE_NO_OP + ", " + MODE_OPTION_B + "]").isTrue();
 
         if (MODE_NO_OP.equals(mode)) {
-            assertEquals(0, activeCount,
-                    "NO_OP mode requires all rectification contracts to remain non-active");
+            assertThat(activeCount).as("NO_OP mode requires all rectification contracts to remain non-active").isEqualTo(0);
         }
 
         if (activeCount == REQUIRED_EVENTS.size()) {
-            assertEquals(MODE_OPTION_B, mode,
-                    "full rectification activation requires COMPENSATING_DELTA_OPTION_B mode");
+            assertThat(mode).as("full rectification activation requires COMPENSATING_DELTA_OPTION_B mode").isEqualTo(MODE_OPTION_B);
         }
     }
 
     @Test
-    void raceResultCorrectedDeclaresDependentContractSet() throws IOException {
+    void raceResultCorrectedDeclaresDependentContractSet() throws Exception {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         Map<String, Object> raceCorrected = contracts.stream()
                 .filter(contract -> "race-result-corrected".equals(String.valueOf(contract.get("eventName"))))
@@ -107,8 +98,8 @@ class RectificationActivationPrerequisitesContractTest {
                 .orElseThrow(() -> new IllegalStateException("race-result-corrected entry missing"));
 
         Object activationRequires = raceCorrected.get("activationRequires");
-        assertNotNull(activationRequires, "race-result-corrected must define activationRequires");
-        assertTrue(activationRequires instanceof List<?> list, "activationRequires must be a list");
+        assertThat(activationRequires).as("race-result-corrected must define activationRequires").isNotNull();
+        assertThat(activationRequires).as("activationRequires must be a list").isInstanceOf(List.class);
 
         Set<String> expected = Set.of(
                 "bet-adjustment-computed",
@@ -120,7 +111,7 @@ class RectificationActivationPrerequisitesContractTest {
         for (Object item : (List<?>) activationRequires) {
             actual.add(String.valueOf(item));
         }
-        assertEquals(expected, actual, "activationRequires mismatch for race-result-corrected");
+        assertThat(actual).as("activationRequires mismatch for race-result-corrected").isEqualTo(expected);
     }
 
     private void assertYamlContractResolves(String eventName, Map<String, Object> contract) throws IOException {
@@ -128,9 +119,7 @@ class RectificationActivationPrerequisitesContractTest {
         Path catalogDir = support.eventCatalogPath().getParent();
         Path contractPath = catalogDir.resolve(contractFile).normalize();
 
-        assertTrue(contractPath.startsWith(support.repoRoot()),
-                () -> "contractFile for " + eventName + " must resolve inside repository");
-        assertTrue(Files.exists(contractPath),
-                () -> "contractFile for " + eventName + " does not exist: " + contractPath);
+        assertThat(contractPath.startsWith(support.repoRoot())).as(() -> "contractFile for " + eventName + " must resolve inside repository").isTrue();
+        assertThat(Files.exists(contractPath)).as(() -> "contractFile for " + eventName + " does not exist: " + contractPath).isTrue();
     }
 }

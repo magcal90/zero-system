@@ -14,8 +14,7 @@ spring:
   session:
     store-type: none
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
+      datatype.datetime.write-dates-as-timestamps: false
 
 grpc:
   server:

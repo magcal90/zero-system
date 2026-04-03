@@ -6,9 +6,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class BetTypeRulesTest {
 
@@ -32,15 +30,15 @@ class BetTypeRulesTest {
 
         BetTypeRules rules = BetTypeRules.from(spec);
 
-        assertEquals(0, rules.unitPrice().orElseThrow().compareTo(new BigDecimal("5")));
-        assertEquals(4, rules.minStarters().orElseThrow());
-        assertFalse(rules.minStartersPerLeg().isPresent());
-        assertEquals("refund", rules.nonStarterHandling().orElseThrow());
-        assertEquals("split_among_tied_winners", rules.deadHeatHandling().orElseThrow());
-        assertFalse(rules.carryForwardOnNoWinners());
-        assertEquals(List.of("first_second", "first_third"), rules.fallbackOrder().orElseThrow());
-        assertEquals("void_pool", rules.insufficientFinishersRule().orElseThrow());
-        assertTrue(rules.insufficientFinishersByLeg().isEmpty());
+        assertThat(rules.unitPrice().orElseThrow().compareTo(new BigDecimal("5"))).isEqualTo(0);
+        assertThat(rules.minStarters().orElseThrow()).isEqualTo(4);
+        assertThat(rules.minStartersPerLeg().isPresent()).isFalse();
+        assertThat(rules.nonStarterHandling().orElseThrow()).isEqualTo("refund");
+        assertThat(rules.deadHeatHandling().orElseThrow()).isEqualTo("split_among_tied_winners");
+        assertThat(rules.carryForwardOnNoWinners()).isFalse();
+        assertThat(rules.fallbackOrder().orElseThrow()).isEqualTo(List.of("first_second", "first_third"));
+        assertThat(rules.insufficientFinishersRule().orElseThrow()).isEqualTo("void_pool");
+        assertThat(rules.insufficientFinishersByLeg().isEmpty()).isTrue();
     }
 
     @Test
@@ -70,20 +68,19 @@ class BetTypeRulesTest {
 
         BetTypeRules rules = BetTypeRules.from(spec);
 
-        assertEquals(0, rules.unitPrice().orElseThrow().compareTo(new BigDecimal("2")));
-        assertFalse(rules.minStarters().isPresent());
-        assertEquals(4, rules.minStartersPerLeg().orElseThrow());
-        assertEquals(3, rules.legCount().orElseThrow());
-        assertTrue(rules.carryForwardOnNoWinners());
-        assertEquals("substitute_favourite", rules.nonStarterHandling().orElseThrow());
-        assertEquals("expand_three_runner_sets_per_leg", rules.deadHeatHandling().orElseThrow());
-        assertFalse(rules.insufficientFinishersRule().isPresent());
-        assertEquals("carry_forward_jackpot_if_less_than_three_finishers",
-                rules.insufficientFinishersByLeg().get("perLeg"));
+        assertThat(rules.unitPrice().orElseThrow().compareTo(new BigDecimal("2"))).isEqualTo(0);
+        assertThat(rules.minStarters().isPresent()).isFalse();
+        assertThat(rules.minStartersPerLeg().orElseThrow()).isEqualTo(4);
+        assertThat(rules.legCount().orElseThrow()).isEqualTo(3);
+        assertThat(rules.carryForwardOnNoWinners()).isTrue();
+        assertThat(rules.nonStarterHandling().orElseThrow()).isEqualTo("substitute_favourite");
+        assertThat(rules.deadHeatHandling().orElseThrow()).isEqualTo("expand_three_runner_sets_per_leg");
+        assertThat(rules.insufficientFinishersRule().isPresent()).isFalse();
+        assertThat(rules.insufficientFinishersByLeg().get("perLeg")).isEqualTo("carry_forward_jackpot_if_less_than_three_finishers");
         Map<String, String> voidLegPolicy = rules.voidLegPolicy().orElseThrow();
-        assertEquals("settle_remaining_two", voidLegPolicy.get("oneLegVoid"));
-        assertEquals("settle_remaining_one", voidLegPolicy.get("twoLegsVoid"));
-        assertEquals("refund_pool", voidLegPolicy.get("allLegsVoid"));
+        assertThat(voidLegPolicy.get("oneLegVoid")).isEqualTo("settle_remaining_two");
+        assertThat(voidLegPolicy.get("twoLegsVoid")).isEqualTo("settle_remaining_one");
+        assertThat(voidLegPolicy.get("allLegsVoid")).isEqualTo("refund_pool");
     }
 
     @Test
@@ -106,14 +103,14 @@ class BetTypeRulesTest {
 
         BetTypeRules rules = BetTypeRules.from(spec);
 
-        assertEquals(0, rules.unitPrice().orElseThrow().compareTo(new BigDecimal("5")));
+        assertThat(rules.unitPrice().orElseThrow().compareTo(new BigDecimal("5"))).isEqualTo(0);
         BetTypeRules.RollRules rollRules = rules.rollRules().orElseThrow();
-        assertEquals(2, rollRules.minLegs().orElseThrow());
-        assertEquals(6, rollRules.maxLegs().orElseThrow());
-        assertEquals(List.of("WIN", "PLACE"), rollRules.underlyingPools().orElseThrow());
-        assertTrue(rollRules.winningsRollForward());
-        assertEquals("all_legs_must_win", rollRules.settlementDependency().orElseThrow());
-        assertEquals("roll_refunds_forward", rules.nonStarterHandling().orElseThrow());
-        assertEquals("inherit_underlying_pool", rules.deadHeatHandling().orElseThrow());
+        assertThat(rollRules.minLegs().orElseThrow()).isEqualTo(2);
+        assertThat(rollRules.maxLegs().orElseThrow()).isEqualTo(6);
+        assertThat(rollRules.underlyingPools().orElseThrow()).isEqualTo(List.of("WIN", "PLACE"));
+        assertThat(rollRules.winningsRollForward()).isTrue();
+        assertThat(rollRules.settlementDependency().orElseThrow()).isEqualTo("all_legs_must_win");
+        assertThat(rules.nonStarterHandling().orElseThrow()).isEqualTo("roll_refunds_forward");
+        assertThat(rules.deadHeatHandling().orElseThrow()).isEqualTo("inherit_underlying_pool");
     }
 }

@@ -21,8 +21,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class StalePoolRequestedSagaReconcilerTest {
 
@@ -48,8 +47,8 @@ class StalePoolRequestedSagaReconcilerTest {
 
         reconciler.reconcile();
 
-        assertEquals(1, sagaRepository.saved.size());
-        assertEquals("STALE_POOL_REQUESTED:REPLAY_FIRST", sagaRepository.saved.get(0).failureReason());
+        assertThat(sagaRepository.saved.size()).isEqualTo(1);
+        assertThat(sagaRepository.saved.get(0).failureReason()).isEqualTo("STALE_POOL_REQUESTED:REPLAY_FIRST");
     }
 
     @Test
@@ -87,8 +86,8 @@ class StalePoolRequestedSagaReconcilerTest {
 
         reconciler.reconcile();
 
-        assertEquals(1, sagaRepository.saved.size());
-        assertEquals("STALE_POOL_REQUESTED:REFUND_ELIGIBLE", sagaRepository.saved.get(0).failureReason());
+        assertThat(sagaRepository.saved.size()).isEqualTo(1);
+        assertThat(sagaRepository.saved.get(0).failureReason()).isEqualTo("STALE_POOL_REQUESTED:REFUND_ELIGIBLE");
     }
 
     @Test
@@ -113,7 +112,7 @@ class StalePoolRequestedSagaReconcilerTest {
 
         reconciler.reconcile();
 
-        assertTrue(sagaRepository.saved.isEmpty());
+        assertThat(sagaRepository.saved.isEmpty()).isTrue();
     }
 
     @Test
@@ -151,8 +150,8 @@ class StalePoolRequestedSagaReconcilerTest {
 
         reconciler.reconcile();
 
-        assertEquals(1, placeBetApplicationService.invocations);
-        assertEquals("POOL_REQUEST_TIMEOUT", placeBetApplicationService.lastReason);
+        assertThat(placeBetApplicationService.invocations).isEqualTo(1);
+        assertThat(placeBetApplicationService.lastReason).isEqualTo("POOL_REQUEST_TIMEOUT");
     }
 
     private BetPlacementSaga staleSaga(Instant updatedAt) {

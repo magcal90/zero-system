@@ -2,20 +2,19 @@ package com.zero.tests.contract;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class PartitionKeyPolicyContractTest {
 
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void activeCatalogProducersAreCoveredByPartitionKeyPolicy() throws IOException {
+    void activeCatalogProducersAreCoveredByPartitionKeyPolicy() throws Exception {
         Map<String, Object> policy = support.loadYaml(
                 support.repoRoot().resolve("docs/contracts/events/partition-key-policy.yaml"));
         @SuppressWarnings("unchecked")
@@ -38,7 +37,7 @@ class PartitionKeyPolicyContractTest {
             }
         }
 
-        assertTrue(missing.isEmpty(), "active contract producers missing in partition-key policy: " + missing);
+        assertThat(missing.isEmpty()).as("active contract producers missing in partition-key policy: " + missing).isTrue();
     }
 }
 

@@ -1,6 +1,5 @@
 package com.zero.wagering.messaging;
 
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import com.zero.common.application.messaging.JsonEventEnvelopeReader;
 import com.zero.wagering.domain.application.service.PlaceBetApplicationService;
@@ -33,7 +32,7 @@ class PlaceBetCommandConsumerTest {
     }
 
     @Test
-    void consumesPlaceBetCommand() throws JacksonException {
+    void consumesPlaceBetCommand() throws Exception {
         PlaceBetCommandMessage.BetSelectionMessage selection = new PlaceBetCommandMessage.BetSelectionMessage(
                 com.zero.common.domain.bets.BetPoolType.WIN,
                 com.zero.common.domain.bets.SelectionFormat.SIMPLE,

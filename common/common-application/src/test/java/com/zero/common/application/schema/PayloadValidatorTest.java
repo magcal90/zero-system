@@ -1,14 +1,14 @@
 package com.zero.common.application.schema;
 
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class PayloadValidatorTest {
 
@@ -21,12 +21,12 @@ class PayloadValidatorTest {
 
     @Test
     void acceptsPayloadWhenNoMessageValidatorRegistered() {
-        assertDoesNotThrow(() -> validator.validate(Map.of("id", "123")));
+        Assertions.assertThatCode(() -> validator.validate(Map.of("id", "123"))).doesNotThrowAnyException();
     }
 
     @Test
     void throwsWhenPayloadMissing() {
-        assertThrows(ContractViolationException.class, () -> validator.validate(null));
+        assertThatExceptionOfType(ContractViolationException.class).isThrownBy(() -> validator.validate(null));
     }
 
     @Test
@@ -39,7 +39,7 @@ class PayloadValidatorTest {
 
         semanticValidator.validate(new DemoPayload("ok"));
 
-        assertTrue(invoked.get());
+        assertThat(invoked.get()).isTrue();
     }
 
     private record DemoPayload(String id) {

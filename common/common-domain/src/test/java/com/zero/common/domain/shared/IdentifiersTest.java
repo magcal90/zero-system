@@ -2,10 +2,10 @@ package com.zero.common.domain.shared;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-public class IdentifiersTest {
+class IdentifiersTest {
 
     @Test
     void normalizesAndValidatesIds() {
@@ -13,11 +13,11 @@ public class IdentifiersTest {
         AccountId accountId = new AccountId("acc-1");
         BetId betId = new BetId(ticketId, " bet-1 ");
 
-        assertEquals("tkt-123", ticketId.value());
-        assertEquals("acc-1", accountId.value());
-        assertEquals("tkt-123:bet-1", betId.toString());
+        assertThat(ticketId.value()).isEqualTo("tkt-123");
+        assertThat(accountId.value()).isEqualTo("acc-1");
+        assertThat(betId.toString()).isEqualTo("tkt-123:bet-1");
 
-        assertThrows(IllegalArgumentException.class, () -> new TicketId("  "));
-        assertThrows(IllegalArgumentException.class, () -> new BetId(ticketId, " "));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> new TicketId("  "));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> new BetId(ticketId, " "));
     }
 }

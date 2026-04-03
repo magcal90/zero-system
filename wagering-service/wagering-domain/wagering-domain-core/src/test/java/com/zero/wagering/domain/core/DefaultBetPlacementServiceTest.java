@@ -14,34 +14,34 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class DefaultBetPlacementServiceTest {
 
     private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2025-01-01T00:00:00Z"), ZoneOffset.UTC);
 
     @Test
-    void acceptsBetWhenStakeMatchesUnitStake() throws IOException {
+    void acceptsBetWhenStakeMatchesUnitStake() throws Exception {
         DefaultBetPlacementService service = new DefaultBetPlacementService(createRegistry(), FIXED_CLOCK);
         BetPlacementRequest request = requestWithStake(BigDecimal.valueOf(5), 1, BigDecimal.valueOf(5));
 
         BetPlacementResult result = service.placeTicket(request);
 
-        assertEquals(1, result.acceptedBets().size());
+        assertThat(result.acceptedBets().size()).isEqualTo(1);
     }
 
     @Test
-    void rejectsBetWhenBaseStakeNotAlignedToUnitStake() throws IOException {
+    void rejectsBetWhenBaseStakeNotAlignedToUnitStake() throws Exception {
         DefaultBetPlacementService service = new DefaultBetPlacementService(createRegistry(), FIXED_CLOCK);
         BetPlacementRequest request = requestWithStake(BigDecimal.valueOf(4), 1, BigDecimal.valueOf(4));
 
         BetPlacementResult result = service.placeTicket(request);
 
-        assertEquals(0, result.acceptedBets().size());
+        assertThat(result.acceptedBets().size()).isEqualTo(0);
     }
 
     @Test
-    void acceptsTierceSystemSelection() throws IOException {
+    void acceptsTierceSystemSelection() throws Exception {
         DefaultBetPlacementService service = new DefaultBetPlacementService(createRegistry(), FIXED_CLOCK);
         BetPlacementRequest request = requestWithStake(
                 BetPoolType.TIERCE,
@@ -54,19 +54,19 @@ class DefaultBetPlacementServiceTest {
 
         BetPlacementResult result = service.placeTicket(request);
 
-        assertEquals(1, result.acceptedBets().size());
+        assertThat(result.acceptedBets().size()).isEqualTo(1);
     }
 
     @Test
-    void generatesBetIdFromConfiguredGeneratorWhenMissing() throws IOException {
+    void generatesBetIdFromConfiguredGeneratorWhenMissing() throws Exception {
         DefaultBetPlacementService service =
                 new DefaultBetPlacementService(createRegistry(), FIXED_CLOCK, () -> "ulid-generated-bet-id");
         BetPlacementRequest request = requestWithMissingBetId();
 
         BetPlacementResult result = service.placeTicket(request);
 
-        assertEquals(1, result.acceptedBets().size());
-        assertEquals("ulid-generated-bet-id", result.acceptedBets().getFirst().betId());
+        assertThat(result.acceptedBets().size()).isEqualTo(1);
+        assertThat(result.acceptedBets().getFirst().betId()).isEqualTo("ulid-generated-bet-id");
     }
 
     private static BetPlacementRequest requestWithStake(BigDecimal baseStake,

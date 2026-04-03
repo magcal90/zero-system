@@ -2,7 +2,6 @@ package com.zero.tests.contract;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -11,9 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class EventCatalogContractIntegrityTest {
 
@@ -25,10 +22,10 @@ class EventCatalogContractIntegrityTest {
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void eventCatalogHasUniqueEventNames() throws IOException {
+    void eventCatalogHasUniqueEventNames() throws Exception {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
-        assertNotNull(contracts, "event catalog contracts must be defined");
-        assertFalse(contracts.isEmpty(), "event catalog contracts must not be empty");
+        assertThat(contracts).as("event catalog contracts must be defined").isNotNull();
+        assertThat(contracts.isEmpty()).as("event catalog contracts must not be empty").isFalse();
 
         Set<String> seen = new HashSet<>();
         Set<String> duplicates = new HashSet<>();
@@ -38,22 +35,21 @@ class EventCatalogContractIntegrityTest {
                 duplicates.add(eventName);
             }
         }
-        assertTrue(duplicates.isEmpty(), "duplicate eventName entries found: " + duplicates);
+        assertThat(duplicates.isEmpty()).as("duplicate eventName entries found: " + duplicates).isTrue();
     }
 
     @Test
-    void contractTopicsFollowCanonicalVersioningPattern() throws IOException {
+    void contractTopicsFollowCanonicalVersioningPattern() throws Exception {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         for (Map<String, Object> contract : contracts) {
             String eventName = asString(contract, "eventName");
             String topic = asString(contract, "topic");
-            assertTrue(TOPIC_PATTERN.matcher(topic).matches(),
-                    () -> "topic for event " + eventName + " must match zero.<service>.<type>.vN but was: " + topic);
+            assertThat(TOPIC_PATTERN.matcher(topic).matches()).as(() -> "topic for event " + eventName + " must match zero.<service>.<type>.vN but was: " + topic).isTrue();
         }
     }
 
     @Test
-    void activeContractsReferenceExistingYamlContractDefinitions() throws IOException {
+    void activeContractsReferenceExistingYamlContractDefinitions() throws Exception {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         Path catalogDir = support.eventCatalogPath().getParent();
 
@@ -66,23 +62,20 @@ class EventCatalogContractIntegrityTest {
             String contractFile = asString(contract, "contractFile");
 
             Path contractPath = catalogDir.resolve(contractFile).normalize();
-            assertTrue(contractPath.startsWith(support.repoRoot()),
-                    () -> "contractFile for event " + eventName + " must resolve inside repository: " + contractFile);
-            assertTrue(Files.exists(contractPath),
-                    () -> "active event " + eventName + " references missing contract file: " + contractPath);
+            assertThat(contractPath.startsWith(support.repoRoot())).as(() -> "contractFile for event " + eventName + " must resolve inside repository: " + contractFile).isTrue();
+            assertThat(Files.exists(contractPath)).as(() -> "active event " + eventName + " references missing contract file: " + contractPath).isTrue();
 
             Map<String, Object> spec = support.loadYaml(contractPath);
             @SuppressWarnings("unchecked")
             Map<String, Object> canonical = (Map<String, Object>) spec.get("canonical");
-            assertNotNull(canonical, () -> "contract file for " + eventName + " must define canonical block");
-            assertTrue(eventName.equals(String.valueOf(canonical.get("eventName"))),
-                    () -> "canonical.eventName mismatch for " + eventName + " in " + contractPath);
+            assertThat(canonical).as(() -> "contract file for " + eventName + " must define canonical block").isNotNull();
+            assertThat(String.valueOf(canonical.get("eventName"))).as(() -> "canonical.eventName mismatch for " + eventName + " in " + contractPath).isEqualTo(eventName);
         }
     }
 
     private String asString(Map<String, Object> contract, String key) {
         Object value = contract.get(key);
-        assertNotNull(value, () -> "contract entry missing required key: " + key);
+        assertThat(value).as(() -> "contract entry missing required key: " + key).isNotNull();
         return String.valueOf(value);
     }
 }

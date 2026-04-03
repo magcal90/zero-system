@@ -5,8 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class PlaceForecastDeadHeatTableTest {
 
@@ -17,16 +16,16 @@ class PlaceForecastDeadHeatTableTest {
         List<PlaceForecastDeadHeatTable.FractionRule> rules =
                 table.rules(PlaceForecastDeadHeatTable.Stage.SECOND, 3);
 
-        assertEquals(2, rules.size());
+        assertThat(rules.size()).isEqualTo(2);
         PlaceForecastDeadHeatTable.FractionRule firstRule = rules.get(0);
-        assertEquals(3, firstRule.combinations());
-        assertEquals(0, firstRule.fraction().compareTo(new BigDecimal("0.1666666667")));
+        assertThat(firstRule.combinations()).isEqualTo(3);
+        assertThat(firstRule.fraction().compareTo(new BigDecimal("0.1666666667"))).isEqualTo(0);
     }
 
     @Test
     void returnsEmptyForUnknownCombinationCount() {
         PlaceForecastDeadHeatTable table = PlaceForecastDeadHeatTable.loadDefault();
 
-        assertTrue(table.rules(PlaceForecastDeadHeatTable.Stage.FIRST, 5).isEmpty());
+        assertThat(table.rules(PlaceForecastDeadHeatTable.Stage.FIRST, 5).isEmpty()).isTrue();
     }
 }

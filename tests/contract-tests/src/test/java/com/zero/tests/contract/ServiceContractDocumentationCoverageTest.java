@@ -2,7 +2,6 @@ package com.zero.tests.contract;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
@@ -11,19 +10,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class ServiceContractDocumentationCoverageTest {
 
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void serviceModulesHaveOverviewDocumentation() throws IOException {
+    void serviceModulesHaveOverviewDocumentation() throws Exception {
         List<String> serviceModules = support.rootModules().stream()
                 .filter(module -> module.endsWith("-service"))
                 .toList();
-        assertTrue(!serviceModules.isEmpty(), "no -service modules discovered from root pom");
+        assertThat(serviceModules.isEmpty()).as("no -service modules discovered from root pom").isFalse();
 
         Set<String> missingDocs = new LinkedHashSet<>();
         for (String module : serviceModules) {
@@ -32,12 +30,11 @@ class ServiceContractDocumentationCoverageTest {
             }
         }
 
-        assertTrue(missingDocs.isEmpty(),
-                "missing docs/services/<module>/overview.md for service modules: " + missingDocs);
+        assertThat(missingDocs.isEmpty()).as("missing docs/services/<module>/overview.md for service modules: " + missingDocs).isTrue();
     }
 
     @Test
-    void catalogProducerAndConsumerServicesMapToKnownModulesAndServiceDocs() throws IOException {
+    void catalogProducerAndConsumerServicesMapToKnownModulesAndServiceDocs() throws Exception {
         Set<String> knownServiceModules = support.rootModules().stream()
                 .filter(module -> module.endsWith("-service"))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
@@ -48,7 +45,7 @@ class ServiceContractDocumentationCoverageTest {
             referencedServices.add(asString(contract, "producer"));
 
             Object consumers = contract.get("consumers");
-            assertNotNull(consumers, "consumers must be present in each contract");
+            assertThat(consumers).as("consumers must be present in each contract").isNotNull();
             if (consumers instanceof List<?> list) {
                 for (Object consumer : list) {
                     referencedServices.add(String.valueOf(consumer));
@@ -68,14 +65,12 @@ class ServiceContractDocumentationCoverageTest {
             }
         }
 
-        assertTrue(unknownModules.isEmpty(),
-                "event catalog references unknown service modules: " + unknownModules);
-        assertTrue(missingDocs.isEmpty(),
-                "event catalog references services without docs/services/<module>/overview.md: " + missingDocs);
+        assertThat(unknownModules.isEmpty()).as("event catalog references unknown service modules: " + unknownModules).isTrue();
+        assertThat(missingDocs.isEmpty()).as("event catalog references services without docs/services/<module>/overview.md: " + missingDocs).isTrue();
     }
 
     @Test
-    void serviceModulesWithRestControllersHaveOpenApiSpec() throws IOException {
+    void serviceModulesWithRestControllersHaveOpenApiSpec() throws Exception {
         List<String> serviceModules = support.rootModules().stream()
                 .filter(module -> module.endsWith("-service"))
                 .toList();
@@ -91,8 +86,7 @@ class ServiceContractDocumentationCoverageTest {
             }
         }
 
-        assertTrue(missingOpenApi.isEmpty(),
-                "missing OpenAPI spec docs/specs/openapi/<module>.openapi.yaml for REST services: " + missingOpenApi);
+        assertThat(missingOpenApi.isEmpty()).as("missing OpenAPI spec docs/specs/openapi/<module>.openapi.yaml for REST services: " + missingOpenApi).isTrue();
     }
 
     private Path serviceOverviewPath(String moduleName) {
@@ -101,7 +95,7 @@ class ServiceContractDocumentationCoverageTest {
 
     private String asString(Map<String, Object> contract, String key) {
         Object value = contract.get(key);
-        assertNotNull(value, () -> "contract entry missing required key: " + key);
+        assertThat(value).as(() -> "contract entry missing required key: " + key).isNotNull();
         return String.valueOf(value);
     }
 }

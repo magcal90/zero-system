@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class BetSelectionBitmapCodecTest {
 
@@ -27,16 +27,16 @@ class BetSelectionBitmapCodecTest {
 
     private void assertScenario(SelectionScenario scenario) {
         List<Long> encoded = BetSelectionBitmapCodec.encode(scenario.type(), scenario.format(), scenario.display());
-        assertEquals(scenario.expectedMasks(), encoded, scenario.label());
+        assertThat(encoded).as(scenario.label()).isEqualTo(scenario.expectedMasks());
 
         BetSelectionBitmapCodec.verify(scenario.type(), scenario.format(), encoded);
 
         String decoded = BetSelectionBitmapCodec.decode(scenario.type(), scenario.format(), encoded);
-        assertEquals(scenario.display(), decoded, scenario.label());
+        assertThat(decoded).as(scenario.label()).isEqualTo(scenario.display());
 
         long expectedAggregate = aggregate(scenario.expectedMasks());
-        assertEquals(expectedAggregate, BetSelectionBitmapCodec.approximatedDividendBitmap(encoded), scenario.label());
-        assertEquals(expectedAggregate, BetSelectionBitmapCodec.approximatedInvestmentBitmap(encoded), scenario.label());
+        assertThat(BetSelectionBitmapCodec.approximatedDividendBitmap(encoded)).as(scenario.label()).isEqualTo(expectedAggregate);
+        assertThat(BetSelectionBitmapCodec.approximatedInvestmentBitmap(encoded)).as(scenario.label()).isEqualTo(expectedAggregate);
 
         BetSelection selection = new BetSelection(scenario.poolType(), scenario.format(), encoded);
         Bet bet = new Bet("bet-" + scenario.type().code() + '-' + scenario.format(),
@@ -50,8 +50,8 @@ class BetSelectionBitmapCodecTest {
                 BetStatus.ACCEPTED,
                 Instant.parse("2024-01-01T00:00:00Z"));
 
-        assertEquals(1, bet.selections().size(), scenario.label());
-        assertEquals(encoded, bet.selections().get(0).placeMasks(), scenario.label());
+        assertThat(bet.selections().size()).as(scenario.label()).isEqualTo(1);
+        assertThat(bet.selections().get(0).placeMasks()).as(scenario.label()).isEqualTo(encoded);
     }
 
     private static long aggregate(List<Long> masks) {

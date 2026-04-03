@@ -4,10 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.function.Supplier;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class OpaqueIdGeneratorTest {
 
@@ -17,7 +15,7 @@ class OpaqueIdGeneratorTest {
 
         String value = generator.get();
 
-        assertTrue(value.matches("^[0-9a-fA-F-]{36}$"));
+        assertThat(value.matches("^[0-9a-fA-F-]{36}$")).isTrue();
     }
 
     @Test
@@ -27,23 +25,20 @@ class OpaqueIdGeneratorTest {
         String first = generator.get();
         String second = generator.get();
 
-        assertEquals(26, first.length());
-        assertTrue(first.matches("^[0-9A-HJKMNP-TV-Z]{26}$"));
-        assertNotEquals(first, second);
+        assertThat(first.length()).isEqualTo(26);
+        assertThat(first.matches("^[0-9A-HJKMNP-TV-Z]{26}$")).isTrue();
+        assertThat(second).isNotEqualTo(first);
     }
 
     @Test
     void fromStrategyRejectsUnknownValue() {
-        IllegalArgumentException ex = assertThrows(
-                IllegalArgumentException.class,
-                () -> OpaqueIdGenerator.fromStrategy("KSUID")
-        );
-        assertTrue(ex.getMessage().contains("Unsupported wagering.id-generation.strategy"));
+        IllegalArgumentException ex = assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> OpaqueIdGenerator.fromStrategy("KSUID")).actual();
+        assertThat(ex.getMessage().contains("Unsupported wagering.id-generation.strategy")).isTrue();
     }
 
     @Test
     void nullStrategyFallsBackToUuid() {
         String value = OpaqueIdGenerator.fromStrategy(null).get();
-        assertEquals(36, value.length());
+        assertThat(value.length()).isEqualTo(36);
     }
 }

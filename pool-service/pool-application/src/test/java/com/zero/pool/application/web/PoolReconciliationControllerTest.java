@@ -17,7 +17,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -44,7 +43,7 @@ class PoolReconciliationControllerTest {
                 Map.of(1, BigDecimal.valueOf(12.5)),
                 Instant.parse("2025-01-01T00:00:00Z")
         );
-        Mockito.when(poolReconciliationService.reconcileRace(eq("race-1")))
+        Mockito.when(poolReconciliationService.reconcileRace("race-1"))
                 .thenReturn(List.of(new PoolReconciliationRecord(view, false)));
 
         mockMvc.perform(get("/api/v1/pools/reconciliation/races/{raceId}", "race-1"))

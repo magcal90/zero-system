@@ -35,7 +35,7 @@ class RollBetContinuedConsumerTest {
     }
 
     @Test
-    void ignoresBootstrapContinuationAtLegOne() throws JacksonException {
+    void ignoresBootstrapContinuationAtLegOne() throws Exception {
         byte[] message = envelope(1, "roll-1", "pool-1");
 
         consumer.onMessage(message, new ConsumerRecord<>("zero.orchestrator.evt.v1", 0, 0L, null, message));
@@ -44,7 +44,7 @@ class RollBetContinuedConsumerTest {
     }
 
     @Test
-    void processesContinuationForSubsequentLeg() throws JacksonException {
+    void processesContinuationForSubsequentLeg() throws Exception {
         byte[] message = envelope(2, "roll-2", "pool-2");
 
         consumer.onMessage(message, new ConsumerRecord<>("zero.orchestrator.evt.v1", 0, 0L, null, message));
@@ -61,7 +61,7 @@ class RollBetContinuedConsumerTest {
     }
 
     @Test
-    void rejectsContinuationWhenToLegExceedsTotalLegs() throws JacksonException {
+    void rejectsContinuationWhenToLegExceedsTotalLegs() throws Exception {
         byte[] message = envelope(4, "roll-3", "pool-3");
 
         assertThatThrownBy(() ->

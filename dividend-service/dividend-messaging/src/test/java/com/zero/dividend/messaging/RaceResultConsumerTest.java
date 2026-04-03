@@ -18,7 +18,6 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -126,7 +125,7 @@ class RaceResultConsumerTest {
 
         consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
 
-        verify(calculationService, times(1)).handleRaceResult(argThat((EventEnvelope<RaceResultPublishedData> actual) ->
+        verify(calculationService).handleRaceResult(argThat((EventEnvelope<RaceResultPublishedData> actual) ->
                 actual != null
                         && "evt-5".equals(actual.eventId())
                         && "race.result.v1".equals(actual.eventType())

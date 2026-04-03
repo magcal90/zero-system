@@ -18,9 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class WalletApplicationServiceTest {
 
@@ -54,12 +53,12 @@ class WalletApplicationServiceTest {
 
         WalletOperationResult result = service.debit(command);
 
-        assertEquals(WALLET_ID, result.walletId());
-        assertEquals(new BigDecimal("40.00"), result.balance());
-        assertEquals(1, eventGateway.debitedEvents.size());
+        assertThat(result.walletId()).isEqualTo(WALLET_ID);
+        assertThat(result.balance()).isEqualTo(new BigDecimal("40.00"));
+        assertThat(eventGateway.debitedEvents.size()).isEqualTo(1);
         EventEnvelope<WalletDebitedData> envelope = eventGateway.debitedEvents.get(0);
-        assertEquals("account.wallet.debited.v1", envelope.eventType());
-        assertEquals("bet-1", envelope.payload().referenceId());
+        assertThat(envelope.eventType()).isEqualTo("account.wallet.debited.v1");
+        assertThat(envelope.payload().referenceId()).isEqualTo("bet-1");
     }
 
     @Test
@@ -76,14 +75,14 @@ class WalletApplicationServiceTest {
                 "corr-2"
         );
 
-        assertThrows(WalletInsufficientFundsException.class, () -> service.debit(command));
+        assertThatExceptionOfType(WalletInsufficientFundsException.class).isThrownBy(() -> service.debit(command));
 
-        assertTrue(eventGateway.debitedEvents.isEmpty());
-        assertEquals(1, eventGateway.debitFailedEvents.size());
+        assertThat(eventGateway.debitedEvents.isEmpty()).isTrue();
+        assertThat(eventGateway.debitFailedEvents.size()).isEqualTo(1);
         EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
-        assertEquals("account.wallet.debit-failed.v1", failedEnvelope.eventType());
-        assertEquals("INSUFFICIENT_FUNDS", failedEnvelope.payload().reason());
-        assertEquals("bet-2", failedEnvelope.payload().referenceId());
+        assertThat(failedEnvelope.eventType()).isEqualTo("account.wallet.debit-failed.v1");
+        assertThat(failedEnvelope.payload().reason()).isEqualTo("INSUFFICIENT_FUNDS");
+        assertThat(failedEnvelope.payload().referenceId()).isEqualTo("bet-2");
     }
 
     @Test
@@ -100,13 +99,13 @@ class WalletApplicationServiceTest {
                 "corr-3"
         );
 
-        assertThrows(WalletAccountMismatchException.class, () -> service.debit(command));
+        assertThatExceptionOfType(WalletAccountMismatchException.class).isThrownBy(() -> service.debit(command));
 
-        assertTrue(eventGateway.debitedEvents.isEmpty());
-        assertEquals(1, eventGateway.debitFailedEvents.size());
+        assertThat(eventGateway.debitedEvents.isEmpty()).isTrue();
+        assertThat(eventGateway.debitFailedEvents.size()).isEqualTo(1);
         EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
-        assertEquals("account.wallet.debit-failed.v1", failedEnvelope.eventType());
-        assertEquals("ACCOUNT_MISMATCH", failedEnvelope.payload().reason());
+        assertThat(failedEnvelope.eventType()).isEqualTo("account.wallet.debit-failed.v1");
+        assertThat(failedEnvelope.payload().reason()).isEqualTo("ACCOUNT_MISMATCH");
     }
 
     @Test
@@ -123,13 +122,13 @@ class WalletApplicationServiceTest {
                 "corr-4"
         );
 
-        assertThrows(IllegalArgumentException.class, () -> service.debit(command));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> service.debit(command));
 
-        assertTrue(eventGateway.debitedEvents.isEmpty());
-        assertEquals(1, eventGateway.debitFailedEvents.size());
+        assertThat(eventGateway.debitedEvents.isEmpty()).isTrue();
+        assertThat(eventGateway.debitFailedEvents.size()).isEqualTo(1);
         EventEnvelope<WalletDebitFailedData> failedEnvelope = eventGateway.debitFailedEvents.get(0);
-        assertEquals("account.wallet.debit-failed.v1", failedEnvelope.eventType());
-        assertEquals("CURRENCY_MISMATCH", failedEnvelope.payload().reason());
+        assertThat(failedEnvelope.eventType()).isEqualTo("account.wallet.debit-failed.v1");
+        assertThat(failedEnvelope.payload().reason()).isEqualTo("CURRENCY_MISMATCH");
     }
 
     @Test
@@ -150,9 +149,9 @@ class WalletApplicationServiceTest {
 
         WalletOperationResult duplicate = service.debit(command);
 
-        assertEquals(new BigDecimal("30.00"), duplicate.balance());
-        assertEquals(1, eventGateway.debitedEvents.size());
-        assertTrue(eventGateway.debitFailedEvents.isEmpty());
+        assertThat(duplicate.balance()).isEqualTo(new BigDecimal("30.00"));
+        assertThat(eventGateway.debitedEvents.size()).isEqualTo(1);
+        assertThat(eventGateway.debitFailedEvents.isEmpty()).isTrue();
     }
 
     @Test
@@ -176,9 +175,9 @@ class WalletApplicationServiceTest {
                 "corr-debit-type-conflict"
         );
 
-        assertThrows(IllegalArgumentException.class, () -> service.debit(command));
-        assertTrue(eventGateway.debitedEvents.isEmpty());
-        assertTrue(eventGateway.debitFailedEvents.isEmpty());
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> service.debit(command));
+        assertThat(eventGateway.debitedEvents.isEmpty()).isTrue();
+        assertThat(eventGateway.debitFailedEvents.isEmpty()).isTrue();
     }
 
     @Test
@@ -206,8 +205,8 @@ class WalletApplicationServiceTest {
                 "corr-replay-diff-amount"
         );
 
-        assertThrows(IllegalArgumentException.class, () -> service.debit(replayWithDifferentAmount));
-        assertTrue(eventGateway.debitedEvents.isEmpty());
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> service.debit(replayWithDifferentAmount));
+        assertThat(eventGateway.debitedEvents.isEmpty()).isTrue();
     }
 
     @Test
@@ -230,8 +229,8 @@ class WalletApplicationServiceTest {
 
         WalletOperationResult duplicate = service.refund(command);
 
-        assertEquals(new BigDecimal("15.00"), duplicate.balance());
-        assertEquals(1, eventGateway.refundedEvents.size());
+        assertThat(duplicate.balance()).isEqualTo(new BigDecimal("15.00"));
+        assertThat(eventGateway.refundedEvents.size()).isEqualTo(1);
     }
 
     @Test
@@ -261,8 +260,8 @@ class WalletApplicationServiceTest {
                 "corr-refund-replay"
         );
 
-        assertThrows(IllegalArgumentException.class, () -> service.refund(replayWithDifferentAmount));
-        assertTrue(eventGateway.refundedEvents.isEmpty());
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> service.refund(replayWithDifferentAmount));
+        assertThat(eventGateway.refundedEvents.isEmpty()).isTrue();
     }
 
     @Test
@@ -283,9 +282,9 @@ class WalletApplicationServiceTest {
 
         WalletOperationResult duplicate = service.credit(command);
 
-        assertEquals(new BigDecimal("50.00"), duplicate.balance());
-        assertEquals(1, eventGateway.creditedEvents.size());
-        assertTrue(eventGateway.debitFailedEvents.isEmpty());
+        assertThat(duplicate.balance()).isEqualTo(new BigDecimal("50.00"));
+        assertThat(eventGateway.creditedEvents.size()).isEqualTo(1);
+        assertThat(eventGateway.debitFailedEvents.isEmpty()).isTrue();
     }
 
     @Test
@@ -314,8 +313,8 @@ class WalletApplicationServiceTest {
                 "corr-credit-replay"
         );
 
-        assertThrows(IllegalArgumentException.class, () -> service.credit(replayWithDifferentAmount));
-        assertTrue(eventGateway.creditedEvents.isEmpty());
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> service.credit(replayWithDifferentAmount));
+        assertThat(eventGateway.creditedEvents.isEmpty()).isTrue();
     }
 
     @Test
@@ -339,8 +338,8 @@ class WalletApplicationServiceTest {
                 "corr-credit-type"
         );
 
-        assertThrows(IllegalArgumentException.class, () -> service.credit(command));
-        assertTrue(eventGateway.creditedEvents.isEmpty());
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> service.credit(command));
+        assertThat(eventGateway.creditedEvents.isEmpty()).isTrue();
     }
 
     @Test
@@ -356,9 +355,9 @@ class WalletApplicationServiceTest {
                 "corr-credit-err"
         );
 
-        assertThrows(WalletAccountMismatchException.class, () -> service.credit(command));
-        assertTrue(eventGateway.debitFailedEvents.isEmpty());
-        assertTrue(eventGateway.creditedEvents.isEmpty());
+        assertThatExceptionOfType(WalletAccountMismatchException.class).isThrownBy(() -> service.credit(command));
+        assertThat(eventGateway.debitFailedEvents.isEmpty()).isTrue();
+        assertThat(eventGateway.creditedEvents.isEmpty()).isTrue();
     }
 
     @Test
@@ -382,8 +381,8 @@ class WalletApplicationServiceTest {
                 "corr-ref-dup-type"
         );
 
-        assertThrows(IllegalArgumentException.class, () -> service.refund(command));
-        assertTrue(eventGateway.refundedEvents.isEmpty());
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> service.refund(command));
+        assertThat(eventGateway.refundedEvents.isEmpty()).isTrue();
     }
 
     private static final class InMemoryWalletRepository implements WalletRepository {

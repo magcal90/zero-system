@@ -6,11 +6,9 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
-public class EventHeadersTest {
+class EventHeadersTest {
 
     @Test
     void buildsHeaderMapFromEnvelope() {
@@ -32,18 +30,18 @@ public class EventHeadersTest {
 
         Map<String, String> headers = EventHeaders.fromEnvelope(envelope);
 
-        assertEquals("evt-1", headers.get(EventHeaderNames.MESSAGE_ID));
-        assertEquals("pool.totals.updated.v1", headers.get(EventHeaderNames.MESSAGE_TYPE));
-        assertEquals("v1", headers.get(EventHeaderNames.MESSAGE_VERSION));
-        assertEquals("pool-service", headers.get(EventHeaderNames.MESSAGE_GROUP));
-        assertEquals("corr-1", headers.get(EventHeaderNames.CORRELATION_ID));
-        assertEquals("cause-1", headers.get(EventHeaderNames.CAUSATION_ID));
-        assertEquals("pool-1", headers.get(EventHeaderNames.PARTITION_KEY));
-        assertEquals("https://schemas.zero-project.io/pool.totals.updated.v1.json", headers.get(EventHeaderNames.SCHEMA_REF));
-        assertEquals("1", headers.get(EventHeaderNames.SCHEMA_VERSION));
-        assertEquals("custom-value", headers.get("custom-header"));
-        assertTrue(headers.containsKey(EventHeaderNames.EVENT_TIMESTAMP));
-        assertTrue(headers.containsKey(EventHeaderNames.PRODUCED_AT));
+        assertThat(headers.get(EventHeaderNames.MESSAGE_ID)).isEqualTo("evt-1");
+        assertThat(headers.get(EventHeaderNames.MESSAGE_TYPE)).isEqualTo("pool.totals.updated.v1");
+        assertThat(headers.get(EventHeaderNames.MESSAGE_VERSION)).isEqualTo("v1");
+        assertThat(headers.get(EventHeaderNames.MESSAGE_GROUP)).isEqualTo("pool-service");
+        assertThat(headers.get(EventHeaderNames.CORRELATION_ID)).isEqualTo("corr-1");
+        assertThat(headers.get(EventHeaderNames.CAUSATION_ID)).isEqualTo("cause-1");
+        assertThat(headers.get(EventHeaderNames.PARTITION_KEY)).isEqualTo("pool-1");
+        assertThat(headers.get(EventHeaderNames.SCHEMA_REF)).isEqualTo("https://schemas.zero-project.io/pool.totals.updated.v1.json");
+        assertThat(headers.get(EventHeaderNames.SCHEMA_VERSION)).isEqualTo("1");
+        assertThat(headers.get("custom-header")).isEqualTo("custom-value");
+        assertThat(headers.containsKey(EventHeaderNames.EVENT_TIMESTAMP)).isTrue();
+        assertThat(headers.containsKey(EventHeaderNames.PRODUCED_AT)).isTrue();
     }
 
     @Test
@@ -61,9 +59,9 @@ public class EventHeadersTest {
         Map<String, String> headers = EventHeaders.fromEnvelope(envelope);
         Map<String, String> traced = EventHeaders.withTraceparent(headers, "00-abc-123-01", "vendor=foo");
 
-        assertEquals("00-abc-123-01", traced.get(EventHeaderNames.TRACE_PARENT));
-        assertEquals("vendor=foo", traced.get(EventHeaderNames.TRACE_STATE));
-        assertEquals(headers.size() + 2, traced.size());
+        assertThat(traced.get(EventHeaderNames.TRACE_PARENT)).isEqualTo("00-abc-123-01");
+        assertThat(traced.get(EventHeaderNames.TRACE_STATE)).isEqualTo("vendor=foo");
+        assertThat(traced.size()).isEqualTo(headers.size() + 2);
     }
 
     @Test
@@ -82,7 +80,7 @@ public class EventHeadersTest {
 
         Map<String, String> headers = EventHeaders.fromEnvelope(envelope);
 
-        assertFalse(headers.containsKey(EventHeaderNames.SCHEMA_REF));
-        assertFalse(headers.containsKey(EventHeaderNames.SCHEMA_VERSION));
+        assertThat(headers.containsKey(EventHeaderNames.SCHEMA_REF)).isFalse();
+        assertThat(headers.containsKey(EventHeaderNames.SCHEMA_VERSION)).isFalse();
     }
 }

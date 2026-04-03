@@ -2,7 +2,6 @@ package com.zero.tests.contract;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -14,7 +13,7 @@ class RoundingPolicyContractTest {
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void canonicalRoundingPolicyDocumentMustExistAndDeclareActiveRule() throws IOException {
+    void canonicalRoundingPolicyDocumentMustExistAndDeclareActiveRule() throws Exception {
         Path policy = support.repoRoot().resolve("docs/contracts/dividends/ROUNDING-POLICY.md");
         String text = Files.readString(policy);
 
@@ -24,7 +23,7 @@ class RoundingPolicyContractTest {
     }
 
     @Test
-    void serviceAndRulesDocsMustDeclareWholeDollarTruncation() throws IOException {
+    void serviceAndRulesDocsMustDeclareWholeDollarTruncation() throws Exception {
         List<Path> docs = List.of(
                 support.repoRoot().resolve("docs/services/DIVIDEND-SERVICE.md"),
                 support.repoRoot().resolve("docs/services/SETTLEMENT-SERVICE.md"),

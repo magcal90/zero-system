@@ -2,36 +2,32 @@ package com.zero.tests.contract;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class IdempotencyPropagationContractTest {
 
     private final ContractTestSupport support = new ContractTestSupport();
 
     @Test
-    void envelopeContractMarksCorrelationIdAsRequired() throws IOException {
+    void envelopeContractMarksCorrelationIdAsRequired() throws Exception {
         Map<String, Object> envelope = support.loadYaml(support.eventEnvelopeContractPath());
         @SuppressWarnings("unchecked")
         Map<String, Object> fields = (Map<String, Object>) envelope.get("fields");
-        assertNotNull(fields, "event-envelope.yaml must define fields");
+        assertThat(fields).as("event-envelope.yaml must define fields").isNotNull();
         @SuppressWarnings("unchecked")
         Map<String, Object> correlation = (Map<String, Object>) fields.get("correlationId");
-        assertNotNull(correlation, "event-envelope.yaml must define fields.correlationId");
-        assertEquals(Boolean.TRUE, correlation.get("required"),
-                "fields.correlationId must be marked required=true in event envelope");
+        assertThat(correlation).as("event-envelope.yaml must define fields.correlationId").isNotNull();
+        assertThat(correlation.get("required")).as("fields.correlationId must be marked required=true in event envelope").isEqualTo(Boolean.TRUE);
     }
 
     @Test
-    void activeEventContractsDeclareIdempotencyKeys() throws IOException {
+    void activeEventContractsDeclareIdempotencyKeys() throws Exception {
         List<Map<String, Object>> contracts = support.loadCatalogContracts();
         Set<String> missing = new LinkedHashSet<>();
 
@@ -51,8 +47,7 @@ class IdempotencyPropagationContractTest {
             }
         }
 
-        assertTrue(missing.isEmpty(),
-                "active event contracts missing idempotency.key: " + missing);
+        assertThat(missing.isEmpty()).as("active event contracts missing idempotency.key: " + missing).isTrue();
     }
 }
 

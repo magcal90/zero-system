@@ -9,7 +9,6 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -50,7 +49,7 @@ class PoolStateProjectionTest {
         Instant closeAt = Instant.parse("2025-01-01T01:00:00Z");
         projection.markActive("pool-2", "race-1", closeAt);
 
-        verify(snapshotRepository).save(eq(PoolAvailabilityStatus.open("pool-2", "race-1", closeAt)));
+        verify(snapshotRepository).save(PoolAvailabilityStatus.open("pool-2", "race-1", closeAt));
     }
 
     @Test
@@ -66,9 +65,9 @@ class PoolStateProjectionTest {
         Instant closedAt = Instant.parse("2025-01-01T02:05:00Z");
         projection.closePoolsForRace("race-1", closedAt);
 
-        verify(snapshotRepository).saveAll(eq(List.of(
+        verify(snapshotRepository).saveAll(List.of(
                 PoolAvailabilityStatus.closed("pool-1", "race-1", closedAt)
-        )));
+        ));
         assertThat(projection.getAvailability("pool-1").acceptingBets()).isFalse();
         assertThat(projection.getAvailability("pool-2").acceptingBets()).isTrue();
     }

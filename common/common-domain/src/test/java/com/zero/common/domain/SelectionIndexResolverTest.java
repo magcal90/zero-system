@@ -7,9 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class SelectionIndexResolverTest {
 
@@ -23,7 +21,7 @@ class SelectionIndexResolverTest {
                 Map.of()
         );
 
-        assertEquals(5, SelectionIndexResolver.resolve(selection).orElse(-1));
+        assertThat(SelectionIndexResolver.resolve(selection).orElse(-1)).isEqualTo(5);
     }
 
     @Test
@@ -36,7 +34,7 @@ class SelectionIndexResolverTest {
                 Map.of()
         );
 
-        assertEquals(64, SelectionIndexResolver.resolve(selection).orElse(-1));
+        assertThat(SelectionIndexResolver.resolve(selection).orElse(-1)).isEqualTo(64);
     }
 
     @Test
@@ -59,8 +57,8 @@ class SelectionIndexResolverTest {
         int firstKey = SelectionIndexResolver.resolve(first).orElse(-1);
         int secondKey = SelectionIndexResolver.resolve(second).orElse(-1);
 
-        assertTrue(firstKey > 0);
-        assertTrue(secondKey > 0);
-        assertNotEquals(firstKey, secondKey);
+        assertThat(firstKey > 0).isTrue();
+        assertThat(secondKey > 0).isTrue();
+        assertThat(secondKey).isNotEqualTo(firstKey);
     }
 }

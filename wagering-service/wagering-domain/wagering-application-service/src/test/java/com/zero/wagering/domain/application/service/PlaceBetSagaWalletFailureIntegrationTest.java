@@ -32,9 +32,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class PlaceBetSagaWalletFailureIntegrationTest {
 
@@ -72,7 +71,7 @@ class PlaceBetSagaWalletFailureIntegrationTest {
     void sagaFailsWhenWalletInsufficientFunds() {
         PlaceBetCommand command = sampleCommand("request-insufficient", "acct-insufficient");
         PlaceBetResult pending = wageringService.placeBet(command);
-        assertEquals(TicketStatus.PENDING, pending.status());
+        assertThat(pending.status()).isEqualTo(TicketStatus.PENDING);
 
         WalletDebitRequestedData debitRequest = wageringEventGateway.walletDebitRequestedEvents.get(0).payload();
         walletRepository.save(Wallet.restore(
@@ -84,23 +83,23 @@ class PlaceBetSagaWalletFailureIntegrationTest {
         ));
 
         DebitWalletCommand debitCommand = toDebitCommand(debitRequest, wageringEventGateway.walletDebitRequestedEvents.get(0).correlationId());
-        assertThrows(WalletInsufficientFundsException.class, () -> walletService.debit(debitCommand));
+        assertThatExceptionOfType(WalletInsufficientFundsException.class).isThrownBy(() -> walletService.debit(debitCommand));
 
         propagateWalletFailure();
 
         BetPlacementSaga updated = sagaRepository.findByTicketId(pending.ticketId()).orElseThrow();
-        assertEquals(BetPlacementSagaStatus.DEBIT_FAILED, updated.status());
-        assertEquals("INSUFFICIENT_FUNDS", updated.failureReason());
+        assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_FAILED);
+        assertThat(updated.failureReason()).isEqualTo("INSUFFICIENT_FUNDS");
 
         PlaceBetResult rejected = wageringService.placeBet(command);
-        assertEquals(TicketStatus.REJECTED, rejected.status());
+        assertThat(rejected.status()).isEqualTo(TicketStatus.REJECTED);
     }
 
     @Test
     void sagaFailsWhenAccountMismatch() {
         PlaceBetCommand command = sampleCommand("request-account", "acct-mismatch");
         PlaceBetResult pending = wageringService.placeBet(command);
-        assertEquals(TicketStatus.PENDING, pending.status());
+        assertThat(pending.status()).isEqualTo(TicketStatus.PENDING);
 
         EventEnvelope<WalletDebitRequestedData> debitEnvelope = wageringEventGateway.walletDebitRequestedEvents.get(0);
         WalletDebitRequestedData debitRequest = debitEnvelope.payload();
@@ -113,23 +112,23 @@ class PlaceBetSagaWalletFailureIntegrationTest {
         ));
 
         DebitWalletCommand debitCommand = toDebitCommand(debitRequest, debitEnvelope.correlationId());
-        assertThrows(WalletAccountMismatchException.class, () -> walletService.debit(debitCommand));
+        assertThatExceptionOfType(WalletAccountMismatchException.class).isThrownBy(() -> walletService.debit(debitCommand));
 
         propagateWalletFailure();
 
         BetPlacementSaga updated = sagaRepository.findByTicketId(pending.ticketId()).orElseThrow();
-        assertEquals(BetPlacementSagaStatus.DEBIT_FAILED, updated.status());
-        assertEquals("ACCOUNT_MISMATCH", updated.failureReason());
+        assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_FAILED);
+        assertThat(updated.failureReason()).isEqualTo("ACCOUNT_MISMATCH");
 
         PlaceBetResult rejected = wageringService.placeBet(command);
-        assertEquals(TicketStatus.REJECTED, rejected.status());
+        assertThat(rejected.status()).isEqualTo(TicketStatus.REJECTED);
     }
 
     @Test
     void sagaFailsWhenCurrencyMismatch() {
         PlaceBetCommand command = sampleCommand("request-currency", "acct-currency");
         PlaceBetResult pending = wageringService.placeBet(command);
-        assertEquals(TicketStatus.PENDING, pending.status());
+        assertThat(pending.status()).isEqualTo(TicketStatus.PENDING);
 
         EventEnvelope<WalletDebitRequestedData> debitEnvelope = wageringEventGateway.walletDebitRequestedEvents.get(0);
         WalletDebitRequestedData debitRequest = debitEnvelope.payload();
@@ -142,16 +141,16 @@ class PlaceBetSagaWalletFailureIntegrationTest {
         ));
 
         DebitWalletCommand debitCommand = toDebitCommand(debitRequest, debitEnvelope.correlationId());
-        assertThrows(IllegalArgumentException.class, () -> walletService.debit(debitCommand));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> walletService.debit(debitCommand));
 
         propagateWalletFailure();
 
         BetPlacementSaga updated = sagaRepository.findByTicketId(pending.ticketId()).orElseThrow();
-        assertEquals(BetPlacementSagaStatus.DEBIT_FAILED, updated.status());
-        assertEquals("CURRENCY_MISMATCH", updated.failureReason());
+        assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_FAILED);
+        assertThat(updated.failureReason()).isEqualTo("CURRENCY_MISMATCH");
 
         PlaceBetResult rejected = wageringService.placeBet(command);
-        assertEquals(TicketStatus.REJECTED, rejected.status());
+        assertThat(rejected.status()).isEqualTo(TicketStatus.REJECTED);
     }
 
     private DebitWalletCommand toDebitCommand(WalletDebitRequestedData payload, String correlationId) {
@@ -195,7 +194,7 @@ class PlaceBetSagaWalletFailureIntegrationTest {
     }
 
     private void propagateWalletFailure() {
-        assertTrue(walletEventGateway.debitFailedEvents.size() > 0, "Expected account.wallet.debit-failed.v1 to be emitted");
+        assertThat(walletEventGateway.debitFailedEvents.size() > 0).as("Expected account.wallet.debit-failed.v1 to be emitted").isTrue();
         walletEventGateway.debitFailedEvents.forEach(event ->
                 sagaRepository.findByTicketId(event.payload().referenceId())
                         .ifPresent(saga -> wageringService.markBetFailed(saga, event.timestamp(), event.payload().reason()))

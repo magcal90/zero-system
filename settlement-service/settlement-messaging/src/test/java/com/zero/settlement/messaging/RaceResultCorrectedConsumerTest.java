@@ -15,7 +15,6 @@ import java.time.Instant;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -56,7 +55,7 @@ class RaceResultCorrectedConsumerTest {
         consumer.onMessage(payload);
         consumer.onMessage(payload);
 
-        verify(processingService, times(1)).recognizeCorrectedResult(
+        verify(processingService).recognizeCorrectedResult(
                 eq("evt-corrected-dup"),
                 eq("race-1"),
                 eq(1),
