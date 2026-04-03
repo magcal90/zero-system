@@ -2,6 +2,7 @@ package com.zero.platform.kafka.autoconfigure;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.platform.kafka.logging.KafkaMdcRecordInterceptor;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.ByteArrayDeserializer;
@@ -28,9 +29,10 @@ import java.util.Map;
 public class ZeroKafkaAutoConfiguration {
 
     @Bean
-    public RecordInterceptor<Object, Object> zeroKafkaMdcRecordInterceptor(ObjectProvider<ObjectMapper> objectMapperProvider) {
+    public RecordInterceptor<Object, Object> zeroKafkaMdcRecordInterceptor(ObjectProvider<ObjectMapper> objectMapperProvider,
+                                                                            ObjectProvider<MeterRegistry> meterRegistryProvider) {
         ObjectMapper objectMapper = objectMapperProvider.getIfAvailable(ObjectMapper::new);
-        return new KafkaMdcRecordInterceptor(objectMapper);
+        return new KafkaMdcRecordInterceptor(objectMapper, meterRegistryProvider.getIfAvailable());
     }
 
     @Bean
