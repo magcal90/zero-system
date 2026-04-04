@@ -39,3 +39,7 @@ jobs:
             /tmp/mvp2-readiness-artifacts-*.tsv
             /tmp/openapi-smoke-summary.json
           if-no-files-found: warn
+
+      - name: Validate readiness summary schema
+        if: always()
+        run: ./scripts/check_mvp2_readiness_summary_schema.sh /tmp/mvp2-readiness-summary.json
