@@ -8,8 +8,11 @@ OUT="${OUT:-/tmp/db-migration-hygiene.txt}"
 
 {
   echo "Flyway/Liquibase migration inventory:"
-  rg --files | rg "db/migration|flyway|liquibase|V[0-9]+__.*\\.sql" || true
+  if command -v rg >/dev/null 2>&1; then
+    rg --files | rg "db/migration|flyway|liquibase|V[0-9]+__.*\\.sql" || true
+  else
+    find . -type f | grep -E "db/migration|flyway|liquibase|V[0-9]+__.*\\.sql" || true
+  fi
 } > "$OUT"
 
 echo "[PASS] db migration hygiene report: $OUT"
-

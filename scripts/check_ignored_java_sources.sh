@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ignored_java_files="$(git ls-files --others -i --exclude-standard | rg '/src/(main|test)/java/.+\.java$' || true)"
+if command -v rg >/dev/null 2>&1; then
+  ignored_java_files="$(git ls-files --others -i --exclude-standard | rg '/src/(main|test)/java/.+\.java$' || true)"
+else
+  ignored_java_files="$(git ls-files --others -i --exclude-standard | grep -E '/src/(main|test)/java/.+\.java$' || true)"
+fi
 
 if [[ -z "${ignored_java_files}" ]]; then
   echo "[arch-gate] ignored-java-source check PASS"
