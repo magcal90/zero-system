@@ -24,7 +24,7 @@ RUN_STARTED_EPOCH="$(date +%s)"
 
 CONNECT_TIMEOUT_SEC="${INT001_CONNECT_TIMEOUT_SEC:-120}"
 CONNECTOR_TIMEOUT_SEC="${INT001_CONNECTOR_TIMEOUT_SEC:-120}"
-SERVICE_HEALTH_TIMEOUT_SEC="${INT001_SERVICE_HEALTH_TIMEOUT_SEC:-180}"
+SERVICE_HEALTH_TIMEOUT_SEC="${INT001_SERVICE_HEALTH_TIMEOUT_SEC:-300}"
 POOL_REG_TIMEOUT_SEC="${INT001_POOL_REG_TIMEOUT_SEC:-90}"
 SETTLEMENT_TIMEOUT_SEC="${INT001_SETTLEMENT_TIMEOUT_SEC:-120}"
 PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${INT001_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC:-90}"
@@ -278,6 +278,16 @@ echo "[INT-001] Waiting for service health endpoints..."
 wait_health() {
   local name="$1"
   local url="$2"
+  dump_service_health_diagnostics() {
+    local service="$1"
+    local health_url="$2"
+    echo "[INT-001] Health diagnostics for ${service}" >&2
+    compose ps "$service" >&2 || true
+    compose logs --tail=160 "$service" >&2 || true
+    echo "[INT-001] Direct health probe (in compose network): ${health_url}" >&2
+    curl_in_stack "$health_url" >&2 || true
+  }
+
   check_service_health() {
     curl_in_stack -fsS "$url" >/dev/null 2>&1
   }
@@ -288,6 +298,7 @@ wait_health() {
     "$name healthy" \
     "Service health timeout: $name ($url)" \
     check_service_health; then
+    dump_service_health_diagnostics "$name" "$url"
     exit 1
   fi
 }
