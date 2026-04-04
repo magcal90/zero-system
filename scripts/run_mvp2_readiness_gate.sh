@@ -9,12 +9,36 @@ GATE_STARTED_EPOCH="$(date +%s)"
 OBSERVABILITY_OUT_DIR="${OBSERVABILITY_OUT_DIR:-/tmp/mvp-observability-${GATE_RUN_ID}}"
 
 LOCK_FILE="/tmp/zero-mvp2-readiness.lock"
+LOCK_STALE_SECONDS="${LOCK_STALE_SECONDS:-21600}"
 if command -v flock >/dev/null 2>&1; then
   exec 9>"$LOCK_FILE"
   if ! flock -n 9; then
     echo "Another readiness gate run is active. Wait for it to finish, then rerun." >&2
     exit 1
   fi
+  printf '%s\n' "$$" 1>&9
+  trap 'rm -f "$LOCK_FILE"' EXIT
+else
+  now_epoch="$(date +%s)"
+  if [[ -f "$LOCK_FILE" ]]; then
+    existing_pid="$(cat "$LOCK_FILE" 2>/dev/null || true)"
+    file_mtime="$(stat -c %Y "$LOCK_FILE" 2>/dev/null || echo 0)"
+    file_age=$((now_epoch - file_mtime))
+    if [[ -n "$existing_pid" ]] && kill -0 "$existing_pid" >/dev/null 2>&1; then
+      echo "Another readiness gate run is active (pid=${existing_pid}). Wait for it to finish, then rerun." >&2
+      exit 1
+    fi
+    if (( file_age >= LOCK_STALE_SECONDS )); then
+      echo "Removing stale readiness lock: ${LOCK_FILE} (age=${file_age}s, pid=${existing_pid:-unknown})" >&2
+      rm -f "$LOCK_FILE"
+    else
+      echo "Readiness lock exists without active pid but is not stale yet (age=${file_age}s, threshold=${LOCK_STALE_SECONDS}s)." >&2
+      echo "Wait or remove ${LOCK_FILE} manually if you are sure no run is active." >&2
+      exit 1
+    fi
+  fi
+  printf '%s\n' "$$" >"$LOCK_FILE"
+  trap 'rm -f "$LOCK_FILE"' EXIT
 fi
 
 POLICY_MODE="warn"
