@@ -212,10 +212,11 @@ run_phase() {
   local duration
   local rc
   start_ts="$(date +%s)"
-  set +e
-  "$@"
-  rc=$?
-  set -e
+  if "$@"; then
+    rc=0
+  else
+    rc=$?
+  fi
   end_ts="$(date +%s)"
   duration=$((end_ts - start_ts))
   if [[ "$rc" -eq 0 ]]; then
