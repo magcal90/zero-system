@@ -333,7 +333,7 @@ run_phase "Outbox Backlog Health (RollBet Scope)" phase_outbox_backlog_rollbet
 
 run_phase "Consumer Lag SLO (RollBet Scope)" phase_consumer_lag_rollbet
 
-run_phase "Duplicate Replay Proof" ./scripts/run_duplicate_replay_proof.sh
+PHASE_ARTIFACTS="/tmp/dup-proof.log" run_phase "Duplicate Replay Proof" ./scripts/run_duplicate_replay_proof.sh
 
 run_phase "Out-of-Order Proof" ./scripts/run_out_of_order_leg_proof.sh
 
