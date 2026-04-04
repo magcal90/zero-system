@@ -59,6 +59,27 @@ Phase-scoped enforcement:
 EOF
 }
 
+check_docker_daemon() {
+  local timeout_sec="${MVP2_DOCKER_READY_TIMEOUT_SEC:-20}"
+  local start_ts
+  local now_ts
+  local elapsed
+  start_ts="$(date +%s)"
+  while true; do
+    if docker info >/dev/null 2>&1; then
+      return 0
+    fi
+    now_ts="$(date +%s)"
+    elapsed=$((now_ts - start_ts))
+    if (( elapsed >= timeout_sec )); then
+      echo "Docker daemon is not reachable (timeout=${timeout_sec}s)." >&2
+      echo "Ensure Docker is running and current user has Docker socket access, then rerun." >&2
+      return 1
+    fi
+    sleep 1
+  done
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --warn-only)
@@ -80,6 +101,8 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+check_docker_daemon
 
 step() {
   printf '\n=== %s ===\n' "$1"
