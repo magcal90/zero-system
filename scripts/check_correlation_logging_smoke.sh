@@ -21,7 +21,11 @@ require_file() {
 require_pattern() {
   local path="$1"
   local pattern="$2"
-  rg -n "$pattern" "$path" >/dev/null || fail "pattern '$pattern' not found in $path"
+  if command -v rg >/dev/null 2>&1; then
+    rg -n "$pattern" "$path" >/dev/null || fail "pattern '$pattern' not found in $path"
+  else
+    grep -nE "$pattern" "$path" >/dev/null || fail "pattern '$pattern' not found in $path"
+  fi
 }
 
 require_file "platform/zero-web-starter/src/main/java/com/zero/platform/web/correlation/CorrelationIdFilter.java"
