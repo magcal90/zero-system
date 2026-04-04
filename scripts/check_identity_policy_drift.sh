@@ -38,11 +38,21 @@ done
 
 fail_count=0
 
+contains_pattern() {
+  local pattern="$1"
+  local file="$2"
+  if command -v rg >/dev/null 2>&1; then
+    rg -q "$pattern" "$file"
+  else
+    grep -qE "$pattern" "$file"
+  fi
+}
+
 check_contains() {
   local file="$1"
   local pattern="$2"
   local message="$3"
-  if rg -q "$pattern" "$file"; then
+  if contains_pattern "$pattern" "$file"; then
     printf '[PASS] %s\n' "$message"
   else
     if [[ "$MODE" == "strict" ]]; then
