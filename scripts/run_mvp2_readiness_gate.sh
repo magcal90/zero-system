@@ -198,6 +198,7 @@ on_readiness_error() {
   local exit_code="$?"
   local failed_phase="${CURRENT_PHASE:-unknown}"
   write_readiness_summary "FAIL" "$failed_phase"
+  ./scripts/print_mvp2_readiness_summary.sh "$READINESS_SUMMARY_PATH" || true
   exit "$exit_code"
 }
 
@@ -348,5 +349,6 @@ PHASE_ARTIFACTS="${OBSERVABILITY_OUT_DIR}" run_phase "Demo Observability Stack (
 run_phase "Evidence Bundle" env EVIDENCE_SINCE_EPOCH="${GATE_STARTED_EPOCH}" OBSERVABILITY_OUTPUT_DIR="${OBSERVABILITY_OUT_DIR}" ./scripts/build_mvp2_evidence_bundle.sh
 
 write_readiness_summary "PASS"
+./scripts/print_mvp2_readiness_summary.sh "$READINESS_SUMMARY_PATH" || true
 
 printf '\nMVP 2.0 readiness gate completed.\n'
