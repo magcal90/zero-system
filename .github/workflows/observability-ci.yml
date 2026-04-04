@@ -1,0 +1,37 @@
+name: observability-ci
+
+on:
+  pull_request:
+    paths:
+      - 'ops/observability/**'
+      - 'scripts/run_demo_observability_stack.sh'
+      - 'scripts/validate_observability_pack.py'
+      - '.github/workflows/observability-ci.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'ops/observability/**'
+      - 'scripts/run_demo_observability_stack.sh'
+      - 'scripts/validate_observability_pack.py'
+      - '.github/workflows/observability-ci.yml'
+
+jobs:
+  validate-observability-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Validate observability pack
+        run: python3 scripts/validate_observability_pack.py
+
+      - name: Shell syntax check
+        run: bash -n scripts/run_demo_observability_stack.sh

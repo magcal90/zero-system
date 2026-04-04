@@ -5,9 +5,13 @@ MAX_WAIT_SECONDS="${MAX_WAIT_SECONDS:-180}"
 BOOT_WAIT_SECONDS="${BOOT_WAIT_SECONDS:-120}"
 WORKFLOW_API_URL="${WORKFLOW_API_URL:-http://localhost:8087}"
 CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
+PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC:-90}"
+POSTGRES_CONN_USAGE_MAX_PCT="${POSTGRES_CONN_USAGE_MAX_PCT:-85}"
+CONNECT_RUNNING_TASKS_MAX="${CONNECT_RUNNING_TASKS_MAX:-32}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
+source "${ROOT_DIR}/scripts/lib/runtime_connector_guardrails.sh"
 
 EVENT_LOG="/tmp/rollbet-recovery-orchestrator-events.log"
 WORKFLOW_JSON="/tmp/rollbet-recovery-workflow.json"
@@ -86,60 +90,16 @@ wait_for_table() {
 
 wait_for_connector() {
   local connector_file="$1"
-  local connector_name
-  local failed_restart_attempted=0
-  connector_name="$(python3 - "${connector_file}" <<'PY'
-import json
-import sys
-with open(sys.argv[1], "r", encoding="utf-8") as fh:
-    print(json.load(fh)["name"])
-PY
-)"
-  local deadline
-  deadline="$(deadline_after "${BOOT_WAIT_SECONDS}")"
-  while (( "$(date +%s)" < deadline )); do
-    local status_json
-    if status_json="$(curl -fsS "${CONNECT_URL}/connectors/${connector_name}/status" 2>/dev/null)"; then
-      :
-    elif status_json="$(docker compose exec -T connect curl -fsS "http://localhost:8083/connectors/${connector_name}/status" 2>/dev/null)"; then
-      :
-    else
-      sleep 2
-      continue
-    fi
-    local state_code=0
-    CONNECTOR_STATUS_JSON="${status_json}" python3 - <<'PY'
-import json
-import os
-import sys
+  rg_wait_for_connector_running "[ROLLBET-RECOVERY]" "${CONNECT_URL}" "${connector_file}" "${BOOT_WAIT_SECONDS}" >/dev/null
+}
 
-data = json.loads(os.environ["CONNECTOR_STATUS_JSON"])
-connector_state = data.get("connector", {}).get("state")
-task_states = [task.get("state") for task in data.get("tasks", [])]
-if connector_state == "RUNNING" and task_states and all(state == "RUNNING" for state in task_states):
-    sys.exit(0)
-if connector_state == "FAILED" or any(state == "FAILED" for state in task_states):
-    sys.exit(2)
-sys.exit(1)
-PY
-    state_code=$?
-    if [[ "${state_code}" == "0" ]]; then
-      return 0
-    fi
-    if [[ "${state_code}" == "2" && "${failed_restart_attempted}" == "0" ]]; then
-      log "Connector ${connector_name} has FAILED task state; attempting one restart"
-      if curl -fsS -X POST \
-        "${CONNECT_URL}/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1; then
-        :
-      else
-        docker compose exec -T connect curl -fsS -X POST \
-          "http://localhost:8083/connectors/${connector_name}/restart?includeTasks=true&onlyFailed=true" >/dev/null 2>&1 || true
-      fi
-      failed_restart_attempted=1
-    fi
-    sleep 2
-  done
-  return 1
+wait_pre_connector_capacity() {
+  rg_wait_pre_connector_capacity \
+    "[ROLLBET-RECOVERY]" \
+    "${CONNECT_URL}" \
+    "${PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC}" \
+    "${POSTGRES_CONN_USAGE_MAX_PCT}" \
+    "${CONNECT_RUNNING_TASKS_MAX}"
 }
 
 topic_total_offset() {
@@ -251,6 +211,10 @@ done
 
 if ! wait_for_table "orchestrator" "outbox_event"; then
   log "orchestrator.outbox_event table was not created in time"
+  exit 1
+fi
+
+if ! wait_pre_connector_capacity; then
   exit 1
 fi
 

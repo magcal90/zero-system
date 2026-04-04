@@ -4,6 +4,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+source "${ROOT_DIR}/scripts/lib/runtime_connector_guardrails.sh"
 
 SCENARIO_SEED="${SCENARIO_SEED:-20260326}"
 SCENARIO_BETS_PER_POOL="${SCENARIO_BETS_PER_POOL:-4}"
@@ -14,6 +15,9 @@ RANDOM_SERVICE_HEALTH_TIMEOUT_SEC="${RANDOM_SERVICE_HEALTH_TIMEOUT_SEC:-180}"
 RANDOM_SETTLEMENT_TIMEOUT_SEC="${RANDOM_SETTLEMENT_TIMEOUT_SEC:-240}"
 RANDOM_RESET_STACK="${RANDOM_RESET_STACK:-true}"
 RANDOM_BUILD_SERVICES="${RANDOM_BUILD_SERVICES:-true}"
+RANDOM_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${RANDOM_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC:-90}"
+RANDOM_POSTGRES_CONN_USAGE_MAX_PCT="${RANDOM_POSTGRES_CONN_USAGE_MAX_PCT:-85}"
+RANDOM_CONNECT_RUNNING_TASKS_MAX="${RANDOM_CONNECT_RUNNING_TASKS_MAX:-32}"
 
 usage() {
   cat <<'EOF'
@@ -145,38 +149,19 @@ wait_connect() {
 wait_connector() {
   local label="$1"
   local connector_file="$2"
-  local status_json=""
-
-  check_connector_status() {
-    if status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
-      if CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
-import json
-import os
-
-data = json.loads(os.environ["CONNECTOR_STATUS_JSON"])
-connector_state = data.get("connector", {}).get("state")
-task_states = [task.get("state") for task in data.get("tasks", [])]
-if connector_state != "RUNNING":
-    raise SystemExit(1)
-if not task_states:
-    raise SystemExit(1)
-if any(state != "RUNNING" for state in task_states):
-    raise SystemExit(1)
-PY
-      then
-        printf '%s\n' "$status_json"
-        return 0
-      fi
-    fi
+  if ! rg_wait_for_connector_running "[MVP-RANDOM]" "http://localhost:18083" "$connector_file" "$RANDOM_CONNECTOR_TIMEOUT_SEC" >/dev/null; then
+    echo "[MVP-RANDOM] ${label} connector did not reach RUNNING with at least one RUNNING task" >&2
     return 1
-  }
+  fi
+}
 
-  wait_until \
-    "$RANDOM_CONNECTOR_TIMEOUT_SEC" \
-    2 \
-    "${label} connector RUNNING" \
-    "${label} connector did not reach RUNNING with at least one RUNNING task" \
-    check_connector_status
+wait_pre_connector_capacity() {
+  rg_wait_pre_connector_capacity \
+    "[MVP-RANDOM]" \
+    "http://localhost:18083" \
+    "$RANDOM_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC" \
+    "$RANDOM_POSTGRES_CONN_USAGE_MAX_PCT" \
+    "$RANDOM_CONNECT_RUNNING_TASKS_MAX"
 }
 
 list_active_connector_files() {
@@ -307,6 +292,8 @@ wait_health "wagering-service" "http://wagering-service:8080/actuator/health"
 wait_health "pool-service" "http://pool-service:8080/actuator/health"
 wait_health "dividend-service" "http://dividend-service:8080/actuator/health"
 wait_health "settlement-service" "http://settlement-service:8080/actuator/health"
+
+wait_pre_connector_capacity
 
 mapfile -t active_connector_files < <(list_active_connector_files)
 for connector_file in "${active_connector_files[@]}"; do

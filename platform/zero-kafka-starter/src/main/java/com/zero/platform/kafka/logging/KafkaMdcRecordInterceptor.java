@@ -2,6 +2,8 @@ package com.zero.platform.kafka.logging;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
@@ -9,6 +11,7 @@ import org.slf4j.MDC;
 import org.springframework.kafka.listener.RecordInterceptor;
 
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Enriches MDC with Kafka record context and common envelope identifiers.
@@ -23,11 +26,17 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
     private static final String CORRELATION_ID = "correlationId";
     private static final String REQUEST_ID = "requestId";
     private static final String WORKFLOW_ID = "workflowId";
+    private static final String METRIC_EVENTS_TOTAL = "zero.kafka.record.processed.count";
+    private static final String METRIC_EVENTS_LATENCY = "zero.kafka.record.processed.latency";
 
     private final ObjectMapper objectMapper;
+    private final MeterRegistry meterRegistry;
+    private final ThreadLocal<ProcessingSample> processingSample = new ThreadLocal<>();
 
-    public KafkaMdcRecordInterceptor(ObjectMapper objectMapper) {
+    public KafkaMdcRecordInterceptor(ObjectMapper objectMapper, MeterRegistry meterRegistry) {
         this.objectMapper = objectMapper;
+        this.meterRegistry = meterRegistry;
+        registerBaselineMeters();
     }
 
     @Override
@@ -54,6 +63,7 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
         putIfPresent(WORKFLOW_ID, readFromHeaders(record, "workflowId"));
 
         enrichFromPayload(record.value());
+        processingSample.set(new ProcessingSample(record.topic(), MDC.get(EVENT_TYPE), System.nanoTime()));
         return record;
     }
 
@@ -67,6 +77,17 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
         MDC.remove(CORRELATION_ID);
         MDC.remove(REQUEST_ID);
         MDC.remove(WORKFLOW_ID);
+        processingSample.remove();
+    }
+
+    @Override
+    public void success(ConsumerRecord<Object, Object> record, Consumer<Object, Object> consumer) {
+        recordMetrics("success", null);
+    }
+
+    @Override
+    public void failure(ConsumerRecord<Object, Object> record, Exception exception, Consumer<Object, Object> consumer) {
+        recordMetrics("failure", exception == null ? "unknown" : exception.getClass().getSimpleName());
     }
 
     private void enrichFromPayload(Object value) {
@@ -146,5 +167,61 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
             return;
         }
         MDC.put(key, value);
+    }
+
+    private void recordMetrics(String outcome, String errorType) {
+        if (meterRegistry == null) {
+            return;
+        }
+        ProcessingSample sample = processingSample.get();
+        if (sample == null) {
+            return;
+        }
+        String eventType = firstNonBlank(sample.eventType(), "unknown");
+        String topic = firstNonBlank(sample.topic(), "unknown");
+
+        meterRegistry.counter(
+                        METRIC_EVENTS_TOTAL,
+                        "topic", topic,
+                        "eventType", eventType,
+                        "outcome", outcome,
+                        "errorType", firstNonBlank(errorType, "none"))
+                .increment();
+
+        long elapsedNanos = System.nanoTime() - sample.startedNanos();
+        Timer.builder(METRIC_EVENTS_LATENCY)
+                .description("Kafka record processing latency by topic and event type")
+                .tags("topic", topic, "eventType", eventType, "outcome", outcome)
+                .register(meterRegistry)
+                .record(elapsedNanos, TimeUnit.NANOSECONDS);
+    }
+
+    private void registerBaselineMeters() {
+        if (meterRegistry == null) {
+            return;
+        }
+        meterRegistry.counter(
+                METRIC_EVENTS_TOTAL,
+                "topic", "unknown",
+                "eventType", "unknown",
+                "outcome", "success",
+                "errorType", "none");
+        meterRegistry.counter(
+                METRIC_EVENTS_TOTAL,
+                "topic", "unknown",
+                "eventType", "unknown",
+                "outcome", "failure",
+                "errorType", "unknown");
+        Timer.builder(METRIC_EVENTS_LATENCY)
+                .description("Kafka record processing latency by topic and event type")
+                .tags("topic", "unknown", "eventType", "unknown", "outcome", "success")
+                .register(meterRegistry);
+        Timer.builder(METRIC_EVENTS_LATENCY)
+                .description("Kafka record processing latency by topic and event type")
+                .tags("topic", "unknown", "eventType", "unknown", "outcome", "failure")
+                .register(meterRegistry);
+    }
+
+    private record ProcessingSample(String topic, String eventType, long startedNanos) {
     }
 }

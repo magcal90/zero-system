@@ -4,6 +4,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+source "${ROOT_DIR}/scripts/lib/runtime_connector_guardrails.sh"
 
 ACCOUNT_ID="acct-int001-1"
 WALLET_ID="$ACCOUNT_ID"
@@ -26,6 +27,9 @@ CONNECTOR_TIMEOUT_SEC="${INT001_CONNECTOR_TIMEOUT_SEC:-120}"
 SERVICE_HEALTH_TIMEOUT_SEC="${INT001_SERVICE_HEALTH_TIMEOUT_SEC:-180}"
 POOL_REG_TIMEOUT_SEC="${INT001_POOL_REG_TIMEOUT_SEC:-90}"
 SETTLEMENT_TIMEOUT_SEC="${INT001_SETTLEMENT_TIMEOUT_SEC:-120}"
+PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${INT001_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC:-90}"
+POSTGRES_CONN_USAGE_MAX_PCT="${INT001_POSTGRES_CONN_USAGE_MAX_PCT:-85}"
+CONNECT_RUNNING_TASKS_MAX="${INT001_CONNECT_RUNNING_TASKS_MAX:-32}"
 
 required_cmds=(docker uuidgen grep curl python3)
 for cmd in "${required_cmds[@]}"; do
@@ -156,42 +160,19 @@ wait_connect() {
 wait_connector() {
   local label="$1"
   local connector_file="$2"
-  local status_json=""
+  if ! rg_wait_for_connector_running "[INT-001]" "http://localhost:18083" "$connector_file" "$CONNECTOR_TIMEOUT_SEC" >/dev/null; then
+    echo "[INT-001] ${label} connector did not reach RUNNING with at least one RUNNING task" >&2
+    exit 1
+  fi
+}
 
-  check_connector_status() {
-    if status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
-      if CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
-import json
-import os
-import sys
-
-data = json.loads(os.environ["CONNECTOR_STATUS_JSON"])
-connector_state = data.get("connector", {}).get("state")
-task_states = [task.get("state") for task in data.get("tasks", [])]
-if connector_state != "RUNNING":
-    raise SystemExit(1)
-if not task_states:
-    raise SystemExit(1)
-if any(state != "RUNNING" for state in task_states):
-    raise SystemExit(1)
-PY
-      then
-        printf '%s\n' "$status_json"
-        return 0
-      fi
-    fi
-    return 1
-  }
-
-  if ! wait_until \
-    "$CONNECTOR_TIMEOUT_SEC" \
-    2 \
-    "${label} connector RUNNING" \
-    "${label} connector did not reach RUNNING with at least one RUNNING task" \
-    check_connector_status; then
-    if [[ -n "$status_json" ]]; then
-      printf '%s\n' "$status_json" >&2
-    fi
+wait_pre_connector_capacity() {
+  if ! rg_wait_pre_connector_capacity \
+    "[INT-001]" \
+    "http://localhost:18083" \
+    "$PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC" \
+    "$POSTGRES_CONN_USAGE_MAX_PCT" \
+    "$CONNECT_RUNNING_TASKS_MAX"; then
     exit 1
   fi
 }
@@ -319,6 +300,8 @@ wait_health "dividend-service" "http://dividend-service:8080/actuator/health"
 wait_health "settlement-service" "http://settlement-service:8080/actuator/health"
 wait_health "notification-service" "http://notification-service:8080/actuator/health"
 wait_health "event-info-service" "http://event-info-service:8080/actuator/health"
+
+wait_pre_connector_capacity
 
 mapfile -t active_connector_files < <(list_active_connector_files int001)
 

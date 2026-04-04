@@ -4,11 +4,15 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+source "${ROOT_DIR}/scripts/lib/runtime_connector_guardrails.sh"
 
 NEG_CONNECT_TIMEOUT_SEC="${NEG_CONNECT_TIMEOUT_SEC:-120}"
 NEG_CONNECTOR_TIMEOUT_SEC="${NEG_CONNECTOR_TIMEOUT_SEC:-120}"
 NEG_SERVICE_HEALTH_TIMEOUT_SEC="${NEG_SERVICE_HEALTH_TIMEOUT_SEC:-180}"
 NEG_EVENT_TIMEOUT_SEC="${NEG_EVENT_TIMEOUT_SEC:-120}"
+NEG_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${NEG_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC:-90}"
+NEG_POSTGRES_CONN_USAGE_MAX_PCT="${NEG_POSTGRES_CONN_USAGE_MAX_PCT:-85}"
+NEG_CONNECT_RUNNING_TASKS_MAX="${NEG_CONNECT_RUNNING_TASKS_MAX:-32}"
 
 required_cmds=(docker uuidgen grep curl python3)
 for cmd in "${required_cmds[@]}"; do
@@ -101,42 +105,21 @@ data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 print(data["name"])
 PY
 )"
-  local status_json=""
-
-  check_connector_status() {
-    if status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh 2>/dev/null)"; then
-      if CONNECTOR_STATUS_JSON="$status_json" python3 - <<'PY'
-import json
-import os
-
-data = json.loads(os.environ["CONNECTOR_STATUS_JSON"])
-connector_state = data.get("connector", {}).get("state")
-task_states = [task.get("state") for task in data.get("tasks", [])]
-if connector_state != "RUNNING":
-    raise SystemExit(1)
-if not task_states:
-    raise SystemExit(1)
-if any(state != "RUNNING" for state in task_states):
-    raise SystemExit(1)
-PY
-      then
-        printf '%s\n' "$status_json"
-        return 0
-      fi
-    fi
-    return 1
-  }
 
   echo "[NEG] Waiting for ${connector_name} task..."
-  if ! wait_until \
-    "$NEG_CONNECTOR_TIMEOUT_SEC" \
-    2 \
-    "${connector_name} connector RUNNING" \
-    "${connector_name} connector did not reach RUNNING with at least one RUNNING task" \
-    check_connector_status; then
-    if [[ -n "$status_json" ]]; then
-      printf '%s\n' "$status_json" >&2
-    fi
+  if ! rg_wait_for_connector_running "[NEG]" "http://localhost:18083" "$connector_file" "$NEG_CONNECTOR_TIMEOUT_SEC" >/dev/null; then
+    echo "[NEG] ${connector_name} connector did not reach RUNNING with at least one RUNNING task" >&2
+    exit 1
+  fi
+}
+
+wait_pre_connector_capacity() {
+  if ! rg_wait_pre_connector_capacity \
+    "[NEG]" \
+    "http://localhost:18083" \
+    "$NEG_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC" \
+    "$NEG_POSTGRES_CONN_USAGE_MAX_PCT" \
+    "$NEG_CONNECT_RUNNING_TASKS_MAX"; then
     exit 1
   fi
 }
@@ -482,6 +465,8 @@ start_minimum_stack() {
   wait_health "wallet-service" "http://wallet-service:8080/actuator/health"
   wait_health "wagering-service" "http://wagering-service:8080/actuator/health"
   wait_health "pool-service" "http://pool-service:8080/actuator/health"
+
+  wait_pre_connector_capacity
 
   local connector_files=(
     "./ops/debezium/connectors/event-outbox.json"

@@ -1,0 +1,45 @@
+name: runtime-readiness-report
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Readiness gate mode"
+        required: true
+        default: "warn-only"
+        type: choice
+        options:
+          - warn-only
+          - strict
+
+jobs:
+  readiness-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Run readiness gate
+        run: |
+          set -euo pipefail
+          if [[ "${{ inputs.mode }}" == "strict" ]]; then
+            ./scripts/run_mvp2_readiness_gate.sh --strict
+          else
+            ./scripts/run_mvp2_readiness_gate.sh --warn-only
+          fi
+
+      - name: Upload readiness summary artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: readiness-summary-${{ github.run_id }}
+          path: |
+            /tmp/mvp2-readiness-summary.json
+            /tmp/mvp2-readiness-phases-*.tsv
+            /tmp/mvp2-readiness-artifacts-*.tsv
+            /tmp/openapi-smoke-summary.json
+          if-no-files-found: warn
+
+      - name: Validate readiness summary schema
+        if: always()
+        run: ./scripts/check_mvp2_readiness_summary_schema.sh /tmp/mvp2-readiness-summary.json

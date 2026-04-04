@@ -70,12 +70,19 @@ if [[ "$INT001" == "1" ]]; then
   ./scripts/check_event_pipeline.sh --int001 >"$OUT_DIR/event-pipeline.log" 2>&1 || true
   ./scripts/db_debugger.sh --int001 >"$OUT_DIR/db-debugger.log" 2>&1 || true
   ./scripts/bet_timeline.sh --int001 >"$OUT_DIR/bet-timeline.log" 2>&1 || true
+  ./scripts/check_observability_metrics_smoke.sh "$OUT_DIR/metrics-smoke.log"
 else
   ./scripts/mvp_presentation_view.sh --once >"$OUT_DIR/presentation-view.log" 2>&1 || true
   ./scripts/check_event_pipeline.sh >"$OUT_DIR/event-pipeline.log" 2>&1 || true
   ./scripts/db_debugger.sh >"$OUT_DIR/db-debugger.log" 2>&1 || true
   ./scripts/bet_timeline.sh >"$OUT_DIR/bet-timeline.log" 2>&1 || true
+  ./scripts/check_observability_metrics_smoke.sh "$OUT_DIR/metrics-smoke.log"
 fi
+
+mkdir -p "$OUT_DIR/query-pack"
+cp -f ops/observability/promql/log-006-mvp2-observability.promql "$OUT_DIR/query-pack/" 2>/dev/null || true
+cp -f ops/observability/logql/log-006-mvp2-observability.logql "$OUT_DIR/query-pack/" 2>/dev/null || true
+cp -f ops/observability/alerts/log-007-mvp2-alert-rules.yaml "$OUT_DIR/query-pack/" 2>/dev/null || true
 
 cat <<EOF
 [PASS] demo observability snapshot generated
@@ -85,4 +92,8 @@ cat <<EOF
     - $OUT_DIR/event-pipeline.log
     - $OUT_DIR/db-debugger.log
     - $OUT_DIR/bet-timeline.log
+    - $OUT_DIR/metrics-smoke.log
+    - $OUT_DIR/query-pack/log-006-mvp2-observability.promql
+    - $OUT_DIR/query-pack/log-006-mvp2-observability.logql
+    - $OUT_DIR/query-pack/log-007-mvp2-alert-rules.yaml
 EOF

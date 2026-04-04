@@ -31,10 +31,25 @@ connect_curl() {
     curl -fsS "${args[@]}"
 }
 
-if connect_curl "${CONNECT_URL}/connectors/${CONNECTOR_NAME}" >/dev/null; then
+connect_http_code() {
+  local url="$1"
+  if code="$(curl -sS -o /dev/null -w '%{http_code}' "$url" 2>/dev/null)"; then
+    printf '%s' "$code"
+    return 0
+  fi
+  docker compose -f "${ROOT_DIR}/docker-compose.yml" exec -T connect \
+    curl -sS -o /dev/null -w '%{http_code}' "${url/${CONNECT_URL}/http://localhost:8083}"
+}
+
+connector_status_code="$(connect_http_code "${CONNECT_URL}/connectors/${CONNECTOR_NAME}")"
+if [[ "$connector_status_code" == "200" ]]; then
   echo "Connector ${CONNECTOR_NAME} already exists. Updating config."
   "${SCRIPT_DIR}/update-wallet-connector.sh"
   exit 0
+fi
+if [[ "$connector_status_code" != "404" ]]; then
+  echo "Unexpected status while checking connector ${CONNECTOR_NAME}: HTTP ${connector_status_code}" >&2
+  exit 1
 fi
 
 connect_curl -X POST \
