@@ -242,6 +242,10 @@ phase_identity_compat_window() {
   fi
 }
 
+phase_correlation_logging_smoke() {
+  ./scripts/check_correlation_logging_smoke.sh
+}
+
 phase_orchestrator_identity_policy_lock_check() {
   ./scripts/check_orchestrator_identity_policy.sh
   if [[ "$POLICY_MODE" == "strict" ]]; then
@@ -304,6 +308,8 @@ trap on_readiness_error ERR
 PHASE_ARTIFACTS="/tmp/int001-wallet.json;/tmp/int001-settlement.json;/tmp/int001-latency.json;/tmp/runtime-slo-summary.json" run_phase "Core Runtime Verification" ./scripts/verify_runtime_mvp.sh
 
 PHASE_ARTIFACTS="/tmp/id-compat-window-report.json" run_phase "Identity Compatibility Window Check" phase_identity_compat_window
+
+run_phase "Correlation Logging Smoke" phase_correlation_logging_smoke
 
 run_phase "Orchestrator Identity Policy Lock Check" phase_orchestrator_identity_policy_lock_check
 
