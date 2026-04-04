@@ -8,6 +8,35 @@ rg_log() {
   printf '%s %s\n' "$prefix" "$*"
 }
 
+rg_log_code() {
+  local prefix="$1"
+  local level="$2"
+  local code="$3"
+  shift 3
+  rg_log "$prefix" "[${level}][${code}] $*"
+}
+
+rg_info() {
+  local prefix="$1"
+  local code="$2"
+  shift 2
+  rg_log_code "$prefix" "INFO" "$code" "$*"
+}
+
+rg_retry() {
+  local prefix="$1"
+  local code="$2"
+  shift 2
+  rg_log_code "$prefix" "RETRY" "$code" "$*"
+}
+
+rg_error() {
+  local prefix="$1"
+  local code="$2"
+  shift 2
+  rg_log_code "$prefix" "ERROR" "$code" "$*"
+}
+
 rg_resolve_connector_name() {
   local connector_file="$1"
   python3 - "$connector_file" <<'PY'
@@ -69,7 +98,7 @@ rg_dump_connector_diagnostics() {
   local connect_url="$2"
   local connector_name="$3"
   local status_json="${4:-}"
-  rg_log "$prefix" "Connector diagnostics for ${connector_name}"
+  rg_info "$prefix" "CONNECTOR_DIAGNOSTICS" "Connector diagnostics for ${connector_name}"
   if [[ -n "$status_json" ]]; then
     printf '%s\n' "$status_json" >&2
   fi
@@ -103,7 +132,7 @@ rg_wait_for_connector_running() {
         return 0
       fi
       if [[ "$state_code" == "2" && "$failed_restart_attempted" == "0" ]]; then
-        rg_log "$prefix" "Connector ${connector_name} has FAILED task state; attempting one restart"
+        rg_retry "$prefix" "CONNECTOR_FAILED_TASK_RESTART" "Connector ${connector_name} has FAILED task state; attempting one restart"
         rg_restart_failed_connector_task "$connect_url" "$connector_name"
         failed_restart_attempted=1
       fi
@@ -165,13 +194,13 @@ PY
     if [[ -n "$usage_pct" && -n "$running_tasks" ]] && \
        (( usage_pct <= max_conn_usage_pct )) && \
        (( running_tasks <= max_running_tasks )); then
-      rg_log "$prefix" "Preflight connector capacity checks passed (postgres=${usage_pct}%, connectTasks=${running_tasks})"
+      rg_info "$prefix" "PRE_CONNECTOR_CAPACITY_OK" "Preflight connector capacity checks passed (postgres=${usage_pct}%, connectTasks=${running_tasks})"
       return 0
     fi
     sleep 2
   done
 
-  rg_log "$prefix" "Preflight connector capacity checks failed"
+  rg_error "$prefix" "PRE_CONNECTOR_CAPACITY_FAIL" "Preflight connector capacity checks failed"
   docker compose exec -T postgres psql -U postgres -d postgres -tAc \
     "select 'max=' || current_setting('max_connections') || ',active=' || count(*) from pg_stat_activity;" >&2 || true
   curl -fsS "${connect_url}/connectors" >&2 || true
