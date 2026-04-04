@@ -43,6 +43,7 @@ done
 
 python3 - "$REPORT_PATH" <<'PY'
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -110,11 +111,18 @@ for spec in sorted((root / "docs" / "specs" / "openapi").glob("*-service.openapi
 runtime_paths = [
     "wagering-service", "orchestrator-service", "notification-service", "event-info-service", "wallet-service", "settlement-service"
 ]
-cmd = [
-    "rg", "-n",
-    r"UUID\.fromString\(|::uuid\b",
-    *runtime_paths,
-]
+if shutil.which("rg"):
+    cmd = [
+        "rg", "-n",
+        r"UUID\.fromString\(|::uuid\b",
+        *runtime_paths,
+    ]
+else:
+    cmd = [
+        "grep", "-R", "-nE",
+        r"UUID\.fromString\(|::uuid\b",
+        *runtime_paths,
+    ]
 runtime_out = subprocess.run(cmd, capture_output=True, text=True, check=False)
 runtime_findings = []
 for line in runtime_out.stdout.splitlines():

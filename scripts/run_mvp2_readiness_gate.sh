@@ -221,6 +221,7 @@ run_phase() {
   duration=$((end_ts - start_ts))
   if [[ "$rc" -eq 0 ]]; then
     record_phase_result "$name" "PASS" "$duration"
+    CURRENT_PHASE=""
   else
     record_phase_result "$name" "FAIL" "$duration"
   fi
@@ -232,7 +233,6 @@ run_phase() {
       record_phase_artifact "$name" "$artifact"
     done
   fi
-  CURRENT_PHASE=""
   return "$rc"
 }
 
