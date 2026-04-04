@@ -87,3 +87,21 @@ Provide **real-time visibility** into event flow health, consumer lag, processin
   - `orchestrator_workflow_command_count_total`
   - `wallet_debit_count_total`
   - `wallet_refund_count_total`
+
+
+## 14. Readiness Summary Triage (LOG-023 to LOG-029)
+- Strict/warn gate command:
+  - `./scripts/run_mvp2_readiness_gate.sh --strict`
+  - `./scripts/run_mvp2_readiness_gate.sh --warn-only`
+- Summary artifacts:
+  - `/tmp/mvp2-readiness-summary.json`
+  - `/tmp/mvp2-readiness-phases-<runId>.tsv`
+  - `/tmp/mvp2-readiness-artifacts-<runId>.tsv`
+- Quick operator view:
+  - `./scripts/print_mvp2_readiness_summary.sh /tmp/mvp2-readiness-summary.json`
+- Schema validation:
+  - `./scripts/check_mvp2_readiness_summary_schema.sh /tmp/mvp2-readiness-summary.json`
+- Triage flow:
+  - Check `failedPhase` in summary output.
+  - Read the artifact paths listed for that phase first.
+  - If artifacts are missing (`exists=false`), rerun the failed phase/gate and ensure runtime preconditions (Docker, Kafka, Postgres, Connect) are healthy.
