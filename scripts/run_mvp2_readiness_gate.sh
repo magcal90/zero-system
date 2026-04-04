@@ -46,6 +46,7 @@ EVENTINFO_FRESHNESS_THRESHOLD_WARN="${EVENTINFO_FRESHNESS_THRESHOLD_WARN:-180}"
 EVENTINFO_FRESHNESS_THRESHOLD_STRICT="${EVENTINFO_FRESHNESS_THRESHOLD_STRICT:-240}"
 READINESS_SUMMARY_PATH="${READINESS_SUMMARY_PATH:-/tmp/mvp2-readiness-summary.json}"
 PHASE_TIMINGS_FILE="${PHASE_TIMINGS_FILE:-/tmp/mvp2-readiness-phases-${GATE_RUN_ID}.tsv}"
+PHASE_ARTIFACTS_FILE="${PHASE_ARTIFACTS_FILE:-/tmp/mvp2-readiness-artifacts-${GATE_RUN_ID}.tsv}"
 SUMMARY_WRITTEN=0
 CURRENT_PHASE=""
 
@@ -119,6 +120,12 @@ record_phase_result() {
   printf '%s\t%s\t%s\n' "$name" "$status" "$duration" >>"$PHASE_TIMINGS_FILE"
 }
 
+record_phase_artifact() {
+  local phase="$1"
+  local path="$2"
+  printf '%s\t%s\n' "$phase" "$path" >>"$PHASE_ARTIFACTS_FILE"
+}
+
 write_readiness_summary() {
   local status="$1"
   local failed_phase="${2:-}"
@@ -126,7 +133,7 @@ write_readiness_summary() {
     return 0
   fi
   SUMMARY_WRITTEN=1
-  python3 - "$PHASE_TIMINGS_FILE" "$READINESS_SUMMARY_PATH" "$GATE_RUN_ID" "$POLICY_MODE" "$status" "$failed_phase" "$GATE_STARTED_EPOCH" <<'PY'
+  python3 - "$PHASE_TIMINGS_FILE" "$PHASE_ARTIFACTS_FILE" "$READINESS_SUMMARY_PATH" "$GATE_RUN_ID" "$POLICY_MODE" "$status" "$failed_phase" "$GATE_STARTED_EPOCH" <<'PY'
 import csv
 import json
 import os
@@ -134,19 +141,38 @@ import sys
 import time
 from datetime import datetime, timezone
 
-phase_path, out_path, run_id, mode, status, failed_phase, started_epoch = sys.argv[1:9]
+phase_path, artifact_path, out_path, run_id, mode, status, failed_phase, started_epoch = sys.argv[1:10]
 phases = []
+artifacts_by_phase = {}
+
+if os.path.exists(artifact_path):
+    with open(artifact_path, encoding="utf-8") as f:
+        reader = csv.reader(f, delimiter="\t")
+        for row in reader:
+            if len(row) != 2:
+                continue
+            phase_name, artifact = row
+            artifacts_by_phase.setdefault(phase_name, [])
+            artifacts_by_phase[phase_name].append(
+                {
+                    "path": artifact,
+                    "exists": os.path.exists(artifact),
+                }
+            )
+
 if os.path.exists(phase_path):
     with open(phase_path, encoding="utf-8") as f:
         reader = csv.reader(f, delimiter="\t")
         for row in reader:
             if len(row) != 3:
                 continue
+            phase_name = row[0]
             phases.append(
                 {
-                    "name": row[0],
+                    "name": phase_name,
                     "status": row[1],
                     "durationSeconds": int(row[2]),
+                    "artifacts": artifacts_by_phase.get(phase_name, []),
                 }
             )
 
@@ -195,6 +221,14 @@ run_phase() {
     record_phase_result "$name" "PASS" "$duration"
   else
     record_phase_result "$name" "FAIL" "$duration"
+  fi
+  if [[ -n "${PHASE_ARTIFACTS:-}" ]]; then
+    local artifact
+    IFS=';' read -r -a artifacts <<<"${PHASE_ARTIFACTS}"
+    for artifact in "${artifacts[@]}"; do
+      [[ -n "$artifact" ]] || continue
+      record_phase_artifact "$name" "$artifact"
+    done
   fi
   CURRENT_PHASE=""
   return "$rc"
@@ -267,9 +301,9 @@ phase_openapi_consumer_smoke_pack() {
 
 trap on_readiness_error ERR
 
-run_phase "Core Runtime Verification" ./scripts/verify_runtime_mvp.sh
+PHASE_ARTIFACTS="/tmp/int001-wallet.json;/tmp/int001-settlement.json;/tmp/int001-latency.json;/tmp/runtime-slo-summary.json" run_phase "Core Runtime Verification" ./scripts/verify_runtime_mvp.sh
 
-run_phase "Identity Compatibility Window Check" phase_identity_compat_window
+PHASE_ARTIFACTS="/tmp/id-compat-window-report.json" run_phase "Identity Compatibility Window Check" phase_identity_compat_window
 
 run_phase "Orchestrator Identity Policy Lock Check" phase_orchestrator_identity_policy_lock_check
 
@@ -277,15 +311,15 @@ run_phase "Outbox Backlog Health (INT001 Scope)" phase_outbox_backlog_int001
 
 run_phase "Consumer Lag SLO (INT001 Scope)" phase_consumer_lag_int001
 
-run_phase "Event-Info Projection Freshness" phase_eventinfo_projection_freshness
+PHASE_ARTIFACTS="/tmp/event-info-freshness.json" run_phase "Event-Info Projection Freshness" phase_eventinfo_projection_freshness
 
-run_phase "Event-Info Replay Rebuild Proof" ./scripts/run_eventinfo_rebuild_proof.sh --report /tmp/event-info-rebuild-proof.json
+PHASE_ARTIFACTS="/tmp/event-info-rebuild-proof.json" run_phase "Event-Info Replay Rebuild Proof" ./scripts/run_eventinfo_rebuild_proof.sh --report /tmp/event-info-rebuild-proof.json
 
-run_phase "Settlement-Wallet Reconciliation (Strict)" ./scripts/reconcile_settlement_wallet.sh --older-than-minutes 240 --limit 200 --strict
+PHASE_ARTIFACTS="/tmp/settlement-wallet-reconciliation.json" run_phase "Settlement-Wallet Reconciliation (Strict)" ./scripts/reconcile_settlement_wallet.sh --older-than-minutes 240 --limit 200 --strict
 
-run_phase "Roll-Bet Runtime Proof" ./scripts/run_rollbet_runtime_proof.sh
+PHASE_ARTIFACTS="/tmp/rollbet-workflow.json;/tmp/rollbet-orchestrator-events.log;/tmp/rollbet-wagering-events.log;/tmp/rollbet-pool-commands.log" run_phase "Roll-Bet Runtime Proof" ./scripts/run_rollbet_runtime_proof.sh
 
-run_phase "Roll-Bet Recovery Proof" ./scripts/run_rollbet_recovery_proof.sh
+PHASE_ARTIFACTS="/tmp/rollbet-recovery-summary.json;/tmp/rollbet-recovery-workflow.json;/tmp/rollbet-recovery-orchestrator-events.log;/tmp/rollbet-recovery-orchestrator.log" run_phase "Roll-Bet Recovery Proof" ./scripts/run_rollbet_recovery_proof.sh
 
 run_phase "Outbox Backlog Health (RollBet Scope)" phase_outbox_backlog_rollbet
 
@@ -301,9 +335,9 @@ run_phase "DLQ Replay Certification" ./scripts/run_dlq_replay_certification.sh
 
 run_phase "Stale Saga Reconciliation" ./scripts/reconcile_pool_requested_sagas.sh --int001
 
-run_phase "OpenAPI Consumer Smoke Pack" phase_openapi_consumer_smoke_pack
+PHASE_ARTIFACTS="/tmp/openapi-smoke-summary.json;/tmp/openapi-smoke-runtime.log;/tmp/openapi-smoke-contract-tests.log;/tmp/openapi-smoke-openapi-lint.log" run_phase "OpenAPI Consumer Smoke Pack" phase_openapi_consumer_smoke_pack
 
-run_phase "Demo Observability Stack (Bounded)" ./scripts/run_demo_observability_stack.sh --int001 --out-dir "${OBSERVABILITY_OUT_DIR}"
+PHASE_ARTIFACTS="${OBSERVABILITY_OUT_DIR}" run_phase "Demo Observability Stack (Bounded)" ./scripts/run_demo_observability_stack.sh --int001 --out-dir "${OBSERVABILITY_OUT_DIR}"
 
 run_phase "Evidence Bundle" env EVIDENCE_SINCE_EPOCH="${GATE_STARTED_EPOCH}" OBSERVABILITY_OUTPUT_DIR="${OBSERVABILITY_OUT_DIR}" ./scripts/build_mvp2_evidence_bundle.sh
 
