@@ -1,12 +1,6 @@
 name: docs-ci
 
 on:
-  pull_request:
-    paths:
-      - 'docs/**'
-      - 'tools/verify-docs.sh'
-      - '.github/workflows/docs-ci.yml'
-      - 'pom.xml'
   push:
     branches: [ main ]
     paths:
@@ -14,6 +8,7 @@ on:
       - 'tools/verify-docs.sh'
       - '.github/workflows/docs-ci.yml'
       - 'pom.xml'
+  workflow_dispatch:
 
 jobs:
   verify-docs:

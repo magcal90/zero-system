@@ -2,17 +2,14 @@ name: Settlement Service CI
 
 on:
   push:
+    branches:
+      - main
     paths:
       - 'settlement-service/**'
       - '.github/workflows/settlement-service-ci.yml'
       - 'pom.xml'
       - 'common/**'
-  pull_request:
-    paths:
-      - 'settlement-service/**'
-      - '.github/workflows/settlement-service-ci.yml'
-      - 'pom.xml'
-      - 'common/**'
+  workflow_dispatch:
 
 jobs:
   build:

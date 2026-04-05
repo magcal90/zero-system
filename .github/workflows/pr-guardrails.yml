@@ -1,0 +1,184 @@
+name: PR Guardrails
+
+on:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: pr-guardrails-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs: ${{ steps.filter.outputs.docs }}
+      contracts: ${{ steps.filter.outputs.contracts }}
+      services: ${{ steps.filter.outputs.services }}
+      infra: ${{ steps.filter.outputs.infra }}
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            docs:
+              - 'docs/**'
+              - 'README.md'
+              - 'README_AI.md'
+              - 'CONTRIBUTING.md'
+              - '.codex/bootstrap.md'
+            contracts:
+              - 'docs/contracts/**'
+              - 'docs/specs/openapi/**'
+              - 'common-proto/**'
+              - 'scripts/check_contract_drift_guard.sh'
+              - 'scripts/check_event_contract_compatibility.py'
+              - 'scripts/lint_openapi.py'
+            services:
+              - 'wagering-service/**'
+              - 'wallet-service/**'
+              - 'pool-service/**'
+              - 'settlement-service/**'
+              - 'event-service/**'
+              - 'event-info-service/**'
+              - 'orchestrator-service/**'
+              - 'notification-service/**'
+              - 'dividend-service/**'
+              - 'sale-terminal-service/**'
+              - 'online-sale-service/**'
+              - 'common/**'
+              - 'platform/**'
+              - 'infrastructure/**'
+              - 'tests/**'
+              - 'pom.xml'
+              - '**/pom.xml'
+            infra:
+              - 'docker-compose*.yml'
+              - 'docker/**'
+              - 'ops/**'
+              - 'scripts/**'
+              - '.github/workflows/**'
+            code:
+              - '**/*.java'
+              - '**/*.kt'
+              - '**/*.groovy'
+              - '**/*.xml'
+              - '**/*.yml'
+              - '**/*.yaml'
+              - '**/*.properties'
+              - '**/pom.xml'
+
+  build-fast:
+    runs-on: ubuntu-latest
+    needs: changes
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Fast compile / test-compile
+        run: mvn -q -B -ntp -DskipTests -DskipITs test-compile
+      - name: Upload fast-build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-guardrails-build-fast-${{ github.run_id }}
+          path: |
+            **/target/surefire-reports/*
+            **/target/failsafe-reports/*
+          if-no-files-found: warn
+
+  unit-and-arch:
+    runs-on: ubuntu-latest
+    needs: changes
+    timeout-minutes: 35
+    env:
+      MAVEN_REPO_LOCAL: /tmp/zero-system-m2-arch
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Unit tests
+        run: mvn -q -B -ntp -pl tests/unit-tests -am test -DskipITs
+      - name: Architecture and Enforcer gate
+        run: ./scripts/run_architecture_enforcement_gate.sh
+      - name: Upload arch diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-guardrails-unit-arch-${{ github.run_id }}
+          path: |
+            **/target/surefire-reports/*
+            **/target/failsafe-reports/*
+          if-no-files-found: warn
+
+  contracts-and-specs:
+    runs-on: ubuntu-latest
+    needs: changes
+    timeout-minutes: 20
+    if: ${{ needs.changes.outputs.docs == 'true' || needs.changes.outputs.contracts == 'true' || needs.changes.outputs.services == 'true' || needs.changes.outputs.infra == 'true' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip pyyaml
+      - name: Docs/contracts/spec verification
+        run: ./scripts/verify-docs.sh "${{ github.event.pull_request.base.sha }}"
+      - name: Contract test suite
+        run: ./scripts/run_contract_tests.sh
+      - name: Upload contract/spec diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-guardrails-contracts-specs-${{ github.run_id }}
+          path: |
+            /tmp/openapi-smoke-*.log
+            **/target/surefire-reports/*
+            **/target/failsafe-reports/*
+          if-no-files-found: warn
+
+  summary:
+    runs-on: ubuntu-latest
+    needs:
+      - changes
+      - build-fast
+      - unit-and-arch
+      - contracts-and-specs
+    if: always()
+    steps:
+      - name: CI summary
+        run: |
+          {
+            echo "## PR Guardrails Summary"
+            echo ""
+            echo "- build-fast: ${{ needs.build-fast.result }}"
+            echo "- unit-and-arch: ${{ needs.unit-and-arch.result }}"
+            echo "- contracts-and-specs: ${{ needs.contracts-and-specs.result }}"
+            echo ""
+            echo "### Path Detection"
+            echo "- docs: ${{ needs.changes.outputs.docs }}"
+            echo "- contracts: ${{ needs.changes.outputs.contracts }}"
+            echo "- services: ${{ needs.changes.outputs.services }}"
+            echo "- infra: ${{ needs.changes.outputs.infra }}"
+            echo "- code: ${{ needs.changes.outputs.code }}"
+          } >> "$GITHUB_STEP_SUMMARY"

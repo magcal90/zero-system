@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+OUT_DIR="${1:-/tmp/ci-diagnostics}"
+mkdir -p "$OUT_DIR"
+
+if docker compose version >/dev/null 2>&1; then
+  COMPOSE=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+  COMPOSE=(docker-compose)
+else
+  COMPOSE=()
+fi
+
+if [[ "${#COMPOSE[@]}" -gt 0 ]]; then
+  echo "[ci-diagnostics] docker compose ps"
+  "${COMPOSE[@]}" ps >"$OUT_DIR/compose-ps.txt" 2>&1 || true
+
+  echo "[ci-diagnostics] docker compose logs"
+  "${COMPOSE[@]}" logs --no-color >"$OUT_DIR/compose-logs.txt" 2>&1 || true
+
+  services=(postgres kafka connect event-service wallet-service wagering-service pool-service settlement-service orchestrator-service notification-service event-info-service dividend-service)
+  for svc in "${services[@]}"; do
+    "${COMPOSE[@]}" logs --no-color --tail=200 "$svc" >"$OUT_DIR/${svc}.log" 2>&1 || true
+  done
+fi
+
+endpoints=(
+  "event-service|http://localhost:8083/actuator/health"
+  "wallet-service|http://localhost:8085/actuator/health"
+  "wagering-service|http://localhost:8081/actuator/health"
+  "pool-service|http://localhost:8082/actuator/health"
+  "settlement-service|http://localhost:8084/actuator/health"
+  "orchestrator-service|http://localhost:8087/actuator/health"
+  "notification-service|http://localhost:8089/actuator/health"
+  "event-info-service|http://localhost:8090/actuator/health"
+  "connect|http://localhost:18083/connectors"
+)
+
+for item in "${endpoints[@]}"; do
+  IFS='|' read -r name url <<<"$item"
+  curl -fsS "$url" >"$OUT_DIR/${name}-health.json" 2>"$OUT_DIR/${name}-health.err" || true
+done
+
+if curl -fsS "http://localhost:18083/connectors" >"$OUT_DIR/connectors.json" 2>/dev/null; then
+  python3 - "$OUT_DIR/connectors.json" "$OUT_DIR" <<'PY'
+import json
+import pathlib
+import subprocess
+import sys
+
+connectors_path = pathlib.Path(sys.argv[1])
+out_dir = pathlib.Path(sys.argv[2])
+try:
+    connectors = json.loads(connectors_path.read_text(encoding='utf-8'))
+except Exception:
+    connectors = []
+
+for name in connectors:
+    status_path = out_dir / f"connector-{name}-status.json"
+    try:
+        data = subprocess.check_output([
+            "curl", "-fsS", f"http://localhost:18083/connectors/{name}/status"
+        ], text=True)
+        status_path.write_text(data, encoding='utf-8')
+    except Exception:
+        pass
+PY
+fi
+
+cp -f /tmp/mvp2-readiness-summary.json "$OUT_DIR/" 2>/dev/null || true
+cp -f /tmp/mvp2-readiness-phases-*.tsv "$OUT_DIR/" 2>/dev/null || true
+cp -f /tmp/mvp2-readiness-artifacts-*.tsv "$OUT_DIR/" 2>/dev/null || true
+cp -f /tmp/openapi-smoke-*.log "$OUT_DIR/" 2>/dev/null || true
+cp -f /tmp/openapi-smoke-summary.json "$OUT_DIR/" 2>/dev/null || true
+cp -f /tmp/dup-proof.log "$OUT_DIR/" 2>/dev/null || true
+
+echo "[ci-diagnostics] bundle-ready: $OUT_DIR"

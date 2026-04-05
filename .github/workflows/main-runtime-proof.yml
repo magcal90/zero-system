@@ -1,0 +1,99 @@
+name: Main Runtime Proof
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: main-runtime-proof-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  runtime-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      SLO_INT001_TOTAL_MAX_SEC: "900"
+    steps:
+      - name: Prepare - checkout
+        uses: actions/checkout@v5
+
+      - name: Prepare - setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Start stack
+        run: |
+          set -euo pipefail
+          docker compose down -v --remove-orphans || true
+          docker compose up -d --build \
+            postgres kafka connect \
+            wagering-service wallet-service event-service pool-service \
+            settlement-service orchestrator-service notification-service event-info-service
+
+      - name: Readiness
+        env:
+          STACK_WAIT_TIMEOUT_SEC: "480"
+          STACK_WAIT_INTERVAL_SEC: "5"
+        run: ./scripts/wait-for-stack.sh
+
+      - name: Register connectors
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > /tmp/active-connectors.txt
+          from pathlib import Path
+
+          manifest = Path('ops/debezium/connectors/manifest.yaml')
+          items = []
+          current = None
+          for raw in manifest.read_text(encoding='utf-8').splitlines():
+              line = raw.rstrip('\n')
+              stripped = line.strip()
+              if not stripped or stripped.startswith('#'):
+                  continue
+              if stripped.startswith('- service:'):
+                  current = {}
+                  items.append(current)
+                  current['service'] = stripped.split(':', 1)[1].strip()
+                  continue
+              if current is None:
+                  continue
+              if line.startswith('    ') and ':' in stripped:
+                  k, v = stripped.split(':', 1)
+                  current[k.strip()] = v.strip()
+
+          for item in items:
+              if item.get('activeInInt001', 'false').lower() == 'true':
+                  connector = item.get('connectorFile', '')
+                  if connector:
+                      print(connector)
+          PY
+          while IFS= read -r connector; do
+            [[ -n "$connector" ]] || continue
+            echo "[main-runtime-proof] registering connector ${connector}"
+            CONNECTOR_FILE="${connector}" ./ops/debezium/scripts/register-wallet-connector.sh
+          done < /tmp/active-connectors.txt
+
+      - name: Runtime smoke
+        run: ./scripts/run_runtime_smoke.sh
+
+      - name: Collect diagnostics
+        if: always()
+        run: ./scripts/collect_ci_diagnostics.sh /tmp/main-runtime-proof-diagnostics
+
+      - name: Upload diagnostics artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-runtime-proof-${{ github.run_id }}
+          path: |
+            /tmp/main-runtime-proof-diagnostics/**
+            /tmp/mvp2-readiness-summary.json
+            /tmp/mvp2-readiness-phases-*.tsv
+            /tmp/mvp2-readiness-artifacts-*.tsv
+            /tmp/openapi-smoke-summary.json
+          if-no-files-found: warn

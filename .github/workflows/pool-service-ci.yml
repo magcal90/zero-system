@@ -2,17 +2,14 @@ name: Pool Service CI
 
 on:
   push:
+    branches:
+      - main
     paths:
       - 'pool-service/**'
       - '.github/workflows/pool-service-ci.yml'
       - 'pom.xml'
       - 'common/**'
-  pull_request:
-    paths:
-      - 'pool-service/**'
-      - '.github/workflows/pool-service-ci.yml'
-      - 'pom.xml'
-      - 'common/**'
+  workflow_dispatch:
 
 jobs:
   build:
