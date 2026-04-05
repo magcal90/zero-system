@@ -1,0 +1,89 @@
+# CI Checks Runbook
+
+## Scope
+Operational guide for required PR checks, optional heavy proofs, and diagnostics usage after the CI blueprint rollout.
+
+## Required PR Checks
+Set these as required in branch protection for `main`:
+- `PR Guardrails`
+- `Module Verification`
+
+These two checks are the default PR gate.
+
+## Non-Required Heavy Checks
+Do not require these on every PR:
+- `Main Runtime Proof` (push to `main`)
+- `Nightly System Proof` (schedule/manual)
+- `Release Readiness` (manual/tag)
+- `runtime-readiness-report` (manual)
+
+## Why This Split
+- PR latency stays low and reliable.
+- Architecture/contract/docs guardrails still run on every PR.
+- Heavy Docker/CDC/runtime proofs run out-of-band where flakiness is easier to isolate.
+
+## Branch Protection (GitHub UI)
+1. GitHub -> Repository -> Settings -> Branches.
+2. Edit branch protection rule for `main`.
+3. Enable required status checks.
+4. Select only:
+   - `PR Guardrails`
+   - `Module Verification`
+
+## Branch Protection (GitHub CLI)
+Example for repo `magcal90/zero-system`:
+
+```bash
+gh api \
+  -X PUT \
+  repos/magcal90/zero-system/branches/main/protection \
+  -H "Accept: application/vnd.github+json" \
+  -f required_status_checks.strict=true \
+  -f enforce_admins=false \
+  -F required_pull_request_reviews='{}' \
+  -F restrictions='null' \
+  -f required_status_checks.contexts[]='PR Guardrails' \
+  -f required_status_checks.contexts[]='Module Verification'
+```
+
+Adjust review/admin settings to your team policy.
+
+## Manual Workflow Runs
+Run strict readiness manually:
+
+```bash
+gh workflow run runtime-readiness-report.yml --repo magcal90/zero-system -f mode=strict
+```
+
+Run release readiness manually:
+
+```bash
+gh workflow run release-readiness.yml --repo magcal90/zero-system -f mode=strict
+```
+
+## Diagnostics Retrieval
+Get latest run logs and artifacts:
+
+```bash
+gh run list --repo magcal90/zero-system --limit 10
+gh run view <run-id> --repo magcal90/zero-system --log
+gh run download <run-id> --repo magcal90/zero-system -D /tmp/ci-artifacts
+```
+
+For runtime failures, inspect:
+- `mvp2-readiness-summary.json`
+- `mvp2-readiness-phases-*.tsv`
+- `mvp2-readiness-artifacts-*.tsv`
+- `dup-proof.log`
+- compose/service logs under diagnostics artifact bundles
+
+## Validation Checklist For This Slice
+Use one test PR each for:
+- docs-only change (`docs/**`)
+- one service change (for example `wagering-service/**`)
+- infra/workflow change (`scripts/**` or `.github/workflows/**`)
+
+Expected behavior:
+- `PR Guardrails` always runs.
+- `Module Verification` runs targeted jobs only for touched areas.
+- Heavy runtime workflows are not in mandatory PR path.
