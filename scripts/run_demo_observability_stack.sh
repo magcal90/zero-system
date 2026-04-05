@@ -70,13 +70,13 @@ if [[ "$INT001" == "1" ]]; then
   ./scripts/check_event_pipeline.sh --int001 >"$OUT_DIR/event-pipeline.log" 2>&1 || true
   ./scripts/db_debugger.sh --int001 >"$OUT_DIR/db-debugger.log" 2>&1 || true
   ./scripts/bet_timeline.sh --int001 >"$OUT_DIR/bet-timeline.log" 2>&1 || true
-  ./scripts/check_observability_metrics_smoke.sh "$OUT_DIR/metrics-smoke.log"
+  ./scripts/check_observability_metrics_smoke.sh "$OUT_DIR/metrics-smoke.log" "$OUT_DIR/metrics-smoke.json"
 else
   ./scripts/mvp_presentation_view.sh --once >"$OUT_DIR/presentation-view.log" 2>&1 || true
   ./scripts/check_event_pipeline.sh >"$OUT_DIR/event-pipeline.log" 2>&1 || true
   ./scripts/db_debugger.sh >"$OUT_DIR/db-debugger.log" 2>&1 || true
   ./scripts/bet_timeline.sh >"$OUT_DIR/bet-timeline.log" 2>&1 || true
-  ./scripts/check_observability_metrics_smoke.sh "$OUT_DIR/metrics-smoke.log"
+  ./scripts/check_observability_metrics_smoke.sh "$OUT_DIR/metrics-smoke.log" "$OUT_DIR/metrics-smoke.json"
 fi
 
 mkdir -p "$OUT_DIR/query-pack"
@@ -93,6 +93,7 @@ cat <<EOF
     - $OUT_DIR/db-debugger.log
     - $OUT_DIR/bet-timeline.log
     - $OUT_DIR/metrics-smoke.log
+    - $OUT_DIR/metrics-smoke.json
     - $OUT_DIR/query-pack/log-006-mvp2-observability.promql
     - $OUT_DIR/query-pack/log-006-mvp2-observability.logql
     - $OUT_DIR/query-pack/log-007-mvp2-alert-rules.yaml

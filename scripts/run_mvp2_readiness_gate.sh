@@ -198,6 +198,8 @@ on_readiness_error() {
   local exit_code="$?"
   local failed_phase="${CURRENT_PHASE:-unknown}"
   write_readiness_summary "FAIL" "$failed_phase"
+  ./scripts/check_mvp2_readiness_summary_schema.sh "$READINESS_SUMMARY_PATH" || true
+  ./scripts/check_mvp2_readiness_artifact_consistency.sh "$READINESS_SUMMARY_PATH" || true
   ./scripts/print_mvp2_readiness_summary.sh "$READINESS_SUMMARY_PATH" || true
   exit "$exit_code"
 }
@@ -246,6 +248,18 @@ phase_identity_compat_window() {
 
 phase_correlation_logging_smoke() {
   ./scripts/check_correlation_logging_smoke.sh
+}
+
+phase_structured_logging_contract() {
+  ./scripts/check_structured_logging_contract.sh
+}
+
+phase_metrics_label_cardinality() {
+  ./scripts/check_metrics_label_cardinality.sh
+}
+
+phase_runtime_signal_slo_baseline() {
+  ./scripts/check_runtime_signal_slo_baseline.sh
 }
 
 phase_orchestrator_identity_policy_lock_check() {
@@ -313,6 +327,12 @@ PHASE_ARTIFACTS="/tmp/id-compat-window-report.json" run_phase "Identity Compatib
 
 run_phase "Correlation Logging Smoke" phase_correlation_logging_smoke
 
+run_phase "Structured Logging Contract Check" phase_structured_logging_contract
+
+run_phase "Metrics Label Cardinality Check" phase_metrics_label_cardinality
+
+run_phase "Runtime Signal SLO Baseline Lock" phase_runtime_signal_slo_baseline
+
 run_phase "Orchestrator Identity Policy Lock Check" phase_orchestrator_identity_policy_lock_check
 
 run_phase "Outbox Backlog Health (INT001 Scope)" phase_outbox_backlog_int001
@@ -347,9 +367,11 @@ PHASE_ARTIFACTS="/tmp/openapi-smoke-summary.json;/tmp/openapi-smoke-runtime.log;
 
 PHASE_ARTIFACTS="${OBSERVABILITY_OUT_DIR}" run_phase "Demo Observability Stack (Bounded)" ./scripts/run_demo_observability_stack.sh --int001 --out-dir "${OBSERVABILITY_OUT_DIR}"
 
-run_phase "Evidence Bundle" env EVIDENCE_SINCE_EPOCH="${GATE_STARTED_EPOCH}" OBSERVABILITY_OUTPUT_DIR="${OBSERVABILITY_OUT_DIR}" ./scripts/build_mvp2_evidence_bundle.sh
+PHASE_ARTIFACTS="/tmp/mvp2-evidence-latest.json" run_phase "Evidence Bundle" env EVIDENCE_SINCE_EPOCH="${GATE_STARTED_EPOCH}" OBSERVABILITY_OUTPUT_DIR="${OBSERVABILITY_OUT_DIR}" ./scripts/build_mvp2_evidence_bundle.sh
 
 write_readiness_summary "PASS"
+./scripts/check_mvp2_readiness_summary_schema.sh "$READINESS_SUMMARY_PATH"
+./scripts/check_mvp2_readiness_artifact_consistency.sh "$READINESS_SUMMARY_PATH"
 ./scripts/print_mvp2_readiness_summary.sh "$READINESS_SUMMARY_PATH" || true
 
 printf '\nMVP 2.0 readiness gate completed.\n'
