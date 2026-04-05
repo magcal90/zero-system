@@ -27,6 +27,7 @@ CONNECTOR_TIMEOUT_SEC="${INT001_CONNECTOR_TIMEOUT_SEC:-120}"
 SERVICE_HEALTH_TIMEOUT_SEC="${INT001_SERVICE_HEALTH_TIMEOUT_SEC:-300}"
 POOL_REG_TIMEOUT_SEC="${INT001_POOL_REG_TIMEOUT_SEC:-90}"
 SETTLEMENT_TIMEOUT_SEC="${INT001_SETTLEMENT_TIMEOUT_SEC:-120}"
+WALLET_TX_TIMEOUT_SEC="${INT001_WALLET_TX_TIMEOUT_SEC:-120}"
 PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${INT001_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC:-90}"
 POSTGRES_CONN_USAGE_MAX_PCT="${INT001_POSTGRES_CONN_USAGE_MAX_PCT:-85}"
 CONNECT_RUNNING_TASKS_MAX="${INT001_CONNECT_RUNNING_TASKS_MAX:-32}"
@@ -550,8 +551,42 @@ if not any(bet.get("betId") == os.environ["BET_ID"] and float(bet.get("payout") 
 PY
 
 echo "[INT-001] Fetching wallet transactions..."
-curl_in_stack_dns_retry -fsS "http://wallet-service:8080/api/v1/wallets/$WALLET_ID" \
-  -H "X-Account-Id: $ACCOUNT_ID" >/tmp/int001-wallet.json
+check_wallet_transactions() {
+  if ! curl_in_stack_dns_retry -fsS "http://wallet-service:8080/api/v1/wallets/$WALLET_ID" \
+    -H "X-Account-Id: $ACCOUNT_ID" >/tmp/int001-wallet.json 2>/dev/null; then
+    return 1
+  fi
+
+  WALLET_ID="$WALLET_ID" TICKET_ID="$TICKET_ID" BET_ID="$BET_ID" python3 - <<'PY' >/dev/null 2>&1
+import json
+import os
+from pathlib import Path
+
+wallet = json.loads(Path("/tmp/int001-wallet.json").read_text())
+if wallet.get("walletId") != os.environ["WALLET_ID"]:
+    raise SystemExit(1)
+transactions = wallet.get("transactions") or []
+debit = next((txn for txn in transactions if txn.get("type") == "DEBIT" and txn.get("referenceId") == os.environ["TICKET_ID"]), None)
+if debit is None:
+    raise SystemExit(1)
+payout = next((txn for txn in transactions if txn.get("type") in {"CREDIT", "PAYOUT"} and txn.get("referenceId") == os.environ["BET_ID"]), None)
+if payout is None:
+    raise SystemExit(1)
+if float(payout.get("amount") or 0) <= 0:
+    raise SystemExit(1)
+if float(wallet.get("balance") or 0) <= float(debit.get("balanceAfter") or 0):
+    raise SystemExit(1)
+PY
+}
+
+if ! wait_until \
+  "$WALLET_TX_TIMEOUT_SEC" \
+  2 \
+  "wallet transactions observed" \
+  "Wallet payout transaction not observed for bet" \
+  check_wallet_transactions; then
+  exit 1
+fi
 
 WALLET_ID="$WALLET_ID" TICKET_ID="$TICKET_ID" BET_ID="$BET_ID" python3 - <<'PY'
 import json
