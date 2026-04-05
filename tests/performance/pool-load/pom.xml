@@ -5,8 +5,9 @@
 
     <parent>
         <groupId>com.zero</groupId>
-        <artifactId>pool-service</artifactId>
+        <artifactId>zero-system</artifactId>
         <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../../../pom.xml</relativePath>
     </parent>
 
     <artifactId>pool-load</artifactId>

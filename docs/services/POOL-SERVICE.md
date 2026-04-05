@@ -134,7 +134,7 @@ pool:
 - Unit: acceptance rules, commission math, carry-over, mask hashing.
 - Contract: JSON Kafka contracts listed in `docs/contracts/events/event-catalog.yaml`.
 - Integration: high-TPS aggregation, cutover at close, DLQ on late messages.
-- Performance: run the JMH harness in `pool-service/pool-load` to benchmark CHM vs QUEUE (e.g., `java -jar pool-load/target/pool-load-*-benchmarks.jar`).
+- Performance: run the JMH harness in `tests/performance/pool-load` to benchmark CHM vs QUEUE (e.g., `java -jar tests/performance/pool-load/target/pool-load-*-benchmarks.jar`).
 
 ## 16) Open Questions
 - Exact estimated dividend models for exotics (performance vs accuracy tradeoffs).

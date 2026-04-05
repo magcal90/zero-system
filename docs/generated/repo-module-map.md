@@ -52,10 +52,13 @@ Monorepo/multi-module shape:
     - `wagering-messaging-adapter` -> `kafka-consumer`, `kafka-producer`, `outbox-framework`, `common-api`
 
 - `pool-service`
-  - submodules: `pool-domain` (`pool-domain-core`, `pool-usecase`), `pool-persistence-adapter`, `pool-messaging-adapter`, `pool-api`, `pool-load`
+  - submodules: `pool-domain` (`pool-domain-core`, `pool-usecase`), `pool-persistence-adapter`, `pool-messaging-adapter`, `pool-api`
   - direct internal deps:
     - `pool-api` -> `pool-usecase`, `pool-domain-core`, `pool-persistence-adapter`, `pool-messaging-adapter`
     - `pool-messaging-adapter` -> `outbox-framework`, `common-api`, `common-domain`
+
+- `tests`
+  - submodules: `unit-tests`, `integration-tests`, `contract-tests`, `performance/pool-load`
 
 - `dividend-service`
   - submodules: `dividend-domain` (`dividend-domain-core`, `dividend-usecase`), `dividend-persistence-adapter`, `dividend-messaging-adapter`, `dividend-api`

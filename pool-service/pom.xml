@@ -22,6 +22,5 @@
         <module>pool-domain</module>
         <module>pool-persistence-adapter</module>
         <module>pool-messaging-adapter</module>
-        <module>pool-load</module>
     </modules>
 </project>

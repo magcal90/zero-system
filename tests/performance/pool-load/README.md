@@ -6,14 +6,14 @@ It wires the `PoolRegistrationCoordinator` with in-memory adapters so we can mea
 ## Running
 
 ```bash
-mvn -pl pool-service/pool-load clean package
-java -jar pool-service/pool-load/target/pool-load-*-benchmarks.jar
+mvn -pl tests/performance/pool-load clean package
+java -jar tests/performance/pool-load/target/pool-load-*-benchmarks.jar
 ```
 
 Use JMH options (`-wi` warmups, `-i` iterations, `-t` threads, etc.) to model different traffic patterns, for example:
 
 ```bash
-java -jar pool-service/pool-load/target/pool-load-*-benchmarks.jar \
+java -jar tests/performance/pool-load/target/pool-load-*-benchmarks.jar \
   PoolRegistrationCoordinatorBenchmark.registerBet \
   -wi 3 -i 5 -t 8 -f 1
 ```
