@@ -5,6 +5,10 @@ on:
     branches:
       - main
 
+permissions:
+  pull-requests: read
+  contents: read
+
 concurrency:
   group: module-verification-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -28,6 +32,7 @@ jobs:
         id: filter
         with:
           filters: |
+            # ... rest of configuration
             wagering:
               - 'wagering-service/**'
             wallet:
