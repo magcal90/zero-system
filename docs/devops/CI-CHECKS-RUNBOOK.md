@@ -105,3 +105,4 @@ Expected behavior:
   - `.github/CODEOWNERS`
 - Lightweight manual CI integrity workflow:
   - `.github/workflows/ci-self-check.yml`
+<!-- ci routing docs-only -->
