@@ -21,6 +21,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
       - name: Run readiness gate
         run: |
           set -euo pipefail
