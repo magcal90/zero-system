@@ -26,13 +26,13 @@ jobs:
       orchestrator: ${{ steps.filter.outputs.orchestrator }}
       infra: ${{ steps.filter.outputs.infra }}
       common: ${{ steps.filter.outputs.common }}
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - uses: actions/checkout@v5
       - uses: dorny/paths-filter@v3
         id: filter
         with:
           filters: |
-            # ... rest of configuration
             wagering:
               - 'wagering-service/**'
             wallet:
@@ -54,6 +54,8 @@ jobs:
               - 'common-proto/**'
               - 'contracts/**'
               - 'docs/contracts/**'
+            docs:
+              - 'docs/**'
             infra:
               - 'infrastructure/**'
               - 'platform/**'

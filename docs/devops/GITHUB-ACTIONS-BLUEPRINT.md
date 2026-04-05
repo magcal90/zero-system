@@ -143,3 +143,7 @@ From GitHub UI:
 2. Click **Run workflow**.
 3. For Nightly/Release workflows, choose strict or warn-only mode.
 4. Download uploaded diagnostics artifact if run fails.
+
+## Operations Runbook
+- Required-check setup and branch-protection guidance:
+  - `docs/devops/CI-CHECKS-RUNBOOK.md`

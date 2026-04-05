@@ -70,6 +70,7 @@ GitHub Actions is split into fast PR checks and heavier post-merge/runtime proof
 - `Release Readiness` (`.github/workflows/release-readiness.yml`)
 
 See [docs/devops/GITHUB-ACTIONS-BLUEPRINT.md](docs/devops/GITHUB-ACTIONS-BLUEPRINT.md) for trigger rules, required checks, and diagnostics artifact behavior.
+Operational checklist: [docs/devops/CI-CHECKS-RUNBOOK.md](docs/devops/CI-CHECKS-RUNBOOK.md).
 
 ---
 
