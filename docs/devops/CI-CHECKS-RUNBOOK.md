@@ -3,6 +3,16 @@
 ## Scope
 Operational guide for required PR checks, optional heavy proofs, and diagnostics usage after the CI blueprint rollout.
 
+## Current Repository Policy (Private Repo, No Branch Protection Feature)
+GitHub returned `HTTP 403` for branch-protection APIs on the current plan for this private repository.
+
+Fallback policy in effect:
+- Use PR template checklist to enforce manual gate confirmation.
+- Maintainer must verify both required checks passed before merge:
+  - `PR Guardrails`
+  - `Module Verification`
+- Do not bypass these checks for normal feature PRs.
+
 ## Required PR Checks
 Set these as required in branch protection for `main`:
 - `PR Guardrails`
@@ -76,6 +86,7 @@ For runtime failures, inspect:
 - `mvp2-readiness-artifacts-*.tsv`
 - `dup-proof.log`
 - compose/service logs under diagnostics artifact bundles
+- `meta/manifest.json` and `meta/index.txt` in diagnostics bundles for quick file lookup
 
 ## Validation Checklist For This Slice
 Use one test PR each for:
@@ -85,5 +96,12 @@ Use one test PR each for:
 
 Expected behavior:
 - `PR Guardrails` always runs.
-- `Module Verification` runs targeted jobs only for touched areas.
+- `Module Verification` runs targeted jobs only for touched service areas.
+- `common/**` or infra/workflow-only changes should primarily trigger `verify-infra` (plus routing summary), not all service jobs.
 - Heavy runtime workflows are not in mandatory PR path.
+
+## CI Maintenance Hooks
+- CODEOWNERS defines CI ownership for workflow/script/docops paths:
+  - `.github/CODEOWNERS`
+- Lightweight manual CI integrity workflow:
+  - `.github/workflows/ci-self-check.yml`

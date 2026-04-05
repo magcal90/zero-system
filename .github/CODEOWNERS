@@ -1,0 +1,8 @@
+# CI ownership
+/.github/workflows/ @magcal90
+/scripts/*ci* @magcal90
+/scripts/*readiness* @magcal90
+/scripts/collect_ci_diagnostics.sh @magcal90
+/scripts/run_with_retry.sh @magcal90
+/scripts/register_active_connectors.sh @magcal90
+/docs/devops/ @magcal90

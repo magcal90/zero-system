@@ -49,6 +49,20 @@ jobs:
             /tmp/openapi-smoke-summary.json
           if-no-files-found: warn
 
+      - name: Collect diagnostics
+        if: always()
+        env:
+          CI_DIAG_RUN_LABEL: runtime-readiness-report-${{ github.run_id }}
+        run: ./scripts/collect_ci_diagnostics.sh /tmp/ci-diagnostics
+
+      - name: Upload diagnostics artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-readiness-diagnostics-${{ github.run_id }}
+          path: /tmp/ci-diagnostics/**
+          if-no-files-found: warn
+
       - name: Validate readiness summary schema
         if: always()
         run: ./scripts/check_mvp2_readiness_summary_schema.sh /tmp/mvp2-readiness-summary.json
