@@ -4,9 +4,10 @@ WORKDIR /workspace
 COPY . .
 
 ARG SERVICE_MODULE
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn -pl "${SERVICE_MODULE}" -am -DskipTests clean install && \
-    mvn -pl "${SERVICE_MODULE}" -DskipTests -Dspring-boot.repackage.skip=false package && \
+RUN --mount=type=cache,target=/root/.m2,sharing=locked \
+    rm -f /root/.m2/repository/com/zero/zero-system/maven-metadata-local.xml* && \
+    rm -f /root/.m2/repository/com/zero/zero-system/*.lock /root/.m2/repository/com/zero/zero-system/*.part* && \
+    mvn -U -ntp -pl "${SERVICE_MODULE}" -am -DskipTests -Dspring-boot.repackage.skip=false package && \
     cp "$(find ${SERVICE_MODULE}/target -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)" /workspace/app.jar
 
 FROM eclipse-temurin:21-jre-jammy AS runtime
