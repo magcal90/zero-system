@@ -86,6 +86,7 @@ For runtime failures, inspect:
 - `mvp2-readiness-artifacts-*.tsv`
 - `dup-proof.log`
 - compose/service logs under diagnostics artifact bundles
+- `meta/manifest.json` and `meta/index.txt` in diagnostics bundles for quick file lookup
 
 ## Validation Checklist For This Slice
 Use one test PR each for:
@@ -98,3 +99,9 @@ Expected behavior:
 - `Module Verification` runs targeted jobs only for touched service areas.
 - `common/**` or infra/workflow-only changes should primarily trigger `verify-infra` (plus routing summary), not all service jobs.
 - Heavy runtime workflows are not in mandatory PR path.
+
+## CI Maintenance Hooks
+- CODEOWNERS defines CI ownership for workflow/script/docops paths:
+  - `.github/CODEOWNERS`
+- Lightweight manual CI integrity workflow:
+  - `.github/workflows/ci-self-check.yml`

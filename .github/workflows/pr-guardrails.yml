@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read
 
 concurrency:
   group: pr-guardrails-${{ github.event.pull_request.number || github.ref }}
@@ -170,6 +171,27 @@ jobs:
       - contracts-and-specs
     if: always()
     steps:
+      - name: Duration budget guard (soft)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runId = context.runId;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const warnSeconds = 20 * 60;
+            const { data } = await github.rest.actions.getWorkflowRun({
+              owner, repo, run_id: runId
+            });
+            const started = new Date(data.run_started_at).getTime();
+            const elapsedSeconds = Math.floor((Date.now() - started) / 1000);
+            const overBudget = elapsedSeconds > warnSeconds;
+            const warning = overBudget
+              ? `:warning: PR Guardrails elapsed ${elapsedSeconds}s exceeds soft budget ${warnSeconds}s.`
+              : `PR Guardrails elapsed ${elapsedSeconds}s within soft budget ${warnSeconds}s.`;
+            core.summary
+              .addHeading('PR Duration Guard')
+              .addRaw(`- ${warning}\n`)
+              .write();
       - name: CI summary
         run: |
           {

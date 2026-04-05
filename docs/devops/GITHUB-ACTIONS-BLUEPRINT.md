@@ -114,6 +114,10 @@ Execution:
   - release wrapper (docs + architecture + runtime readiness)
 - `scripts/collect_ci_diagnostics.sh`
   - standardized diagnostics bundle for failed heavy workflows
+- `scripts/run_with_retry.sh`
+  - bounded retry wrapper for transient CI/runtime steps
+- `scripts/register_active_connectors.sh`
+  - manifest-driven connector registration with bounded retry/status checks
 
 ## Required vs Optional Checks
 
@@ -135,6 +139,16 @@ Heavy workflows collect diagnostics on `always()` and upload artifacts, includin
 - health endpoint responses
 - Kafka Connect connector list/status
 - readiness/smoke temporary reports under `/tmp`
+- `meta/manifest.json` and `meta/index.txt` for deterministic artifact inventory
+
+## CI Governance
+- CI ownership is declared in `.github/CODEOWNERS`.
+- Module path-to-job mapping is documented in:
+  - `docs/devops/CI-MODULE-VERIFICATION-MAP.md`
+
+## CI Self-Validation
+- Manual lightweight check workflow:
+  - `.github/workflows/ci-self-check.yml`
 
 ## Legacy Workflow Compatibility
 Legacy workflows were retained but moved off the default PR path where superseded by the new PR guardrails/module-verification split. They remain available for push/manual compatibility.

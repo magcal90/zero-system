@@ -41,16 +41,14 @@ jobs:
           ./scripts/run_nightly_system_proof.sh "${MODE}"
       - name: Collect diagnostics
         if: always()
-        run: ./scripts/collect_ci_diagnostics.sh /tmp/nightly-system-proof-diagnostics
+        env:
+          CI_DIAG_RUN_LABEL: nightly-system-proof-${{ github.run_id }}
+        run: ./scripts/collect_ci_diagnostics.sh /tmp/ci-diagnostics
       - name: Upload nightly diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: nightly-system-proof-${{ github.run_id }}
           path: |
-            /tmp/nightly-system-proof-diagnostics/**
-            /tmp/mvp2-readiness-summary.json
-            /tmp/mvp2-readiness-phases-*.tsv
-            /tmp/mvp2-readiness-artifacts-*.tsv
-            /tmp/openapi-smoke-summary.json
+            /tmp/ci-diagnostics/**
           if-no-files-found: warn

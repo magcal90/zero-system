@@ -1,0 +1,46 @@
+name: CI Self Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci-self-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Workflow YAML parse check
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob
+          import yaml
+
+          for path in sorted(glob.glob('.github/workflows/*.yml')):
+              with open(path, 'r', encoding='utf-8') as fh:
+                  yaml.safe_load(fh)
+              print(f"[PASS] {path}")
+          PY
+
+      - name: Shell syntax checks
+        run: |
+          set -euo pipefail
+          while IFS= read -r file; do
+            bash -n "$file"
+            echo "[PASS] $file"
+          done < <(find scripts -type f -name '*.sh' | sort)
+
+      - name: Docs lint sanity
+        run: python3 scripts/lint_docs.py
