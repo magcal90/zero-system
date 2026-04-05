@@ -14,6 +14,8 @@ This folder stores dashboard/query assets for local MVP operations.
 2. Use Prometheus for `promql/*` and Loki for `logql/*`.
 3. Filter by `service`, `eventType`, and `correlationId` to pivot from metrics to logs.
 4. Load `alerts/*` into Prometheus/Alertmanager rule provisioning.
+5. Validate pack consistency in CI/local:
+   - `./scripts/check_observability_query_pack_consistency.sh`
 
 ## Scope
 

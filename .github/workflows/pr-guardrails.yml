@@ -149,6 +149,14 @@ jobs:
         run: python -m pip install --upgrade pip pyyaml
       - name: Docs/contracts/spec verification
         run: ./scripts/verify-docs.sh "${{ github.event.pull_request.base.sha }}"
+      - name: Structured logging contract guard
+        run: ./scripts/check_structured_logging_contract.sh
+      - name: Observability metrics-label cardinality guard
+        run: ./scripts/check_metrics_label_cardinality.sh
+      - name: Observability query/alert drift guard
+        run: ./scripts/check_observability_query_pack_consistency.sh
+      - name: Runtime signal SLO baseline lock
+        run: ./scripts/check_runtime_signal_slo_baseline.sh
       - name: Contract test suite
         run: ./scripts/run_contract_tests.sh
       - name: Upload contract/spec diagnostics

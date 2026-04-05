@@ -45,9 +45,18 @@ copy_if_exists "${OBS_DIR}/presentation-view.log"
 copy_if_exists "${OBS_DIR}/event-pipeline.log"
 copy_if_exists "${OBS_DIR}/db-debugger.log"
 copy_if_exists "${OBS_DIR}/bet-timeline.log"
+copy_if_exists "${OBS_DIR}/metrics-smoke.log"
+copy_if_exists "${OBS_DIR}/metrics-smoke.json"
 copy_if_exists /tmp/dlq-cert-summary.json
 copy_if_exists /tmp/dup-proof.log
 copy_if_exists /tmp/order-proof.log
 
 tar -czf "${OUT_DIR}.tar.gz" -C /tmp "$(basename "${OUT_DIR}")"
+cat > /tmp/mvp2-evidence-latest.json <<EOF
+{
+  "generatedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "bundlePath": "${OUT_DIR}.tar.gz",
+  "exists": true
+}
+EOF
 echo "[EVIDENCE] bundle=${OUT_DIR}.tar.gz"
