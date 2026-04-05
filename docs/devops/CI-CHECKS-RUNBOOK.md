@@ -3,6 +3,16 @@
 ## Scope
 Operational guide for required PR checks, optional heavy proofs, and diagnostics usage after the CI blueprint rollout.
 
+## Current Repository Policy (Private Repo, No Branch Protection Feature)
+GitHub returned `HTTP 403` for branch-protection APIs on the current plan for this private repository.
+
+Fallback policy in effect:
+- Use PR template checklist to enforce manual gate confirmation.
+- Maintainer must verify both required checks passed before merge:
+  - `PR Guardrails`
+  - `Module Verification`
+- Do not bypass these checks for normal feature PRs.
+
 ## Required PR Checks
 Set these as required in branch protection for `main`:
 - `PR Guardrails`
