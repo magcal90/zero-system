@@ -95,5 +95,6 @@ Use one test PR each for:
 
 Expected behavior:
 - `PR Guardrails` always runs.
-- `Module Verification` runs targeted jobs only for touched areas.
+- `Module Verification` runs targeted jobs only for touched service areas.
+- `common/**` or infra/workflow-only changes should primarily trigger `verify-infra` (plus routing summary), not all service jobs.
 - Heavy runtime workflows are not in mandatory PR path.

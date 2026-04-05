@@ -59,6 +59,8 @@ Service-scoped jobs:
 Notes:
 - Jobs run with targeted `mvn -pl ... -am ...` commands.
 - Heavy runtime proofs are intentionally excluded.
+- Service jobs run only for their touched service paths; `common/infra` changes are handled by `verify-infra` to avoid broad fan-out.
+- A routing summary artifact is uploaded each run to explain trigger decisions.
 
 ### 3) Main Runtime Proof (`.github/workflows/main-runtime-proof.yml`)
 Heavy runtime smoke on `main` pushes.
