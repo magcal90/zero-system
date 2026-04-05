@@ -46,6 +46,8 @@ jobs:
             /tmp/mvp2-readiness-summary.json
             /tmp/mvp2-readiness-phases-*.tsv
             /tmp/mvp2-readiness-artifacts-*.tsv
+            /tmp/mvp2-evidence-latest.json
+            /tmp/mvp2-evidence-*.tar.gz
             /tmp/openapi-smoke-summary.json
           if-no-files-found: warn
 
@@ -66,3 +68,42 @@ jobs:
       - name: Validate readiness summary schema
         if: always()
         run: ./scripts/check_mvp2_readiness_summary_schema.sh /tmp/mvp2-readiness-summary.json
+
+      - name: Validate readiness artifact consistency
+        if: always()
+        run: ./scripts/check_mvp2_readiness_artifact_consistency.sh /tmp/mvp2-readiness-summary.json
+
+      - name: Publish readiness quick summary
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          summary_path = Path("/tmp/mvp2-readiness-summary.json")
+          evidence_path = Path("/tmp/mvp2-evidence-latest.json")
+
+          print("## Runtime Readiness Summary")
+          print("")
+
+          if not summary_path.exists():
+              print("- status: MISSING_SUMMARY")
+              print(f"- summary path: `{summary_path}`")
+          else:
+              data = json.loads(summary_path.read_text(encoding="utf-8"))
+              print(f"- status: `{data.get('status', 'UNKNOWN')}`")
+              print(f"- mode: `{data.get('mode', 'unknown')}`")
+              print(f"- totalDurationSeconds: `{data.get('totalDurationSeconds', 'n/a')}`")
+              failed = data.get("failedPhase")
+              if failed:
+                  print(f"- failedPhase: `{failed}`")
+              print(f"- summary path: `{summary_path}`")
+
+          if evidence_path.exists():
+              ev = json.loads(evidence_path.read_text(encoding="utf-8"))
+              print(f"- evidence pointer: `{evidence_path}`")
+              print(f"- evidence bundle: `{ev.get('bundlePath', 'unknown')}`")
+          else:
+              print(f"- evidence pointer: missing (`{evidence_path}`)")
+          PY
