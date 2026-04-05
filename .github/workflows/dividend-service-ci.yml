@@ -2,17 +2,14 @@ name: Dividend Service CI
 
 on:
   push:
+    branches:
+      - main
     paths:
       - 'dividend-service/**'
       - '.github/workflows/dividend-service-ci.yml'
       - 'pom.xml'
       - 'common/**'
-  pull_request:
-    paths:
-      - 'dividend-service/**'
-      - '.github/workflows/dividend-service-ci.yml'
-      - 'pom.xml'
-      - 'common/**'
+  workflow_dispatch:
 
 jobs:
   build:

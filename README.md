@@ -60,6 +60,19 @@ See `docs/architecture/MODULE-RENAMING.md` for the canonical rename map.
 
 ---
 
+## CI/CD Workflows
+
+GitHub Actions is split into fast PR checks and heavier post-merge/runtime proofs:
+- `PR Guardrails` (`.github/workflows/pr-guardrails.yml`)
+- `Module Verification` (`.github/workflows/module-verification.yml`)
+- `Main Runtime Proof` (`.github/workflows/main-runtime-proof.yml`)
+- `Nightly System Proof` (`.github/workflows/nightly-system-proof.yml`)
+- `Release Readiness` (`.github/workflows/release-readiness.yml`)
+
+See [docs/devops/GITHUB-ACTIONS-BLUEPRINT.md](docs/devops/GITHUB-ACTIONS-BLUEPRINT.md) for trigger rules, required checks, and diagnostics artifact behavior.
+
+---
+
 ## Contribution Guidelines
 
 - Follow **spec-first**: update `.md` / `.yaml` / `.puml` before code.

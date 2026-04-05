@@ -2,6 +2,8 @@ name: Architecture Enforcement CI
 
 on:
   push:
+    branches:
+      - main
     paths:
       - 'pom.xml'
       - 'pool-service/**'
@@ -20,25 +22,7 @@ on:
       - 'scripts/check_ignored_java_sources.sh'
       - 'scripts/check_test_lib_scope.py'
       - '.github/workflows/architecture-enforcement-ci.yml'
-  pull_request:
-    paths:
-      - 'pom.xml'
-      - 'pool-service/**'
-      - 'wagering-service/**'
-      - 'wallet-service/**'
-      - 'event-service/**'
-      - 'event-info-service/**'
-      - 'settlement-service/**'
-      - 'dividend-service/**'
-      - 'orchestrator-service/**'
-      - 'notification-service/**'
-      - 'sale-terminal-service/**'
-      - 'online-sale-service/**'
-      - 'tests/unit-tests/**'
-      - 'scripts/run_architecture_enforcement_gate.sh'
-      - 'scripts/check_ignored_java_sources.sh'
-      - 'scripts/check_test_lib_scope.py'
-      - '.github/workflows/architecture-enforcement-ci.yml'
+  workflow_dispatch:
 
 jobs:
   architecture-enforcement:
