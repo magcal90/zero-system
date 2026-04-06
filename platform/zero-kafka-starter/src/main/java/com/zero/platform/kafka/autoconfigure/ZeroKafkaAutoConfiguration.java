@@ -1,6 +1,5 @@
 package com.zero.platform.kafka.autoconfigure;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zero.platform.kafka.logging.KafkaMdcRecordInterceptor;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -23,6 +22,7 @@ import org.springframework.kafka.listener.RecordInterceptor;
 
 import java.util.HashMap;
 import java.util.Map;
+import tools.jackson.databind.ObjectMapper;
 
 @AutoConfiguration
 @ConditionalOnClass({ProducerFactory.class, ConsumerFactory.class})
