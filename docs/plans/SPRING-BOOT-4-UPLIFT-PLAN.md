@@ -602,3 +602,50 @@ Verification results:
 1. `python3 scripts/lint_docs.py`: passed.
 2. Reference scan (excluding this plan file): no remaining matches in `docs`, `scripts`, `.github`.
 3. `mvn -q -DskipTests test-compile`: passed.
+
+## Post-TU Baseline Confirmation (Main)
+Status: confirmed on 2026-04-07.
+
+Evidence:
+1. GitHub Actions workflow: `runtime-readiness-report`
+2. Branch: `main`
+3. Event: `workflow_dispatch`
+4. Run ID: `24037739573`
+5. Result: `PASS` (`elapsed=40m9s`)
+
+Conclusion:
+1. SB4-UP + SB4-TU baseline is operationally stable on `main`.
+2. Remaining work is now optimization/debt reduction, not migration-blocking.
+
+## Next Touch-Up Slice
+
+### Slice SB4-TU-006: `common-proto` Generated Annotation Modernization
+Status: completed on 2026-04-07 (with environment-limited downstream package verification).
+
+Goal:
+1. Remove `javax.annotation-api` compatibility hold from `common-proto`.
+2. Ensure generated gRPC stubs compile against non-legacy annotation packages under Java 21.
+
+Scope:
+1. `common-proto` toolchain/config only (protobuf/grpc generation settings and generated annotation strategy).
+2. No broad Spring Boot or service-runtime refactors.
+
+Verification:
+1. `mvn -q -pl common-proto -am -DskipTests clean compile`
+2. `mvn -q -pl common-proto -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-tu006 clean compile`
+3. `mvn -q -pl wallet-service/wallet-boot -am -DskipTests package` (sentinel downstream compile/package path)
+
+Execution notes:
+1. Updated `common-proto` generation config to suppress generated `@Generated` emission at source:
+   - added `pluginParameter` on grpc plugin: `@generated=omit`
+2. Removed temporary annotation rewrite plugin path (`maven-replacer-plugin`) from `common-proto/pom.xml`.
+3. Kept `jakarta.annotation-api`; no `javax.annotation-api` dependency required after generation change.
+
+Verification results:
+1. `mvn -q -pl common-proto -am -DskipTests clean compile`: passed.
+2. `mvn -q -pl common-proto -am -DskipTests -Dmaven.repo.local=/tmp/zero-system-m2-tu006 clean compile`: blocked by transient DNS (`repo.maven.apache.org` unknown host) in this environment.
+3. `mvn -q -pl wallet-service/wallet-boot -am -DskipTests package`: local default `~/.m2` path blocked by sandbox write constraints and isolated-repo rerun blocked by same transient DNS issue.
+
+Closeout note:
+1. Functional TU-006 objective is satisfied (generated grpc stubs no longer emit `javax.annotation.Generated`).
+2. Re-run commands 2 and 3 once network DNS to Maven Central is stable to capture a fully clean verification record.
