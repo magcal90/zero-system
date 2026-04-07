@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/event-info/races")
+@RequestMapping(path = "/api/v1/event-info/races", version = "1.0")
 public class RaceInfoController {
 
     private final RaceQueryService raceQueryService;

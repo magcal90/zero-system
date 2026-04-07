@@ -5,6 +5,8 @@ import com.zero.notification.domain.model.Notification;
 import com.zero.notification.domain.model.NotificationChannel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.resilience.annotation.ConcurrencyLimit;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.net.URI;
@@ -29,6 +31,8 @@ public class WebhookNotificationAdapter implements NotificationChannelAdapter {
     }
 
     @Override
+    @Retryable(includes = NotificationDispatchException.class, maxRetries = 2, delay = 200)
+    @ConcurrencyLimit(limit = 32)
     public void send(Notification notification) {
         try {
             validateConfiguration();

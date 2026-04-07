@@ -747,3 +747,41 @@ Changes:
 1. Compile command with isolated maven repo path failed due transient DNS (`repo.maven.apache.org` unresolved) in this environment.
 2. Compile command with default local Maven cache passed.
 3. Docs lint to be rerun in the final commit validation pass for this wave.
+
+## Feature Adoption Continuation: SB4-FEAT-04 .. SB4-FEAT-07
+Status: completed on 2026-04-07.
+
+### SB4-FEAT-04: API Versioning Pilot
+Changes:
+1. Added MVC API versioning configuration in `event-info-service/event-info-api`:
+   - new `EventInfoApiVersioningConfiguration` using request header `X-API-Version`
+   - default version `1.0`, supported versions `1.0`, version not required for backward compatibility
+2. Annotated event-info controller mapping with `version = "1.0"`:
+   - `RaceInfoController`
+
+### SB4-FEAT-05: Declarative HTTP Interface Pilot
+Status remains completed from prior wave.
+
+### SB4-FEAT-06: Spring Framework 7 Resilience Annotations Pilot
+Changes:
+1. Enabled resilient method interception in notification API configuration:
+   - `@EnableResilientMethods` on `NotificationConfig`
+2. Applied method-level resilience annotations to webhook adapter send path:
+   - `@Retryable(includes = NotificationDispatchException.class, maxRetries = 2, delay = 200)`
+   - `@ConcurrencyLimit(limit = 32)`
+
+### SB4-FEAT-07: `@ConfigurationPropertiesSource` Adoption
+Changes:
+1. Added `@ConfigurationPropertiesSource` to:
+   - `common/common-api/.../ObservabilityProperties`
+   - `common/common-api/.../SchemaRegistryProperties`
+
+### Verification commands
+1. `mvn -q -pl event-info-service/event-info-api,notification-service/notification-api,notification-service/notification-boot,common/common-api -am -DskipTests compile`
+2. `mvn -q -pl event-info-service/event-info-api,notification-service/notification-api -am -DskipTests test-compile`
+3. `python3 scripts/lint_docs.py`
+
+### Verification results
+1. Compile: passed.
+2. Test-compile: passed.
+3. Docs lint: passed.
