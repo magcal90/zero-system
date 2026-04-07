@@ -71,6 +71,19 @@ Run release readiness manually:
 gh workflow run release-readiness.yml --repo magcal90/zero-system -f mode=strict
 ```
 
+## Local Pre-Push Gate
+Run the local PR-equivalent gate before commit/push:
+
+```bash
+./scripts/run_local_pr_gate.sh
+```
+
+Optional runtime extension:
+
+```bash
+./scripts/run_local_pr_gate.sh --with-runtime strict
+```
+
 ## Diagnostics Retrieval
 Get latest run logs and artifacts:
 
