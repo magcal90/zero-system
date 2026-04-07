@@ -106,8 +106,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WorkflowResponse'
+  /internal/status-portal:
+    get:
+      tags: [Orchestrator-Internal]
+      operationId: getStatusPortalSnapshot
+      summary: Internal status portal aggregate snapshot
+      x-internal: true
+      responses:
+        '200':
+          description: Status portal snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusPortalSnapshot'
+  /internal/race-portal/{raceId}:
+    get:
+      tags: [Orchestrator-Internal]
+      operationId: getRacePortalSnapshot
+      summary: Internal race portal aggregate snapshot
+      x-internal: true
+      parameters:
+        - in: path
+          name: raceId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Race portal snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacePortalSnapshot'
 components:
   schemas:
     WorkflowResponse:
+      type: object
+      additionalProperties: true
+    StatusPortalSnapshot:
+      type: object
+      additionalProperties: true
+    RacePortalSnapshot:
       type: object
       additionalProperties: true

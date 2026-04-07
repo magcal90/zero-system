@@ -10,6 +10,7 @@ public record RacePortalSnapshot(
         Instant generatedAt,
         String raceId,
         RaceResultSnapshot raceResult,
+        OfficialDividendSnapshot officialDividends,
         ApproxDividendSnapshot approximateDividends,
         Map<String, List<TopInvestedSelection>> topInvestedSelections,
         SourceStatus sourceStatus
@@ -32,6 +33,14 @@ public record RacePortalSnapshot(
     ) {
     }
 
+    public record OfficialDividendSnapshot(
+            String win,
+            String pla,
+            String fct,
+            String pft
+    ) {
+    }
+
     public record TopInvestedSelection(
             String poolType,
             String selectionKey,
@@ -42,6 +51,7 @@ public record RacePortalSnapshot(
     public record SourceStatus(
             UpstreamSourceStatus eventInfo,
             UpstreamSourceStatus pool,
+            UpstreamSourceStatus dividend,
             String note
     ) {
     }

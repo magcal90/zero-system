@@ -9,12 +9,14 @@
 
 Provide a single portal payload for:
 - race result context
+- official dividends (when configured)
 - approximate dividends (`WIN`, `PLA`, `FCT`, `PFT`)
 - top-3 invested selections for (`TCE`, `TRO`, `QTT`)
 
 ## Data Ownership
 
 - Race/result context: `event-info-service`
+- Official dividends (optional): configurable dividend source URL (`race.portal.dividend-official-url-template`)
 - Approximate pool figures and inferred top-invested selections: `pool-service` reconciliation view
 - Dividend-service remains source of settlement outcomes; this endpoint is an operational aggregate view.
 
@@ -36,6 +38,12 @@ Top invested selections are **approximated** using inverse estimated dividends f
     "result": "1-2-3",
     "raw": {}
   },
+  "officialDividends": {
+    "win": "2.05",
+    "pla": "1.20",
+    "fct": "8.90",
+    "pft": "17.00"
+  },
   "approximateDividends": {
     "win": "2.10",
     "pla": "1.30",
@@ -50,7 +58,8 @@ Top invested selections are **approximated** using inverse estimated dividends f
   "sourceStatus": {
     "eventInfo": { "available": true, "httpStatus": 200, "error": null },
     "pool": { "available": true, "httpStatus": 200, "error": null },
-    "note": "Top invested selections are approximated by inverse estimated dividends from pool reconciliation."
+    "dividend": { "available": false, "httpStatus": null, "error": "not-configured" },
+    "note": "Top invested selections are approximated by inverse estimated dividends from pool reconciliation. Official dividends are only shown when race.portal.dividend-official-url-template is configured."
   }
 }
 ```

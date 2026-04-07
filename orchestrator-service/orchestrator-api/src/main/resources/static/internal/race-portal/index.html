@@ -24,6 +24,7 @@
   <div class="row">
     <input id="raceId" placeholder="raceId (uuid)" />
     <button onclick="loadRace()">Load</button>
+    <button onclick="copyDeepLink()">Copy Link</button>
     <span id="status" class="muted"></span>
   </div>
 
@@ -31,6 +32,17 @@
     <div class="card">
       <h3>Race Result</h3>
       <div id="raceResult" class="muted">No data</div>
+    </div>
+    <div class="card">
+      <h3>Official Dividends</h3>
+      <table>
+        <tr><th>Type</th><th>Official</th></tr>
+        <tr><td>WIN</td><td id="o_win">-</td></tr>
+        <tr><td>PLA</td><td id="o_pla">-</td></tr>
+        <tr><td>FCT</td><td id="o_fct">-</td></tr>
+        <tr><td>PFT</td><td id="o_pft">-</td></tr>
+      </table>
+      <div class="muted">Shown only when dividend source endpoint is configured.</div>
     </div>
     <div class="card">
       <h3>Approx Dividends</h3>
@@ -41,6 +53,15 @@
         <tr><td>FCT</td><td id="d_fct">-</td></tr>
         <tr><td>PFT</td><td id="d_pft">-</td></tr>
       </table>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Source Status</h3>
+      <div id="src_event" class="muted">event-info: -</div>
+      <div id="src_pool" class="muted">pool: -</div>
+      <div id="src_dividend" class="muted">dividend: -</div>
     </div>
   </div>
 
@@ -69,6 +90,18 @@
     node.innerHTML = rows.map(r => `selection=${r.selectionKey}, estDiv=${r.estimatedDividend}`).join("<br/>");
   }
 
+  function renderSource(id, name, src) {
+    const node = document.getElementById(id);
+    if (!src) {
+      node.textContent = `${name}: unavailable`;
+      return;
+    }
+    const state = src.available ? "UP" : "DOWN";
+    const status = src.httpStatus != null ? `http=${src.httpStatus}` : "http=n/a";
+    const error = src.error ? ` error=${src.error}` : "";
+    node.textContent = `${name}: ${state} ${status}${error}`;
+  }
+
   async function loadRace() {
     const raceId = document.getElementById("raceId").value.trim();
     if (!raceId) return;
@@ -78,12 +111,22 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       document.getElementById("status").textContent = `updated ${data.generatedAt}`;
+      const current = new URL(window.location.href);
+      current.searchParams.set("raceId", raceId);
+      window.history.replaceState({}, "", current.toString());
       document.getElementById("raceResult").textContent =
         `result=${data?.raceResult?.result || "n/a"}, phase=${data?.raceResult?.phase || "n/a"}, raceNo=${data?.raceResult?.raceNumber || "n/a"}`;
+      document.getElementById("o_win").textContent = data?.officialDividends?.win || "-";
+      document.getElementById("o_pla").textContent = data?.officialDividends?.pla || "-";
+      document.getElementById("o_fct").textContent = data?.officialDividends?.fct || "-";
+      document.getElementById("o_pft").textContent = data?.officialDividends?.pft || "-";
       document.getElementById("d_win").textContent = data?.approximateDividends?.win || "-";
       document.getElementById("d_pla").textContent = data?.approximateDividends?.pla || "-";
       document.getElementById("d_fct").textContent = data?.approximateDividends?.fct || "-";
       document.getElementById("d_pft").textContent = data?.approximateDividends?.pft || "-";
+      renderSource("src_event", "event-info", data?.sourceStatus?.eventInfo);
+      renderSource("src_pool", "pool", data?.sourceStatus?.pool);
+      renderSource("src_dividend", "dividend", data?.sourceStatus?.dividend);
       renderTop("top_tce", data?.topInvestedSelections?.TCE);
       renderTop("top_tro", data?.topInvestedSelections?.TRO);
       renderTop("top_qtt", data?.topInvestedSelections?.QTT);
@@ -91,6 +134,25 @@
       document.getElementById("status").textContent = `failed: ${e.message}`;
     }
   }
+
+  function copyDeepLink() {
+    const raceId = document.getElementById("raceId").value.trim();
+    if (!raceId) return;
+    const current = new URL(window.location.href);
+    current.searchParams.set("raceId", raceId);
+    navigator.clipboard.writeText(current.toString())
+      .then(() => { document.getElementById("status").textContent = "link copied"; })
+      .catch(() => { document.getElementById("status").textContent = "failed to copy link"; });
+  }
+
+  (function initFromQuery() {
+    const raceId = new URL(window.location.href).searchParams.get("raceId");
+    if (!raceId) {
+      return;
+    }
+    document.getElementById("raceId").value = raceId;
+    loadRace();
+  })();
 </script>
 </body>
 </html>
