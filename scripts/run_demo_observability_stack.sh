@@ -83,6 +83,7 @@ mkdir -p "$OUT_DIR/query-pack"
 cp -f ops/observability/promql/log-006-mvp2-observability.promql "$OUT_DIR/query-pack/" 2>/dev/null || true
 cp -f ops/observability/logql/log-006-mvp2-observability.logql "$OUT_DIR/query-pack/" 2>/dev/null || true
 cp -f ops/observability/alerts/log-007-mvp2-alert-rules.yaml "$OUT_DIR/query-pack/" 2>/dev/null || true
+cp -f ops/observability/grafana/log-008-mvp2-ops-portal-dashboard.json "$OUT_DIR/query-pack/" 2>/dev/null || true
 
 cat <<EOF
 [PASS] demo observability snapshot generated
@@ -97,4 +98,5 @@ cat <<EOF
     - $OUT_DIR/query-pack/log-006-mvp2-observability.promql
     - $OUT_DIR/query-pack/log-006-mvp2-observability.logql
     - $OUT_DIR/query-pack/log-007-mvp2-alert-rules.yaml
+    - $OUT_DIR/query-pack/log-008-mvp2-ops-portal-dashboard.json
 EOF

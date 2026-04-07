@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import sys
 
 import yaml
@@ -13,6 +14,7 @@ REQUIRED_FILES = [
     ROOT / "ops/observability/promql/log-006-mvp2-observability.promql",
     ROOT / "ops/observability/logql/log-006-mvp2-observability.logql",
     ROOT / "ops/observability/alerts/log-007-mvp2-alert-rules.yaml",
+    ROOT / "ops/observability/grafana/log-008-mvp2-ops-portal-dashboard.json",
     ROOT / "scripts/check_observability_metrics_smoke.sh",
     ROOT / "scripts/run_demo_observability_stack.sh",
 ]
@@ -21,6 +23,7 @@ REQUIRED_SCRIPT_SNIPPETS = [
     "log-006-mvp2-observability.promql",
     "log-006-mvp2-observability.logql",
     "log-007-mvp2-alert-rules.yaml",
+    "log-008-mvp2-ops-portal-dashboard.json",
     "check_observability_metrics_smoke.sh",
 ]
 
@@ -42,6 +45,15 @@ def main() -> None:
         parsed = yaml.safe_load(handle)
     if not isinstance(parsed, dict) or "groups" not in parsed:
         fail("alert rules YAML must contain top-level 'groups'")
+
+    dashboard_file = ROOT / "ops/observability/grafana/log-008-mvp2-ops-portal-dashboard.json"
+    with dashboard_file.open("r", encoding="utf-8") as handle:
+        dashboard = json.load(handle)
+    if dashboard.get("title") != "LOG-008 MVP2 Ops Portal":
+        fail("grafana dashboard title mismatch for log-008 portal")
+    panels = dashboard.get("panels", [])
+    if not isinstance(panels, list) or len(panels) == 0:
+        fail("grafana dashboard must contain panels")
 
     script_file = ROOT / "scripts/run_demo_observability_stack.sh"
     script_text = script_file.read_text(encoding="utf-8")
