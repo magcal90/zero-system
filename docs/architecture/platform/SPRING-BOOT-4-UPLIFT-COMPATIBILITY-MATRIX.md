@@ -16,10 +16,10 @@ Scope:
 - Camel Spring Boot starter: `4.14.x` with explicit compatibility validation gate
 - Test baseline: JUnit Jupiter `5.11.x`, Testcontainers `1.21.x`, Surefire `3.5.4`
 
-## Current High-Risk Drift to Resolve First
-- Root parent remains `3.5.6`.
-- springdoc `2.6.0` is pinned per module in four application modules.
-- `common-proto` uses older protobuf/grpc versions and `javax.annotation-api`.
+## Historical High-Risk Drift (Resolved in SB4-UP/SB4-TU)
+- Root parent was `3.5.6` before uplift; it is now `4.0.5`.
+- springdoc `2.6.0` per-module pins were removed and centralized in BOM.
+- `common-proto` protobuf/grpc drift was normalized; compatibility follow-ups continue under TU slices.
 
 ## Unresolved Questions (Before Parent Bump)
 1. Exact patch selection for Boot `4.0.x` and Cloud `2025.0.x` pair.
