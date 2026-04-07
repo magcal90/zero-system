@@ -7,9 +7,9 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "status.portal.auth")
 public class StatusPortalAuthProperties {
 
-    private boolean enabled = true;
-    private String username = "ops";
-    private String password = "ops-local-change";
+    private boolean enabled = false;
+    private String username = "";
+    private String password = "";
 
     public boolean isEnabled() {
         return enabled;

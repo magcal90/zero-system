@@ -84,6 +84,12 @@ Optional runtime extension:
 ./scripts/run_local_pr_gate.sh --with-runtime strict
 ```
 
+Status portal focused smoke:
+
+```bash
+./scripts/check_status_portal_smoke.sh
+```
+
 ## Diagnostics Retrieval
 Get latest run logs and artifacts:
 
@@ -100,6 +106,11 @@ For runtime failures, inspect:
 - `dup-proof.log`
 - compose/service logs under diagnostics artifact bundles
 - `meta/manifest.json` and `meta/index.txt` in diagnostics bundles for quick file lookup
+
+For status portal checks:
+- Endpoint: `GET /internal/status-portal`
+- UI page: `/internal/status-portal/index.html`
+- Contract doc: `docs/devops/STATUS-PORTAL-CONTRACT.md`
 
 ## Validation Checklist For This Slice
 Use one test PR each for:
