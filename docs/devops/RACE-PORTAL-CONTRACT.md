@@ -3,6 +3,8 @@
 ## Endpoint
 
 - `GET /internal/race-portal/{raceId}`
+- `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
+- `GET /internal/race-portal/compare?meetingId=...&limit=...`
 - Internal read-only aggregation endpoint in `orchestrator-api`.
 
 ## Purpose
@@ -12,11 +14,12 @@ Provide a single portal payload for:
 - official dividends (when configured)
 - approximate dividends (`WIN`, `PLA`, `FCT`, `PFT`)
 - top-3 invested selections for (`TCE`, `TRO`, `QTT`)
+- diagnostics links/paths to status/readiness evidence
 
 ## Data Ownership
 
 - Race/result context: `event-info-service`
-- Official dividends (optional): configurable dividend source URL (`race.portal.dividend-official-url-template`)
+- Official dividends: `dividend-service` read endpoint (`GET /api/v1/dividends/races/{raceId}`), configurable via `race.portal.dividend-official-url-template`
 - Approximate pool figures and inferred top-invested selections: `pool-service` reconciliation view
 - Dividend-service remains source of settlement outcomes; this endpoint is an operational aggregate view.
 
@@ -58,8 +61,15 @@ Top invested selections are **approximated** using inverse estimated dividends f
   "sourceStatus": {
     "eventInfo": { "available": true, "httpStatus": 200, "error": null },
     "pool": { "available": true, "httpStatus": 200, "error": null },
-    "dividend": { "available": false, "httpStatus": null, "error": "not-configured" },
-    "note": "Top invested selections are approximated by inverse estimated dividends from pool reconciliation. Official dividends are only shown when race.portal.dividend-official-url-template is configured."
+    "dividend": { "available": true, "httpStatus": 200, "error": null },
+    "note": "Top invested selections are approximated by inverse estimated dividends from pool reconciliation. Official dividends are fetched from configured dividend source URL."
+  },
+  "diagnostics": {
+    "statusPortalUrl": "/internal/status-portal/index.html",
+    "readinessSummaryPath": "/tmp/mvp2-readiness-summary.json",
+    "readinessSummaryPresent": true,
+    "runtimeSmokeEvidencePath": "/tmp/race-portal-runtime-smoke.json",
+    "runtimeSmokeEvidencePresent": true
   }
 }
 ```

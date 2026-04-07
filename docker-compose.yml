@@ -49,7 +49,8 @@ services:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 6
+      start_period: 30s
+      retries: 12
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
@@ -134,6 +135,7 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - ZERO_KAFKA_BOOTSTRAP_SERVERS_0=kafka:9092
+      - RACE_PORTAL_DIVIDEND_OFFICIAL_URL_TEMPLATE=${RACE_PORTAL_DIVIDEND_OFFICIAL_URL_TEMPLATE:-http://dividend-service:8080/api/v1/dividends/races/{raceId}}
       - MANAGEMENT_DATADOG_METRICS_EXPORT_ENABLED=false
       - STATUS_PORTAL_AUTH_ENABLED=${STATUS_PORTAL_AUTH_ENABLED:-false}
       - STATUS_PORTAL_AUTH_USERNAME=${STATUS_PORTAL_AUTH_USERNAME:-}

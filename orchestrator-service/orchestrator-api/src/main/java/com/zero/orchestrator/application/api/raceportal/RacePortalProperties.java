@@ -10,8 +10,12 @@ import java.time.Duration;
 public class RacePortalProperties {
 
     private String eventInfoRaceUrlTemplate = "http://event-info-service:8080/api/v1/event-info/races/{raceId}";
+    private String eventInfoMeetingRacesUrlTemplate = "http://event-info-service:8080/api/v1/event-info/races?meetingId={meetingId}";
     private String poolReconciliationUrlTemplate = "http://pool-service:8080/api/v1/pools/reconciliation/races/{raceId}";
-    private String dividendOfficialUrlTemplate = "";
+    private String dividendOfficialUrlTemplate = "http://dividend-service:8080/api/v1/dividends/races/{raceId}";
+    private String statusPortalIndexUrl = "/internal/status-portal/index.html";
+    private String readinessSummaryPath = "/tmp/mvp2-readiness-summary.json";
+    private String runtimeSmokeEvidencePath = "/tmp/race-portal-runtime-smoke.json";
     private Duration connectTimeout = Duration.ofSeconds(2);
     private Duration readTimeout = Duration.ofSeconds(3);
 
@@ -21,6 +25,14 @@ public class RacePortalProperties {
 
     public void setEventInfoRaceUrlTemplate(String eventInfoRaceUrlTemplate) {
         this.eventInfoRaceUrlTemplate = eventInfoRaceUrlTemplate;
+    }
+
+    public String getEventInfoMeetingRacesUrlTemplate() {
+        return eventInfoMeetingRacesUrlTemplate;
+    }
+
+    public void setEventInfoMeetingRacesUrlTemplate(String eventInfoMeetingRacesUrlTemplate) {
+        this.eventInfoMeetingRacesUrlTemplate = eventInfoMeetingRacesUrlTemplate;
     }
 
     public String getPoolReconciliationUrlTemplate() {
@@ -53,5 +65,29 @@ public class RacePortalProperties {
 
     public void setDividendOfficialUrlTemplate(String dividendOfficialUrlTemplate) {
         this.dividendOfficialUrlTemplate = dividendOfficialUrlTemplate;
+    }
+
+    public String getStatusPortalIndexUrl() {
+        return statusPortalIndexUrl;
+    }
+
+    public void setStatusPortalIndexUrl(String statusPortalIndexUrl) {
+        this.statusPortalIndexUrl = statusPortalIndexUrl;
+    }
+
+    public String getReadinessSummaryPath() {
+        return readinessSummaryPath;
+    }
+
+    public void setReadinessSummaryPath(String readinessSummaryPath) {
+        this.readinessSummaryPath = readinessSummaryPath;
+    }
+
+    public String getRuntimeSmokeEvidencePath() {
+        return runtimeSmokeEvidencePath;
+    }
+
+    public void setRuntimeSmokeEvidencePath(String runtimeSmokeEvidencePath) {
+        this.runtimeSmokeEvidencePath = runtimeSmokeEvidencePath;
     }
 }

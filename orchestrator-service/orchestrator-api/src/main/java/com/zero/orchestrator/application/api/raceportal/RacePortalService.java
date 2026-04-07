@@ -8,9 +8,13 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -18,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class RacePortalService {
@@ -50,7 +55,7 @@ public class RacePortalService {
         Map<String, List<RacePortalSnapshot.TopInvestedSelection>> topInvested = buildTopInvested(pool.body());
 
         String note = "Top invested selections are approximated by inverse estimated dividends from pool reconciliation. "
-                + "Official dividends are only shown when race.portal.dividend-official-url-template is configured.";
+                + "Official dividends are fetched from race.portal.dividend-official-url-template.";
 
         return new RacePortalSnapshot(
                 Instant.now(),
@@ -64,8 +69,34 @@ public class RacePortalService {
                         new RacePortalSnapshot.UpstreamSourceStatus(pool.available(), pool.httpStatus(), pool.error()),
                         new RacePortalSnapshot.UpstreamSourceStatus(dividend.available(), dividend.httpStatus(), dividend.error()),
                         note
+                ),
+                new RacePortalSnapshot.DiagnosticsSnapshot(
+                        properties.getStatusPortalIndexUrl(),
+                        properties.getReadinessSummaryPath(),
+                        fileExists(properties.getReadinessSummaryPath()),
+                        properties.getRuntimeSmokeEvidencePath(),
+                        fileExists(properties.getRuntimeSmokeEvidencePath())
                 )
         );
+    }
+
+    public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber) {
+        Optional<String> raceId = resolveRaceId(meetingId, raceNumber);
+        return raceId.map(this::snapshot);
+    }
+
+    public RacePortalMeetingComparison compareMeeting(String meetingId, int limit) {
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(properties.getConnectTimeout())
+                .build();
+        List<JsonNode> meetingRaces = fetchMeetingRaces(client, meetingId);
+        List<RacePortalMeetingComparison.RaceComparisonRow> rows = meetingRaces.stream()
+                .sorted(Comparator.comparing((JsonNode row) -> integer(row, "raceNumber"), Comparator.nullsLast(Integer::compareTo)).reversed())
+                .limit(Math.max(1, limit))
+                .map(row -> buildComparisonRow(text(row, "raceId"), integer(row, "raceNumber")))
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        return new RacePortalMeetingComparison(Instant.now(), meetingId, Math.max(1, limit), rows);
     }
 
     private UpstreamResponse fetch(HttpClient client, String source, String url) {
@@ -104,6 +135,34 @@ public class RacePortalService {
 
     private String template(String template, String raceId) {
         return template.replace("{raceId}", raceId);
+    }
+
+    private String templateMeeting(String template, String meetingId) {
+        return template.replace("{meetingId}", URLEncoder.encode(meetingId, StandardCharsets.UTF_8));
+    }
+
+    private Optional<String> resolveRaceId(String meetingId, int raceNumber) {
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(properties.getConnectTimeout())
+                .build();
+        List<JsonNode> races = fetchMeetingRaces(client, meetingId);
+        return races.stream()
+                .filter(node -> integer(node, "raceNumber") != null && integer(node, "raceNumber") == raceNumber)
+                .map(node -> text(node, "raceId"))
+                .filter(id -> id != null && !id.isBlank())
+                .findFirst();
+    }
+
+    private List<JsonNode> fetchMeetingRaces(HttpClient client, String meetingId) {
+        UpstreamResponse eventInfoMeeting = fetch(client, "event-info", templateMeeting(properties.getEventInfoMeetingRacesUrlTemplate(), meetingId));
+        if (!eventInfoMeeting.available() || eventInfoMeeting.body() == null || !eventInfoMeeting.body().isArray()) {
+            return List.of();
+        }
+        List<JsonNode> races = new ArrayList<>();
+        for (JsonNode row : eventInfoMeeting.body()) {
+            races.add(row);
+        }
+        return races;
     }
 
     private RacePortalSnapshot.RaceResultSnapshot buildRaceResult(JsonNode eventInfo) {
@@ -267,6 +326,39 @@ public class RacePortalService {
         };
     }
 
+    private RacePortalMeetingComparison.RaceComparisonRow buildComparisonRow(String raceId, Integer raceNumber) {
+        if (raceId == null || raceId.isBlank()) {
+            return null;
+        }
+        RacePortalSnapshot snapshot = snapshot(raceId);
+        return new RacePortalMeetingComparison.RaceComparisonRow(
+                raceId,
+                raceNumber,
+                snapshot.officialDividends(),
+                snapshot.approximateDividends(),
+                buildDeltas(snapshot.officialDividends(), snapshot.approximateDividends())
+        );
+    }
+
+    private Map<String, String> buildDeltas(RacePortalSnapshot.OfficialDividendSnapshot official,
+                                            RacePortalSnapshot.ApproxDividendSnapshot approximate) {
+        Map<String, String> deltas = new LinkedHashMap<>();
+        deltas.put("WIN", diff(official == null ? null : official.win(), approximate == null ? null : approximate.win()));
+        deltas.put("PLA", diff(official == null ? null : official.pla(), approximate == null ? null : approximate.pla()));
+        deltas.put("FCT", diff(official == null ? null : official.fct(), approximate == null ? null : approximate.fct()));
+        deltas.put("PFT", diff(official == null ? null : official.pft(), approximate == null ? null : approximate.pft()));
+        return deltas;
+    }
+
+    private String diff(String official, String approximate) {
+        BigDecimal left = decimal(official);
+        BigDecimal right = decimal(approximate);
+        if (left == null || right == null) {
+            return null;
+        }
+        return left.subtract(right).toPlainString();
+    }
+
     private void recordFetchMetrics(String source, boolean available, Timer.Sample sample) {
         String outcome = available ? "up" : "down";
         meterRegistry.counter("zero.race.portal.source.fetch.total", "source", source, "outcome", outcome).increment();
@@ -274,6 +366,17 @@ public class RacePortalService {
                 .tag("source", source)
                 .tag("outcome", outcome)
                 .register(meterRegistry));
+    }
+
+    private boolean fileExists(String pathValue) {
+        if (pathValue == null || pathValue.isBlank()) {
+            return false;
+        }
+        try {
+            return Files.exists(Path.of(pathValue));
+        } catch (Exception ex) {
+            return false;
+        }
     }
 
     private BigDecimal decimal(String value) {

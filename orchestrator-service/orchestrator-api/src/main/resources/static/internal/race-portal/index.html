@@ -10,9 +10,13 @@
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     input { width: 320px; background: #111827; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px; padding: 10px; }
     button { background: #2563eb; color: white; border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+    select { background: #111827; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px; padding: 8px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
     .card { background: #111827; border: 1px solid #374151; border-radius: 10px; padding: 12px; }
     .muted { color: #9ca3af; font-size: 13px; }
+    .badge { display: inline-block; margin-left: 6px; font-size: 11px; padding: 2px 6px; border-radius: 6px; border: 1px solid #374151; }
+    .badge-official { color: #86efac; border-color: #16a34a; }
+    .badge-approx { color: #fbbf24; border-color: #d97706; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
     th, td { border-bottom: 1px solid #374151; padding: 6px; text-align: left; }
   </style>
@@ -23,8 +27,21 @@
   <p class="muted">Approximate values from pool reconciliation and race read models.</p>
   <div class="row">
     <input id="raceId" placeholder="raceId (uuid)" />
+    <input id="meetingId" placeholder="meetingId (optional for lookup)" />
+    <input id="raceNumber" placeholder="raceNumber (for lookup)" style="width: 180px;" />
     <button onclick="loadRace()">Load</button>
+    <button onclick="lookupRace()">Lookup</button>
+    <button onclick="loadComparison()">Compare Meeting</button>
     <button onclick="copyDeepLink()">Copy Link</button>
+    <label><input type="checkbox" id="autoRefresh" checked /> Auto refresh</label>
+    <label>Every
+      <select id="refreshSeconds">
+        <option value="5">5s</option>
+        <option value="10" selected>10s</option>
+        <option value="15">15s</option>
+        <option value="30">30s</option>
+      </select>
+    </label>
     <span id="status" class="muted"></span>
   </div>
 
@@ -35,6 +52,7 @@
     </div>
     <div class="card">
       <h3>Official Dividends</h3>
+      <span class="badge badge-official">authoritative</span>
       <table>
         <tr><th>Type</th><th>Official</th></tr>
         <tr><td>WIN</td><td id="o_win">-</td></tr>
@@ -46,6 +64,7 @@
     </div>
     <div class="card">
       <h3>Approx Dividends</h3>
+      <span class="badge badge-approx">derived</span>
       <table>
         <tr><th>Type</th><th>Approx</th></tr>
         <tr><td>WIN</td><td id="d_win">-</td></tr>
@@ -63,6 +82,12 @@
       <div id="src_pool" class="muted">pool: -</div>
       <div id="src_dividend" class="muted">dividend: -</div>
     </div>
+    <div class="card">
+      <h3>Diagnostics</h3>
+      <div id="diag_status_portal" class="muted">status portal: -</div>
+      <div id="diag_readiness" class="muted">readiness summary: -</div>
+      <div id="diag_runtime_smoke" class="muted">runtime smoke evidence: -</div>
+    </div>
   </div>
 
   <div class="grid">
@@ -79,8 +104,21 @@
       <div id="top_qtt" class="muted">-</div>
     </div>
   </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Meeting Comparison (recent races)</h3>
+      <table id="cmp_table">
+        <tr><th>Race</th><th>WIN Δ</th><th>PLA Δ</th><th>FCT Δ</th><th>PFT Δ</th></tr>
+      </table>
+      <div class="muted">Delta = official - approximate</div>
+    </div>
+  </div>
 </div>
 <script>
+  let refreshTimer = null;
+  const sourceLastSuccess = {};
+
   function renderTop(id, rows) {
     const node = document.getElementById(id);
     if (!rows || rows.length === 0) {
@@ -90,16 +128,45 @@
     node.innerHTML = rows.map(r => `selection=${r.selectionKey}, estDiv=${r.estimatedDividend}`).join("<br/>");
   }
 
-  function renderSource(id, name, src) {
+  function renderSource(id, key, name, src) {
     const node = document.getElementById(id);
     if (!src) {
       node.textContent = `${name}: unavailable`;
       return;
     }
+    if (src.available) {
+      sourceLastSuccess[key] = new Date().toISOString();
+    }
     const state = src.available ? "UP" : "DOWN";
     const status = src.httpStatus != null ? `http=${src.httpStatus}` : "http=n/a";
+    const lastSuccess = sourceLastSuccess[key] ? ` lastSuccess=${sourceLastSuccess[key]}` : "";
     const error = src.error ? ` error=${src.error}` : "";
-    node.textContent = `${name}: ${state} ${status}${error}`;
+    node.textContent = `${name}: ${state} ${status}${lastSuccess}${error}`;
+  }
+
+  function renderDiagnostics(diagnostics) {
+    const statusNode = document.getElementById("diag_status_portal");
+    const readyNode = document.getElementById("diag_readiness");
+    const smokeNode = document.getElementById("diag_runtime_smoke");
+    statusNode.innerHTML = diagnostics?.statusPortalUrl
+      ? `status portal: <a href="${diagnostics.statusPortalUrl}" target="_blank">${diagnostics.statusPortalUrl}</a>`
+      : "status portal: n/a";
+    readyNode.textContent = `readiness summary: ${diagnostics?.readinessSummaryPath || "n/a"} present=${diagnostics?.readinessSummaryPresent ?? false}`;
+    smokeNode.textContent = `runtime smoke evidence: ${diagnostics?.runtimeSmokeEvidencePath || "n/a"} present=${diagnostics?.runtimeSmokeEvidencePresent ?? false}`;
+  }
+
+  function renderComparison(rows) {
+    const table = document.getElementById("cmp_table");
+    table.innerHTML = "<tr><th>Race</th><th>WIN Δ</th><th>PLA Δ</th><th>FCT Δ</th><th>PFT Δ</th></tr>";
+    if (!rows || rows.length === 0) {
+      table.innerHTML += "<tr><td colspan='5'>No comparison data</td></tr>";
+      return;
+    }
+    rows.forEach(r => {
+      const raceLabel = `${r.raceId || "n/a"} (${r.raceNumber ?? "?"})`;
+      const deltas = r.deltas || {};
+      table.innerHTML += `<tr><td>${raceLabel}</td><td>${deltas.WIN ?? "-"}</td><td>${deltas.PLA ?? "-"}</td><td>${deltas.FCT ?? "-"}</td><td>${deltas.PFT ?? "-"}</td></tr>`;
+    });
   }
 
   async function loadRace() {
@@ -113,6 +180,10 @@
       document.getElementById("status").textContent = `updated ${data.generatedAt}`;
       const current = new URL(window.location.href);
       current.searchParams.set("raceId", raceId);
+      const meetingId = document.getElementById("meetingId").value.trim();
+      if (meetingId) {
+        current.searchParams.set("meetingId", meetingId);
+      }
       window.history.replaceState({}, "", current.toString());
       document.getElementById("raceResult").textContent =
         `result=${data?.raceResult?.result || "n/a"}, phase=${data?.raceResult?.phase || "n/a"}, raceNo=${data?.raceResult?.raceNumber || "n/a"}`;
@@ -124,9 +195,10 @@
       document.getElementById("d_pla").textContent = data?.approximateDividends?.pla || "-";
       document.getElementById("d_fct").textContent = data?.approximateDividends?.fct || "-";
       document.getElementById("d_pft").textContent = data?.approximateDividends?.pft || "-";
-      renderSource("src_event", "event-info", data?.sourceStatus?.eventInfo);
-      renderSource("src_pool", "pool", data?.sourceStatus?.pool);
-      renderSource("src_dividend", "dividend", data?.sourceStatus?.dividend);
+      renderSource("src_event", "event-info", "event-info", data?.sourceStatus?.eventInfo);
+      renderSource("src_pool", "pool", "pool", data?.sourceStatus?.pool);
+      renderSource("src_dividend", "dividend", "dividend", data?.sourceStatus?.dividend);
+      renderDiagnostics(data?.diagnostics);
       renderTop("top_tce", data?.topInvestedSelections?.TCE);
       renderTop("top_tro", data?.topInvestedSelections?.TRO);
       renderTop("top_qtt", data?.topInvestedSelections?.QTT);
@@ -137,20 +209,88 @@
 
   function copyDeepLink() {
     const raceId = document.getElementById("raceId").value.trim();
-    if (!raceId) return;
+    const meetingId = document.getElementById("meetingId").value.trim();
+    if (!raceId && !meetingId) return;
     const current = new URL(window.location.href);
-    current.searchParams.set("raceId", raceId);
+    if (raceId) {
+      current.searchParams.set("raceId", raceId);
+    }
+    if (meetingId) {
+      current.searchParams.set("meetingId", meetingId);
+    }
     navigator.clipboard.writeText(current.toString())
       .then(() => { document.getElementById("status").textContent = "link copied"; })
       .catch(() => { document.getElementById("status").textContent = "failed to copy link"; });
   }
 
+  async function lookupRace() {
+    const meetingId = document.getElementById("meetingId").value.trim();
+    const raceNumber = document.getElementById("raceNumber").value.trim();
+    if (!meetingId || !raceNumber) return;
+    document.getElementById("status").textContent = "lookup...";
+    try {
+      const resp = await fetch(`/internal/race-portal/lookup?meetingId=${encodeURIComponent(meetingId)}&raceNumber=${encodeURIComponent(raceNumber)}`, {cache: "no-store"});
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (data?.raceId) {
+        document.getElementById("raceId").value = data.raceId;
+      }
+      await loadRace();
+    } catch (e) {
+      document.getElementById("status").textContent = `lookup failed: ${e.message}`;
+    }
+  }
+
+  async function loadComparison() {
+    const meetingId = document.getElementById("meetingId").value.trim();
+    if (!meetingId) return;
+    document.getElementById("status").textContent = "loading comparison...";
+    try {
+      const resp = await fetch(`/internal/race-portal/compare?meetingId=${encodeURIComponent(meetingId)}&limit=5`, {cache: "no-store"});
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      renderComparison(data?.rows || []);
+      document.getElementById("status").textContent = `comparison updated ${data.generatedAt}`;
+    } catch (e) {
+      document.getElementById("status").textContent = `comparison failed: ${e.message}`;
+    }
+  }
+
+  function scheduleAutoRefresh() {
+    if (refreshTimer) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+    const enabled = document.getElementById("autoRefresh").checked;
+    if (!enabled) {
+      return;
+    }
+    const seconds = parseInt(document.getElementById("refreshSeconds").value || "10", 10);
+    refreshTimer = setInterval(() => {
+      const raceId = document.getElementById("raceId").value.trim();
+      if (raceId) {
+        loadRace();
+      }
+    }, Math.max(3, seconds) * 1000);
+  }
+
   (function initFromQuery() {
+    document.getElementById("autoRefresh").addEventListener("change", scheduleAutoRefresh);
+    document.getElementById("refreshSeconds").addEventListener("change", scheduleAutoRefresh);
+    scheduleAutoRefresh();
     const raceId = new URL(window.location.href).searchParams.get("raceId");
+    const meetingId = new URL(window.location.href).searchParams.get("meetingId");
     if (!raceId) {
+      if (meetingId) {
+        document.getElementById("meetingId").value = meetingId;
+        loadComparison();
+      }
       return;
     }
     document.getElementById("raceId").value = raceId;
+    if (meetingId) {
+      document.getElementById("meetingId").value = meetingId;
+    }
     loadRace();
   })();
 </script>

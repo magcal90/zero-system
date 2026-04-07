@@ -48,3 +48,15 @@ sum(
 ) + sum(
   rate(wallet_refund_duplicate_count_total[5m])
 )
+
+# 9) Race portal source degradation ratio by source
+sum by (source) (
+  rate(zero_race_portal_source_fetch_total{outcome="down"}[5m])
+)
+/
+clamp_min(
+  sum by (source) (
+    rate(zero_race_portal_source_fetch_total{outcome=~"up|down"}[5m])
+  ),
+  1
+)

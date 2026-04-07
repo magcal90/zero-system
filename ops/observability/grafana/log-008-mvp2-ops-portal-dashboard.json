@@ -427,6 +427,47 @@
       ],
       "title": "Runbook / Query Pack Links",
       "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (source) (rate(zero_race_portal_source_fetch_total{outcome=\"down\"}[5m])) / clamp_min(sum by (source) (rate(zero_race_portal_source_fetch_total{outcome=~\"up|down\"}[5m])), 1)",
+          "legendFormat": "{{source}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Race Portal Source Degradation (5m)",
+      "type": "timeseries"
     }
   ],
   "refresh": "30s",
@@ -448,6 +489,6 @@
   "timezone": "",
   "title": "LOG-008 MVP2 Ops Portal",
   "uid": "log008-mvp2-ops-portal",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }

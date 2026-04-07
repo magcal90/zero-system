@@ -27,13 +27,14 @@ The LOG-006 pack is aligned to:
 - Kafka processing metrics from `zero-kafka-starter`
 - workflow/wallet business metrics already emitted by services
 - structured JSON log fields from `zero-observability-starter`
-- baseline alert rules for kafka processing, orchestrator workflow failures, and wallet failures
+- baseline alert rules for kafka processing, orchestrator workflow failures, wallet failures, and race portal source degradation
 
 ## Ops Portal (OBS-PORTAL-001)
 
 `LOG-008 MVP2 Ops Portal` provides a single dashboard landing page for:
 - core target up signal
 - kafka/orchestrator/wallet operational indicators
+- race portal source degradation trend
 - links panel to runbooks and query packs
 
 The links panel is intentionally static to keep this slice low-risk and documentation-first.

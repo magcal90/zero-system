@@ -13,7 +13,8 @@ public record RacePortalSnapshot(
         OfficialDividendSnapshot officialDividends,
         ApproxDividendSnapshot approximateDividends,
         Map<String, List<TopInvestedSelection>> topInvestedSelections,
-        SourceStatus sourceStatus
+        SourceStatus sourceStatus,
+        DiagnosticsSnapshot diagnostics
 ) {
     public record RaceResultSnapshot(
             String raceId,
@@ -60,6 +61,15 @@ public record RacePortalSnapshot(
             boolean available,
             Integer httpStatus,
             String error
+    ) {
+    }
+
+    public record DiagnosticsSnapshot(
+            String statusPortalUrl,
+            String readinessSummaryPath,
+            boolean readinessSummaryPresent,
+            String runtimeSmokeEvidencePath,
+            boolean runtimeSmokeEvidencePresent
     ) {
     }
 }

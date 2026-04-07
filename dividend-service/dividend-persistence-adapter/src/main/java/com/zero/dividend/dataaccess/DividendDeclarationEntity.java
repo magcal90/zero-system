@@ -75,4 +75,36 @@ class DividendDeclarationEntity {
     boolean isCarryForward() {
         return carryForward;
     }
+
+    Long getId() {
+        return id;
+    }
+
+    String getPoolId() {
+        return poolId;
+    }
+
+    String getRaceId() {
+        return raceId;
+    }
+
+    Instant getDeclaredAt() {
+        return declaredAt;
+    }
+
+    Map<Integer, BigDecimal> getDividends() {
+        return dividends;
+    }
+
+    String getRuleVersion() {
+        return ruleVersion;
+    }
+
+    String getRoundingMode() {
+        return roundingMode;
+    }
+
+    String getCurrency() {
+        return currency;
+    }
 }

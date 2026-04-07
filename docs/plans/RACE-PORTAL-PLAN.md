@@ -11,10 +11,17 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-002 | completed | Added source-status transparency in API/UI so event-info/pool/dividend source health and errors are visible directly in the portal page. |
 | RACE-PORTAL-003 | completed | Added optional official-dividend source integration (`race.portal.dividend-official-url-template`) with resilient fallback (`not-configured`) to avoid hard runtime coupling. |
 | RACE-PORTAL-004 | completed | Updated contract and focused tests to lock payload shape for official/approx dividend dual-view and source-status behavior. |
-| RACE-PORTAL-005 | pending | Bind to authoritative dividend-service read endpoint when one is available in-repo and lock schema contract. |
+| RACE-PORTAL-005 | completed | Added authoritative dividend read endpoint `GET /api/v1/dividends/races/{raceId}` and wired race portal official dividend source default to dividend-service. |
 | RACE-PORTAL-006 | completed | Added race deep-link UX support in portal UI (`?raceId=` auto-load, URL state update, copy-link action). |
-| RACE-PORTAL-007 | pending | Add race-portal runtime smoke in strict readiness path (docker-backed) with artifact capture. |
+| RACE-PORTAL-007 | completed | Added docker/runtime smoke script (`check_race_portal_runtime_smoke.sh`) and strict readiness-gate phase with artifact capture (`/tmp/race-portal-runtime-smoke.json`). |
 | RACE-PORTAL-008 | completed | Added low-cardinality race portal source metrics (`zero.race.portal.source.fetch.total`, `zero.race.portal.source.fetch.latency`) tagged by `source` and `outcome` only. |
+| RACE-PORTAL-009 | completed | Added orchestrator internal OpenAPI parity guard script and wired it into Module Verification orchestrator job. |
+| RACE-PORTAL-010 | completed | Added operator UX improvements: auto-refresh controls, source last-success timestamps, and explicit official/approx badges. |
+| RACE-PORTAL-011 | completed | Added meeting lookup endpoint (`/internal/race-portal/lookup`) to resolve and return race snapshots from `meetingId + raceNumber`. |
+| RACE-PORTAL-012 | completed | Added meeting comparison endpoint (`/internal/race-portal/compare`) and UI table for recent race official-vs-approx dividend deltas. |
+| RACE-PORTAL-013 | completed | Added diagnostics links/paths in race portal payload and UI panel for status portal/readiness/runtime evidence visibility. |
+| RACE-PORTAL-014 | completed | Added observability rule/query/dashboard coverage for race portal source degradation signal. |
+| RACE-PORTAL-015 | completed | Added contract test guard for dividend API payload evolution and backward-compatible required-field expectations. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -37,13 +44,57 @@ Read-only internal portal for race result and approximate payout/investment visi
 - Contract doc updated to include `officialDividends` and `sourceStatus.dividend`.
 - Controller smoke test now asserts official dividends and `not-configured` fallback path.
 
+## RACE-PORTAL-005 Notes
+- Added `dividend-service` read endpoint: `GET /api/v1/dividends/races/{raceId}`.
+- Added dedicated service spec file: `docs/specs/openapi/dividend-service.openapi.yaml`.
+- Race portal official source default now points to dividend-service endpoint.
+
+## RACE-PORTAL-007 Notes
+- Added runtime smoke script: `scripts/check_race_portal_runtime_smoke.sh`.
+- Wired into strict readiness gate as phase: `Race Portal Runtime Smoke`.
+- Captured artifact: `/tmp/race-portal-runtime-smoke.json`.
+
+## RACE-PORTAL-009 Notes
+- Added guard script: `scripts/check_orchestrator_internal_openapi_parity.sh`.
+- Wired into module verification orchestrator job before portal smokes.
+
+## RACE-PORTAL-010 Notes
+- Added operator-centric UI controls: auto-refresh, interval selector, and per-source `lastSuccess`.
+- Added explicit UI badges for `official` vs `derived` dividend cards.
+
+## RACE-PORTAL-011 Notes
+- Added internal endpoint:
+  - `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
+- Returns `404` when no race matches meeting+number.
+
+## RACE-PORTAL-012 Notes
+- Added internal endpoint:
+  - `GET /internal/race-portal/compare?meetingId=...&limit=...`
+- Compares official vs approximate dividends across recent races for meeting.
+
+## RACE-PORTAL-013 Notes
+- Added diagnostics block to race portal payload with:
+  - status portal URL
+  - readiness summary file path + presence flag
+  - race portal runtime-smoke artifact path + presence flag
+
+## RACE-PORTAL-014 Notes
+- Added PromQL query and alert for race portal source degradation.
+- Added Grafana panel: `Race Portal Source Degradation (5m)`.
+
+## RACE-PORTAL-015 Notes
+- Added contract test coverage for dividend API shape and required fields:
+  - endpoint presence
+  - response required keys
+  - declaration required/optional key constraints
+
 ## Deferred Notes
-- `RACE-PORTAL-005` remains deferred because no authoritative dividend REST read endpoint is currently defined in `dividend-service` codebase; current wiring is intentionally optional.
-- `RACE-PORTAL-007` is intentionally deferred to avoid coupling lightweight module-verification with heavy runtime-compose proof.
+- Follow-up candidate: add pagination and cache controls for meeting comparison endpoint under larger-cardinality meetings.
 
 ## Verification Commands
 
 ```bash
 mvn -q -pl orchestrator-service/orchestrator-api -am -DskipTests compile
 ./scripts/check_race_portal_smoke.sh
+./scripts/check_orchestrator_internal_openapi_parity.sh
 ```

@@ -6,6 +6,24 @@ info:
 servers:
 - url: /
 paths:
+  /api/v1/dividends/races/{raceId}:
+    get:
+      tags:
+      - Dividend
+      operationId: getRaceDividends
+      parameters:
+      - in: path
+        name: raceId
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Declared dividends for race
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceDividendResponse'
   /api/v1/event-info/races:
     get:
       tags:
@@ -414,6 +432,93 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WorkflowResponse'
+  /internal/status-portal:
+    get:
+      tags:
+      - Orchestrator-Internal
+      operationId: getStatusPortalSnapshot
+      summary: Internal status portal aggregate snapshot
+      x-internal: true
+      responses:
+        '200':
+          description: Status portal snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusPortalSnapshot'
+  /internal/race-portal/{raceId}:
+    get:
+      tags:
+      - Orchestrator-Internal
+      operationId: getRacePortalSnapshot
+      summary: Internal race portal aggregate snapshot
+      x-internal: true
+      parameters:
+      - in: path
+        name: raceId
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Race portal snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacePortalSnapshot'
+  /internal/race-portal/lookup:
+    get:
+      tags:
+      - Orchestrator-Internal
+      operationId: lookupRacePortalSnapshot
+      summary: Resolve race snapshot by meeting and race number
+      x-internal: true
+      parameters:
+      - in: query
+        name: meetingId
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: raceNumber
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Resolved race portal snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacePortalSnapshot'
+        '404':
+          description: Race not found for meeting/raceNumber
+  /internal/race-portal/compare:
+    get:
+      tags:
+      - Orchestrator-Internal
+      operationId: compareMeetingRacePortalSnapshots
+      summary: Compare official vs approximate dividends across recent meeting races
+      x-internal: true
+      parameters:
+      - in: query
+        name: meetingId
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          default: 5
+      responses:
+        '200':
+          description: Meeting comparison rows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacePortalMeetingComparison'
   /api/v1/pools:
     post:
       tags:
@@ -966,6 +1071,48 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    RaceDividendResponse:
+      type: object
+      required:
+      - raceId
+      - dividendsByType
+      - declarations
+      properties:
+        raceId:
+          type: string
+        dividendsByType:
+          type: object
+          additionalProperties:
+            type: string
+        declarations:
+          type: array
+          items:
+            $ref: '#/components/schemas/DividendDeclarationResponse'
+    DividendDeclarationResponse:
+      type: object
+      required:
+      - poolId
+      - raceId
+      properties:
+        poolId:
+          type: string
+        raceId:
+          type: string
+        poolType:
+          type: string
+        declaredAt:
+          type: string
+          format: date-time
+        dividends:
+          type: object
+          additionalProperties:
+            type: number
+        ruleVersion:
+          type: string
+        roundingMode:
+          type: string
+        currency:
+          type: string
     RaceViewResponse:
       type: object
       additionalProperties: false
@@ -1092,6 +1239,15 @@ components:
       type: object
       additionalProperties: true
     WorkflowResponse:
+      type: object
+      additionalProperties: true
+    StatusPortalSnapshot:
+      type: object
+      additionalProperties: true
+    RacePortalSnapshot:
+      type: object
+      additionalProperties: true
+    RacePortalMeetingComparison:
       type: object
       additionalProperties: true
     CreatePoolRequest:
