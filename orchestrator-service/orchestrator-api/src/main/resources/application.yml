@@ -55,9 +55,9 @@ status:
     incident-history-glob: ${STATUS_PORTAL_INCIDENT_HISTORY_GLOB:mvp2-readiness-summary*.json}
     incident-history-limit: ${STATUS_PORTAL_INCIDENT_HISTORY_LIMIT:20}
     auth:
-      enabled: ${STATUS_PORTAL_AUTH_ENABLED:true}
-      username: ${STATUS_PORTAL_AUTH_USERNAME:ops}
-      password: ${STATUS_PORTAL_AUTH_PASSWORD:ops-local-change}
+      enabled: ${STATUS_PORTAL_AUTH_ENABLED:false}
+      username: ${STATUS_PORTAL_AUTH_USERNAME:}
+      password: ${STATUS_PORTAL_AUTH_PASSWORD:}
     targets:
       orchestrator: ${STATUS_PORTAL_ORCHESTRATOR_HEALTH_URL:http://localhost:8080/actuator/health}
       wagering: ${STATUS_PORTAL_WAGERING_HEALTH_URL:http://wagering-service:8080/actuator/health}

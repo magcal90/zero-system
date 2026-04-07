@@ -135,6 +135,12 @@ services:
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - ZERO_KAFKA_BOOTSTRAP_SERVERS_0=kafka:9092
       - MANAGEMENT_DATADOG_METRICS_EXPORT_ENABLED=false
+      - STATUS_PORTAL_AUTH_ENABLED=${STATUS_PORTAL_AUTH_ENABLED:-false}
+      - STATUS_PORTAL_AUTH_USERNAME=${STATUS_PORTAL_AUTH_USERNAME:-}
+      - STATUS_PORTAL_AUTH_PASSWORD=${STATUS_PORTAL_AUTH_PASSWORD:-}
+      - STATUS_PORTAL_GATE_SUMMARY_PATH=${STATUS_PORTAL_GATE_SUMMARY_PATH:-/tmp/mvp2-readiness-summary.json}
+      - STATUS_PORTAL_ALERTMANAGER_ENABLED=${STATUS_PORTAL_ALERTMANAGER_ENABLED:-false}
+      - STATUS_PORTAL_ALERTMANAGER_API_URL=${STATUS_PORTAL_ALERTMANAGER_API_URL:-http://localhost:9093/api/v2/alerts}
       - SPRING_AUTOCONFIGURE_EXCLUDE=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration,org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration,org.springframework.boot.autoconfigure.ldap.LdapAutoConfiguration,org.springframework.boot.autoconfigure.data.ldap.LdapRepositoriesAutoConfiguration
       - SPRING_PROFILES_ACTIVE=container
     depends_on:

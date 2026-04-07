@@ -11,6 +11,10 @@ Incremental rollout for a Zero System operations portal without destabilizing MV
 | OBS-PORTAL-002 | completed | Added read-only `/internal/status-portal` endpoint in orchestrator-api aggregating configured actuator health URLs + readiness gate summary file. |
 | OBS-PORTAL-003 | completed | Added static frontend page (`/internal/status-portal/index.html`) + lightweight Basic auth gate for `/internal/status-portal*` + runbook/query-pack links. |
 | OBS-PORTAL-004 | completed | Added alert badge data (Alertmanager API, optional) + incident history from readiness summary files to portal payload and UI. |
+| OBS-PORTAL-005 | completed | Added endpoint contract doc and deterministic auth/service behavior tests for missing gate file and alertmanager-unavailable paths. |
+| OBS-PORTAL-006 | completed | Added compose/runtime env wiring and runbook guidance for status portal auth/gate/alertmanager settings. |
+| OBS-PORTAL-007 | completed | Added CI smoke script and module-verification wiring for focused status-portal endpoint/auth/aggregation checks. |
+| OBS-PORTAL-008 | completed | Hardened auth defaults to env/secret-only, added startup guard for invalid auth config, and explicit warning when auth is disabled. |
 
 ## OBS-PORTAL-001 Notes
 - Added Grafana dashboard file: `ops/observability/grafana/log-008-mvp2-ops-portal-dashboard.json`.
@@ -23,7 +27,7 @@ Incremental rollout for a Zero System operations portal without destabilizing MV
 ```bash
 python3 scripts/validate_observability_pack.py
 ./scripts/check_observability_query_pack_consistency.sh
-mvn -q -pl orchestrator-service/orchestrator-api -am test -DskipITs
+./scripts/check_status_portal_smoke.sh
 ```
 
 ## Deferred to OBS-PORTAL-002+
@@ -63,3 +67,36 @@ mvn -q -pl orchestrator-service/orchestrator-api -am test -DskipITs
   - alert badge text
   - incident history list
 - Kept behavior read-only and resilient when Alertmanager/history files are unavailable.
+
+## OBS-PORTAL-005 Notes
+- Added contract doc: `docs/devops/STATUS-PORTAL-CONTRACT.md`.
+- Added deterministic tests:
+  - `StatusPortalBasicAuthFilterTest`
+  - `StatusPortalServiceTest`
+  - `StatusPortalControllerTest` (rewired to non-Mockito stub service)
+- Covered scenarios:
+  - auth enabled/disabled path behavior
+  - missing readiness gate file
+  - alertmanager unavailable while enabled
+
+## OBS-PORTAL-006 Notes
+- Added orchestrator runtime wiring in `docker-compose.yml` for:
+  - auth toggle/credentials
+  - gate summary file path
+  - alertmanager toggle/api url
+- Kept values env-overridable and safe by default for local MVP.
+
+## OBS-PORTAL-007 Notes
+- Added script: `scripts/check_status_portal_smoke.sh`.
+- Wired script into `.github/workflows/module-verification.yml` under `verify-orchestrator`.
+- Smoke scope:
+  - compile/test-compile orchestrator-api
+  - run focused portal tests only
+
+## OBS-PORTAL-008 Notes
+- Auth defaults changed to secure posture:
+  - `status.portal.auth.enabled=false` by default
+  - no default static username/password
+- Added startup guard (`StatusPortalAuthConfigurationGuard`):
+  - warns when auth is disabled
+  - fails fast if auth enabled but username/password missing
