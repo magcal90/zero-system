@@ -43,3 +43,27 @@ orchestrator:
     fixed-delay-ms: ${ORCHESTRATOR_TIMEOUT_RECONCILIATION_FIXED_DELAY_MS:60000}
     stale-after-ms: ${ORCHESTRATOR_TIMEOUT_RECONCILIATION_STALE_AFTER_MS:300000}
     max-workflows: ${ORCHESTRATOR_TIMEOUT_RECONCILIATION_MAX_WORKFLOWS:100}
+
+status:
+  portal:
+    gate-summary-path: ${STATUS_PORTAL_GATE_SUMMARY_PATH:/tmp/mvp2-readiness-summary.json}
+    connect-timeout: ${STATUS_PORTAL_CONNECT_TIMEOUT:2s}
+    read-timeout: ${STATUS_PORTAL_READ_TIMEOUT:3s}
+    alert-manager-enabled: ${STATUS_PORTAL_ALERTMANAGER_ENABLED:false}
+    alert-manager-api-url: ${STATUS_PORTAL_ALERTMANAGER_API_URL:http://localhost:9093/api/v2/alerts}
+    incident-history-dir: ${STATUS_PORTAL_INCIDENT_HISTORY_DIR:/tmp}
+    incident-history-glob: ${STATUS_PORTAL_INCIDENT_HISTORY_GLOB:mvp2-readiness-summary*.json}
+    incident-history-limit: ${STATUS_PORTAL_INCIDENT_HISTORY_LIMIT:20}
+    auth:
+      enabled: ${STATUS_PORTAL_AUTH_ENABLED:true}
+      username: ${STATUS_PORTAL_AUTH_USERNAME:ops}
+      password: ${STATUS_PORTAL_AUTH_PASSWORD:ops-local-change}
+    targets:
+      orchestrator: ${STATUS_PORTAL_ORCHESTRATOR_HEALTH_URL:http://localhost:8080/actuator/health}
+      wagering: ${STATUS_PORTAL_WAGERING_HEALTH_URL:http://wagering-service:8080/actuator/health}
+      wallet: ${STATUS_PORTAL_WALLET_HEALTH_URL:http://wallet-service:8080/actuator/health}
+      pool: ${STATUS_PORTAL_POOL_HEALTH_URL:http://pool-service:8080/actuator/health}
+      event: ${STATUS_PORTAL_EVENT_HEALTH_URL:http://event-service:8080/actuator/health}
+      event-info: ${STATUS_PORTAL_EVENT_INFO_HEALTH_URL:http://event-info-service:8080/actuator/health}
+      settlement: ${STATUS_PORTAL_SETTLEMENT_HEALTH_URL:http://settlement-service:8080/actuator/health}
+      notification: ${STATUS_PORTAL_NOTIFICATION_HEALTH_URL:http://notification-service:8080/actuator/health}

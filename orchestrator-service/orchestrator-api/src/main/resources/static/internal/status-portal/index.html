@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zero Status Portal</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --line: #374151;
+    }
+    body { margin: 0; font-family: "IBM Plex Sans", "Segoe UI", sans-serif; background: linear-gradient(135deg, #0b1220 0%, #111827 100%); color: var(--text); }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+    .title { font-size: 28px; font-weight: 700; margin: 0; }
+    .stamp { color: var(--muted); font-size: 14px; }
+    .overall { margin: 16px 0 20px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(17,24,39,.85); }
+    .badge { display: inline-block; border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+    .up { background: rgba(22,163,74,.2); color: #86efac; }
+    .degraded { background: rgba(217,119,6,.2); color: #fcd34d; }
+    .down { background: rgba(220,38,38,.2); color: #fca5a5; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .card { border: 1px solid var(--line); border-radius: 10px; background: rgba(17,24,39,.85); padding: 12px; }
+    .svc { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+    .meta { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .links { margin-top: 20px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: rgba(17,24,39,.85); }
+    .links a { color: #93c5fd; text-decoration: none; }
+    .links a:hover { text-decoration: underline; }
+    .error { color: #fca5a5; font-size: 13px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1 class="title">Zero Status Portal</h1>
+    <div class="stamp" id="stamp">loading...</div>
+  </div>
+  <div class="overall">
+    Overall: <span id="overall-badge" class="badge degraded">LOADING</span>
+    <span id="gate-status" style="margin-left:10px;color:var(--muted)"></span>
+    <span id="alert-status" style="margin-left:10px;color:var(--muted)"></span>
+    <div class="error" id="fetch-error"></div>
+  </div>
+  <div class="grid" id="services"></div>
+  <div class="links" style="margin-top:12px;">
+    <strong>Incident History</strong>
+    <div id="incidents" class="meta">No incidents loaded.</div>
+  </div>
+  <div class="links">
+    <strong>Runbooks and Packs</strong>
+    <ul>
+      <li><a href="https://github.com/magcal90/zero-system/blob/main/docs/devops/CI-CHECKS-RUNBOOK.md" target="_blank" rel="noopener">CI Checks Runbook</a></li>
+      <li><a href="https://github.com/magcal90/zero-system/blob/main/docs/design/qa/event-observability-and-monitoring.md" target="_blank" rel="noopener">Event Observability QA</a></li>
+      <li><a href="https://github.com/magcal90/zero-system/blob/main/ops/observability/promql/log-006-mvp2-observability.promql" target="_blank" rel="noopener">PromQL Pack</a></li>
+      <li><a href="https://github.com/magcal90/zero-system/blob/main/ops/observability/logql/log-006-mvp2-observability.logql" target="_blank" rel="noopener">LogQL Pack</a></li>
+      <li><a href="https://github.com/magcal90/zero-system/blob/main/ops/observability/alerts/log-007-mvp2-alert-rules.yaml" target="_blank" rel="noopener">Alert Rules</a></li>
+    </ul>
+  </div>
+</div>
+<script>
+  function badgeClass(status) {
+    if (status === 'UP' || status === 'PASS') return 'badge up';
+    if (status === 'DEGRADED' || status === 'WARN') return 'badge degraded';
+    return 'badge down';
+  }
+
+  function render(snapshot) {
+    document.getElementById('stamp').textContent = `updated ${snapshot.generatedAt}`;
+
+    const overall = snapshot.overallStatus || 'UNKNOWN';
+    const overallBadge = document.getElementById('overall-badge');
+    overallBadge.className = badgeClass(overall);
+    overallBadge.textContent = overall;
+
+    const gate = snapshot.readinessGate || {};
+    const gateText = gate.available
+      ? `gate=${gate.status || 'UNKNOWN'} mode=${gate.mode || 'n/a'}`
+      : `gate unavailable (${gate.error || 'unknown'})`;
+    document.getElementById('gate-status').textContent = gateText;
+
+    const alerts = snapshot.alerts || {};
+    const alertText = alerts.enabled
+      ? (alerts.available
+        ? `alerts firing=${alerts.firingCount ?? 0}/${alerts.totalCount ?? 0}`
+        : `alerts unavailable (${alerts.error || 'unknown'})`)
+      : 'alerts disabled';
+    document.getElementById('alert-status').textContent = alertText;
+
+    const container = document.getElementById('services');
+    container.innerHTML = '';
+    (snapshot.services || []).forEach(svc => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <h3 class="svc">${svc.service}</h3>
+        <div><span class="${badgeClass(svc.availability)}">${svc.availability || 'UNKNOWN'}</span></div>
+        <p class="meta">health=${svc.healthStatus || 'UNKNOWN'} http=${svc.httpStatus || 'n/a'}</p>
+        <p class="meta">latency=${svc.durationMs ?? 'n/a'}ms</p>
+        <p class="meta">${svc.url || ''}</p>
+        ${svc.error ? `<p class="error">${svc.error}</p>` : ''}
+      `;
+      container.appendChild(card);
+    });
+
+    const incidentsNode = document.getElementById('incidents');
+    const incidents = snapshot.incidents || [];
+    if (incidents.length === 0) {
+      incidentsNode.textContent = 'No incident history files found.';
+    } else {
+      incidentsNode.innerHTML = incidents.slice(0, 10).map(item =>
+        `${item.generatedAt || 'n/a'} | ${item.status || 'UNKNOWN'} | mode=${item.mode || 'n/a'} | failed=${item.failedCount ?? 'n/a'} | phase=${item.failedPhase || 'n/a'} | file=${item.file}`
+      ).join('<br/>');
+    }
+  }
+
+  async function poll() {
+    const errorNode = document.getElementById('fetch-error');
+    try {
+      const response = await fetch('/internal/status-portal', {cache: 'no-store'});
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      errorNode.textContent = '';
+      render(data);
+    } catch (err) {
+      errorNode.textContent = `status fetch failed: ${err.message}`;
+    }
+  }
+
+  poll();
+  setInterval(poll, 15000);
+</script>
+</body>
+</html>
