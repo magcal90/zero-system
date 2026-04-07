@@ -246,6 +246,8 @@ jobs:
           java-version: '21'
           cache: maven
       - run: mvn -q -B -ntp -pl orchestrator-service -am verify -DskipITs
+      - name: Internal OpenAPI parity guard (orchestrator)
+        run: ./scripts/check_orchestrator_internal_openapi_parity.sh
       - name: Status portal endpoint smoke
         run: ./scripts/check_status_portal_smoke.sh
       - name: Race portal endpoint smoke

@@ -319,9 +319,15 @@ phase_openapi_consumer_smoke_pack() {
   fi
 }
 
+phase_race_portal_runtime_smoke() {
+  ./scripts/check_race_portal_runtime_smoke.sh
+}
+
 trap on_readiness_error ERR
 
 PHASE_ARTIFACTS="/tmp/int001-wallet.json;/tmp/int001-settlement.json;/tmp/int001-latency.json;/tmp/runtime-slo-summary.json" run_phase "Core Runtime Verification" ./scripts/verify_runtime_mvp.sh
+
+PHASE_ARTIFACTS="/tmp/race-portal-runtime-smoke.json" run_phase "Race Portal Runtime Smoke" phase_race_portal_runtime_smoke
 
 PHASE_ARTIFACTS="/tmp/id-compat-window-report.json" run_phase "Identity Compatibility Window Check" phase_identity_compat_window
 

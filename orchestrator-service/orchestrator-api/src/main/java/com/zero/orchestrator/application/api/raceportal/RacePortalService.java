@@ -50,7 +50,7 @@ public class RacePortalService {
         Map<String, List<RacePortalSnapshot.TopInvestedSelection>> topInvested = buildTopInvested(pool.body());
 
         String note = "Top invested selections are approximated by inverse estimated dividends from pool reconciliation. "
-                + "Official dividends are only shown when race.portal.dividend-official-url-template is configured.";
+                + "Official dividends are fetched from race.portal.dividend-official-url-template.";
 
         return new RacePortalSnapshot(
                 Instant.now(),

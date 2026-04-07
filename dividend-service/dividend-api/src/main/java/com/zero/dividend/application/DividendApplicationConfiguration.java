@@ -3,6 +3,8 @@ package com.zero.dividend.application;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.dividend.domain.application.service.DividendCalculationService;
 import com.zero.dividend.domain.application.service.DividendEventGateway;
+import com.zero.dividend.domain.application.service.DividendQueryService;
+import com.zero.dividend.domain.application.service.DividendReadPort;
 import com.zero.dividend.domain.application.service.DividendRepository;
 import com.zero.dividend.domain.core.DividendCalculator;
 import com.zero.dividend.domain.core.DividendCalculator.MinimumDividendPolicy;
@@ -29,6 +31,11 @@ public class DividendApplicationConfiguration {
                 ? new MinimumDividendPolicy(minimumAmount, parsePoolTypes(minimumPoolTypes))
                 : MinimumDividendPolicy.disabled();
         return new DividendCalculationService(repository, eventGateway, new DividendCalculator(policy), Clock.systemUTC());
+    }
+
+    @Bean
+    DividendQueryService dividendQueryService(DividendReadPort readPort) {
+        return new DividendQueryService(readPort);
     }
 
     private Set<BetPoolType> parsePoolTypes(String rawPoolTypes) {

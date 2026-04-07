@@ -7,6 +7,7 @@
 ## APIs
 - Canonical API catalog: [OpenAPI specs](../../specs/openapi/README.md)
 - [DIVIDEND-SERVICE.md](../DIVIDEND-SERVICE.md)
+- Read endpoint: `GET /api/v1/dividends/races/{raceId}`
 
 ## Events Produced
 - See [event-catalog.yaml](../../contracts/events/event-catalog.yaml).

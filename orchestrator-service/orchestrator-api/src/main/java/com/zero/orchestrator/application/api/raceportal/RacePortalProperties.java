@@ -11,7 +11,7 @@ public class RacePortalProperties {
 
     private String eventInfoRaceUrlTemplate = "http://event-info-service:8080/api/v1/event-info/races/{raceId}";
     private String poolReconciliationUrlTemplate = "http://pool-service:8080/api/v1/pools/reconciliation/races/{raceId}";
-    private String dividendOfficialUrlTemplate = "";
+    private String dividendOfficialUrlTemplate = "http://dividend-service:8080/api/v1/dividends/races/{raceId}";
     private Duration connectTimeout = Duration.ofSeconds(2);
     private Duration readTimeout = Duration.ofSeconds(3);
 

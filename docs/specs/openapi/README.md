@@ -10,6 +10,7 @@ This folder stores OpenAPI contracts for HTTP APIs exposed by Zero System servic
 - `pool-service.openapi.yaml`
 - `event-service.openapi.yaml`
 - `event-info-service.openapi.yaml`
+- `dividend-service.openapi.yaml`
 - `notification-service.openapi.yaml`
 - `orchestrator-service.openapi.yaml`
 - `settlement-service.openapi.yaml`

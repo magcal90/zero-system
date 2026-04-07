@@ -16,7 +16,7 @@ Provide a single portal payload for:
 ## Data Ownership
 
 - Race/result context: `event-info-service`
-- Official dividends (optional): configurable dividend source URL (`race.portal.dividend-official-url-template`)
+- Official dividends: `dividend-service` read endpoint (`GET /api/v1/dividends/races/{raceId}`), configurable via `race.portal.dividend-official-url-template`
 - Approximate pool figures and inferred top-invested selections: `pool-service` reconciliation view
 - Dividend-service remains source of settlement outcomes; this endpoint is an operational aggregate view.
 
@@ -58,8 +58,8 @@ Top invested selections are **approximated** using inverse estimated dividends f
   "sourceStatus": {
     "eventInfo": { "available": true, "httpStatus": 200, "error": null },
     "pool": { "available": true, "httpStatus": 200, "error": null },
-    "dividend": { "available": false, "httpStatus": null, "error": "not-configured" },
-    "note": "Top invested selections are approximated by inverse estimated dividends from pool reconciliation. Official dividends are only shown when race.portal.dividend-official-url-template is configured."
+    "dividend": { "available": true, "httpStatus": 200, "error": null },
+    "note": "Top invested selections are approximated by inverse estimated dividends from pool reconciliation. Official dividends are fetched from configured dividend source URL."
   }
 }
 ```
