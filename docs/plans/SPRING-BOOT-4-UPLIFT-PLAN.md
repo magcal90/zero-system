@@ -691,11 +691,7 @@ Verification:
 2. Passed in local baseline compile run.
 
 ### SB4-FEAT-04: API Versioning Pilot
-Status: deferred (intentional).
-
-Decision:
-1. Keep existing `/api/v1/**` contract stable in this wave.
-2. Execute API versioning pilot in a focused slice with explicit version strategy and compatibility tests.
+Status: superseded by completion in "Feature Adoption Continuation: SB4-FEAT-04 .. SB4-FEAT-07".
 
 ### SB4-FEAT-05: Declarative HTTP Interface Pilot
 Status: completed (notification webhook path only).
@@ -717,18 +713,10 @@ Verification:
 2. Passed in local baseline compile run.
 
 ### SB4-FEAT-06: Spring Framework 7 Resilience Annotations Pilot
-Status: deferred (intentional).
-
-Decision:
-1. Existing Resilience4j + Spring Cloud circuit breaker path remains authoritative.
-2. Annotation-based resilience pilot is deferred until side-by-side behavior criteria are formalized.
+Status: superseded by completion in "Feature Adoption Continuation: SB4-FEAT-04 .. SB4-FEAT-07".
 
 ### SB4-FEAT-07: `@ConfigurationPropertiesSource` Adoption
-Status: deferred (intentional).
-
-Decision:
-1. Defer broad adoption until package/API stability is validated across platform starters.
-2. Keep current `@ConfigurationProperties` model active in this wave.
+Status: superseded by completion in "Feature Adoption Continuation: SB4-FEAT-04 .. SB4-FEAT-07".
 
 ### SB4-FEAT-08: Governance Closeout
 Status: completed.
@@ -785,3 +773,18 @@ Changes:
 1. Compile: passed.
 2. Test-compile: passed.
 3. Docs lint: passed.
+
+## Post-Feature Sync Notes (2026-04-07)
+Status: completed.
+
+Changes:
+1. Testcontainers dependency alignment fix:
+   - `pool-service/pool-persistence-adapter/pom.xml`
+   - replaced `org.testcontainers:testcontainers-junit-jupiter` with BOM-managed `org.testcontainers:junit-jupiter`
+   - removes mixed Testcontainers major-line risk in pool persistence tests.
+2. Root dependency management update:
+   - `pom.xml` imports `tools.jackson:jackson-bom:3.1.1` for centralized Jackson version ownership.
+
+Verification:
+1. `mvn -pl pool-service/pool-persistence-adapter -am -DskipTests dependency:tree -Dincludes=org.testcontainers -DoutputType=text`
+2. `python3 scripts/lint_docs.py`

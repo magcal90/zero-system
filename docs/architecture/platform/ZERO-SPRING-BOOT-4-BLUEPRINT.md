@@ -337,7 +337,7 @@ Suggested `platform/zero-platform-bom/pom.xml`:
         <postgresql.version>42.7.7</postgresql.version>
         <archunit.version>1.4.1</archunit.version>
         <testcontainers.version>1.21.3</testcontainers.version>
-        <springdoc.version>2.8.13</springdoc.version>
+        <springdoc.version>3.0.1</springdoc.version>
     </properties>
 
     <dependencyManagement>

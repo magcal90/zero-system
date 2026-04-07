@@ -100,6 +100,17 @@ Execution:
 - runtime readiness gate
 - diagnostics collection and upload
 
+### 6) Service Image Build (`.github/workflows/service-image-build.yml`)
+Manual buildpack-based OCI image build for executable Spring Boot service modules only.
+
+Trigger:
+- `workflow_dispatch`
+
+Execution:
+- uses `scripts/build_service_images.sh`
+- supports one-module build or full executable-module set
+- uploads built image listing as artifact
+
 ## Supporting Scripts
 
 - `scripts/verify-docs.sh`
@@ -131,6 +142,9 @@ Recommended post-merge checks:
 
 Release/demo gates:
 - `Release Readiness`
+
+Optional/manual:
+- `Service Image Build`
 
 ## Diagnostics Collection
 Heavy workflows collect diagnostics on `always()` and upload artifacts, including:

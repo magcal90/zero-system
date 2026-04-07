@@ -14,7 +14,7 @@ This document is the active migration execution record and closeout source for t
 ## 2. Current Repository Baseline
 
 ### 2.1 Root and Shared Modules
-- Root aggregator: `pom.xml` (currently inherits `spring-boot-starter-parent:3.5.6`).
+- Root aggregator: `pom.xml` (currently inherits `spring-boot-starter-parent:4.0.5`).
 - Shared modules: `common-proto`, `common/*`, `infrastructure/*`, `tests/*`, `docs`.
 
 ### 2.2 Bounded-Context Services
@@ -58,7 +58,7 @@ Current Spring Boot application entrypoints are in `*-application` modules:
 | Area | Blueprint Target | Current State | Gap/Conflict |
 |---|---|---|---|
 | Platform module layout | `platform/*` BOM + starters | No `platform/` modules | Missing foundation modules |
-| Version ownership | `zero-platform-bom` is central version source | Root POM + explicit versions scattered; root inherits Boot parent `3.5.6` | Version governance not centralized |
+| Version ownership | `zero-platform-bom` is central version source | Root POM + explicit versions scattered; root inherits Boot parent `4.0.5` | Version governance partially centralized; follow-up cleanup still needed |
 | Dependency direction | `boot -> adapters -> application -> domain` | `*-application` modules currently depend on `*-dataaccess` and `*-messaging` | Composition root is in application, not dedicated boot module |
 | Boot module naming | Each service has `*-boot` | None today | Structural mismatch |
 | Common module taxonomy | `common-domain`, `common-events`, `common-api`, `common-security`, `common-test-fixtures` | `common-domain`, `common-api`, `common-persistence-adapter`, plus `common-proto` | Taxonomy mismatch; requires staged alignment |

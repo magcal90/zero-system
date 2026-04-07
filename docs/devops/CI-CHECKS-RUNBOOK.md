@@ -71,6 +71,12 @@ Run release readiness manually:
 gh workflow run release-readiness.yml --repo magcal90/zero-system -f mode=strict
 ```
 
+Run buildpack image build manually (single service module):
+
+```bash
+gh workflow run service-image-build.yml --repo magcal90/zero-system -f module=wallet-service/wallet-boot -f skipTests=true
+```
+
 ## Local Pre-Push Gate
 Run the local PR-equivalent gate before commit/push:
 
@@ -118,4 +124,3 @@ Expected behavior:
   - `.github/CODEOWNERS`
 - Lightweight manual CI integrity workflow:
   - `.github/workflows/ci-self-check.yml`
-<!-- ci routing docs-only -->

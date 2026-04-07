@@ -1,12 +1,12 @@
 # Spring Boot 4 Target Compatibility Matrix
 
 Status: provisional governance lock for uplift planning (SB4-UP-002).
-This is a target matrix record, not an applied upgrade.
+This record started as target-state planning and is now aligned with the applied baseline.
 
 ## Target Version Set
 | Area | Target Line | Notes |
 |---|---|---|
-| Spring Boot | `4.0.x` | Root parent stays at 3.5.6 until SB4-UP-005. |
+| Spring Boot | `4.0.x` | Root parent now runs on `4.0.5`. |
 | Spring Cloud | `2025.1.x` | Must be validated with chosen Boot 4 patch. |
 | springdoc | `2.8.x` | Replace module-local `2.6.0` pins. |
 | Spring gRPC | `0.11.x` | Keep aligned with Boot/Cloud matrix. |
