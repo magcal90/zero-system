@@ -649,3 +649,101 @@ Verification results:
 Closeout note:
 1. Functional TU-006 objective is satisfied (generated grpc stubs no longer emit `javax.annotation.Generated`).
 2. Re-run commands 2 and 3 once network DNS to Maven Central is stable to capture a fully clean verification record.
+
+## Feature Adoption Wave: SB4-FEAT-01 .. SB4-FEAT-08
+Status: executed on 2026-04-07 (continuous run, minimal-touch adoption with bounded pilots).
+
+### SB4-FEAT-01: Modular Starter Cleanup
+Status: completed.
+
+Changes:
+1. Replaced remaining legacy alias dependency in `wallet-service/wallet-api/pom.xml`:
+   - `spring-boot-starter-web` -> `spring-boot-starter-webmvc`
+
+Verification:
+1. `mvn -q -pl wallet-service/wallet-api -am -DskipTests compile`
+2. Passed in local baseline compile run.
+
+### SB4-FEAT-02: springdoc Boot 4 Line Alignment
+Status: completed.
+
+Changes:
+1. Updated BOM anchor in `platform/zero-platform-bom/pom.xml`:
+   - `springdoc.version` from `2.8.13` to `3.0.1`.
+
+Verification:
+1. Included in targeted compile run for affected modules.
+2. Passed in local baseline compile run.
+
+### SB4-FEAT-03: OTel-First Observability Defaults
+Status: completed.
+
+Changes:
+1. `platform/zero-observability-starter/pom.xml`:
+   - added `org.springframework.boot:spring-boot-opentelemetry`
+   - added `io.opentelemetry:opentelemetry-exporter-otlp`
+2. `platform/zero-observability-starter/src/main/resources/application.properties`:
+   - added `management.otlp.tracing.endpoint`
+   - added `management.opentelemetry.resource-attributes.service.namespace`
+
+Verification:
+1. Included in targeted compile run for affected modules.
+2. Passed in local baseline compile run.
+
+### SB4-FEAT-04: API Versioning Pilot
+Status: deferred (intentional).
+
+Decision:
+1. Keep existing `/api/v1/**` contract stable in this wave.
+2. Execute API versioning pilot in a focused slice with explicit version strategy and compatibility tests.
+
+### SB4-FEAT-05: Declarative HTTP Interface Pilot
+Status: completed (notification webhook path only).
+
+Changes:
+1. Added HTTP interface client:
+   - `notification-service/notification-api/src/main/java/com/zero/notification/application/service/dispatch/WebhookHttpClient.java`
+2. Added payload model:
+   - `notification-service/notification-api/src/main/java/com/zero/notification/application/service/dispatch/WebhookPayload.java`
+3. Migrated webhook adapter from direct `WebClient` calls to interface invocation:
+   - `notification-service/notification-api/src/main/java/com/zero/notification/application/service/dispatch/WebhookNotificationAdapter.java`
+4. Wired interface bean via `HttpServiceProxyFactory` + `WebClientAdapter`:
+   - `notification-service/notification-boot/src/main/java/com/zero/notification/boot/NotificationBootHttpClientConfiguration.java`
+5. Updated configuration wiring:
+   - `notification-service/notification-api/src/main/java/com/zero/notification/application/config/NotificationConfig.java`
+
+Verification:
+1. Included in targeted compile run for affected modules.
+2. Passed in local baseline compile run.
+
+### SB4-FEAT-06: Spring Framework 7 Resilience Annotations Pilot
+Status: deferred (intentional).
+
+Decision:
+1. Existing Resilience4j + Spring Cloud circuit breaker path remains authoritative.
+2. Annotation-based resilience pilot is deferred until side-by-side behavior criteria are formalized.
+
+### SB4-FEAT-07: `@ConfigurationPropertiesSource` Adoption
+Status: deferred (intentional).
+
+Decision:
+1. Defer broad adoption until package/API stability is validated across platform starters.
+2. Keep current `@ConfigurationProperties` model active in this wave.
+
+### SB4-FEAT-08: Governance Closeout
+Status: completed.
+
+Changes:
+1. Added governance record:
+   - `docs/architecture/platform/SPRING-BOOT-4-FEATURE-ADOPTION.md`
+2. Refreshed compatibility matrix springdoc anchor:
+   - `docs/architecture/platform/SPRING-BOOT-4-COMPATIBILITY-MATRIX.md` (`3.0.1`).
+
+### Wave Verification Commands
+1. `mvn -q -pl platform/zero-platform-bom,platform/zero-observability-starter,wallet-service/wallet-api,notification-service/notification-api,notification-service/notification-boot -am -DskipTests compile`
+2. `python3 scripts/lint_docs.py`
+
+### Wave Verification Results
+1. Compile command with isolated maven repo path failed due transient DNS (`repo.maven.apache.org` unresolved) in this environment.
+2. Compile command with default local Maven cache passed.
+3. Docs lint to be rerun in the final commit validation pass for this wave.
