@@ -19,6 +19,7 @@ import java.util.Base64;
 public class StatusPortalBasicAuthFilter extends OncePerRequestFilter {
 
     private static final String STATUS_PORTAL_PREFIX = "/internal/status-portal";
+    private static final String RACE_PORTAL_PREFIX = "/internal/race-portal";
     private static final String BASIC_PREFIX = "Basic ";
 
     private final StatusPortalAuthProperties properties;
@@ -30,7 +31,7 @@ public class StatusPortalBasicAuthFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return !path.startsWith(STATUS_PORTAL_PREFIX);
+        return !path.startsWith(STATUS_PORTAL_PREFIX) && !path.startsWith(RACE_PORTAL_PREFIX);
     }
 
     @Override
