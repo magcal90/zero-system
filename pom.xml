@@ -47,7 +47,6 @@
         <junit.version>4.13.2</junit.version>
         <junit.jupiter.version>5.11.3</junit.jupiter.version>
         <junit.platform.version>1.12.2</junit.platform.version>
-        <zero.image.name.prefix>zero/</zero.image.name.prefix>
 
         <lombok.version>1.18.44</lombok.version>
         <asciidoctor.skip>false</asciidoctor.skip>
@@ -121,12 +120,8 @@
                     <configuration>
                         <skip>${spring-boot.repackage.skip}</skip>
                         <image>
-                            <name>${zero.image.name.prefix}${project.artifactId}:${project.version}</name>
                             <runImage>paketobuildpacks/ubuntu-noble-run-base:latest</runImage>
                         </image>
-                        <layers>
-                            <enabled>true</enabled>
-                        </layers>
                         <excludes>
                             <exclude>
                                 <groupId>org.projectlombok</groupId>
@@ -359,27 +354,4 @@
             </plugin>
         </plugins>
     </build>
-
-    <profiles>
-        <profile>
-            <id>buildpack-images</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.springframework.boot</groupId>
-                        <artifactId>spring-boot-maven-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>buildpack-image</id>
-                                <phase>package</phase>
-                                <goals>
-                                    <goal>build-image-no-fork</goal>
-                                </goals>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-    </profiles>
 </project>
