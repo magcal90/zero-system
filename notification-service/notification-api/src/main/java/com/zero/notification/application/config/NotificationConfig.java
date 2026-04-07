@@ -8,16 +8,19 @@ import com.zero.notification.application.service.dispatch.EmailNotificationAdapt
 import com.zero.notification.application.service.dispatch.NotificationChannelAdapter;
 import com.zero.notification.application.service.dispatch.NotificationDispatcher;
 import com.zero.notification.application.service.dispatch.SmsNotificationAdapter;
+import com.zero.notification.application.service.dispatch.WebhookHttpClient;
 import com.zero.notification.application.service.dispatch.WebhookNotificationAdapter;
 import com.zero.notification.domain.spi.NotificationIdempotencyRepository;
 import com.zero.notification.domain.spi.NotificationRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.List;
 
 @Configuration
+@EnableResilientMethods
 public class NotificationConfig {
 
     @Bean
@@ -49,8 +52,8 @@ public class NotificationConfig {
     }
 
     @Bean
-    public NotificationChannelAdapter webhookNotificationAdapter(WebClient.Builder builder,
+    public NotificationChannelAdapter webhookNotificationAdapter(WebhookHttpClient webhookHttpClient,
                                                                  NotificationChannelProperties properties) {
-        return new WebhookNotificationAdapter(builder.build(), properties.webhook());
+        return new WebhookNotificationAdapter(webhookHttpClient, properties.webhook());
     }
 }

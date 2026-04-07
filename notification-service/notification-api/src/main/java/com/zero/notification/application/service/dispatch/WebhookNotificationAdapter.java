@@ -5,22 +5,23 @@ import com.zero.notification.domain.model.Notification;
 import com.zero.notification.domain.model.NotificationChannel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.resilience.annotation.ConcurrencyLimit;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
-import java.util.Map;
+import java.net.URI;
 import java.util.Objects;
 
 public class WebhookNotificationAdapter implements NotificationChannelAdapter {
 
     private static final Logger log = LoggerFactory.getLogger(WebhookNotificationAdapter.class);
 
-    private final WebClient webClient;
+    private final WebhookHttpClient webhookHttpClient;
     private final NotificationChannelProperties.WebhookProperties properties;
 
-    public WebhookNotificationAdapter(WebClient webClient,
+    public WebhookNotificationAdapter(WebhookHttpClient webhookHttpClient,
                                       NotificationChannelProperties.WebhookProperties properties) {
-        this.webClient = Objects.requireNonNull(webClient, "webClient must not be null");
+        this.webhookHttpClient = Objects.requireNonNull(webhookHttpClient, "webhookHttpClient must not be null");
         this.properties = Objects.requireNonNull(properties, "properties must not be null");
     }
 
@@ -30,18 +31,17 @@ public class WebhookNotificationAdapter implements NotificationChannelAdapter {
     }
 
     @Override
+    @Retryable(includes = NotificationDispatchException.class, maxRetries = 2, delay = 200)
+    @ConcurrencyLimit(limit = 32)
     public void send(Notification notification) {
         try {
             validateConfiguration();
-            webClient.post()
-                    .uri(properties.getEndpoint())
-                    .bodyValue(Map.of(
-                            "workflowId", notification.workflowId(),
-                            "message", notification.message(),
-                            "recipient", notification.recipient()))
-                    .retrieve()
-                    .toBodilessEntity()
-                    .block();
+            webhookHttpClient.send(
+                    URI.create(properties.getEndpoint()),
+                    new WebhookPayload(
+                            notification.workflowId().toString(),
+                            notification.message(),
+                            notification.recipient()));
         } catch (WebClientResponseException e) {
             throw new NotificationDispatchException("Webhook endpoint responded with status " + e.getStatusCode(), e);
         } catch (Exception e) {

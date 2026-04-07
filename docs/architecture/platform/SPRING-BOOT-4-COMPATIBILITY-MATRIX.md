@@ -13,7 +13,7 @@ This document is planning/governance only:
 | Spring Boot parent | `4.0.5` at root parent | `4.0.x` | root parent + uplift plan | active |
 | Spring Cloud | BOM `2025.1.1` | `2025.1.x` line aligned with Boot `4.0.x` | `platform/zero-platform-bom` | active |
 | Spring gRPC | BOM `0.11.0` + module starter usage | keep `0.11.x` only if verified with selected Boot/Cloud matrix; otherwise update as one lock-step unit | `platform/zero-platform-bom` | provisional lock |
-| springdoc | BOM-governed `2.8.13` | `2.8.x` line | BOM-governed | active |
+| springdoc | BOM-governed `3.0.1` | `3.0.x` line | BOM-governed | active |
 | Protobuf / gRPC Java | root props (`protobuf 4.29.2`, `grpc 1.69.0`) | single unified repo baseline | root/BOM + `common-proto` | active (with javax hold) |
 | Camel Spring Boot starter | root `4.14.0` | keep major `4.x`; verify compatibility in runtime proofs | root/BOM governance | provisional lock |
 | Test stack | mixed module-local style, partially normalized in TU-002 | prefer Boot 4 starter-style in Spring modules | BOM + module cleanup | in-progress |

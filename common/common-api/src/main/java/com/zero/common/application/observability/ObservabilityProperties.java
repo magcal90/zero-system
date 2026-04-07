@@ -1,8 +1,10 @@
 package com.zero.common.application.observability;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.ConfigurationPropertiesSource;
 
 @ConfigurationProperties(prefix = "zero.observability")
+@ConfigurationPropertiesSource
 public class ObservabilityProperties {
 
     /**

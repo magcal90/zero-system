@@ -8,6 +8,8 @@ import com.zero.notification.domain.model.NotificationChannel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.support.WebClientAdapter;
+import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,7 +43,7 @@ class WebhookNotificationAdapterTest {
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/hook";
         NotificationChannelProperties.WebhookProperties properties = new NotificationChannelProperties.WebhookProperties();
         properties.setEndpoint(endpoint);
-        WebhookNotificationAdapter adapter = new WebhookNotificationAdapter(WebClient.builder().build(), properties);
+        WebhookNotificationAdapter adapter = new WebhookNotificationAdapter(httpClient(), properties);
 
         Notification notification = Notification.schedule(
                 UUID.randomUUID(),
@@ -62,7 +64,7 @@ class WebhookNotificationAdapterTest {
     void failsWhenEndpointIsMissing() {
         NotificationChannelProperties.WebhookProperties properties = new NotificationChannelProperties.WebhookProperties();
         properties.setEndpoint("");
-        WebhookNotificationAdapter adapter = new WebhookNotificationAdapter(WebClient.builder().build(), properties);
+        WebhookNotificationAdapter adapter = new WebhookNotificationAdapter(httpClient(), properties);
         Notification notification = Notification.schedule(
                 UUID.randomUUID(),
                 NotificationChannel.WEBHOOK,
@@ -82,5 +84,11 @@ class WebhookNotificationAdapterTest {
         exchange.sendResponseHeaders(200, -1);
         exchange.close();
     }
-}
 
+    private static WebhookHttpClient httpClient() {
+        HttpServiceProxyFactory factory = HttpServiceProxyFactory
+                .builderFor(WebClientAdapter.create(WebClient.builder().build()))
+                .build();
+        return factory.createClient(WebhookHttpClient.class);
+    }
+}
