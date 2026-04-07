@@ -67,3 +67,11 @@ status:
       event-info: ${STATUS_PORTAL_EVENT_INFO_HEALTH_URL:http://event-info-service:8080/actuator/health}
       settlement: ${STATUS_PORTAL_SETTLEMENT_HEALTH_URL:http://settlement-service:8080/actuator/health}
       notification: ${STATUS_PORTAL_NOTIFICATION_HEALTH_URL:http://notification-service:8080/actuator/health}
+
+race:
+  portal:
+    event-info-race-url-template: ${RACE_PORTAL_EVENT_INFO_RACE_URL_TEMPLATE:http://event-info-service:8080/api/v1/event-info/races/{raceId}}
+    pool-reconciliation-url-template: ${RACE_PORTAL_POOL_RECONCILIATION_URL_TEMPLATE:http://pool-service:8080/api/v1/pools/reconciliation/races/{raceId}}
+    dividend-official-url-template: ${RACE_PORTAL_DIVIDEND_OFFICIAL_URL_TEMPLATE:}
+    connect-timeout: ${RACE_PORTAL_CONNECT_TIMEOUT:2s}
+    read-timeout: ${RACE_PORTAL_READ_TIMEOUT:3s}

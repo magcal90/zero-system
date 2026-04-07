@@ -248,6 +248,8 @@ jobs:
       - run: mvn -q -B -ntp -pl orchestrator-service -am verify -DskipITs
       - name: Status portal endpoint smoke
         run: ./scripts/check_status_portal_smoke.sh
+      - name: Race portal endpoint smoke
+        run: ./scripts/check_race_portal_smoke.sh
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

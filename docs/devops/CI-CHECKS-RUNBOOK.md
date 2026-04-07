@@ -90,6 +90,12 @@ Status portal focused smoke:
 ./scripts/check_status_portal_smoke.sh
 ```
 
+Race portal focused smoke:
+
+```bash
+./scripts/check_race_portal_smoke.sh
+```
+
 ## Diagnostics Retrieval
 Get latest run logs and artifacts:
 
@@ -111,6 +117,11 @@ For status portal checks:
 - Endpoint: `GET /internal/status-portal`
 - UI page: `/internal/status-portal/index.html`
 - Contract doc: `docs/devops/STATUS-PORTAL-CONTRACT.md`
+
+For race portal checks:
+- Endpoint: `GET /internal/race-portal/{raceId}`
+- UI page: `/internal/race-portal/index.html`
+- Contract doc: `docs/devops/RACE-PORTAL-CONTRACT.md`
 
 ## Validation Checklist For This Slice
 Use one test PR each for:

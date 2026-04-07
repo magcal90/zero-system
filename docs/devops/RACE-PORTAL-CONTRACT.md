@@ -1,0 +1,65 @@
+# Race Portal Contract
+
+## Endpoint
+
+- `GET /internal/race-portal/{raceId}`
+- Internal read-only aggregation endpoint in `orchestrator-api`.
+
+## Purpose
+
+Provide a single portal payload for:
+- race result context
+- official dividends (when configured)
+- approximate dividends (`WIN`, `PLA`, `FCT`, `PFT`)
+- top-3 invested selections for (`TCE`, `TRO`, `QTT`)
+
+## Data Ownership
+
+- Race/result context: `event-info-service`
+- Official dividends (optional): configurable dividend source URL (`race.portal.dividend-official-url-template`)
+- Approximate pool figures and inferred top-invested selections: `pool-service` reconciliation view
+- Dividend-service remains source of settlement outcomes; this endpoint is an operational aggregate view.
+
+## Important Note
+
+Top invested selections are **approximated** using inverse estimated dividends from pool reconciliation data. They are not authoritative turnover ranking records.
+
+## Response (shape)
+
+```json
+{
+  "generatedAt": "2026-04-08T01:00:00Z",
+  "raceId": "uuid-or-race-key",
+  "raceResult": {
+    "raceId": "uuid-or-race-key",
+    "meetingId": "meeting-id",
+    "raceNumber": 3,
+    "phase": "RESULTED",
+    "result": "1-2-3",
+    "raw": {}
+  },
+  "officialDividends": {
+    "win": "2.05",
+    "pla": "1.20",
+    "fct": "8.90",
+    "pft": "17.00"
+  },
+  "approximateDividends": {
+    "win": "2.10",
+    "pla": "1.30",
+    "fct": "9.90",
+    "pft": "18.50"
+  },
+  "topInvestedSelections": {
+    "TCE": [{ "poolType": "TCE", "selectionKey": "1", "estimatedDividend": "12.00" }],
+    "TRO": [{ "poolType": "TRO", "selectionKey": "2", "estimatedDividend": "10.00" }],
+    "QTT": [{ "poolType": "QTT", "selectionKey": "3", "estimatedDividend": "8.00" }]
+  },
+  "sourceStatus": {
+    "eventInfo": { "available": true, "httpStatus": 200, "error": null },
+    "pool": { "available": true, "httpStatus": 200, "error": null },
+    "dividend": { "available": false, "httpStatus": null, "error": "not-configured" },
+    "note": "Top invested selections are approximated by inverse estimated dividends from pool reconciliation. Official dividends are only shown when race.portal.dividend-official-url-template is configured."
+  }
+}
+```
