@@ -122,6 +122,8 @@ For status portal checks:
 
 For race portal checks:
 - Endpoint: `GET /internal/race-portal/{raceId}`
+- Lookup: `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
+- Compare: `GET /internal/race-portal/compare?meetingId=...&limit=...`
 - UI page: `/internal/race-portal/index.html`
 - Contract doc: `docs/devops/RACE-PORTAL-CONTRACT.md`
 - Runtime smoke artifact: `/tmp/race-portal-runtime-smoke.json`

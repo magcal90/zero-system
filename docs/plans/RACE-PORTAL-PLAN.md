@@ -17,6 +17,11 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-008 | completed | Added low-cardinality race portal source metrics (`zero.race.portal.source.fetch.total`, `zero.race.portal.source.fetch.latency`) tagged by `source` and `outcome` only. |
 | RACE-PORTAL-009 | completed | Added orchestrator internal OpenAPI parity guard script and wired it into Module Verification orchestrator job. |
 | RACE-PORTAL-010 | completed | Added operator UX improvements: auto-refresh controls, source last-success timestamps, and explicit official/approx badges. |
+| RACE-PORTAL-011 | completed | Added meeting lookup endpoint (`/internal/race-portal/lookup`) to resolve and return race snapshots from `meetingId + raceNumber`. |
+| RACE-PORTAL-012 | completed | Added meeting comparison endpoint (`/internal/race-portal/compare`) and UI table for recent race official-vs-approx dividend deltas. |
+| RACE-PORTAL-013 | completed | Added diagnostics links/paths in race portal payload and UI panel for status portal/readiness/runtime evidence visibility. |
+| RACE-PORTAL-014 | completed | Added observability rule/query/dashboard coverage for race portal source degradation signal. |
+| RACE-PORTAL-015 | completed | Added contract test guard for dividend API payload evolution and backward-compatible required-field expectations. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -57,8 +62,34 @@ Read-only internal portal for race result and approximate payout/investment visi
 - Added operator-centric UI controls: auto-refresh, interval selector, and per-source `lastSuccess`.
 - Added explicit UI badges for `official` vs `derived` dividend cards.
 
+## RACE-PORTAL-011 Notes
+- Added internal endpoint:
+  - `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
+- Returns `404` when no race matches meeting+number.
+
+## RACE-PORTAL-012 Notes
+- Added internal endpoint:
+  - `GET /internal/race-portal/compare?meetingId=...&limit=...`
+- Compares official vs approximate dividends across recent races for meeting.
+
+## RACE-PORTAL-013 Notes
+- Added diagnostics block to race portal payload with:
+  - status portal URL
+  - readiness summary file path + presence flag
+  - race portal runtime-smoke artifact path + presence flag
+
+## RACE-PORTAL-014 Notes
+- Added PromQL query and alert for race portal source degradation.
+- Added Grafana panel: `Race Portal Source Degradation (5m)`.
+
+## RACE-PORTAL-015 Notes
+- Added contract test coverage for dividend API shape and required fields:
+  - endpoint presence
+  - response required keys
+  - declaration required/optional key constraints
+
 ## Deferred Notes
-- Follow-up candidate: extend portal to accept `meetingId + raceNumber` lookup as convenience input (currently raceId deep-link only).
+- Follow-up candidate: add pagination and cache controls for meeting comparison endpoint under larger-cardinality meetings.
 
 ## Verification Commands
 

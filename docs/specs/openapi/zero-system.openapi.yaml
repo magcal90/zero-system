@@ -466,6 +466,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RacePortalSnapshot'
+  /internal/race-portal/lookup:
+    get:
+      tags:
+      - Orchestrator-Internal
+      operationId: lookupRacePortalSnapshot
+      summary: Resolve race snapshot by meeting and race number
+      x-internal: true
+      parameters:
+      - in: query
+        name: meetingId
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: raceNumber
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Resolved race portal snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacePortalSnapshot'
+        '404':
+          description: Race not found for meeting/raceNumber
+  /internal/race-portal/compare:
+    get:
+      tags:
+      - Orchestrator-Internal
+      operationId: compareMeetingRacePortalSnapshots
+      summary: Compare official vs approximate dividends across recent meeting races
+      x-internal: true
+      parameters:
+      - in: query
+        name: meetingId
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          default: 5
+      responses:
+        '200':
+          description: Meeting comparison rows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacePortalMeetingComparison'
   /api/v1/pools:
     post:
       tags:
@@ -1192,6 +1245,9 @@ components:
       type: object
       additionalProperties: true
     RacePortalSnapshot:
+      type: object
+      additionalProperties: true
+    RacePortalMeetingComparison:
       type: object
       additionalProperties: true
     CreatePoolRequest:

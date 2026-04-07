@@ -3,6 +3,8 @@
 ## Endpoint
 
 - `GET /internal/race-portal/{raceId}`
+- `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
+- `GET /internal/race-portal/compare?meetingId=...&limit=...`
 - Internal read-only aggregation endpoint in `orchestrator-api`.
 
 ## Purpose
@@ -12,6 +14,7 @@ Provide a single portal payload for:
 - official dividends (when configured)
 - approximate dividends (`WIN`, `PLA`, `FCT`, `PFT`)
 - top-3 invested selections for (`TCE`, `TRO`, `QTT`)
+- diagnostics links/paths to status/readiness evidence
 
 ## Data Ownership
 
@@ -60,6 +63,13 @@ Top invested selections are **approximated** using inverse estimated dividends f
     "pool": { "available": true, "httpStatus": 200, "error": null },
     "dividend": { "available": true, "httpStatus": 200, "error": null },
     "note": "Top invested selections are approximated by inverse estimated dividends from pool reconciliation. Official dividends are fetched from configured dividend source URL."
+  },
+  "diagnostics": {
+    "statusPortalUrl": "/internal/status-portal/index.html",
+    "readinessSummaryPath": "/tmp/mvp2-readiness-summary.json",
+    "readinessSummaryPresent": true,
+    "runtimeSmokeEvidencePath": "/tmp/race-portal-runtime-smoke.json",
+    "runtimeSmokeEvidencePresent": true
   }
 }
 ```
