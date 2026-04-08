@@ -52,6 +52,10 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-043 | completed | Added `ZeroRacePortalCacheBypassHigh` alert to detect prolonged excessive cache-bypass behavior. |
 | RACE-PORTAL-044 | completed | Updated observability query pack and docs for new race-portal cache/bypass/compare-row operational signals. |
 | RACE-PORTAL-045 | completed | Added explicit next-step rerun guidance for strict runtime-readiness and merge-go criteria after environment recovery. |
+| RACE-PORTAL-046 | completed | Hardened runtime smoke with orchestrator health pre-check and explicit skipped-artifact output when unavailable in non-strict contexts. |
+| RACE-PORTAL-047 | completed | Enforced strict-mode orchestrator requirement for race-portal runtime smoke in readiness execution and runtime-readiness CI workflow. |
+| RACE-PORTAL-048 | completed | Added strict readiness summary guardrail: strict runs fail when any phase artifact reports `SKIPPED` unless explicitly allowlisted. |
+| RACE-PORTAL-049 | completed | Updated CI/runbook documentation for strict skip policy and operational override mechanism. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -234,6 +238,24 @@ Read-only internal portal for race result and approximate payout/investment visi
   1. Restore Docker daemon availability.
   2. Re-run `./scripts/run_mvp2_readiness_gate.sh --strict`.
   3. Confirm strict report status `PASS` and race-portal runtime phase pass.
+
+## RACE-PORTAL-046 Notes
+- `check_race_portal_runtime_smoke.sh` now probes orchestrator health first.
+- When orchestrator is unavailable and strict requirement is not enabled, the script emits:
+  - artifact `/tmp/race-portal-runtime-smoke.json`
+  - payload status `SKIPPED` with reason `orchestrator-unreachable`.
+
+## RACE-PORTAL-047 Notes
+- `run_mvp2_readiness_gate.sh` enforces race-portal orchestrator requirement in strict mode by default.
+- `runtime-readiness-report.yml` sets `RACE_PORTAL_RUNTIME_REQUIRE_ORCHESTRATOR=true` for strict dispatch runs.
+
+## RACE-PORTAL-048 Notes
+- Readiness summary generation now detects phase artifacts containing `{"status":"SKIPPED"}`.
+- In strict mode, any non-allowlisted skipped phase causes final summary `status=FAIL`.
+- Escape hatch (explicit, temporary): `MVP2_STRICT_SKIP_ALLOWLIST="<phase1>,<phase2>"`.
+
+## RACE-PORTAL-049 Notes
+- Updated CI runbook with strict-mode skip policy and allowlist override guidance.
 
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:
