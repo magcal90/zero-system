@@ -50,6 +50,8 @@ jobs:
             /tmp/mvp2-evidence-latest.json
             /tmp/mvp2-evidence-*.tar.gz
             /tmp/openapi-smoke-summary.json
+            /tmp/orchestrator-runtime-readiness.json
+            /tmp/orchestrator-runtime-readiness.log
           if-no-files-found: warn
 
       - name: Collect diagnostics
