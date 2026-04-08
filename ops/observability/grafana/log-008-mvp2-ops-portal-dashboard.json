@@ -468,6 +468,117 @@
       ],
       "title": "Race Portal Source Degradation (5m)",
       "type": "timeseries"
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Race Portal Cache Entries",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 12,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "expr": "zero_race_portal_cache_entries",
+          "legendFormat": "{{entity}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Race Portal Cache Bypass Ratio (5m)",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "expr": "sum by (entity) (rate(zero_race_portal_cache_bypass_total[5m])) / clamp_min(sum by (entity) (rate(zero_race_portal_endpoint_requests_total{endpoint=~\"snapshot|compare\", outcome=~\"success|invalid|not_found|failure\"}[5m])), 1)",
+          "legendFormat": "{{entity}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Race Portal Compare Rows p95 (5m)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(zero_race_portal_compare_rows_bucket[5m])) by (le))",
+          "legendFormat": "{{entity}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
     }
   ],
   "refresh": "30s",
@@ -489,6 +600,6 @@
   "timezone": "",
   "title": "LOG-008 MVP2 Ops Portal",
   "uid": "log008-mvp2-ops-portal",
-  "version": 2,
+  "version": 3,
   "weekStart": ""
 }

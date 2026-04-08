@@ -47,6 +47,19 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-038 | completed | Added cache-bypass metric tracking via `zero.race.portal.cache.bypass.total`. |
 | RACE-PORTAL-039 | completed | Updated OpenAPI/contract/runbook docs with cache-bypass parameter semantics. |
 | RACE-PORTAL-040 | completed | Updated controller test stubs/signatures to keep race-portal regression signal aligned with new refresh path. |
+| RACE-PORTAL-041 | completed (env-blocked rerun) | Attempted strict runtime readiness gate for real-stack proof; local Docker daemon unavailable in this session, rerun required in Docker-ready env. |
+| RACE-PORTAL-042 | completed | Expanded Grafana ops portal with race-portal cache entries, cache-bypass ratio, and compare-row p95 panels. |
+| RACE-PORTAL-043 | completed | Added `ZeroRacePortalCacheBypassHigh` alert to detect prolonged excessive cache-bypass behavior. |
+| RACE-PORTAL-044 | completed | Updated observability query pack and docs for new race-portal cache/bypass/compare-row operational signals. |
+| RACE-PORTAL-045 | completed | Added explicit next-step rerun guidance for strict runtime-readiness and merge-go criteria after environment recovery. |
+| RACE-PORTAL-046 | completed | Hardened runtime smoke with orchestrator health pre-check and explicit skipped-artifact output when unavailable in non-strict contexts. |
+| RACE-PORTAL-047 | completed | Enforced strict-mode orchestrator requirement for race-portal runtime smoke in readiness execution and runtime-readiness CI workflow. |
+| RACE-PORTAL-048 | completed | Added strict readiness summary guardrail: strict runs fail when any phase artifact reports `SKIPPED` unless explicitly allowlisted. |
+| RACE-PORTAL-049 | completed | Updated CI/runbook documentation for strict skip policy and operational override mechanism. |
+| RACE-PORTAL-050 | completed | Re-ran strict readiness gate after strict-skip enforcement and confirmed end-to-end PASS with no strict skip violations. |
+| RACE-PORTAL-051 | completed | Added regression guard script and fixture-based test script for strict skip policy behavior (`fail` on unallowlisted skip, `pass` on allowlisted/non-strict). |
+| RACE-PORTAL-052 | completed | Extended runtime-readiness GitHub step summary to surface strict skip allowlist and violation count/details for faster diagnosis. |
+| RACE-PORTAL-053 | completed | Added race-portal strict-skip merge-go closeout guidance and explicit verification checklist for future reruns. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -203,6 +216,76 @@ Read-only internal portal for race result and approximate payout/investment visi
 
 ## RACE-PORTAL-040 Notes
 - Updated controller tests and service stub overrides for new refresh-aware method signatures.
+
+## RACE-PORTAL-041 Notes
+- Ran `./scripts/run_mvp2_readiness_gate.sh --strict`.
+- Result: blocked by local environment (`Cannot connect to the Docker daemon at unix:///var/run/docker.sock`).
+- Action: rerun strict gate in Docker-ready environment before merge closeout.
+
+## RACE-PORTAL-042 Notes
+- Updated `LOG-008` Grafana dashboard with:
+  - `Race Portal Cache Entries`
+  - `Race Portal Cache Bypass Ratio (5m)`
+  - `Race Portal Compare Rows p95 (5m)`
+
+## RACE-PORTAL-043 Notes
+- Added alert:
+  - `ZeroRacePortalCacheBypassHigh`
+- Trigger: cache-bypass ratio above `30%` for `10m`.
+
+## RACE-PORTAL-044 Notes
+- Expanded PromQL query pack with race-portal cache and compare-row queries.
+- Updated observability README scope and portal panel description.
+
+## RACE-PORTAL-045 Notes
+- Merge-go requirement for this slice train:
+  1. Restore Docker daemon availability.
+  2. Re-run `./scripts/run_mvp2_readiness_gate.sh --strict`.
+  3. Confirm strict report status `PASS` and race-portal runtime phase pass.
+
+## RACE-PORTAL-046 Notes
+- `check_race_portal_runtime_smoke.sh` now probes orchestrator health first.
+- When orchestrator is unavailable and strict requirement is not enabled, the script emits:
+  - artifact `/tmp/race-portal-runtime-smoke.json`
+  - payload status `SKIPPED` with reason `orchestrator-unreachable`.
+
+## RACE-PORTAL-047 Notes
+- `run_mvp2_readiness_gate.sh` enforces race-portal orchestrator requirement in strict mode by default.
+- `runtime-readiness-report.yml` sets `RACE_PORTAL_RUNTIME_REQUIRE_ORCHESTRATOR=true` for strict dispatch runs.
+
+## RACE-PORTAL-048 Notes
+- Readiness summary generation now detects phase artifacts containing `{"status":"SKIPPED"}`.
+- In strict mode, any non-allowlisted skipped phase causes final summary `status=FAIL`.
+- Escape hatch (explicit, temporary): `MVP2_STRICT_SKIP_ALLOWLIST="<phase1>,<phase2>"`.
+
+## RACE-PORTAL-049 Notes
+- Updated CI runbook with strict-mode skip policy and allowlist override guidance.
+
+## RACE-PORTAL-050 Notes
+- Strict readiness rerun (Docker-ready environment) completed with:
+  - `status=PASS`
+  - `strictSkipViolations=[]`
+
+## RACE-PORTAL-051 Notes
+- Added scripts:
+  - `scripts/check_mvp2_strict_skip_guard.sh`
+  - `scripts/test_mvp2_strict_skip_guard.sh`
+- Regression checks lock behavior:
+  - strict + skip violation => fail
+  - strict + allowlisted/no violation => pass
+  - non-strict => pass
+
+## RACE-PORTAL-052 Notes
+- Runtime-readiness workflow summary now reports:
+  - `strictSkipAllowlist`
+  - `strictSkipViolations` count
+  - violating phase names when present
+
+## RACE-PORTAL-053 Notes
+- Merge-go checklist for strict policy hardening:
+  1. `./scripts/test_mvp2_strict_skip_guard.sh` passes.
+  2. strict readiness summary includes no skip violations.
+  3. runtime-readiness workflow summary exposes allowlist/violations fields.
 
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:

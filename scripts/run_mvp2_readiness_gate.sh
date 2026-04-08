@@ -47,6 +47,7 @@ EVENTINFO_FRESHNESS_THRESHOLD_STRICT="${EVENTINFO_FRESHNESS_THRESHOLD_STRICT:-24
 READINESS_SUMMARY_PATH="${READINESS_SUMMARY_PATH:-/tmp/mvp2-readiness-summary.json}"
 PHASE_TIMINGS_FILE="${PHASE_TIMINGS_FILE:-/tmp/mvp2-readiness-phases-${GATE_RUN_ID}.tsv}"
 PHASE_ARTIFACTS_FILE="${PHASE_ARTIFACTS_FILE:-/tmp/mvp2-readiness-artifacts-${GATE_RUN_ID}.tsv}"
+STRICT_SKIP_ALLOWLIST_RAW="${MVP2_STRICT_SKIP_ALLOWLIST:-}"
 SUMMARY_WRITTEN=0
 CURRENT_PHASE=""
 
@@ -133,7 +134,7 @@ write_readiness_summary() {
     return 0
   fi
   SUMMARY_WRITTEN=1
-  python3 - "$PHASE_TIMINGS_FILE" "$PHASE_ARTIFACTS_FILE" "$READINESS_SUMMARY_PATH" "$GATE_RUN_ID" "$POLICY_MODE" "$status" "$failed_phase" "$GATE_STARTED_EPOCH" <<'PY'
+  python3 - "$PHASE_TIMINGS_FILE" "$PHASE_ARTIFACTS_FILE" "$READINESS_SUMMARY_PATH" "$GATE_RUN_ID" "$POLICY_MODE" "$status" "$failed_phase" "$GATE_STARTED_EPOCH" "$STRICT_SKIP_ALLOWLIST_RAW" <<'PY'
 import csv
 import json
 import os
@@ -141,9 +142,13 @@ import sys
 import time
 from datetime import datetime, timezone
 
-phase_path, artifact_path, out_path, run_id, mode, status, failed_phase, started_epoch = sys.argv[1:10]
+phase_path, artifact_path, out_path, run_id, mode, status, failed_phase, started_epoch, strict_skip_allowlist_raw = sys.argv[1:11]
 phases = []
 artifacts_by_phase = {}
+skipped_by_phase = {}
+strict_skip_allowlist = {
+    item.strip() for item in strict_skip_allowlist_raw.split(",") if item.strip()
+}
 
 if os.path.exists(artifact_path):
     with open(artifact_path, encoding="utf-8") as f:
@@ -153,12 +158,28 @@ if os.path.exists(artifact_path):
                 continue
             phase_name, artifact = row
             artifacts_by_phase.setdefault(phase_name, [])
-            artifacts_by_phase[phase_name].append(
-                {
-                    "path": artifact,
-                    "exists": os.path.exists(artifact),
-                }
-            )
+            exists = os.path.exists(artifact)
+            entry = {
+                "path": artifact,
+                "exists": exists,
+            }
+            if exists and artifact.endswith(".json"):
+                try:
+                    payload = json.loads(open(artifact, encoding="utf-8").read())
+                except Exception:
+                    payload = None
+                if isinstance(payload, dict):
+                    artifact_status = payload.get("status")
+                    if isinstance(artifact_status, str):
+                        entry["status"] = artifact_status
+                        if artifact_status.upper() == "SKIPPED":
+                            skipped_by_phase.setdefault(phase_name, []).append(
+                                {
+                                    "path": artifact,
+                                    "reason": payload.get("reason"),
+                                }
+                            )
+            artifacts_by_phase[phase_name].append(entry)
 
 if os.path.exists(phase_path):
     with open(phase_path, encoding="utf-8") as f:
@@ -178,19 +199,57 @@ if os.path.exists(phase_path):
 
 started = int(started_epoch)
 now = int(time.time())
+summary_status = status
+summary_failed_phase = failed_phase or None
+strict_skip_violations = []
+if mode == "strict":
+    for phase_name, artifacts in skipped_by_phase.items():
+        if phase_name not in strict_skip_allowlist:
+            strict_skip_violations.append(
+                {
+                    "phase": phase_name,
+                    "artifacts": artifacts,
+                }
+            )
+if strict_skip_violations and summary_status == "PASS":
+    summary_status = "FAIL"
+    summary_failed_phase = strict_skip_violations[0]["phase"]
+
 summary = {
     "generatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     "runId": run_id,
     "mode": mode,
-    "status": status,
-    "failedPhase": failed_phase or None,
+    "status": summary_status,
+    "failedPhase": summary_failed_phase,
     "totalDurationSeconds": max(0, now - started),
     "phaseCount": len(phases),
     "phases": phases,
+    "strictSkipAllowlist": sorted(strict_skip_allowlist),
+    "strictSkipViolations": strict_skip_violations,
 }
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump(summary, f, indent=2)
 print(f"[MVP2-READINESS] summary={out_path}")
+PY
+}
+
+fail_if_summary_not_pass() {
+  python3 - "$READINESS_SUMMARY_PATH" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+summary_path = Path(sys.argv[1])
+if not summary_path.exists():
+    raise SystemExit(0)
+data = json.loads(summary_path.read_text(encoding="utf-8"))
+if data.get("status") == "PASS":
+    raise SystemExit(0)
+failed = data.get("failedPhase") or "unknown"
+print(f"[MVP2-READINESS][FAIL] summary status={data.get('status')} failedPhase={failed}", file=sys.stderr)
+if data.get("strictSkipViolations"):
+    print("[MVP2-READINESS][FAIL] strict skip violations detected", file=sys.stderr)
+raise SystemExit(1)
 PY
 }
 
@@ -320,7 +379,11 @@ phase_openapi_consumer_smoke_pack() {
 }
 
 phase_race_portal_runtime_smoke() {
-  ./scripts/check_race_portal_runtime_smoke.sh
+  if [[ "$POLICY_MODE" == "strict" ]]; then
+    RACE_PORTAL_RUNTIME_REQUIRE_ORCHESTRATOR="${RACE_PORTAL_RUNTIME_REQUIRE_ORCHESTRATOR:-true}" ./scripts/check_race_portal_runtime_smoke.sh
+  else
+    ./scripts/check_race_portal_runtime_smoke.sh
+  fi
 }
 
 trap on_readiness_error ERR
@@ -378,6 +441,8 @@ PHASE_ARTIFACTS="/tmp/mvp2-evidence-latest.json" run_phase "Evidence Bundle" env
 write_readiness_summary "PASS"
 ./scripts/check_mvp2_readiness_summary_schema.sh "$READINESS_SUMMARY_PATH"
 ./scripts/check_mvp2_readiness_artifact_consistency.sh "$READINESS_SUMMARY_PATH"
+./scripts/check_mvp2_strict_skip_guard.sh "$READINESS_SUMMARY_PATH"
+fail_if_summary_not_pass
 ./scripts/print_mvp2_readiness_summary.sh "$READINESS_SUMMARY_PATH" || true
 
 printf '\nMVP 2.0 readiness gate completed.\n'

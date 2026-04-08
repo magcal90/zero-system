@@ -5,6 +5,7 @@ RACE_EVIDENCE_FILE="${RACE_EVIDENCE_FILE:-/tmp/int001-latency.json}"
 RACE_DETAIL_FILE="${RACE_DETAIL_FILE:-/tmp/int001-race.json}"
 OUT_FILE="${RACE_PORTAL_RUNTIME_SMOKE_OUT:-/tmp/race-portal-runtime-smoke.json}"
 ORCHESTRATOR_BASE_URL="${RACE_PORTAL_ORCHESTRATOR_BASE_URL:-http://localhost:8087}"
+REQUIRE_ORCHESTRATOR="${RACE_PORTAL_RUNTIME_REQUIRE_ORCHESTRATOR:-false}"
 
 if [[ ! -f "$RACE_EVIDENCE_FILE" ]]; then
   echo "[race-portal-runtime][FAIL] missing race evidence: $RACE_EVIDENCE_FILE" >&2
@@ -46,6 +47,32 @@ fi
 auth_args=()
 if [[ -n "${STATUS_PORTAL_AUTH_USERNAME:-}" && -n "${STATUS_PORTAL_AUTH_PASSWORD:-}" ]]; then
   auth_args=(-u "${STATUS_PORTAL_AUTH_USERNAME}:${STATUS_PORTAL_AUTH_PASSWORD}")
+fi
+
+health_url="${ORCHESTRATOR_BASE_URL}/actuator/health"
+health_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-health.json -w '%{http_code}' "$health_url" || echo "000")"
+if [[ "$health_status" != "200" ]]; then
+  if [[ "$REQUIRE_ORCHESTRATOR" == "true" ]]; then
+    echo "[race-portal-runtime][FAIL] orchestrator health unavailable status=$health_status url=$health_url" >&2
+    exit 1
+  fi
+  python3 - "$OUT_FILE" "$ORCHESTRATOR_BASE_URL" "$health_status" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+out_path = Path(sys.argv[1])
+base_url = sys.argv[2]
+status = sys.argv[3]
+out_path.write_text(json.dumps({
+    "status": "SKIPPED",
+    "reason": "orchestrator-unreachable",
+    "orchestratorBaseUrl": base_url,
+    "healthStatus": status
+}, indent=2), encoding="utf-8")
+print(f"[race-portal-runtime][SKIP] orchestrator not reachable; output={out_path}")
+PY
+  exit 0
 fi
 
 url="${ORCHESTRATOR_BASE_URL}/internal/race-portal/${RACE_ID}"

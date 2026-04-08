@@ -65,6 +65,14 @@ Run strict readiness manually:
 gh workflow run runtime-readiness-report.yml --repo magcal90/zero-system -f mode=strict
 ```
 
+Strict-mode policy notes:
+- In strict mode, race-portal runtime smoke requires orchestrator readiness.
+- Any phase artifact reporting `"status": "SKIPPED"` fails strict mode unless the phase is explicitly allowlisted.
+- Optional allowlist for controlled exceptions:
+  - `MVP2_STRICT_SKIP_ALLOWLIST="Phase Name 1,Phase Name 2"`
+- Local enforcement helper:
+  - `./scripts/check_mvp2_strict_skip_guard.sh /tmp/mvp2-readiness-summary.json`
+
 Run release readiness manually:
 
 ```bash
