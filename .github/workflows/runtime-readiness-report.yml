@@ -96,6 +96,14 @@ jobs:
               print(f"- status: `{data.get('status', 'UNKNOWN')}`")
               print(f"- mode: `{data.get('mode', 'unknown')}`")
               print(f"- totalDurationSeconds: `{data.get('totalDurationSeconds', 'n/a')}`")
+              allowlist = data.get("strictSkipAllowlist") or []
+              violations = data.get("strictSkipViolations") or []
+              print(f"- strictSkipAllowlist: `{', '.join(allowlist) if allowlist else 'none'}`")
+              print(f"- strictSkipViolations: `{len(violations)}`")
+              if violations:
+                  for violation in violations:
+                      phase = violation.get("phase", "unknown")
+                      print(f"  - violation phase: `{phase}`")
               failed = data.get("failedPhase")
               if failed:
                   print(f"- failedPhase: `{failed}`")

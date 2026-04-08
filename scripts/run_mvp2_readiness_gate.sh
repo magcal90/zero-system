@@ -441,6 +441,7 @@ PHASE_ARTIFACTS="/tmp/mvp2-evidence-latest.json" run_phase "Evidence Bundle" env
 write_readiness_summary "PASS"
 ./scripts/check_mvp2_readiness_summary_schema.sh "$READINESS_SUMMARY_PATH"
 ./scripts/check_mvp2_readiness_artifact_consistency.sh "$READINESS_SUMMARY_PATH"
+./scripts/check_mvp2_strict_skip_guard.sh "$READINESS_SUMMARY_PATH"
 fail_if_summary_not_pass
 ./scripts/print_mvp2_readiness_summary.sh "$READINESS_SUMMARY_PATH" || true
 

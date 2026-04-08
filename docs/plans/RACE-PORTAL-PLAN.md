@@ -56,6 +56,10 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-047 | completed | Enforced strict-mode orchestrator requirement for race-portal runtime smoke in readiness execution and runtime-readiness CI workflow. |
 | RACE-PORTAL-048 | completed | Added strict readiness summary guardrail: strict runs fail when any phase artifact reports `SKIPPED` unless explicitly allowlisted. |
 | RACE-PORTAL-049 | completed | Updated CI/runbook documentation for strict skip policy and operational override mechanism. |
+| RACE-PORTAL-050 | completed | Re-ran strict readiness gate after strict-skip enforcement and confirmed end-to-end PASS with no strict skip violations. |
+| RACE-PORTAL-051 | completed | Added regression guard script and fixture-based test script for strict skip policy behavior (`fail` on unallowlisted skip, `pass` on allowlisted/non-strict). |
+| RACE-PORTAL-052 | completed | Extended runtime-readiness GitHub step summary to surface strict skip allowlist and violation count/details for faster diagnosis. |
+| RACE-PORTAL-053 | completed | Added race-portal strict-skip merge-go closeout guidance and explicit verification checklist for future reruns. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -256,6 +260,32 @@ Read-only internal portal for race result and approximate payout/investment visi
 
 ## RACE-PORTAL-049 Notes
 - Updated CI runbook with strict-mode skip policy and allowlist override guidance.
+
+## RACE-PORTAL-050 Notes
+- Strict readiness rerun (Docker-ready environment) completed with:
+  - `status=PASS`
+  - `strictSkipViolations=[]`
+
+## RACE-PORTAL-051 Notes
+- Added scripts:
+  - `scripts/check_mvp2_strict_skip_guard.sh`
+  - `scripts/test_mvp2_strict_skip_guard.sh`
+- Regression checks lock behavior:
+  - strict + skip violation => fail
+  - strict + allowlisted/no violation => pass
+  - non-strict => pass
+
+## RACE-PORTAL-052 Notes
+- Runtime-readiness workflow summary now reports:
+  - `strictSkipAllowlist`
+  - `strictSkipViolations` count
+  - violating phase names when present
+
+## RACE-PORTAL-053 Notes
+- Merge-go checklist for strict policy hardening:
+  1. `./scripts/test_mvp2_strict_skip_guard.sh` passes.
+  2. strict readiness summary includes no skip violations.
+  3. runtime-readiness workflow summary exposes allowlist/violations fields.
 
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:
