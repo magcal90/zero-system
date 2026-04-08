@@ -79,3 +79,21 @@ groups:
         annotations:
           summary: "Race portal source degradation is above 20%"
           description: "Race portal dependency source {{ $labels.source }} is down for more than 20% of fetches over 10 minutes."
+
+      - alert: ZeroRacePortalCacheBypassHigh
+        expr: |
+          (
+            sum(rate(zero_race_portal_cache_bypass_total[5m]))
+            /
+            clamp_min(
+              sum(rate(zero_race_portal_endpoint_requests_total{endpoint=~"snapshot|compare", outcome=~"success|invalid|not_found|failure"}[5m])),
+              1
+            )
+          ) > 0.30
+        for: 10m
+        labels:
+          severity: warning
+          team: orchestrator
+        annotations:
+          summary: "Race portal cache bypass usage is high"
+          description: "Race portal cache bypass ratio is above 30% for 10 minutes; check upstream source health and operator usage patterns."

@@ -47,6 +47,11 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-038 | completed | Added cache-bypass metric tracking via `zero.race.portal.cache.bypass.total`. |
 | RACE-PORTAL-039 | completed | Updated OpenAPI/contract/runbook docs with cache-bypass parameter semantics. |
 | RACE-PORTAL-040 | completed | Updated controller test stubs/signatures to keep race-portal regression signal aligned with new refresh path. |
+| RACE-PORTAL-041 | completed (env-blocked rerun) | Attempted strict runtime readiness gate for real-stack proof; local Docker daemon unavailable in this session, rerun required in Docker-ready env. |
+| RACE-PORTAL-042 | completed | Expanded Grafana ops portal with race-portal cache entries, cache-bypass ratio, and compare-row p95 panels. |
+| RACE-PORTAL-043 | completed | Added `ZeroRacePortalCacheBypassHigh` alert to detect prolonged excessive cache-bypass behavior. |
+| RACE-PORTAL-044 | completed | Updated observability query pack and docs for new race-portal cache/bypass/compare-row operational signals. |
+| RACE-PORTAL-045 | completed | Added explicit next-step rerun guidance for strict runtime-readiness and merge-go criteria after environment recovery. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -203,6 +208,32 @@ Read-only internal portal for race result and approximate payout/investment visi
 
 ## RACE-PORTAL-040 Notes
 - Updated controller tests and service stub overrides for new refresh-aware method signatures.
+
+## RACE-PORTAL-041 Notes
+- Ran `./scripts/run_mvp2_readiness_gate.sh --strict`.
+- Result: blocked by local environment (`Cannot connect to the Docker daemon at unix:///var/run/docker.sock`).
+- Action: rerun strict gate in Docker-ready environment before merge closeout.
+
+## RACE-PORTAL-042 Notes
+- Updated `LOG-008` Grafana dashboard with:
+  - `Race Portal Cache Entries`
+  - `Race Portal Cache Bypass Ratio (5m)`
+  - `Race Portal Compare Rows p95 (5m)`
+
+## RACE-PORTAL-043 Notes
+- Added alert:
+  - `ZeroRacePortalCacheBypassHigh`
+- Trigger: cache-bypass ratio above `30%` for `10m`.
+
+## RACE-PORTAL-044 Notes
+- Expanded PromQL query pack with race-portal cache and compare-row queries.
+- Updated observability README scope and portal panel description.
+
+## RACE-PORTAL-045 Notes
+- Merge-go requirement for this slice train:
+  1. Restore Docker daemon availability.
+  2. Re-run `./scripts/run_mvp2_readiness_gate.sh --strict`.
+  3. Confirm strict report status `PASS` and race-portal runtime phase pass.
 
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:

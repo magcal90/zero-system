@@ -27,7 +27,7 @@ The LOG-006 pack is aligned to:
 - Kafka processing metrics from `zero-kafka-starter`
 - workflow/wallet business metrics already emitted by services
 - structured JSON log fields from `zero-observability-starter`
-- baseline alert rules for kafka processing, orchestrator workflow failures, wallet failures, and race portal source degradation
+- baseline alert rules for kafka processing, orchestrator workflow failures, wallet failures, race portal source degradation, and race portal cache-bypass anomaly detection
 
 ## Ops Portal (OBS-PORTAL-001)
 
@@ -35,6 +35,8 @@ The LOG-006 pack is aligned to:
 - core target up signal
 - kafka/orchestrator/wallet operational indicators
 - race portal source degradation trend
+- race portal cache entries and cache bypass ratio trends
+- race portal compare-row p95 trend
 - links panel to runbooks and query packs
 
 The links panel is intentionally static to keep this slice low-risk and documentation-first.

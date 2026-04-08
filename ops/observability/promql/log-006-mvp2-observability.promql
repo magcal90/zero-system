@@ -60,3 +60,28 @@ clamp_min(
   ),
   1
 )
+
+# 10) Race portal cache entries by entity
+zero_race_portal_cache_entries
+
+# 11) Race portal cache bypass ratio by entity
+sum by (entity) (
+  rate(zero_race_portal_cache_bypass_total[5m])
+)
+/
+clamp_min(
+  sum by (entity) (
+    rate(zero_race_portal_endpoint_requests_total{endpoint=~"snapshot|compare", outcome=~"success|invalid|not_found|failure"}[5m])
+  ),
+  1
+)
+
+# 12) Race portal compare rows p95 and average
+histogram_quantile(
+  0.95,
+  sum(rate(zero_race_portal_compare_rows_bucket[5m])) by (le)
+)
+
+sum(rate(zero_race_portal_compare_rows_sum[5m]))
+/
+clamp_min(sum(rate(zero_race_portal_compare_rows_count[5m])), 1)
