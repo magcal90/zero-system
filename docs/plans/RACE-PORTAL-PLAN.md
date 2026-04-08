@@ -32,6 +32,11 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-023 | completed | Extended deep-link state with compare params (`compareLimit`, `compareOffset`, `compareSort`) for reproducible sharing. |
 | RACE-PORTAL-024 | completed | Updated internal OpenAPI/contract docs with race-portal parameter constraints and `400` response behavior. |
 | RACE-PORTAL-025 | completed | Added focused controller tests for invalid input handling and compare parameter passthrough. |
+| RACE-PORTAL-026 | completed | Extended runtime smoke to assert invalid compare query handling (`sort=bad`) returns `400` as contractually expected. |
+| RACE-PORTAL-027 | completed | Added `zero.race.portal.cache.entries` gauge for snapshot and meeting-comparison cache entry visibility. |
+| RACE-PORTAL-028 | completed | Added `zero.race.portal.compare.rows` metric to track comparison row-count distributions over time. |
+| RACE-PORTAL-029 | completed | Documented runtime-smoke invalid-input coverage and race-portal metric additions in ops/dev runbooks. |
+| RACE-PORTAL-030 | completed | Consolidated race-portal hardening notes to keep next-slice handoff explicit and low-risk. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -127,6 +132,30 @@ Read-only internal portal for race result and approximate payout/investment visi
   - compare `offset`/`sort` passthrough
   - invalid lookup input returning `400`
   - invalid compare input returning `400`
+
+## RACE-PORTAL-026 Notes
+- Runtime smoke now checks invalid compare sort (`sort=bad`) and expects `400`.
+- This keeps runtime behavior aligned with controller validation/OpenAPI contract.
+
+## RACE-PORTAL-027 Notes
+- Added `zero.race.portal.cache.entries{entity=snapshot|meeting_comparison}` gauge.
+- Provides direct operational visibility into short-TTL cache occupancy.
+
+## RACE-PORTAL-028 Notes
+- Added `zero.race.portal.compare.rows` distribution metric.
+- Enables trend monitoring for comparison payload fanout under real usage patterns.
+
+## RACE-PORTAL-029 Notes
+- Updated runbook/contract references to include:
+  - invalid-input runtime-smoke expectation
+  - race-portal cache and compare-row metrics.
+
+## RACE-PORTAL-030 Notes
+- Race-portal hardening now includes:
+  - input validation (`400` on invalid)
+  - deep-link hygiene
+  - endpoint/source/cache/row metrics
+  - runtime smoke for positive and negative path checks.
 
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:

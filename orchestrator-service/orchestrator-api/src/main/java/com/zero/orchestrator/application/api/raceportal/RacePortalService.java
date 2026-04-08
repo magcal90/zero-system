@@ -4,6 +4,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.DistributionSummary;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -36,11 +38,23 @@ public class RacePortalService {
     private final MeterRegistry meterRegistry;
     private final Map<String, CacheEntry<RacePortalSnapshot>> snapshotCache = new ConcurrentHashMap<>();
     private final Map<String, CacheEntry<RacePortalMeetingComparison>> meetingComparisonCache = new ConcurrentHashMap<>();
+    private final DistributionSummary compareRowsSummary;
 
     public RacePortalService(RacePortalProperties properties, ObjectMapper objectMapper, MeterRegistry meterRegistry) {
         this.properties = properties;
         this.objectMapper = objectMapper;
         this.meterRegistry = meterRegistry;
+        this.compareRowsSummary = DistributionSummary.builder("zero.race.portal.compare.rows")
+                .description("Row count returned by race portal meeting comparison endpoint")
+                .register(meterRegistry);
+        Gauge.builder("zero.race.portal.cache.entries", snapshotCache, Map::size)
+                .description("Current in-memory race portal cache entries")
+                .tag("entity", "snapshot")
+                .register(meterRegistry);
+        Gauge.builder("zero.race.portal.cache.entries", meetingComparisonCache, Map::size)
+                .description("Current in-memory race portal cache entries")
+                .tag("entity", "meeting_comparison")
+                .register(meterRegistry);
     }
 
     public RacePortalSnapshot snapshot(String raceId) {
@@ -135,6 +149,7 @@ public class RacePortalService {
                 resolvedSort,
                 rows
         );
+        compareRowsSummary.record(rows.size());
         cachePut(meetingComparisonCache, cacheKey, comparison);
         return comparison;
     }

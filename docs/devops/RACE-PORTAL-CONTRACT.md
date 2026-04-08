@@ -42,6 +42,18 @@ Top invested selections are **approximated** using inverse estimated dividends f
 - compare `sort` must be `raceNumber_desc` or `raceNumber_asc`
 - invalid inputs return `400`
 
+## Operational Metrics
+
+- Source fetch metrics:
+  - `zero.race.portal.source.fetch.total`
+  - `zero.race.portal.source.fetch.latency`
+- Endpoint metrics:
+  - `zero.race.portal.endpoint.requests.total`
+  - `zero.race.portal.endpoint.latency`
+- Cache and comparison metrics:
+  - `zero.race.portal.cache.entries{entity=snapshot|meeting_comparison}`
+  - `zero.race.portal.compare.rows`
+
 ## Response (shape)
 
 ```json

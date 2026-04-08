@@ -104,6 +104,13 @@ PY
     exit 1
   fi
 
+  invalid_compare_url="${ORCHESTRATOR_BASE_URL}/internal/race-portal/compare?meetingId=${encoded_meeting_id}&limit=3&offset=0&sort=bad"
+  invalid_compare_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-compare-invalid.json -w '%{http_code}' "$invalid_compare_url" || echo "000")"
+  if [[ "$invalid_compare_status" != "400" ]]; then
+    echo "[race-portal-runtime][FAIL] invalid compare request did not return 400 status=$invalid_compare_status url=$invalid_compare_url" >&2
+    exit 1
+  fi
+
   python3 - <<'PY'
 import json
 from pathlib import Path
