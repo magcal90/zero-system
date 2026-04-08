@@ -1,5 +1,6 @@
 package com.zero.orchestrator.application.api.raceportal;
 
+import com.zero.orchestrator.application.api.exception.WorkflowExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,7 +25,9 @@ class RacePortalControllerTest {
     void setUp() {
         RacePortalService service = new StubRacePortalService();
         RacePortalController controller = new RacePortalController(service, new SimpleMeterRegistry());
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new WorkflowExceptionHandler())
+                .build();
     }
 
     @Test
