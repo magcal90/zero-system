@@ -27,6 +27,11 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-018 | completed | Added endpoint-level race portal metrics (`zero.race.portal.endpoint.requests.total`, `zero.race.portal.endpoint.latency`). |
 | RACE-PORTAL-019 | completed | Extended runtime smoke to assert lookup and compare paths in addition to raceId snapshot endpoint. |
 | RACE-PORTAL-020 | completed | Hardened deep-link/share behavior (whitelisted params + input sanitization) and added explicit secure-operator guidance. |
+| RACE-PORTAL-021 | completed | Added strict request validation and explicit `400` behavior for race/meeting lookup and compare query inputs. |
+| RACE-PORTAL-022 | completed | Added comparison controls in UI (`limit`, `offset`, `sort`) for operator-driven meeting window inspection. |
+| RACE-PORTAL-023 | completed | Extended deep-link state with compare params (`compareLimit`, `compareOffset`, `compareSort`) for reproducible sharing. |
+| RACE-PORTAL-024 | completed | Updated internal OpenAPI/contract docs with race-portal parameter constraints and `400` response behavior. |
+| RACE-PORTAL-025 | completed | Added focused controller tests for invalid input handling and compare parameter passthrough. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -97,6 +102,31 @@ Read-only internal portal for race result and approximate payout/investment visi
 - Deep-link construction now starts from clean path and only includes whitelisted params.
 - Added client-side sanitization for `raceId`, `meetingId`, `raceNumber`.
 - Updated contract/runbook with explicit internal/auth guidance.
+
+## RACE-PORTAL-021 Notes
+- Controller now validates:
+  - token fields (`raceId`, `meetingId`) against `^[A-Za-z0-9._:-]{1,120}$`
+  - `raceNumber` within `1..999`
+  - compare `limit` (`1..50`), `offset` (`>=0`), `sort` (`raceNumber_desc|raceNumber_asc`)
+- Invalid requests return `400` and are tracked with endpoint metric outcome `invalid`.
+
+## RACE-PORTAL-022 Notes
+- Added UI inputs for compare `limit`, `offset`, and `sort`.
+- Compare calls now use operator-selected values instead of fixed defaults.
+
+## RACE-PORTAL-023 Notes
+- Added compare query params to deep-link copy and browser URL state updates.
+- Portal init now restores compare controls from query parameters.
+
+## RACE-PORTAL-024 Notes
+- OpenAPI now declares race-portal parameter constraints and explicit `400` responses.
+- Contract/runbook docs now include race-portal input validation rules.
+
+## RACE-PORTAL-025 Notes
+- Controller tests now cover:
+  - compare `offset`/`sort` passthrough
+  - invalid lookup input returning `400`
+  - invalid compare input returning `400`
 
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:

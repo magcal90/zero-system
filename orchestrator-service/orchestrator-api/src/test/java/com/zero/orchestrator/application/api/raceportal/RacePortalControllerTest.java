@@ -52,10 +52,32 @@ class RacePortalControllerTest {
     void returnsMeetingComparison() throws Exception {
         mockMvc.perform(get("/internal/race-portal/compare")
                         .param("meetingId", "m1")
-                        .param("limit", "2"))
+                        .param("limit", "2")
+                        .param("offset", "1")
+                        .param("sort", "raceNumber_asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.meetingId").value("m1"))
+                .andExpect(jsonPath("$.offset").value(1))
+                .andExpect(jsonPath("$.sort").value("raceNumber_asc"))
                 .andExpect(jsonPath("$.rows[0].raceId").value("race-123"));
+    }
+
+    @Test
+    void rejectsInvalidLookupInput() throws Exception {
+        mockMvc.perform(get("/internal/race-portal/lookup")
+                        .param("meetingId", "m1$")
+                        .param("raceNumber", "0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsInvalidCompareInput() throws Exception {
+        mockMvc.perform(get("/internal/race-portal/compare")
+                        .param("meetingId", "m1")
+                        .param("limit", "99")
+                        .param("offset", "-1")
+                        .param("sort", "bad"))
+                .andExpect(status().isBadRequest());
     }
 
     static final class StubRacePortalService extends RacePortalService {

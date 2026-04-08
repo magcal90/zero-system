@@ -31,7 +31,16 @@ Top invested selections are **approximated** using inverse estimated dividends f
 
 - Internal-only endpoint family; keep behind trusted network boundaries.
 - Keep `STATUS_PORTAL_AUTH_ENABLED=true` with non-default credentials in shared/non-local environments.
-- Deep-link sharing should only include whitelisted query parameters (`raceId`, `meetingId`, `raceNumber`) and no credentials/tokens.
+- Deep-link sharing should only include whitelisted query parameters (`raceId`, `meetingId`, `raceNumber`, `compareLimit`, `compareOffset`, `compareSort`) and no credentials/tokens.
+
+## Request Validation Rules
+
+- `raceId` and `meetingId` must match `^[A-Za-z0-9._:-]{1,120}$`
+- `raceNumber` must be `1..999`
+- compare `limit` must be `1..50`
+- compare `offset` must be `>= 0`
+- compare `sort` must be `raceNumber_desc` or `raceNumber_asc`
+- invalid inputs return `400`
 
 ## Response (shape)
 

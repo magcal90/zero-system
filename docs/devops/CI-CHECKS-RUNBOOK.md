@@ -127,6 +127,10 @@ For race portal checks:
 - UI page: `/internal/race-portal/index.html`
 - Contract doc: `docs/devops/RACE-PORTAL-CONTRACT.md`
 - Runtime smoke artifact: `/tmp/race-portal-runtime-smoke.json`
+- Input guardrails:
+  - `meetingId/raceId` token pattern `^[A-Za-z0-9._:-]{1,120}$`
+  - `raceNumber=1..999`
+  - `limit=1..50`, `offset>=0`, `sort in [raceNumber_desc,raceNumber_asc]`
 
 Secure operator usage:
 - keep `STATUS_PORTAL_AUTH_ENABLED=true` outside local-only environments
