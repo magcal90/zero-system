@@ -144,6 +144,7 @@ public class RacePortalService {
         RacePortalMeetingComparison comparison = new RacePortalMeetingComparison(
                 Instant.now(),
                 meetingId,
+                meetingRaces.size(),
                 boundedLimit,
                 boundedOffset,
                 resolvedSort,

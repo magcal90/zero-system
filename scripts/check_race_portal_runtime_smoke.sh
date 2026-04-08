@@ -122,6 +122,11 @@ if not lookup.get("raceId"):
 rows = compare.get("rows")
 if not isinstance(rows, list):
     raise SystemExit("compare payload missing rows list")
+total = compare.get("totalRaces")
+if not isinstance(total, int):
+    raise SystemExit("compare payload missing totalRaces")
+if total < len(rows):
+    raise SystemExit("compare payload has totalRaces smaller than returned rows")
 print(f"[race-portal-runtime][PASS] lookup+compare validated rows={len(rows)}")
 PY
 fi

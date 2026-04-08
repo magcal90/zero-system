@@ -100,3 +100,9 @@ Top invested selections are **approximated** using inverse estimated dividends f
   }
 }
 ```
+
+## Compare Response Notes
+
+- `GET /internal/race-portal/compare` returns:
+  - `totalRaces`: meeting races found before pagination
+  - `rows`: paginated comparison rows after `limit/offset/sort`

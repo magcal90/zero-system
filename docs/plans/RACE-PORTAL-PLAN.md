@@ -37,6 +37,11 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-028 | completed | Added `zero.race.portal.compare.rows` metric to track comparison row-count distributions over time. |
 | RACE-PORTAL-029 | completed | Documented runtime-smoke invalid-input coverage and race-portal metric additions in ops/dev runbooks. |
 | RACE-PORTAL-030 | completed | Consolidated race-portal hardening notes to keep next-slice handoff explicit and low-risk. |
+| RACE-PORTAL-031 | completed | Added `totalRaces` to compare payload so operators can see full meeting race cardinality before pagination. |
+| RACE-PORTAL-032 | completed | Updated UI compare status line to show `shown` vs `total` race counts for better operator context. |
+| RACE-PORTAL-033 | completed | Extended runtime compare smoke assertions to validate `totalRaces` payload consistency. |
+| RACE-PORTAL-034 | completed | Updated race portal contract docs with compare response metadata semantics. |
+| RACE-PORTAL-035 | completed | Added plan notes to lock comparison payload metadata as part of race-portal baseline. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -156,6 +161,22 @@ Read-only internal portal for race result and approximate payout/investment visi
   - deep-link hygiene
   - endpoint/source/cache/row metrics
   - runtime smoke for positive and negative path checks.
+
+## RACE-PORTAL-031 Notes
+- Compare payload now includes `totalRaces` (meeting races available before pagination).
+
+## RACE-PORTAL-032 Notes
+- UI compare status now renders `shown=<rows.length>, total=<totalRaces>`.
+
+## RACE-PORTAL-033 Notes
+- Runtime smoke now asserts compare payload includes numeric `totalRaces`.
+- Smoke also validates `totalRaces >= rows.length`.
+
+## RACE-PORTAL-034 Notes
+- Contract docs now describe compare metadata (`totalRaces` + paginated rows).
+
+## RACE-PORTAL-035 Notes
+- Comparison metadata behavior captured in plan baseline for next-slice compatibility.
 
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:

@@ -206,7 +206,7 @@ paths:
             default: raceNumber_desc
       responses:
         '200':
-          description: Meeting comparison rows
+          description: Meeting comparison rows with totalRaces pre-pagination count
           content:
             application/json:
               schema:

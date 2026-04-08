@@ -57,6 +57,7 @@ class RacePortalControllerTest {
                         .param("sort", "raceNumber_asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.meetingId").value("m1"))
+                .andExpect(jsonPath("$.totalRaces").value(1))
                 .andExpect(jsonPath("$.offset").value(1))
                 .andExpect(jsonPath("$.sort").value("raceNumber_asc"))
                 .andExpect(jsonPath("$.rows[0].raceId").value("race-123"));
@@ -127,6 +128,7 @@ class RacePortalControllerTest {
             return new RacePortalMeetingComparison(
                     Instant.parse("2026-04-08T01:00:00Z"),
                     meetingId,
+                    1,
                     limit,
                     offset,
                     sort,
