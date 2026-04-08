@@ -6,6 +6,8 @@ RACE_DETAIL_FILE="${RACE_DETAIL_FILE:-/tmp/int001-race.json}"
 OUT_FILE="${RACE_PORTAL_RUNTIME_SMOKE_OUT:-/tmp/race-portal-runtime-smoke.json}"
 ORCHESTRATOR_BASE_URL="${RACE_PORTAL_ORCHESTRATOR_BASE_URL:-http://localhost:8087}"
 REQUIRE_ORCHESTRATOR="${RACE_PORTAL_RUNTIME_REQUIRE_ORCHESTRATOR:-false}"
+HEALTH_RETRIES="${RACE_PORTAL_HEALTH_RETRIES:-20}"
+HEALTH_RETRY_SLEEP_SEC="${RACE_PORTAL_HEALTH_RETRY_SLEEP_SEC:-3}"
 
 if [[ ! -f "$RACE_EVIDENCE_FILE" ]]; then
   echo "[race-portal-runtime][FAIL] missing race evidence: $RACE_EVIDENCE_FILE" >&2
@@ -50,10 +52,20 @@ if [[ -n "${STATUS_PORTAL_AUTH_USERNAME:-}" && -n "${STATUS_PORTAL_AUTH_PASSWORD
 fi
 
 health_url="${ORCHESTRATOR_BASE_URL}/actuator/health"
-health_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-health.json -w '%{http_code}' "$health_url" || echo "000")"
+health_status="000"
+for (( attempt=1; attempt<=HEALTH_RETRIES; attempt++ )); do
+  health_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-health.json -w '%{http_code}' "$health_url" || true)"
+  if [[ "$health_status" == "200" ]]; then
+    break
+  fi
+  if [[ "$attempt" -lt "$HEALTH_RETRIES" ]]; then
+    sleep "$HEALTH_RETRY_SLEEP_SEC"
+  fi
+done
 if [[ "$health_status" != "200" ]]; then
   if [[ "$REQUIRE_ORCHESTRATOR" == "true" ]]; then
-    echo "[race-portal-runtime][FAIL] orchestrator health unavailable status=$health_status url=$health_url" >&2
+    total_wait=$((HEALTH_RETRIES * HEALTH_RETRY_SLEEP_SEC))
+    echo "[race-portal-runtime][FAIL] orchestrator health unavailable after ${total_wait}s status=$health_status url=$health_url" >&2
     exit 1
   fi
   python3 - "$OUT_FILE" "$ORCHESTRATOR_BASE_URL" "$health_status" <<'PY'
@@ -77,7 +89,7 @@ fi
 
 url="${ORCHESTRATOR_BASE_URL}/internal/race-portal/${RACE_ID}"
 response_file="/tmp/race-portal-runtime-response.json"
-status_code="$(curl -sS "${auth_args[@]}" -o "$response_file" -w '%{http_code}' "$url" || echo "000")"
+status_code="$(curl -sS "${auth_args[@]}" -o "$response_file" -w '%{http_code}' "$url" || true)"
 if [[ "$status_code" != "200" ]]; then
   echo "[race-portal-runtime][FAIL] request failed status=$status_code url=$url" >&2
   exit 1
@@ -118,21 +130,21 @@ print(urllib.parse.quote(sys.argv[1], safe=""))
 PY
 )"
   lookup_url="${ORCHESTRATOR_BASE_URL}/internal/race-portal/lookup?meetingId=${encoded_meeting_id}&raceNumber=${RACE_NUMBER}"
-  lookup_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-lookup.json -w '%{http_code}' "$lookup_url" || echo "000")"
+  lookup_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-lookup.json -w '%{http_code}' "$lookup_url" || true)"
   if [[ "$lookup_status" != "200" ]]; then
     echo "[race-portal-runtime][FAIL] lookup failed status=$lookup_status url=$lookup_url" >&2
     exit 1
   fi
 
   compare_url="${ORCHESTRATOR_BASE_URL}/internal/race-portal/compare?meetingId=${encoded_meeting_id}&limit=3&offset=0&sort=raceNumber_desc"
-  compare_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-compare.json -w '%{http_code}' "$compare_url" || echo "000")"
+  compare_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-compare.json -w '%{http_code}' "$compare_url" || true)"
   if [[ "$compare_status" != "200" ]]; then
     echo "[race-portal-runtime][FAIL] compare failed status=$compare_status url=$compare_url" >&2
     exit 1
   fi
 
   invalid_compare_url="${ORCHESTRATOR_BASE_URL}/internal/race-portal/compare?meetingId=${encoded_meeting_id}&limit=3&offset=0&sort=bad"
-  invalid_compare_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-compare-invalid.json -w '%{http_code}' "$invalid_compare_url" || echo "000")"
+  invalid_compare_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-compare-invalid.json -w '%{http_code}' "$invalid_compare_url" || true)"
   if [[ "$invalid_compare_status" != "400" ]]; then
     echo "[race-portal-runtime][FAIL] invalid compare request did not return 400 status=$invalid_compare_status url=$invalid_compare_url" >&2
     exit 1
