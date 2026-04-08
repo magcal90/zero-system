@@ -378,6 +378,10 @@ phase_openapi_consumer_smoke_pack() {
   fi
 }
 
+phase_orchestrator_runtime_ready() {
+  ./scripts/ensure_orchestrator_runtime_ready.sh
+}
+
 phase_race_portal_runtime_smoke() {
   if [[ "$POLICY_MODE" == "strict" ]]; then
     RACE_PORTAL_RUNTIME_REQUIRE_ORCHESTRATOR="${RACE_PORTAL_RUNTIME_REQUIRE_ORCHESTRATOR:-true}" ./scripts/check_race_portal_runtime_smoke.sh
@@ -389,6 +393,8 @@ phase_race_portal_runtime_smoke() {
 trap on_readiness_error ERR
 
 PHASE_ARTIFACTS="/tmp/int001-wallet.json;/tmp/int001-settlement.json;/tmp/int001-latency.json;/tmp/runtime-slo-summary.json" run_phase "Core Runtime Verification" ./scripts/verify_runtime_mvp.sh
+
+PHASE_ARTIFACTS="/tmp/orchestrator-runtime-readiness.json;/tmp/orchestrator-runtime-readiness.log" run_phase "Orchestrator Runtime Readiness" phase_orchestrator_runtime_ready
 
 PHASE_ARTIFACTS="/tmp/race-portal-runtime-smoke.json" run_phase "Race Portal Runtime Smoke" phase_race_portal_runtime_smoke
 
