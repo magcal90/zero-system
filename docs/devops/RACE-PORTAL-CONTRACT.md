@@ -6,6 +6,7 @@
 - `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
 - `GET /internal/race-portal/compare?meetingId=...&limit=...&offset=...&sort=raceNumber_desc|raceNumber_asc`
 - Internal read-only aggregation endpoint in `orchestrator-api`.
+- Optional `refresh=true` query flag bypasses in-memory cache for troubleshooting on snapshot/lookup/compare endpoints.
 
 ## Purpose
 
@@ -32,6 +33,7 @@ Top invested selections are **approximated** using inverse estimated dividends f
 - Internal-only endpoint family; keep behind trusted network boundaries.
 - Keep `STATUS_PORTAL_AUTH_ENABLED=true` with non-default credentials in shared/non-local environments.
 - Deep-link sharing should only include whitelisted query parameters (`raceId`, `meetingId`, `raceNumber`, `compareLimit`, `compareOffset`, `compareSort`) and no credentials/tokens.
+- `refresh=true` is allowed for internal troubleshooting links and should be used sparingly to avoid unnecessary upstream load.
 
 ## Request Validation Rules
 

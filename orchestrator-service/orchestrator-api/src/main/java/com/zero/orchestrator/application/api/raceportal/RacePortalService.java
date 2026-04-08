@@ -57,16 +57,24 @@ public class RacePortalService {
                 .register(meterRegistry);
     }
 
-    public RacePortalSnapshot snapshot(String raceId) {
-        RacePortalSnapshot cached = cacheGet(snapshotCache, raceId);
-        if (cached != null) {
-            meterRegistry.counter("zero.race.portal.cache.hit.total", "entity", "snapshot").increment();
-            return cached;
+    public RacePortalSnapshot snapshot(String raceId, boolean refresh) {
+        if (!refresh) {
+            RacePortalSnapshot cached = cacheGet(snapshotCache, raceId);
+            if (cached != null) {
+                meterRegistry.counter("zero.race.portal.cache.hit.total", "entity", "snapshot").increment();
+                return cached;
+            }
+            meterRegistry.counter("zero.race.portal.cache.miss.total", "entity", "snapshot").increment();
+        } else {
+            meterRegistry.counter("zero.race.portal.cache.bypass.total", "entity", "snapshot").increment();
         }
-        meterRegistry.counter("zero.race.portal.cache.miss.total", "entity", "snapshot").increment();
         RacePortalSnapshot computed = computeSnapshot(raceId);
         cachePut(snapshotCache, raceId, computed);
         return computed;
+    }
+
+    public RacePortalSnapshot snapshot(String raceId) {
+        return snapshot(raceId, false);
     }
 
     private RacePortalSnapshot computeSnapshot(String raceId) {
@@ -109,22 +117,30 @@ public class RacePortalService {
         );
     }
 
-    public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber) {
+    public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber, boolean refresh) {
         Optional<String> raceId = resolveRaceId(meetingId, raceNumber);
-        return raceId.map(this::snapshot);
+        return raceId.map(id -> snapshot(id, refresh));
     }
 
-    public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort) {
+    public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber) {
+        return snapshotByMeetingAndRaceNumber(meetingId, raceNumber, false);
+    }
+
+    public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort, boolean refresh) {
         int boundedLimit = Math.max(1, Math.min(limit, 50));
         int boundedOffset = Math.max(0, offset);
         String resolvedSort = normalizeSort(sort);
         String cacheKey = meetingId + "|" + boundedLimit + "|" + boundedOffset + "|" + resolvedSort;
-        RacePortalMeetingComparison cached = cacheGet(meetingComparisonCache, cacheKey);
-        if (cached != null) {
-            meterRegistry.counter("zero.race.portal.cache.hit.total", "entity", "meeting_comparison").increment();
-            return cached;
+        if (!refresh) {
+            RacePortalMeetingComparison cached = cacheGet(meetingComparisonCache, cacheKey);
+            if (cached != null) {
+                meterRegistry.counter("zero.race.portal.cache.hit.total", "entity", "meeting_comparison").increment();
+                return cached;
+            }
+            meterRegistry.counter("zero.race.portal.cache.miss.total", "entity", "meeting_comparison").increment();
+        } else {
+            meterRegistry.counter("zero.race.portal.cache.bypass.total", "entity", "meeting_comparison").increment();
         }
-        meterRegistry.counter("zero.race.portal.cache.miss.total", "entity", "meeting_comparison").increment();
 
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
@@ -153,6 +169,10 @@ public class RacePortalService {
         compareRowsSummary.record(rows.size());
         cachePut(meetingComparisonCache, cacheKey, comparison);
         return comparison;
+    }
+
+    public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort) {
+        return compareMeeting(meetingId, limit, offset, sort, false);
     }
 
     private UpstreamResponse fetch(HttpClient client, String source, String url) {

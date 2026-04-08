@@ -40,6 +40,14 @@ class RacePortalControllerTest {
     }
 
     @Test
+    void supportsRefreshBypassOnSnapshot() throws Exception {
+        mockMvc.perform(get("/internal/race-portal/{raceId}", "race-123")
+                        .param("refresh", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.raceId").value("race-123"));
+    }
+
+    @Test
     void resolvesRaceByMeetingAndNumber() throws Exception {
         mockMvc.perform(get("/internal/race-portal/lookup")
                         .param("meetingId", "m1")
@@ -87,7 +95,7 @@ class RacePortalControllerTest {
         }
 
         @Override
-        public RacePortalSnapshot snapshot(String raceId) {
+        public RacePortalSnapshot snapshot(String raceId, boolean refresh) {
             return new RacePortalSnapshot(
                     Instant.parse("2026-04-08T01:00:00Z"),
                     raceId,
@@ -116,15 +124,15 @@ class RacePortalControllerTest {
         }
 
         @Override
-        public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber) {
+        public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber, boolean refresh) {
             if ("m1".equals(meetingId) && raceNumber == 3) {
-                return Optional.of(snapshot("race-123"));
+                return Optional.of(snapshot("race-123", refresh));
             }
             return Optional.empty();
         }
 
         @Override
-        public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort) {
+        public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort, boolean refresh) {
             return new RacePortalMeetingComparison(
                     Instant.parse("2026-04-08T01:00:00Z"),
                     meetingId,

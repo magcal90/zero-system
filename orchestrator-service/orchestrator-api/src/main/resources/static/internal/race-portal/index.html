@@ -46,6 +46,7 @@
         <option value="raceNumber_asc">raceNumber_asc</option>
       </select>
     </label>
+    <label><input type="checkbox" id="refreshBypass" /> Bypass cache</label>
     <label><input type="checkbox" id="autoRefresh" checked /> Auto refresh</label>
     <label>Every
       <select id="refreshSeconds">
@@ -184,10 +185,11 @@
 
   async function loadRace() {
     const raceId = sanitizeToken(document.getElementById("raceId").value);
+    const refresh = document.getElementById("refreshBypass").checked;
     if (!raceId) return;
     document.getElementById("status").textContent = "loading...";
     try {
-      const resp = await fetch(`/internal/race-portal/${encodeURIComponent(raceId)}`, {cache: "no-store"});
+      const resp = await fetch(`/internal/race-portal/${encodeURIComponent(raceId)}?refresh=${refresh}`, {cache: "no-store"});
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       document.getElementById("status").textContent = `updated ${data.generatedAt}`;
@@ -196,6 +198,11 @@
       const meetingId = sanitizeToken(document.getElementById("meetingId").value);
       if (meetingId) {
         current.searchParams.set("meetingId", meetingId);
+      }
+      if (refresh) {
+        current.searchParams.set("refresh", "true");
+      } else {
+        current.searchParams.delete("refresh");
       }
       window.history.replaceState({}, "", current.toString());
       document.getElementById("raceResult").textContent =
@@ -227,6 +234,7 @@
     const compareLimit = sanitizeCompareLimit(document.getElementById("compareLimit").value);
     const compareOffset = sanitizeCompareOffset(document.getElementById("compareOffset").value);
     const compareSort = sanitizeSort(document.getElementById("compareSort").value);
+    const refresh = document.getElementById("refreshBypass").checked;
     if (!raceId && !meetingId) return;
     const current = new URL(window.location.origin + window.location.pathname);
     if (raceId) {
@@ -241,6 +249,9 @@
     current.searchParams.set("compareLimit", compareLimit);
     current.searchParams.set("compareOffset", compareOffset);
     current.searchParams.set("compareSort", compareSort);
+    if (refresh) {
+      current.searchParams.set("refresh", "true");
+    }
     navigator.clipboard.writeText(current.toString())
       .then(() => { document.getElementById("status").textContent = "link copied"; })
       .catch(() => { document.getElementById("status").textContent = "failed to copy link"; });
@@ -249,10 +260,11 @@
   async function lookupRace() {
     const meetingId = sanitizeToken(document.getElementById("meetingId").value);
     const raceNumber = sanitizeDigits(document.getElementById("raceNumber").value);
+    const refresh = document.getElementById("refreshBypass").checked;
     if (!meetingId || !raceNumber) return;
     document.getElementById("status").textContent = "lookup...";
     try {
-      const resp = await fetch(`/internal/race-portal/lookup?meetingId=${encodeURIComponent(meetingId)}&raceNumber=${encodeURIComponent(raceNumber)}`, {cache: "no-store"});
+      const resp = await fetch(`/internal/race-portal/lookup?meetingId=${encodeURIComponent(meetingId)}&raceNumber=${encodeURIComponent(raceNumber)}&refresh=${refresh}`, {cache: "no-store"});
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       if (data?.raceId) {
@@ -269,10 +281,11 @@
     const limit = sanitizeCompareLimit(document.getElementById("compareLimit").value);
     const offset = sanitizeCompareOffset(document.getElementById("compareOffset").value);
     const sort = sanitizeSort(document.getElementById("compareSort").value);
+    const refresh = document.getElementById("refreshBypass").checked;
     if (!meetingId) return;
     document.getElementById("status").textContent = "loading comparison...";
     try {
-      const resp = await fetch(`/internal/race-portal/compare?meetingId=${encodeURIComponent(meetingId)}&limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}&sort=${encodeURIComponent(sort)}`, {cache: "no-store"});
+      const resp = await fetch(`/internal/race-portal/compare?meetingId=${encodeURIComponent(meetingId)}&limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}&sort=${encodeURIComponent(sort)}&refresh=${refresh}`, {cache: "no-store"});
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       renderComparison(data?.rows || []);
@@ -284,6 +297,11 @@
       current.searchParams.set("compareLimit", String(limit));
       current.searchParams.set("compareOffset", String(offset));
       current.searchParams.set("compareSort", sort);
+      if (refresh) {
+        current.searchParams.set("refresh", "true");
+      } else {
+        current.searchParams.delete("refresh");
+      }
       window.history.replaceState({}, "", current.toString());
     } catch (e) {
       document.getElementById("status").textContent = `comparison failed: ${e.message}`;
@@ -318,9 +336,11 @@
     const compareLimit = sanitizeCompareLimit(new URL(window.location.href).searchParams.get("compareLimit") || document.getElementById("compareLimit").value);
     const compareOffset = sanitizeCompareOffset(new URL(window.location.href).searchParams.get("compareOffset") || document.getElementById("compareOffset").value);
     const compareSort = sanitizeSort(new URL(window.location.href).searchParams.get("compareSort") || document.getElementById("compareSort").value);
+    const refresh = (new URL(window.location.href).searchParams.get("refresh") || "").toLowerCase() === "true";
     document.getElementById("compareLimit").value = String(compareLimit);
     document.getElementById("compareOffset").value = String(compareOffset);
     document.getElementById("compareSort").value = compareSort;
+    document.getElementById("refreshBypass").checked = refresh;
     if (!raceId) {
       if (meetingId) {
         document.getElementById("meetingId").value = meetingId;

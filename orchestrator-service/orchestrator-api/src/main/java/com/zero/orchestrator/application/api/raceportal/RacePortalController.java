@@ -24,11 +24,12 @@ public class RacePortalController {
     }
 
     @GetMapping("/{raceId}")
-    public RacePortalSnapshot raceSnapshot(@PathVariable String raceId) {
+    public RacePortalSnapshot raceSnapshot(@PathVariable String raceId,
+                                           @RequestParam(defaultValue = "false") boolean refresh) {
         Timer.Sample sample = Timer.start(meterRegistry);
         try {
             validateToken("raceId", raceId);
-            RacePortalSnapshot snapshot = service.snapshot(raceId);
+            RacePortalSnapshot snapshot = service.snapshot(raceId, refresh);
             recordEndpointMetrics("snapshot", "success", sample);
             return snapshot;
         } catch (ResponseStatusException ex) {
@@ -42,12 +43,13 @@ public class RacePortalController {
 
     @GetMapping("/lookup")
     public ResponseEntity<RacePortalSnapshot> raceSnapshotByMeetingAndRaceNumber(@RequestParam String meetingId,
-                                                                                  @RequestParam int raceNumber) {
+                                                                                  @RequestParam int raceNumber,
+                                                                                  @RequestParam(defaultValue = "false") boolean refresh) {
         Timer.Sample sample = Timer.start(meterRegistry);
         try {
             validateToken("meetingId", meetingId);
             validateRaceNumber(raceNumber);
-            ResponseEntity<RacePortalSnapshot> response = service.snapshotByMeetingAndRaceNumber(meetingId, raceNumber)
+            ResponseEntity<RacePortalSnapshot> response = service.snapshotByMeetingAndRaceNumber(meetingId, raceNumber, refresh)
                     .map(ResponseEntity::ok)
                     .orElseGet(() -> ResponseEntity.notFound().build());
             recordEndpointMetrics("lookup", response.getStatusCode().is2xxSuccessful() ? "success" : "not_found", sample);
@@ -65,14 +67,15 @@ public class RacePortalController {
     public RacePortalMeetingComparison compareMeeting(@RequestParam String meetingId,
                                                       @RequestParam(defaultValue = "5") int limit,
                                                       @RequestParam(defaultValue = "0") int offset,
-                                                      @RequestParam(defaultValue = "raceNumber_desc") String sort) {
+                                                      @RequestParam(defaultValue = "raceNumber_desc") String sort,
+                                                      @RequestParam(defaultValue = "false") boolean refresh) {
         Timer.Sample sample = Timer.start(meterRegistry);
         try {
             validateToken("meetingId", meetingId);
             validateLimit(limit);
             validateOffset(offset);
             validateSort(sort);
-            RacePortalMeetingComparison response = service.compareMeeting(meetingId, limit, offset, sort);
+            RacePortalMeetingComparison response = service.compareMeeting(meetingId, limit, offset, sort, refresh);
             recordEndpointMetrics("compare", "success", sample);
             return response;
         } catch (ResponseStatusException ex) {

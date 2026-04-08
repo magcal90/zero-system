@@ -42,6 +42,11 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-033 | completed | Extended runtime compare smoke assertions to validate `totalRaces` payload consistency. |
 | RACE-PORTAL-034 | completed | Updated race portal contract docs with compare response metadata semantics. |
 | RACE-PORTAL-035 | completed | Added plan notes to lock comparison payload metadata as part of race-portal baseline. |
+| RACE-PORTAL-036 | completed | Added optional `refresh=true` cache-bypass support to snapshot/lookup/compare endpoints for operator troubleshooting. |
+| RACE-PORTAL-037 | completed | Added race-portal UI cache-bypass toggle and deep-link state propagation for reproducible investigations. |
+| RACE-PORTAL-038 | completed | Added cache-bypass metric tracking via `zero.race.portal.cache.bypass.total`. |
+| RACE-PORTAL-039 | completed | Updated OpenAPI/contract/runbook docs with cache-bypass parameter semantics. |
+| RACE-PORTAL-040 | completed | Updated controller test stubs/signatures to keep race-portal regression signal aligned with new refresh path. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -177,6 +182,27 @@ Read-only internal portal for race result and approximate payout/investment visi
 
 ## RACE-PORTAL-035 Notes
 - Comparison metadata behavior captured in plan baseline for next-slice compatibility.
+
+## RACE-PORTAL-036 Notes
+- Added `refresh` query parameter to:
+  - `GET /internal/race-portal/{raceId}`
+  - `GET /internal/race-portal/lookup`
+  - `GET /internal/race-portal/compare`
+- `refresh=true` bypasses cache read but still writes latest computed result back into cache.
+
+## RACE-PORTAL-037 Notes
+- UI now includes `Bypass cache` toggle.
+- Toggle is propagated in fetch calls and deep-link URL state.
+
+## RACE-PORTAL-038 Notes
+- Added cache bypass metric:
+  - `zero.race.portal.cache.bypass.total{entity=snapshot|meeting_comparison}`
+
+## RACE-PORTAL-039 Notes
+- OpenAPI + contract + runbook now declare optional `refresh` behavior.
+
+## RACE-PORTAL-040 Notes
+- Updated controller tests and service stub overrides for new refresh-aware method signatures.
 
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:
