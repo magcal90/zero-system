@@ -23,7 +23,7 @@ class RacePortalControllerTest {
     @BeforeEach
     void setUp() {
         RacePortalService service = new StubRacePortalService();
-        RacePortalController controller = new RacePortalController(service);
+        RacePortalController controller = new RacePortalController(service, new SimpleMeterRegistry());
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -101,11 +101,13 @@ class RacePortalControllerTest {
         }
 
         @Override
-        public RacePortalMeetingComparison compareMeeting(String meetingId, int limit) {
+        public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort) {
             return new RacePortalMeetingComparison(
                     Instant.parse("2026-04-08T01:00:00Z"),
                     meetingId,
                     limit,
+                    offset,
+                    sort,
                     List.of(new RacePortalMeetingComparison.RaceComparisonRow(
                             "race-123",
                             3,

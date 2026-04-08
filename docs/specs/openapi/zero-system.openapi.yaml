@@ -512,6 +512,21 @@ paths:
         schema:
           type: integer
           default: 5
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          default: 0
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          enum:
+          - raceNumber_desc
+          - raceNumber_asc
+          default: raceNumber_desc
       responses:
         '200':
           description: Meeting comparison rows

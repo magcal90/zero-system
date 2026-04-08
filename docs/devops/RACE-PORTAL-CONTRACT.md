@@ -4,7 +4,7 @@
 
 - `GET /internal/race-portal/{raceId}`
 - `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
-- `GET /internal/race-portal/compare?meetingId=...&limit=...`
+- `GET /internal/race-portal/compare?meetingId=...&limit=...&offset=...&sort=raceNumber_desc|raceNumber_asc`
 - Internal read-only aggregation endpoint in `orchestrator-api`.
 
 ## Purpose
@@ -26,6 +26,12 @@ Provide a single portal payload for:
 ## Important Note
 
 Top invested selections are **approximated** using inverse estimated dividends from pool reconciliation data. They are not authoritative turnover ranking records.
+
+## Security Notes
+
+- Internal-only endpoint family; keep behind trusted network boundaries.
+- Keep `STATUS_PORTAL_AUTH_ENABLED=true` with non-default credentials in shared/non-local environments.
+- Deep-link sharing should only include whitelisted query parameters (`raceId`, `meetingId`, `raceNumber`) and no credentials/tokens.
 
 ## Response (shape)
 

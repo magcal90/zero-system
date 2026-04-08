@@ -8,6 +8,8 @@ public record RacePortalMeetingComparison(
         Instant generatedAt,
         String meetingId,
         int limit,
+        int offset,
+        String sort,
         List<RaceComparisonRow> rows
 ) {
     public record RaceComparisonRow(

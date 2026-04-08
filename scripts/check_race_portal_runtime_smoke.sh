@@ -2,6 +2,7 @@
 set -euo pipefail
 
 RACE_EVIDENCE_FILE="${RACE_EVIDENCE_FILE:-/tmp/int001-latency.json}"
+RACE_DETAIL_FILE="${RACE_DETAIL_FILE:-/tmp/int001-race.json}"
 OUT_FILE="${RACE_PORTAL_RUNTIME_SMOKE_OUT:-/tmp/race-portal-runtime-smoke.json}"
 ORCHESTRATOR_BASE_URL="${RACE_PORTAL_ORCHESTRATOR_BASE_URL:-http://localhost:8087}"
 
@@ -22,6 +23,25 @@ if not race_id:
 print(race_id)
 PY
 )"
+
+MEETING_ID=""
+RACE_NUMBER=""
+if [[ -f "$RACE_DETAIL_FILE" ]]; then
+  readarray -t meeting_and_number < <(python3 - "$RACE_DETAIL_FILE" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+payload = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+meeting_id = payload.get("meetingId") or ""
+race_number = payload.get("raceNumber")
+print(meeting_id)
+print("" if race_number is None else str(race_number))
+PY
+)
+  MEETING_ID="${meeting_and_number[0]:-}"
+  RACE_NUMBER="${meeting_and_number[1]:-}"
+fi
 
 auth_args=()
 if [[ -n "${STATUS_PORTAL_AUTH_USERNAME:-}" && -n "${STATUS_PORTAL_AUTH_PASSWORD:-}" ]]; then
@@ -63,3 +83,38 @@ result = {
 out_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
 print(f"[race-portal-runtime][PASS] output={out_path}")
 PY
+
+if [[ -n "$MEETING_ID" && -n "$RACE_NUMBER" ]]; then
+  encoded_meeting_id="$(python3 - "$MEETING_ID" <<'PY'
+import sys, urllib.parse
+print(urllib.parse.quote(sys.argv[1], safe=""))
+PY
+)"
+  lookup_url="${ORCHESTRATOR_BASE_URL}/internal/race-portal/lookup?meetingId=${encoded_meeting_id}&raceNumber=${RACE_NUMBER}"
+  lookup_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-lookup.json -w '%{http_code}' "$lookup_url" || echo "000")"
+  if [[ "$lookup_status" != "200" ]]; then
+    echo "[race-portal-runtime][FAIL] lookup failed status=$lookup_status url=$lookup_url" >&2
+    exit 1
+  fi
+
+  compare_url="${ORCHESTRATOR_BASE_URL}/internal/race-portal/compare?meetingId=${encoded_meeting_id}&limit=3&offset=0&sort=raceNumber_desc"
+  compare_status="$(curl -sS "${auth_args[@]}" -o /tmp/race-portal-runtime-compare.json -w '%{http_code}' "$compare_url" || echo "000")"
+  if [[ "$compare_status" != "200" ]]; then
+    echo "[race-portal-runtime][FAIL] compare failed status=$compare_status url=$compare_url" >&2
+    exit 1
+  fi
+
+  python3 - <<'PY'
+import json
+from pathlib import Path
+
+lookup = json.loads(Path("/tmp/race-portal-runtime-lookup.json").read_text(encoding="utf-8"))
+compare = json.loads(Path("/tmp/race-portal-runtime-compare.json").read_text(encoding="utf-8"))
+if not lookup.get("raceId"):
+    raise SystemExit("lookup payload missing raceId")
+rows = compare.get("rows")
+if not isinstance(rows, list):
+    raise SystemExit("compare payload missing rows list")
+print(f"[race-portal-runtime][PASS] lookup+compare validated rows={len(rows)}")
+PY
+fi

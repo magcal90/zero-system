@@ -25,6 +25,7 @@
 <div class="wrap">
   <h1>Race Result / Dividend Portal</h1>
   <p class="muted">Approximate values from pool reconciliation and race read models.</p>
+  <p class="muted">Internal operator surface only. Keep behind trusted network and Basic auth when enabled.</p>
   <div class="row">
     <input id="raceId" placeholder="raceId (uuid)" />
     <input id="meetingId" placeholder="meetingId (optional for lookup)" />
@@ -170,7 +171,7 @@
   }
 
   async function loadRace() {
-    const raceId = document.getElementById("raceId").value.trim();
+    const raceId = sanitizeToken(document.getElementById("raceId").value);
     if (!raceId) return;
     document.getElementById("status").textContent = "loading...";
     try {
@@ -180,7 +181,7 @@
       document.getElementById("status").textContent = `updated ${data.generatedAt}`;
       const current = new URL(window.location.href);
       current.searchParams.set("raceId", raceId);
-      const meetingId = document.getElementById("meetingId").value.trim();
+      const meetingId = sanitizeToken(document.getElementById("meetingId").value);
       if (meetingId) {
         current.searchParams.set("meetingId", meetingId);
       }
@@ -208,15 +209,19 @@
   }
 
   function copyDeepLink() {
-    const raceId = document.getElementById("raceId").value.trim();
-    const meetingId = document.getElementById("meetingId").value.trim();
+    const raceId = sanitizeToken(document.getElementById("raceId").value);
+    const meetingId = sanitizeToken(document.getElementById("meetingId").value);
+    const raceNumber = sanitizeDigits(document.getElementById("raceNumber").value);
     if (!raceId && !meetingId) return;
-    const current = new URL(window.location.href);
+    const current = new URL(window.location.origin + window.location.pathname);
     if (raceId) {
       current.searchParams.set("raceId", raceId);
     }
     if (meetingId) {
       current.searchParams.set("meetingId", meetingId);
+    }
+    if (raceNumber) {
+      current.searchParams.set("raceNumber", raceNumber);
     }
     navigator.clipboard.writeText(current.toString())
       .then(() => { document.getElementById("status").textContent = "link copied"; })
@@ -224,8 +229,8 @@
   }
 
   async function lookupRace() {
-    const meetingId = document.getElementById("meetingId").value.trim();
-    const raceNumber = document.getElementById("raceNumber").value.trim();
+    const meetingId = sanitizeToken(document.getElementById("meetingId").value);
+    const raceNumber = sanitizeDigits(document.getElementById("raceNumber").value);
     if (!meetingId || !raceNumber) return;
     document.getElementById("status").textContent = "lookup...";
     try {
@@ -242,7 +247,7 @@
   }
 
   async function loadComparison() {
-    const meetingId = document.getElementById("meetingId").value.trim();
+    const meetingId = sanitizeToken(document.getElementById("meetingId").value);
     if (!meetingId) return;
     document.getElementById("status").textContent = "loading comparison...";
     try {
@@ -278,11 +283,15 @@
     document.getElementById("autoRefresh").addEventListener("change", scheduleAutoRefresh);
     document.getElementById("refreshSeconds").addEventListener("change", scheduleAutoRefresh);
     scheduleAutoRefresh();
-    const raceId = new URL(window.location.href).searchParams.get("raceId");
-    const meetingId = new URL(window.location.href).searchParams.get("meetingId");
+    const raceId = sanitizeToken(new URL(window.location.href).searchParams.get("raceId") || "");
+    const meetingId = sanitizeToken(new URL(window.location.href).searchParams.get("meetingId") || "");
+    const raceNumber = sanitizeDigits(new URL(window.location.href).searchParams.get("raceNumber") || "");
     if (!raceId) {
       if (meetingId) {
         document.getElementById("meetingId").value = meetingId;
+      }
+      if (raceNumber) {
+        document.getElementById("raceNumber").value = raceNumber;
         loadComparison();
       }
       return;
@@ -291,8 +300,22 @@
     if (meetingId) {
       document.getElementById("meetingId").value = meetingId;
     }
+    if (raceNumber) {
+      document.getElementById("raceNumber").value = raceNumber;
+    }
     loadRace();
   })();
+
+  function sanitizeToken(value) {
+    const v = (value || "").trim();
+    if (!v) return "";
+    return v.replace(/[^a-zA-Z0-9._:-]/g, "").slice(0, 120);
+  }
+
+  function sanitizeDigits(value) {
+    const v = (value || "").trim().replace(/[^0-9]/g, "");
+    return v.slice(0, 3);
+  }
 </script>
 </body>
 </html>

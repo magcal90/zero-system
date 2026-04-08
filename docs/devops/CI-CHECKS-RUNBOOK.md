@@ -123,10 +123,15 @@ For status portal checks:
 For race portal checks:
 - Endpoint: `GET /internal/race-portal/{raceId}`
 - Lookup: `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
-- Compare: `GET /internal/race-portal/compare?meetingId=...&limit=...`
+- Compare: `GET /internal/race-portal/compare?meetingId=...&limit=...&offset=...&sort=raceNumber_desc|raceNumber_asc`
 - UI page: `/internal/race-portal/index.html`
 - Contract doc: `docs/devops/RACE-PORTAL-CONTRACT.md`
 - Runtime smoke artifact: `/tmp/race-portal-runtime-smoke.json`
+
+Secure operator usage:
+- keep `STATUS_PORTAL_AUTH_ENABLED=true` outside local-only environments
+- use non-default basic auth credentials via environment/secret injection
+- do not expose `/internal/status-portal*` or `/internal/race-portal*` directly to public networks
 
 ## Validation Checklist For This Slice
 Use one test PR each for:

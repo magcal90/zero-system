@@ -22,6 +22,11 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-013 | completed | Added diagnostics links/paths in race portal payload and UI panel for status portal/readiness/runtime evidence visibility. |
 | RACE-PORTAL-014 | completed | Added observability rule/query/dashboard coverage for race portal source degradation signal. |
 | RACE-PORTAL-015 | completed | Added contract test guard for dividend API payload evolution and backward-compatible required-field expectations. |
+| RACE-PORTAL-016 | completed | Added short-TTL in-memory cache for race snapshot and meeting comparison endpoints to reduce repetitive upstream load. |
+| RACE-PORTAL-017 | completed | Added pagination/sort controls (`limit`, `offset`, `sort`) on meeting comparison endpoint and UI usage. |
+| RACE-PORTAL-018 | completed | Added endpoint-level race portal metrics (`zero.race.portal.endpoint.requests.total`, `zero.race.portal.endpoint.latency`). |
+| RACE-PORTAL-019 | completed | Extended runtime smoke to assert lookup and compare paths in addition to raceId snapshot endpoint. |
+| RACE-PORTAL-020 | completed | Hardened deep-link/share behavior (whitelisted params + input sanitization) and added explicit secure-operator guidance. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -62,6 +67,37 @@ Read-only internal portal for race result and approximate payout/investment visi
 - Added operator-centric UI controls: auto-refresh, interval selector, and per-source `lastSuccess`.
 - Added explicit UI badges for `official` vs `derived` dividend cards.
 
+## RACE-PORTAL-016 Notes
+- Added `race.portal.cache-ttl` and `race.portal.cache-max-entries` configuration.
+- Implemented bounded in-memory cache for:
+  - `snapshot(raceId)`
+  - `compareMeeting(meetingId, limit, offset, sort)`
+
+## RACE-PORTAL-017 Notes
+- Compare endpoint now supports:
+  - `limit` (bounded 1..50)
+  - `offset` (>=0)
+  - `sort` (`raceNumber_desc` default, `raceNumber_asc`)
+- UI compare calls now include full parameter set.
+
+## RACE-PORTAL-018 Notes
+- Added endpoint metrics in controller:
+  - `zero.race.portal.endpoint.requests.total`
+  - `zero.race.portal.endpoint.latency`
+- Tags use low-cardinality dimensions: `endpoint`, `outcome`.
+
+## RACE-PORTAL-019 Notes
+- Runtime smoke now validates:
+  - `/internal/race-portal/{raceId}`
+  - `/internal/race-portal/lookup`
+  - `/internal/race-portal/compare`
+- Reuses INT-001 evidence files when present (`/tmp/int001-race.json`).
+
+## RACE-PORTAL-020 Notes
+- Deep-link construction now starts from clean path and only includes whitelisted params.
+- Added client-side sanitization for `raceId`, `meetingId`, `raceNumber`.
+- Updated contract/runbook with explicit internal/auth guidance.
+
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:
   - `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
@@ -89,7 +125,7 @@ Read-only internal portal for race result and approximate payout/investment visi
   - declaration required/optional key constraints
 
 ## Deferred Notes
-- Follow-up candidate: add pagination and cache controls for meeting comparison endpoint under larger-cardinality meetings.
+- Follow-up candidate: persist race-portal cache via distributed cache only if multi-instance consistency becomes operationally necessary.
 
 ## Verification Commands
 
