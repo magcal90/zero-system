@@ -4,8 +4,9 @@
 
 - `GET /internal/race-portal/{raceId}`
 - `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
-- `GET /internal/race-portal/compare?meetingId=...&limit=...`
+- `GET /internal/race-portal/compare?meetingId=...&limit=...&offset=...&sort=raceNumber_desc|raceNumber_asc`
 - Internal read-only aggregation endpoint in `orchestrator-api`.
+- Optional `refresh=true` query flag bypasses in-memory cache for troubleshooting on snapshot/lookup/compare endpoints.
 
 ## Purpose
 
@@ -26,6 +27,34 @@ Provide a single portal payload for:
 ## Important Note
 
 Top invested selections are **approximated** using inverse estimated dividends from pool reconciliation data. They are not authoritative turnover ranking records.
+
+## Security Notes
+
+- Internal-only endpoint family; keep behind trusted network boundaries.
+- Keep `STATUS_PORTAL_AUTH_ENABLED=true` with non-default credentials in shared/non-local environments.
+- Deep-link sharing should only include whitelisted query parameters (`raceId`, `meetingId`, `raceNumber`, `compareLimit`, `compareOffset`, `compareSort`) and no credentials/tokens.
+- `refresh=true` is allowed for internal troubleshooting links and should be used sparingly to avoid unnecessary upstream load.
+
+## Request Validation Rules
+
+- `raceId` and `meetingId` must match `^[A-Za-z0-9._:-]{1,120}$`
+- `raceNumber` must be `1..999`
+- compare `limit` must be `1..50`
+- compare `offset` must be `>= 0`
+- compare `sort` must be `raceNumber_desc` or `raceNumber_asc`
+- invalid inputs return `400`
+
+## Operational Metrics
+
+- Source fetch metrics:
+  - `zero.race.portal.source.fetch.total`
+  - `zero.race.portal.source.fetch.latency`
+- Endpoint metrics:
+  - `zero.race.portal.endpoint.requests.total`
+  - `zero.race.portal.endpoint.latency`
+- Cache and comparison metrics:
+  - `zero.race.portal.cache.entries{entity=snapshot|meeting_comparison}`
+  - `zero.race.portal.compare.rows`
 
 ## Response (shape)
 
@@ -73,3 +102,9 @@ Top invested selections are **approximated** using inverse estimated dividends f
   }
 }
 ```
+
+## Compare Response Notes
+
+- `GET /internal/race-portal/compare` returns:
+  - `totalRaces`: meeting races found before pagination
+  - `rows`: paginated comparison rows after `limit/offset/sort`

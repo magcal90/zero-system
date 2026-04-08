@@ -459,6 +459,12 @@ paths:
         required: true
         schema:
           type: string
+      - in: query
+        name: refresh
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: Race portal snapshot
@@ -479,11 +485,20 @@ paths:
         required: true
         schema:
           type: string
+          pattern: ^[A-Za-z0-9._:-]{1,120}$
       - in: query
         name: raceNumber
         required: true
         schema:
           type: integer
+          minimum: 1
+          maximum: 999
+      - in: query
+        name: refresh
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: Resolved race portal snapshot
@@ -491,6 +506,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RacePortalSnapshot'
+        '400':
+          description: Invalid query parameter
         '404':
           description: Race not found for meeting/raceNumber
   /internal/race-portal/compare:
@@ -506,19 +523,46 @@ paths:
         required: true
         schema:
           type: string
+          pattern: ^[A-Za-z0-9._:-]{1,120}$
       - in: query
         name: limit
         required: false
         schema:
           type: integer
           default: 5
+          minimum: 1
+          maximum: 50
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          enum:
+          - raceNumber_desc
+          - raceNumber_asc
+          default: raceNumber_desc
+      - in: query
+        name: refresh
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
-          description: Meeting comparison rows
+          description: Meeting comparison rows with totalRaces pre-pagination count
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/RacePortalMeetingComparison'
+        '400':
+          description: Invalid query parameter
   /api/v1/pools:
     post:
       tags:

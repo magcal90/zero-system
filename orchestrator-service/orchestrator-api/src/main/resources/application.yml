@@ -77,5 +77,7 @@ race:
     status-portal-index-url: ${RACE_PORTAL_STATUS_PORTAL_INDEX_URL:/internal/status-portal/index.html}
     readiness-summary-path: ${RACE_PORTAL_READINESS_SUMMARY_PATH:/tmp/mvp2-readiness-summary.json}
     runtime-smoke-evidence-path: ${RACE_PORTAL_RUNTIME_SMOKE_EVIDENCE_PATH:/tmp/race-portal-runtime-smoke.json}
+    cache-ttl: ${RACE_PORTAL_CACHE_TTL:10s}
+    cache-max-entries: ${RACE_PORTAL_CACHE_MAX_ENTRIES:200}
     connect-timeout: ${RACE_PORTAL_CONNECT_TIMEOUT:2s}
     read-timeout: ${RACE_PORTAL_READ_TIMEOUT:3s}

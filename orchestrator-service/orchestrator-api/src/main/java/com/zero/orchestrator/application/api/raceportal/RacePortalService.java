@@ -4,6 +4,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.DistributionSummary;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -23,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class RacePortalService {
@@ -33,14 +36,48 @@ public class RacePortalService {
     private final RacePortalProperties properties;
     private final ObjectMapper objectMapper;
     private final MeterRegistry meterRegistry;
+    private final Map<String, CacheEntry<RacePortalSnapshot>> snapshotCache = new ConcurrentHashMap<>();
+    private final Map<String, CacheEntry<RacePortalMeetingComparison>> meetingComparisonCache = new ConcurrentHashMap<>();
+    private final DistributionSummary compareRowsSummary;
 
     public RacePortalService(RacePortalProperties properties, ObjectMapper objectMapper, MeterRegistry meterRegistry) {
         this.properties = properties;
         this.objectMapper = objectMapper;
         this.meterRegistry = meterRegistry;
+        this.compareRowsSummary = DistributionSummary.builder("zero.race.portal.compare.rows")
+                .description("Row count returned by race portal meeting comparison endpoint")
+                .register(meterRegistry);
+        Gauge.builder("zero.race.portal.cache.entries", snapshotCache, Map::size)
+                .description("Current in-memory race portal cache entries")
+                .tag("entity", "snapshot")
+                .register(meterRegistry);
+        Gauge.builder("zero.race.portal.cache.entries", meetingComparisonCache, Map::size)
+                .description("Current in-memory race portal cache entries")
+                .tag("entity", "meeting_comparison")
+                .register(meterRegistry);
+    }
+
+    public RacePortalSnapshot snapshot(String raceId, boolean refresh) {
+        if (!refresh) {
+            RacePortalSnapshot cached = cacheGet(snapshotCache, raceId);
+            if (cached != null) {
+                meterRegistry.counter("zero.race.portal.cache.hit.total", "entity", "snapshot").increment();
+                return cached;
+            }
+            meterRegistry.counter("zero.race.portal.cache.miss.total", "entity", "snapshot").increment();
+        } else {
+            meterRegistry.counter("zero.race.portal.cache.bypass.total", "entity", "snapshot").increment();
+        }
+        RacePortalSnapshot computed = computeSnapshot(raceId);
+        cachePut(snapshotCache, raceId, computed);
+        return computed;
     }
 
     public RacePortalSnapshot snapshot(String raceId) {
+        return snapshot(raceId, false);
+    }
+
+    private RacePortalSnapshot computeSnapshot(String raceId) {
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -80,23 +117,62 @@ public class RacePortalService {
         );
     }
 
-    public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber) {
+    public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber, boolean refresh) {
         Optional<String> raceId = resolveRaceId(meetingId, raceNumber);
-        return raceId.map(this::snapshot);
+        return raceId.map(id -> snapshot(id, refresh));
     }
 
-    public RacePortalMeetingComparison compareMeeting(String meetingId, int limit) {
+    public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber) {
+        return snapshotByMeetingAndRaceNumber(meetingId, raceNumber, false);
+    }
+
+    public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort, boolean refresh) {
+        int boundedLimit = Math.max(1, Math.min(limit, 50));
+        int boundedOffset = Math.max(0, offset);
+        String resolvedSort = normalizeSort(sort);
+        String cacheKey = meetingId + "|" + boundedLimit + "|" + boundedOffset + "|" + resolvedSort;
+        if (!refresh) {
+            RacePortalMeetingComparison cached = cacheGet(meetingComparisonCache, cacheKey);
+            if (cached != null) {
+                meterRegistry.counter("zero.race.portal.cache.hit.total", "entity", "meeting_comparison").increment();
+                return cached;
+            }
+            meterRegistry.counter("zero.race.portal.cache.miss.total", "entity", "meeting_comparison").increment();
+        } else {
+            meterRegistry.counter("zero.race.portal.cache.bypass.total", "entity", "meeting_comparison").increment();
+        }
+
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
         List<JsonNode> meetingRaces = fetchMeetingRaces(client, meetingId);
+        Comparator<JsonNode> comparator = Comparator.comparing((JsonNode row) -> integer(row, "raceNumber"), Comparator.nullsLast(Integer::compareTo));
+        if ("raceNumber_desc".equals(resolvedSort)) {
+            comparator = comparator.reversed();
+        }
         List<RacePortalMeetingComparison.RaceComparisonRow> rows = meetingRaces.stream()
-                .sorted(Comparator.comparing((JsonNode row) -> integer(row, "raceNumber"), Comparator.nullsLast(Integer::compareTo)).reversed())
-                .limit(Math.max(1, limit))
+                .sorted(comparator)
+                .skip(boundedOffset)
+                .limit(boundedLimit)
                 .map(row -> buildComparisonRow(text(row, "raceId"), integer(row, "raceNumber")))
                 .filter(java.util.Objects::nonNull)
                 .toList();
-        return new RacePortalMeetingComparison(Instant.now(), meetingId, Math.max(1, limit), rows);
+        RacePortalMeetingComparison comparison = new RacePortalMeetingComparison(
+                Instant.now(),
+                meetingId,
+                meetingRaces.size(),
+                boundedLimit,
+                boundedOffset,
+                resolvedSort,
+                rows
+        );
+        compareRowsSummary.record(rows.size());
+        cachePut(meetingComparisonCache, cacheKey, comparison);
+        return comparison;
+    }
+
+    public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort) {
+        return compareMeeting(meetingId, limit, offset, sort, false);
     }
 
     private UpstreamResponse fetch(HttpClient client, String source, String url) {
@@ -368,6 +444,36 @@ public class RacePortalService {
                 .register(meterRegistry));
     }
 
+    private String normalizeSort(String sort) {
+        if (sort == null || sort.isBlank()) {
+            return "raceNumber_desc";
+        }
+        String value = sort.trim();
+        return switch (value) {
+            case "raceNumber_asc", "raceNumber_desc" -> value;
+            default -> "raceNumber_desc";
+        };
+    }
+
+    private <T> T cacheGet(Map<String, CacheEntry<T>> cache, String key) {
+        CacheEntry<T> entry = cache.get(key);
+        if (entry == null) {
+            return null;
+        }
+        if (entry.createdAt().plus(properties.getCacheTtl()).isBefore(Instant.now())) {
+            cache.remove(key);
+            return null;
+        }
+        return entry.value();
+    }
+
+    private <T> void cachePut(Map<String, CacheEntry<T>> cache, String key, T value) {
+        if (cache.size() >= Math.max(1, properties.getCacheMaxEntries())) {
+            cache.clear();
+        }
+        cache.put(key, new CacheEntry<>(Instant.now(), value));
+    }
+
     private boolean fileExists(String pathValue) {
         if (pathValue == null || pathValue.isBlank()) {
             return false;
@@ -409,5 +515,8 @@ public class RacePortalService {
             JsonNode body,
             String error
     ) {
+    }
+
+    private record CacheEntry<T>(Instant createdAt, T value) {
     }
 }

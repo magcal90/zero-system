@@ -23,7 +23,7 @@ class RacePortalControllerTest {
     @BeforeEach
     void setUp() {
         RacePortalService service = new StubRacePortalService();
-        RacePortalController controller = new RacePortalController(service);
+        RacePortalController controller = new RacePortalController(service, new SimpleMeterRegistry());
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -40,6 +40,14 @@ class RacePortalControllerTest {
     }
 
     @Test
+    void supportsRefreshBypassOnSnapshot() throws Exception {
+        mockMvc.perform(get("/internal/race-portal/{raceId}", "race-123")
+                        .param("refresh", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.raceId").value("race-123"));
+    }
+
+    @Test
     void resolvesRaceByMeetingAndNumber() throws Exception {
         mockMvc.perform(get("/internal/race-portal/lookup")
                         .param("meetingId", "m1")
@@ -52,10 +60,33 @@ class RacePortalControllerTest {
     void returnsMeetingComparison() throws Exception {
         mockMvc.perform(get("/internal/race-portal/compare")
                         .param("meetingId", "m1")
-                        .param("limit", "2"))
+                        .param("limit", "2")
+                        .param("offset", "1")
+                        .param("sort", "raceNumber_asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.meetingId").value("m1"))
+                .andExpect(jsonPath("$.totalRaces").value(1))
+                .andExpect(jsonPath("$.offset").value(1))
+                .andExpect(jsonPath("$.sort").value("raceNumber_asc"))
                 .andExpect(jsonPath("$.rows[0].raceId").value("race-123"));
+    }
+
+    @Test
+    void rejectsInvalidLookupInput() throws Exception {
+        mockMvc.perform(get("/internal/race-portal/lookup")
+                        .param("meetingId", "m1$")
+                        .param("raceNumber", "0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsInvalidCompareInput() throws Exception {
+        mockMvc.perform(get("/internal/race-portal/compare")
+                        .param("meetingId", "m1")
+                        .param("limit", "99")
+                        .param("offset", "-1")
+                        .param("sort", "bad"))
+                .andExpect(status().isBadRequest());
     }
 
     static final class StubRacePortalService extends RacePortalService {
@@ -64,7 +95,7 @@ class RacePortalControllerTest {
         }
 
         @Override
-        public RacePortalSnapshot snapshot(String raceId) {
+        public RacePortalSnapshot snapshot(String raceId, boolean refresh) {
             return new RacePortalSnapshot(
                     Instant.parse("2026-04-08T01:00:00Z"),
                     raceId,
@@ -93,19 +124,22 @@ class RacePortalControllerTest {
         }
 
         @Override
-        public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber) {
+        public Optional<RacePortalSnapshot> snapshotByMeetingAndRaceNumber(String meetingId, int raceNumber, boolean refresh) {
             if ("m1".equals(meetingId) && raceNumber == 3) {
-                return Optional.of(snapshot("race-123"));
+                return Optional.of(snapshot("race-123", refresh));
             }
             return Optional.empty();
         }
 
         @Override
-        public RacePortalMeetingComparison compareMeeting(String meetingId, int limit) {
+        public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort, boolean refresh) {
             return new RacePortalMeetingComparison(
                     Instant.parse("2026-04-08T01:00:00Z"),
                     meetingId,
+                    1,
                     limit,
+                    offset,
+                    sort,
                     List.of(new RacePortalMeetingComparison.RaceComparisonRow(
                             "race-123",
                             3,

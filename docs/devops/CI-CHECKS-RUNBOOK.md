@@ -123,10 +123,24 @@ For status portal checks:
 For race portal checks:
 - Endpoint: `GET /internal/race-portal/{raceId}`
 - Lookup: `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
-- Compare: `GET /internal/race-portal/compare?meetingId=...&limit=...`
+- Compare: `GET /internal/race-portal/compare?meetingId=...&limit=...&offset=...&sort=raceNumber_desc|raceNumber_asc`
+- Optional cache bypass: append `refresh=true` to race portal endpoints for troubleshooting.
 - UI page: `/internal/race-portal/index.html`
 - Contract doc: `docs/devops/RACE-PORTAL-CONTRACT.md`
 - Runtime smoke artifact: `/tmp/race-portal-runtime-smoke.json`
+- Runtime smoke also asserts invalid compare query (`sort=bad`) returns `400`.
+- Input guardrails:
+  - `meetingId/raceId` token pattern `^[A-Za-z0-9._:-]{1,120}$`
+  - `raceNumber=1..999`
+  - `limit=1..50`, `offset>=0`, `sort in [raceNumber_desc,raceNumber_asc]`
+- Portal metrics:
+  - `zero.race.portal.cache.entries{entity=snapshot|meeting_comparison}`
+  - `zero.race.portal.compare.rows`
+
+Secure operator usage:
+- keep `STATUS_PORTAL_AUTH_ENABLED=true` outside local-only environments
+- use non-default basic auth credentials via environment/secret injection
+- do not expose `/internal/status-portal*` or `/internal/race-portal*` directly to public networks
 
 ## Validation Checklist For This Slice
 Use one test PR each for:

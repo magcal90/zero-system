@@ -7,7 +7,10 @@ import java.util.Map;
 public record RacePortalMeetingComparison(
         Instant generatedAt,
         String meetingId,
+        int totalRaces,
         int limit,
+        int offset,
+        String sort,
         List<RaceComparisonRow> rows
 ) {
     public record RaceComparisonRow(

@@ -22,6 +22,31 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-013 | completed | Added diagnostics links/paths in race portal payload and UI panel for status portal/readiness/runtime evidence visibility. |
 | RACE-PORTAL-014 | completed | Added observability rule/query/dashboard coverage for race portal source degradation signal. |
 | RACE-PORTAL-015 | completed | Added contract test guard for dividend API payload evolution and backward-compatible required-field expectations. |
+| RACE-PORTAL-016 | completed | Added short-TTL in-memory cache for race snapshot and meeting comparison endpoints to reduce repetitive upstream load. |
+| RACE-PORTAL-017 | completed | Added pagination/sort controls (`limit`, `offset`, `sort`) on meeting comparison endpoint and UI usage. |
+| RACE-PORTAL-018 | completed | Added endpoint-level race portal metrics (`zero.race.portal.endpoint.requests.total`, `zero.race.portal.endpoint.latency`). |
+| RACE-PORTAL-019 | completed | Extended runtime smoke to assert lookup and compare paths in addition to raceId snapshot endpoint. |
+| RACE-PORTAL-020 | completed | Hardened deep-link/share behavior (whitelisted params + input sanitization) and added explicit secure-operator guidance. |
+| RACE-PORTAL-021 | completed | Added strict request validation and explicit `400` behavior for race/meeting lookup and compare query inputs. |
+| RACE-PORTAL-022 | completed | Added comparison controls in UI (`limit`, `offset`, `sort`) for operator-driven meeting window inspection. |
+| RACE-PORTAL-023 | completed | Extended deep-link state with compare params (`compareLimit`, `compareOffset`, `compareSort`) for reproducible sharing. |
+| RACE-PORTAL-024 | completed | Updated internal OpenAPI/contract docs with race-portal parameter constraints and `400` response behavior. |
+| RACE-PORTAL-025 | completed | Added focused controller tests for invalid input handling and compare parameter passthrough. |
+| RACE-PORTAL-026 | completed | Extended runtime smoke to assert invalid compare query handling (`sort=bad`) returns `400` as contractually expected. |
+| RACE-PORTAL-027 | completed | Added `zero.race.portal.cache.entries` gauge for snapshot and meeting-comparison cache entry visibility. |
+| RACE-PORTAL-028 | completed | Added `zero.race.portal.compare.rows` metric to track comparison row-count distributions over time. |
+| RACE-PORTAL-029 | completed | Documented runtime-smoke invalid-input coverage and race-portal metric additions in ops/dev runbooks. |
+| RACE-PORTAL-030 | completed | Consolidated race-portal hardening notes to keep next-slice handoff explicit and low-risk. |
+| RACE-PORTAL-031 | completed | Added `totalRaces` to compare payload so operators can see full meeting race cardinality before pagination. |
+| RACE-PORTAL-032 | completed | Updated UI compare status line to show `shown` vs `total` race counts for better operator context. |
+| RACE-PORTAL-033 | completed | Extended runtime compare smoke assertions to validate `totalRaces` payload consistency. |
+| RACE-PORTAL-034 | completed | Updated race portal contract docs with compare response metadata semantics. |
+| RACE-PORTAL-035 | completed | Added plan notes to lock comparison payload metadata as part of race-portal baseline. |
+| RACE-PORTAL-036 | completed | Added optional `refresh=true` cache-bypass support to snapshot/lookup/compare endpoints for operator troubleshooting. |
+| RACE-PORTAL-037 | completed | Added race-portal UI cache-bypass toggle and deep-link state propagation for reproducible investigations. |
+| RACE-PORTAL-038 | completed | Added cache-bypass metric tracking via `zero.race.portal.cache.bypass.total`. |
+| RACE-PORTAL-039 | completed | Updated OpenAPI/contract/runbook docs with cache-bypass parameter semantics. |
+| RACE-PORTAL-040 | completed | Updated controller test stubs/signatures to keep race-portal regression signal aligned with new refresh path. |
 
 ## Notes
 - Uses existing status-portal auth filter (extended to include `/internal/race-portal*`).
@@ -62,6 +87,123 @@ Read-only internal portal for race result and approximate payout/investment visi
 - Added operator-centric UI controls: auto-refresh, interval selector, and per-source `lastSuccess`.
 - Added explicit UI badges for `official` vs `derived` dividend cards.
 
+## RACE-PORTAL-016 Notes
+- Added `race.portal.cache-ttl` and `race.portal.cache-max-entries` configuration.
+- Implemented bounded in-memory cache for:
+  - `snapshot(raceId)`
+  - `compareMeeting(meetingId, limit, offset, sort)`
+
+## RACE-PORTAL-017 Notes
+- Compare endpoint now supports:
+  - `limit` (bounded 1..50)
+  - `offset` (>=0)
+  - `sort` (`raceNumber_desc` default, `raceNumber_asc`)
+- UI compare calls now include full parameter set.
+
+## RACE-PORTAL-018 Notes
+- Added endpoint metrics in controller:
+  - `zero.race.portal.endpoint.requests.total`
+  - `zero.race.portal.endpoint.latency`
+- Tags use low-cardinality dimensions: `endpoint`, `outcome`.
+
+## RACE-PORTAL-019 Notes
+- Runtime smoke now validates:
+  - `/internal/race-portal/{raceId}`
+  - `/internal/race-portal/lookup`
+  - `/internal/race-portal/compare`
+- Reuses INT-001 evidence files when present (`/tmp/int001-race.json`).
+
+## RACE-PORTAL-020 Notes
+- Deep-link construction now starts from clean path and only includes whitelisted params.
+- Added client-side sanitization for `raceId`, `meetingId`, `raceNumber`.
+- Updated contract/runbook with explicit internal/auth guidance.
+
+## RACE-PORTAL-021 Notes
+- Controller now validates:
+  - token fields (`raceId`, `meetingId`) against `^[A-Za-z0-9._:-]{1,120}$`
+  - `raceNumber` within `1..999`
+  - compare `limit` (`1..50`), `offset` (`>=0`), `sort` (`raceNumber_desc|raceNumber_asc`)
+- Invalid requests return `400` and are tracked with endpoint metric outcome `invalid`.
+
+## RACE-PORTAL-022 Notes
+- Added UI inputs for compare `limit`, `offset`, and `sort`.
+- Compare calls now use operator-selected values instead of fixed defaults.
+
+## RACE-PORTAL-023 Notes
+- Added compare query params to deep-link copy and browser URL state updates.
+- Portal init now restores compare controls from query parameters.
+
+## RACE-PORTAL-024 Notes
+- OpenAPI now declares race-portal parameter constraints and explicit `400` responses.
+- Contract/runbook docs now include race-portal input validation rules.
+
+## RACE-PORTAL-025 Notes
+- Controller tests now cover:
+  - compare `offset`/`sort` passthrough
+  - invalid lookup input returning `400`
+  - invalid compare input returning `400`
+
+## RACE-PORTAL-026 Notes
+- Runtime smoke now checks invalid compare sort (`sort=bad`) and expects `400`.
+- This keeps runtime behavior aligned with controller validation/OpenAPI contract.
+
+## RACE-PORTAL-027 Notes
+- Added `zero.race.portal.cache.entries{entity=snapshot|meeting_comparison}` gauge.
+- Provides direct operational visibility into short-TTL cache occupancy.
+
+## RACE-PORTAL-028 Notes
+- Added `zero.race.portal.compare.rows` distribution metric.
+- Enables trend monitoring for comparison payload fanout under real usage patterns.
+
+## RACE-PORTAL-029 Notes
+- Updated runbook/contract references to include:
+  - invalid-input runtime-smoke expectation
+  - race-portal cache and compare-row metrics.
+
+## RACE-PORTAL-030 Notes
+- Race-portal hardening now includes:
+  - input validation (`400` on invalid)
+  - deep-link hygiene
+  - endpoint/source/cache/row metrics
+  - runtime smoke for positive and negative path checks.
+
+## RACE-PORTAL-031 Notes
+- Compare payload now includes `totalRaces` (meeting races available before pagination).
+
+## RACE-PORTAL-032 Notes
+- UI compare status now renders `shown=<rows.length>, total=<totalRaces>`.
+
+## RACE-PORTAL-033 Notes
+- Runtime smoke now asserts compare payload includes numeric `totalRaces`.
+- Smoke also validates `totalRaces >= rows.length`.
+
+## RACE-PORTAL-034 Notes
+- Contract docs now describe compare metadata (`totalRaces` + paginated rows).
+
+## RACE-PORTAL-035 Notes
+- Comparison metadata behavior captured in plan baseline for next-slice compatibility.
+
+## RACE-PORTAL-036 Notes
+- Added `refresh` query parameter to:
+  - `GET /internal/race-portal/{raceId}`
+  - `GET /internal/race-portal/lookup`
+  - `GET /internal/race-portal/compare`
+- `refresh=true` bypasses cache read but still writes latest computed result back into cache.
+
+## RACE-PORTAL-037 Notes
+- UI now includes `Bypass cache` toggle.
+- Toggle is propagated in fetch calls and deep-link URL state.
+
+## RACE-PORTAL-038 Notes
+- Added cache bypass metric:
+  - `zero.race.portal.cache.bypass.total{entity=snapshot|meeting_comparison}`
+
+## RACE-PORTAL-039 Notes
+- OpenAPI + contract + runbook now declare optional `refresh` behavior.
+
+## RACE-PORTAL-040 Notes
+- Updated controller tests and service stub overrides for new refresh-aware method signatures.
+
 ## RACE-PORTAL-011 Notes
 - Added internal endpoint:
   - `GET /internal/race-portal/lookup?meetingId=...&raceNumber=...`
@@ -89,7 +231,7 @@ Read-only internal portal for race result and approximate payout/investment visi
   - declaration required/optional key constraints
 
 ## Deferred Notes
-- Follow-up candidate: add pagination and cache controls for meeting comparison endpoint under larger-cardinality meetings.
+- Follow-up candidate: persist race-portal cache via distributed cache only if multi-instance consistency becomes operationally necessary.
 
 ## Verification Commands
 

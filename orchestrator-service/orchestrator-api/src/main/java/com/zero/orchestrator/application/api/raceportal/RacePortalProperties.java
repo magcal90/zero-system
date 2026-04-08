@@ -16,6 +16,8 @@ public class RacePortalProperties {
     private String statusPortalIndexUrl = "/internal/status-portal/index.html";
     private String readinessSummaryPath = "/tmp/mvp2-readiness-summary.json";
     private String runtimeSmokeEvidencePath = "/tmp/race-portal-runtime-smoke.json";
+    private Duration cacheTtl = Duration.ofSeconds(10);
+    private int cacheMaxEntries = 200;
     private Duration connectTimeout = Duration.ofSeconds(2);
     private Duration readTimeout = Duration.ofSeconds(3);
 
@@ -89,5 +91,21 @@ public class RacePortalProperties {
 
     public void setRuntimeSmokeEvidencePath(String runtimeSmokeEvidencePath) {
         this.runtimeSmokeEvidencePath = runtimeSmokeEvidencePath;
+    }
+
+    public Duration getCacheTtl() {
+        return cacheTtl;
+    }
+
+    public void setCacheTtl(Duration cacheTtl) {
+        this.cacheTtl = cacheTtl;
+    }
+
+    public int getCacheMaxEntries() {
+        return cacheMaxEntries;
+    }
+
+    public void setCacheMaxEntries(int cacheMaxEntries) {
+        this.cacheMaxEntries = cacheMaxEntries;
     }
 }

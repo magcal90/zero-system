@@ -25,6 +25,7 @@
 <div class="wrap">
   <h1>Race Result / Dividend Portal</h1>
   <p class="muted">Approximate values from pool reconciliation and race read models.</p>
+  <p class="muted">Internal operator surface only. Keep behind trusted network and Basic auth when enabled.</p>
   <div class="row">
     <input id="raceId" placeholder="raceId (uuid)" />
     <input id="meetingId" placeholder="meetingId (optional for lookup)" />
@@ -33,6 +34,19 @@
     <button onclick="lookupRace()">Lookup</button>
     <button onclick="loadComparison()">Compare Meeting</button>
     <button onclick="copyDeepLink()">Copy Link</button>
+    <label>Limit
+      <input id="compareLimit" value="5" style="width: 70px;" />
+    </label>
+    <label>Offset
+      <input id="compareOffset" value="0" style="width: 70px;" />
+    </label>
+    <label>Sort
+      <select id="compareSort">
+        <option value="raceNumber_desc" selected>raceNumber_desc</option>
+        <option value="raceNumber_asc">raceNumber_asc</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="refreshBypass" /> Bypass cache</label>
     <label><input type="checkbox" id="autoRefresh" checked /> Auto refresh</label>
     <label>Every
       <select id="refreshSeconds">
@@ -170,19 +184,25 @@
   }
 
   async function loadRace() {
-    const raceId = document.getElementById("raceId").value.trim();
+    const raceId = sanitizeToken(document.getElementById("raceId").value);
+    const refresh = document.getElementById("refreshBypass").checked;
     if (!raceId) return;
     document.getElementById("status").textContent = "loading...";
     try {
-      const resp = await fetch(`/internal/race-portal/${encodeURIComponent(raceId)}`, {cache: "no-store"});
+      const resp = await fetch(`/internal/race-portal/${encodeURIComponent(raceId)}?refresh=${refresh}`, {cache: "no-store"});
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       document.getElementById("status").textContent = `updated ${data.generatedAt}`;
       const current = new URL(window.location.href);
       current.searchParams.set("raceId", raceId);
-      const meetingId = document.getElementById("meetingId").value.trim();
+      const meetingId = sanitizeToken(document.getElementById("meetingId").value);
       if (meetingId) {
         current.searchParams.set("meetingId", meetingId);
+      }
+      if (refresh) {
+        current.searchParams.set("refresh", "true");
+      } else {
+        current.searchParams.delete("refresh");
       }
       window.history.replaceState({}, "", current.toString());
       document.getElementById("raceResult").textContent =
@@ -208,15 +228,29 @@
   }
 
   function copyDeepLink() {
-    const raceId = document.getElementById("raceId").value.trim();
-    const meetingId = document.getElementById("meetingId").value.trim();
+    const raceId = sanitizeToken(document.getElementById("raceId").value);
+    const meetingId = sanitizeToken(document.getElementById("meetingId").value);
+    const raceNumber = sanitizeDigits(document.getElementById("raceNumber").value);
+    const compareLimit = sanitizeCompareLimit(document.getElementById("compareLimit").value);
+    const compareOffset = sanitizeCompareOffset(document.getElementById("compareOffset").value);
+    const compareSort = sanitizeSort(document.getElementById("compareSort").value);
+    const refresh = document.getElementById("refreshBypass").checked;
     if (!raceId && !meetingId) return;
-    const current = new URL(window.location.href);
+    const current = new URL(window.location.origin + window.location.pathname);
     if (raceId) {
       current.searchParams.set("raceId", raceId);
     }
     if (meetingId) {
       current.searchParams.set("meetingId", meetingId);
+    }
+    if (raceNumber) {
+      current.searchParams.set("raceNumber", raceNumber);
+    }
+    current.searchParams.set("compareLimit", compareLimit);
+    current.searchParams.set("compareOffset", compareOffset);
+    current.searchParams.set("compareSort", compareSort);
+    if (refresh) {
+      current.searchParams.set("refresh", "true");
     }
     navigator.clipboard.writeText(current.toString())
       .then(() => { document.getElementById("status").textContent = "link copied"; })
@@ -224,12 +258,13 @@
   }
 
   async function lookupRace() {
-    const meetingId = document.getElementById("meetingId").value.trim();
-    const raceNumber = document.getElementById("raceNumber").value.trim();
+    const meetingId = sanitizeToken(document.getElementById("meetingId").value);
+    const raceNumber = sanitizeDigits(document.getElementById("raceNumber").value);
+    const refresh = document.getElementById("refreshBypass").checked;
     if (!meetingId || !raceNumber) return;
     document.getElementById("status").textContent = "lookup...";
     try {
-      const resp = await fetch(`/internal/race-portal/lookup?meetingId=${encodeURIComponent(meetingId)}&raceNumber=${encodeURIComponent(raceNumber)}`, {cache: "no-store"});
+      const resp = await fetch(`/internal/race-portal/lookup?meetingId=${encodeURIComponent(meetingId)}&raceNumber=${encodeURIComponent(raceNumber)}&refresh=${refresh}`, {cache: "no-store"});
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       if (data?.raceId) {
@@ -242,15 +277,32 @@
   }
 
   async function loadComparison() {
-    const meetingId = document.getElementById("meetingId").value.trim();
+    const meetingId = sanitizeToken(document.getElementById("meetingId").value);
+    const limit = sanitizeCompareLimit(document.getElementById("compareLimit").value);
+    const offset = sanitizeCompareOffset(document.getElementById("compareOffset").value);
+    const sort = sanitizeSort(document.getElementById("compareSort").value);
+    const refresh = document.getElementById("refreshBypass").checked;
     if (!meetingId) return;
     document.getElementById("status").textContent = "loading comparison...";
     try {
-      const resp = await fetch(`/internal/race-portal/compare?meetingId=${encodeURIComponent(meetingId)}&limit=5`, {cache: "no-store"});
+      const resp = await fetch(`/internal/race-portal/compare?meetingId=${encodeURIComponent(meetingId)}&limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}&sort=${encodeURIComponent(sort)}&refresh=${refresh}`, {cache: "no-store"});
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       renderComparison(data?.rows || []);
-      document.getElementById("status").textContent = `comparison updated ${data.generatedAt}`;
+      const total = data?.totalRaces ?? 0;
+      const shown = Array.isArray(data?.rows) ? data.rows.length : 0;
+      document.getElementById("status").textContent = `comparison updated ${data.generatedAt} (shown=${shown}, total=${total})`;
+      const current = new URL(window.location.href);
+      current.searchParams.set("meetingId", meetingId);
+      current.searchParams.set("compareLimit", String(limit));
+      current.searchParams.set("compareOffset", String(offset));
+      current.searchParams.set("compareSort", sort);
+      if (refresh) {
+        current.searchParams.set("refresh", "true");
+      } else {
+        current.searchParams.delete("refresh");
+      }
+      window.history.replaceState({}, "", current.toString());
     } catch (e) {
       document.getElementById("status").textContent = `comparison failed: ${e.message}`;
     }
@@ -278,11 +330,23 @@
     document.getElementById("autoRefresh").addEventListener("change", scheduleAutoRefresh);
     document.getElementById("refreshSeconds").addEventListener("change", scheduleAutoRefresh);
     scheduleAutoRefresh();
-    const raceId = new URL(window.location.href).searchParams.get("raceId");
-    const meetingId = new URL(window.location.href).searchParams.get("meetingId");
+    const raceId = sanitizeToken(new URL(window.location.href).searchParams.get("raceId") || "");
+    const meetingId = sanitizeToken(new URL(window.location.href).searchParams.get("meetingId") || "");
+    const raceNumber = sanitizeDigits(new URL(window.location.href).searchParams.get("raceNumber") || "");
+    const compareLimit = sanitizeCompareLimit(new URL(window.location.href).searchParams.get("compareLimit") || document.getElementById("compareLimit").value);
+    const compareOffset = sanitizeCompareOffset(new URL(window.location.href).searchParams.get("compareOffset") || document.getElementById("compareOffset").value);
+    const compareSort = sanitizeSort(new URL(window.location.href).searchParams.get("compareSort") || document.getElementById("compareSort").value);
+    const refresh = (new URL(window.location.href).searchParams.get("refresh") || "").toLowerCase() === "true";
+    document.getElementById("compareLimit").value = String(compareLimit);
+    document.getElementById("compareOffset").value = String(compareOffset);
+    document.getElementById("compareSort").value = compareSort;
+    document.getElementById("refreshBypass").checked = refresh;
     if (!raceId) {
       if (meetingId) {
         document.getElementById("meetingId").value = meetingId;
+      }
+      if (raceNumber) {
+        document.getElementById("raceNumber").value = raceNumber;
         loadComparison();
       }
       return;
@@ -291,8 +355,38 @@
     if (meetingId) {
       document.getElementById("meetingId").value = meetingId;
     }
+    if (raceNumber) {
+      document.getElementById("raceNumber").value = raceNumber;
+    }
     loadRace();
   })();
+
+  function sanitizeToken(value) {
+    const v = (value || "").trim();
+    if (!v) return "";
+    return v.replace(/[^a-zA-Z0-9._:-]/g, "").slice(0, 120);
+  }
+
+  function sanitizeDigits(value) {
+    const v = (value || "").trim().replace(/[^0-9]/g, "");
+    return v.slice(0, 3);
+  }
+
+  function sanitizeCompareLimit(value) {
+    const numeric = parseInt((value || "").trim().replace(/[^0-9]/g, ""), 10);
+    if (Number.isNaN(numeric)) return 5;
+    return Math.max(1, Math.min(50, numeric));
+  }
+
+  function sanitizeCompareOffset(value) {
+    const numeric = parseInt((value || "").trim().replace(/[^0-9]/g, ""), 10);
+    if (Number.isNaN(numeric)) return 0;
+    return Math.max(0, numeric);
+  }
+
+  function sanitizeSort(value) {
+    return value === "raceNumber_asc" ? "raceNumber_asc" : "raceNumber_desc";
+  }
 </script>
 </body>
 </html>
