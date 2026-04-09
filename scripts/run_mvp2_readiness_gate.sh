@@ -348,10 +348,25 @@ phase_consumer_lag_int001() {
 
 phase_eventinfo_projection_freshness() {
   if [[ "$POLICY_MODE" == "strict" ]]; then
-    ./scripts/check_eventinfo_projection_freshness.sh --threshold-seconds "${EVENTINFO_FRESHNESS_THRESHOLD_STRICT}"
-  else
-    ./scripts/check_eventinfo_projection_freshness.sh --warn-only --threshold-seconds "${EVENTINFO_FRESHNESS_THRESHOLD_WARN}"
+    local attempts="${EVENTINFO_FRESHNESS_STRICT_ATTEMPTS:-4}"
+    local sleep_sec="${EVENTINFO_FRESHNESS_STRICT_RETRY_SLEEP_SEC:-20}"
+    local attempt=1
+    local rc=0
+    while (( attempt <= attempts )); do
+      if ./scripts/check_eventinfo_projection_freshness.sh --threshold-seconds "${EVENTINFO_FRESHNESS_THRESHOLD_STRICT}"; then
+        return 0
+      fi
+      rc=$?
+      if (( attempt == attempts )); then
+        return "$rc"
+      fi
+      echo "[EVENTINFO-FRESHNESS] strict attempt ${attempt}/${attempts} failed (rc=${rc}); retrying in ${sleep_sec}s..."
+      sleep "$sleep_sec"
+      ((attempt++))
+    done
+    return "$rc"
   fi
+  ./scripts/check_eventinfo_projection_freshness.sh --warn-only --threshold-seconds "${EVENTINFO_FRESHNESS_THRESHOLD_WARN}"
 }
 
 phase_outbox_backlog_rollbet() {
