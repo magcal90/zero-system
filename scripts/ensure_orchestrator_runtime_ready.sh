@@ -8,8 +8,13 @@ WORKFLOW_API_URL="${WORKFLOW_API_URL:-http://localhost:8087}"
 BOOT_WAIT_SECONDS="${ORCHESTRATOR_BOOT_WAIT_SECONDS:-180}"
 CHECK_INTERVAL_SECONDS="${ORCHESTRATOR_BOOT_CHECK_INTERVAL_SECONDS:-2}"
 BUILD_ON_DEMAND="${ORCHESTRATOR_BUILD_ON_DEMAND:-true}"
+SKIP_COMPOSE_BUILD="${SKIP_COMPOSE_BUILD:-false}"
 OUT_FILE="${ORCHESTRATOR_RUNTIME_READINESS_OUT:-/tmp/orchestrator-runtime-readiness.json}"
 LOG_FILE="${ORCHESTRATOR_RUNTIME_READINESS_LOG:-/tmp/orchestrator-runtime-readiness.log}"
+
+if [[ "${SKIP_COMPOSE_BUILD,,}" == "true" ]]; then
+  BUILD_ON_DEMAND=false
+fi
 
 if docker compose version >/dev/null 2>&1; then
   DOCKER_COMPOSE=(docker compose)

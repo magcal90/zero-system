@@ -31,6 +31,7 @@ WALLET_TX_TIMEOUT_SEC="${INT001_WALLET_TX_TIMEOUT_SEC:-120}"
 PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${INT001_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC:-90}"
 POSTGRES_CONN_USAGE_MAX_PCT="${INT001_POSTGRES_CONN_USAGE_MAX_PCT:-85}"
 CONNECT_RUNNING_TASKS_MAX="${INT001_CONNECT_RUNNING_TASKS_MAX:-32}"
+SKIP_COMPOSE_BUILD="${SKIP_COMPOSE_BUILD:-false}"
 
 required_cmds=(docker uuidgen grep curl python3)
 for cmd in "${required_cmds[@]}"; do
@@ -268,9 +269,13 @@ for topic in \
 done
 
 echo "[INT-001] Building minimum services..."
-for service in event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service event-info-service; do
-  compose build "$service"
-done
+if [[ "${SKIP_COMPOSE_BUILD,,}" != "true" ]]; then
+  for service in event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service event-info-service; do
+    compose build "$service"
+  done
+else
+  echo "[INT-001] SKIP_COMPOSE_BUILD=true, skipping compose build and using existing local images"
+fi
 
 echo "[INT-001] Starting minimum services..."
 compose up -d event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service event-info-service

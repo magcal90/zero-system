@@ -1,0 +1,50 @@
+# syntax=docker/dockerfile:1.7
+
+FROM maven:3.9.9-eclipse-temurin-21 AS builder
+WORKDIR /workspace
+
+ARG BOOT_MODULE
+ENV BOOT_MODULE="${BOOT_MODULE}"
+
+COPY . .
+
+RUN test -n "${BOOT_MODULE}" \
+    && test -f "${BOOT_MODULE}/pom.xml" \
+    && mvn -U -ntp -pl "${BOOT_MODULE}" -am -DskipTests package \
+    && JAR_CANDIDATES="$(find "${BOOT_MODULE}/target" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*.original' | wc -l)" \
+    && test "${JAR_CANDIDATES}" -eq 1 \
+    && APP_JAR="$(find "${BOOT_MODULE}/target" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*.original' | head -n 1)" \
+    && cp "${APP_JAR}" /workspace/application.jar
+
+FROM eclipse-temurin:21-jdk-alpine AS jre-builder
+
+ARG JLINK_MODULES="java.se,jdk.unsupported,jdk.crypto.ec"
+
+RUN "$JAVA_HOME/bin/jlink" \
+    --add-modules "${JLINK_MODULES}" \
+    --strip-debug \
+    --no-man-pages \
+    --no-header-files \
+    --compress=2 \
+    --output /opt/jre-min
+
+FROM alpine:3.20 AS runtime
+WORKDIR /app
+
+ARG APP_PORT=8080
+ENV JAVA_HOME="/opt/jre-min"
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
+ENV JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom"
+
+RUN apk add --no-cache ca-certificates tzdata \
+    && addgroup -S appgroup \
+    && adduser -S -G appgroup -h /home/appuser appuser \
+    && ln -sf /opt/jre-min/bin/java /usr/local/bin/java
+
+COPY --chown=appuser:appgroup --from=jre-builder /opt/jre-min /opt/jre-min
+COPY --chown=appuser:appgroup --from=builder /workspace/application.jar ./application.jar
+
+USER appuser
+EXPOSE ${APP_PORT}
+
+ENTRYPOINT ["java", "-jar", "application.jar"]

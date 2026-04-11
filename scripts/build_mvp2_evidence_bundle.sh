@@ -29,6 +29,7 @@ copy_if_exists /tmp/id-compat-window-report.json
 copy_if_exists /tmp/event-info-freshness.json
 copy_if_exists /tmp/event-info-rebuild-proof.json
 copy_if_exists /tmp/rollbet-chaos-matrix-v3.json
+copy_if_exists /tmp/openapi-smoke-summary.json
 copy_if_exists /tmp/openapi-consumer-smoke-pack.json
 copy_if_exists /tmp/rollbet-workflow.json
 copy_if_exists /tmp/rollbet-orchestrator-events.log

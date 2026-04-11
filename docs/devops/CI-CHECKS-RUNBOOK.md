@@ -26,6 +26,7 @@ Do not require these on every PR:
 - `Nightly System Proof` (schedule/manual)
 - `Release Readiness` (manual/tag)
 - `runtime-readiness-report` (manual)
+- `runtime-readiness-jlink` (manual)
 
 ## Why This Split
 - PR latency stays low and reliable.
@@ -63,6 +64,9 @@ Run strict readiness manually:
 
 ```bash
 gh workflow run runtime-readiness-report.yml --repo magcal90/zero-system -f mode=strict
+
+# jlink runtime path (build + tag + strict gate on prebuilt images)
+gh workflow run runtime-readiness-jlink.yml --repo magcal90/zero-system -f mode=strict
 ```
 
 Strict-mode policy notes:

@@ -1,0 +1,68 @@
+name: Image Size Budget
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Budget mode"
+        required: false
+        default: "warn"
+        type: choice
+        options:
+          - warn
+          - strict
+
+jobs:
+  image-size-budget:
+    name: Image Size Budget Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build boot images (budget scope)
+        run: |
+          set -euo pipefail
+          modules=(
+            dividend-service/dividend-boot
+            event-info-service/event-info-boot
+            event-service/event-boot
+            notification-service/notification-boot
+            orchestrator-service/orchestrator-boot
+            pool-service/pool-boot
+            settlement-service/settlement-boot
+            wagering-service/wagering-boot
+            wallet-service/wallet-boot
+          )
+
+          for m in "${modules[@]}"; do
+            tag="zero/$(basename "$m"):ms-v3-all"
+            ./scripts/build-boot-image.sh "$m" "$tag"
+          done
+
+      - name: Check size budget
+        id: budget
+        continue-on-error: ${{ inputs.mode != 'strict' }}
+        run: |
+          set -euo pipefail
+          mode='${{ inputs.mode || 'warn' }}'
+          ./scripts/check_image_size_budget.sh --mode "$mode" --tag-suffix ms-v3-all
+
+      - name: CI Summary
+        if: always()
+        run: |
+          {
+            echo "## Image Size Budget"
+            echo "- mode: \\`${{ inputs.mode || 'warn' }}\\`"
+            echo "- check result: \\`${{ steps.budget.outcome }}\\`"
+            echo "- note: in warn mode, failures are advisory"
+          } >> "$GITHUB_STEP_SUMMARY"

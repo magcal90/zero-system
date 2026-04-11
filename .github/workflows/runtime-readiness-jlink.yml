@@ -1,0 +1,141 @@
+name: runtime-readiness-jlink
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Readiness gate mode"
+        required: true
+        default: "warn-only"
+        type: choice
+        options:
+          - warn-only
+          - strict
+
+jobs:
+  readiness-report-jlink:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SLO_INT001_TOTAL_MAX_SEC: "900"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build jlink service images
+        run: |
+          set -euo pipefail
+          modules=(
+            wagering-service/wagering-boot
+            wallet-service/wallet-boot
+            pool-service/pool-boot
+            settlement-service/settlement-boot
+            event-service/event-boot
+            event-info-service/event-info-boot
+            orchestrator-service/orchestrator-boot
+            notification-service/notification-boot
+            dividend-service/dividend-boot
+          )
+          for m in "${modules[@]}"; do
+            svc="$(dirname "$m")"
+            ./scripts/build-boot-image.sh --runtime jlink "$m" "zero-system-${svc}:latest"
+          done
+
+      - name: Run readiness gate against prebuilt jlink images
+        run: |
+          set -euo pipefail
+          export SKIP_COMPOSE_BUILD=true
+          if [[ "${{ inputs.mode }}" == "strict" ]]; then
+            export RACE_PORTAL_RUNTIME_REQUIRE_ORCHESTRATOR=true
+            ./scripts/run_mvp2_readiness_gate.sh --strict
+          else
+            ./scripts/run_mvp2_readiness_gate.sh --warn-only
+          fi
+
+      - name: Upload readiness summary artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: readiness-jlink-summary-${{ github.run_id }}
+          path: |
+            /tmp/mvp2-readiness-summary.json
+            /tmp/mvp2-readiness-phases-*.tsv
+            /tmp/mvp2-readiness-artifacts-*.tsv
+            /tmp/mvp2-evidence-latest.json
+            /tmp/mvp2-evidence-*.tar.gz
+            /tmp/openapi-smoke-summary.json
+            /tmp/orchestrator-runtime-readiness.json
+            /tmp/orchestrator-runtime-readiness.log
+          if-no-files-found: warn
+
+      - name: Collect diagnostics
+        if: always()
+        env:
+          CI_DIAG_RUN_LABEL: runtime-readiness-jlink-${{ github.run_id }}
+        run: ./scripts/collect_ci_diagnostics.sh /tmp/ci-diagnostics
+
+      - name: Upload diagnostics artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-readiness-jlink-diagnostics-${{ github.run_id }}
+          path: /tmp/ci-diagnostics/**
+          if-no-files-found: warn
+
+      - name: Validate readiness summary schema
+        if: always()
+        run: ./scripts/check_mvp2_readiness_summary_schema.sh /tmp/mvp2-readiness-summary.json
+
+      - name: Validate readiness artifact consistency
+        if: always()
+        run: ./scripts/check_mvp2_readiness_artifact_consistency.sh /tmp/mvp2-readiness-summary.json
+
+      - name: Publish readiness quick summary
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          summary_path = Path("/tmp/mvp2-readiness-summary.json")
+          evidence_path = Path("/tmp/mvp2-evidence-latest.json")
+
+          print("## Runtime Readiness Summary (jlink)")
+          print("")
+
+          if not summary_path.exists():
+              print("- status: MISSING_SUMMARY")
+              print(f"- summary path: `{summary_path}`")
+          else:
+              data = json.loads(summary_path.read_text(encoding="utf-8"))
+              print(f"- status: `{data.get('status', 'UNKNOWN')}`")
+              print(f"- mode: `{data.get('mode', 'unknown')}`")
+              print(f"- totalDurationSeconds: `{data.get('totalDurationSeconds', 'n/a')}`")
+              allowlist = data.get("strictSkipAllowlist") or []
+              violations = data.get("strictSkipViolations") or []
+              print(f"- strictSkipAllowlist: `{', '.join(allowlist) if allowlist else 'none'}`")
+              print(f"- strictSkipViolations: `{len(violations)}`")
+              if violations:
+                  for violation in violations:
+                      phase = violation.get("phase", "unknown")
+                      print(f"  - violation phase: `{phase}`")
+              failed = data.get("failedPhase")
+              if failed:
+                  print(f"- failedPhase: `{failed}`")
+              print(f"- summary path: `{summary_path}`")
+
+          if evidence_path.exists():
+              ev = json.loads(evidence_path.read_text(encoding="utf-8"))
+              print(f"- evidence pointer: `{evidence_path}`")
+              print(f"- evidence bundle: `{ev.get('bundlePath', 'unknown')}`")
+          else:
+              print(f"- evidence pointer: missing (`{evidence_path}`)")
+          PY
