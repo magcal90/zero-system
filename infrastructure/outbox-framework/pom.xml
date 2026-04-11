@@ -27,6 +27,7 @@
             <groupId>com.zero</groupId>
             <artifactId>zero-test-starter</artifactId>
             <version>${project.version}</version>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>tools.jackson.core</groupId>
