@@ -8,6 +8,7 @@ CONNECT_URL="${CONNECT_URL:-http://localhost:18083}"
 PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC:-90}"
 POSTGRES_CONN_USAGE_MAX_PCT="${POSTGRES_CONN_USAGE_MAX_PCT:-85}"
 CONNECT_RUNNING_TASKS_MAX="${CONNECT_RUNNING_TASKS_MAX:-32}"
+SKIP_COMPOSE_BUILD="${SKIP_COMPOSE_BUILD:-false}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
@@ -102,6 +103,14 @@ wait_pre_connector_capacity() {
     "${CONNECT_RUNNING_TASKS_MAX}"
 }
 
+compose_up() {
+  if [[ "${SKIP_COMPOSE_BUILD,,}" == "true" ]]; then
+    docker compose up -d "$@" >/dev/null
+  else
+    docker compose up -d --build "$@" >/dev/null
+  fi
+}
+
 topic_total_offset() {
   in_kafka /opt/kafka/bin/kafka-get-offsets.sh \
     --bootstrap-server kafka:9092 \
@@ -150,7 +159,7 @@ log "Resetting compose state"
 docker compose down -v --remove-orphans >/dev/null 2>&1 || true
 
 log "Starting prerequisite infrastructure"
-docker compose up -d --build postgres kafka connect >/dev/null
+compose_up postgres kafka connect
 
 if ! wait_for_postgres; then
   log "Postgres did not become ready in time"
@@ -179,7 +188,7 @@ if ! in_postgres psql -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WH
 fi
 
 log "Starting orchestrator + wagering runtime"
-docker compose up -d --build orchestrator-service wagering-service >/dev/null
+compose_up orchestrator-service wagering-service
 
 if ! wait_for_http "${CONNECT_URL}/connectors"; then
   log "Kafka Connect endpoint did not become ready in time"

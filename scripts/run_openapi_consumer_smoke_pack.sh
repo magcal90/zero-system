@@ -6,8 +6,9 @@ cd "$ROOT_DIR"
 
 MODE="warn"
 RUNTIME=1
-OUTPUT_JSON="${OPENAPI_SMOKE_OUTPUT:-/tmp/openapi-consumer-smoke-pack.json}"
+OUTPUT_JSON="${OPENAPI_SMOKE_OUTPUT:-/tmp/openapi-smoke-summary.json}"
 RUNTIME_BOOTSTRAP_LOG="${OPENAPI_SMOKE_RUNTIME_BOOTSTRAP_LOG:-/tmp/openapi-smoke-runtime-bootstrap.log}"
+SKIP_COMPOSE_BUILD="${SKIP_COMPOSE_BUILD:-false}"
 
 usage() {
   cat <<'EOF'
@@ -104,10 +105,18 @@ ensure_runtime_services() {
   fi
 
   echo "[INFO] Runtime endpoints unavailable; restoring runtime services..." >"$RUNTIME_BOOTSTRAP_LOG"
-  if ! compose up -d --build \
-    postgres kafka connect \
-    wagering-service wallet-service event-service pool-service settlement-service orchestrator-service notification-service >>"$RUNTIME_BOOTSTRAP_LOG" 2>&1; then
-    return 1
+  if [[ "${SKIP_COMPOSE_BUILD,,}" == "true" ]]; then
+    if ! compose up -d \
+      postgres kafka connect \
+      wagering-service wallet-service event-service pool-service settlement-service orchestrator-service notification-service >>"$RUNTIME_BOOTSTRAP_LOG" 2>&1; then
+      return 1
+    fi
+  else
+    if ! compose up -d --build \
+      postgres kafka connect \
+      wagering-service wallet-service event-service pool-service settlement-service orchestrator-service notification-service >>"$RUNTIME_BOOTSTRAP_LOG" 2>&1; then
+      return 1
+    fi
   fi
 
   wait_for_http "http://localhost:8081/actuator/health" \

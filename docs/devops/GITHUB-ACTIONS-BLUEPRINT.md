@@ -5,6 +5,18 @@ This blueprint defines a right-sized CI/CD workflow split for Zero System so PR 
 
 ## Workflow Set
 
+### 0) Runtime Readiness JLink (`.github/workflows/runtime-readiness-jlink.yml`)
+Manual heavy runtime proof using prebuilt `jlink` images for all service modules.
+
+Trigger:
+- `workflow_dispatch`
+
+Execution:
+- Build `jlink` images via `scripts/build-boot-image.sh --runtime jlink`
+- Build compose-ready service tags directly (for example `zero-system-wallet-service:latest`)
+- Run readiness gate with `SKIP_COMPOSE_BUILD=true` so compose uses prebuilt images and does not rebuild standard runtime images.
+- Upload readiness + diagnostics artifacts on every run.
+
 ### 1) PR Guardrails (`.github/workflows/pr-guardrails.yml`)
 Required on every PR to `main`.
 

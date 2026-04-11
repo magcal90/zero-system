@@ -50,6 +50,7 @@ PHASE_ARTIFACTS_FILE="${PHASE_ARTIFACTS_FILE:-/tmp/mvp2-readiness-artifacts-${GA
 STRICT_SKIP_ALLOWLIST_RAW="${MVP2_STRICT_SKIP_ALLOWLIST:-}"
 SUMMARY_WRITTEN=0
 CURRENT_PHASE=""
+SKIP_COMPOSE_BUILD="${SKIP_COMPOSE_BUILD:-false}"
 
 usage() {
   cat <<'EOF'
@@ -62,6 +63,11 @@ Phase-scoped enforcement:
   - INT-001 phase uses scope=int001
   - Roll-bet phase uses scope=rollbet
   - Scope=all is intentionally not used in post-reset phases
+
+Build behavior:
+  - Set SKIP_COMPOSE_BUILD=true to run against prebuilt compose images.
+  - In SKIP_COMPOSE_BUILD mode, this gate fails fast if required
+    zero-system-* service images are missing.
 EOF
 }
 
@@ -109,6 +115,43 @@ while [[ $# -gt 0 ]]; do
 done
 
 check_docker_daemon
+
+export SKIP_COMPOSE_BUILD
+
+check_prebuilt_compose_images() {
+  if [[ "${SKIP_COMPOSE_BUILD,,}" != "true" ]]; then
+    return 0
+  fi
+
+  local missing=0
+  local images=(
+    zero-system-event-service:latest
+    zero-system-wallet-service:latest
+    zero-system-wagering-service:latest
+    zero-system-pool-service:latest
+    zero-system-dividend-service:latest
+    zero-system-settlement-service:latest
+    zero-system-notification-service:latest
+    zero-system-event-info-service:latest
+    zero-system-orchestrator-service:latest
+  )
+
+  for img in "${images[@]}"; do
+    if ! docker image inspect "${img}" >/dev/null 2>&1; then
+      echo "[MVP2-READINESS][FAIL] missing prebuilt image in SKIP_COMPOSE_BUILD mode: ${img}" >&2
+      missing=1
+    fi
+  done
+
+  if (( missing != 0 )); then
+    echo "[MVP2-READINESS][FAIL] prebuilt compose image check failed." >&2
+    echo "Build/tag images first, for example:" >&2
+    echo "  ./scripts/build-boot-image.sh --runtime jlink <module> zero-system-<service>:latest" >&2
+    exit 1
+  fi
+}
+
+check_prebuilt_compose_images
 
 step() {
   printf '\n=== %s ===\n' "$1"
