@@ -13,7 +13,7 @@ Build any Spring Boot `*-boot` module with one reusable Dockerfile template from
   - `mvn -U -ntp -pl <module> -am -DskipTests package`
 - Selects the single runnable Spring Boot jar from `<module>/target`
 - Final runtime image:
-  - JRE-only (no Maven toolchain)
+  - JRE-only (no Maven toolchain), based on `eclipse-temurin:21-jre-alpine`
   - copies only `application.jar` from builder stage
   - non-root user
   - `ENTRYPOINT ["java", "-jar", "application.jar"]`
