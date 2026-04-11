@@ -16,14 +16,17 @@ RUN test -n "${BOOT_MODULE}" \
     && APP_JAR="$(find "${BOOT_MODULE}/target" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*.original' | head -n 1)" \
     && cp "${APP_JAR}" /workspace/application.jar
 
-FROM eclipse-temurin:21-jre-jammy AS runtime
+FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
 
 ARG APP_PORT=8080
+ENV JAVA_HOME="/opt/java/openjdk"
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
 ENV JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom"
 
-RUN groupadd --system appgroup \
-    && useradd --system --gid appgroup --create-home --home-dir /home/appuser appuser
+RUN addgroup -S appgroup \
+    && adduser -S -G appgroup -h /home/appuser appuser \
+    && ln -sf /opt/java/openjdk/bin/java /usr/local/bin/java
 
 COPY --chown=appuser:appgroup --from=builder /workspace/application.jar ./application.jar
 
