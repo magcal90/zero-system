@@ -5,7 +5,12 @@ target
 .mvn
 **/*.iml
 .idea
+**/.idea
+.vscode
+**/.vscode
 node_modules
+**/node_modules
+**/.DS_Store
 docs/diagrams/*.png
 docs/diagrams/*.svg
 *.log
