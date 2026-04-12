@@ -138,21 +138,24 @@ consume_topic_snapshot() {
   local max_messages="$2"
   local output_file="$3"
   local err_file
+  local filtered_err_file
   err_file="$(mktemp)"
+  filtered_err_file="$(mktemp)"
   in_kafka /opt/kafka/bin/kafka-console-consumer.sh \
     --bootstrap-server kafka:9092 \
     --topic "$topic" \
     --from-beginning \
     --timeout-ms 10000 \
     --max-messages "$max_messages" >"${output_file}" 2>"${err_file}" || true
-  if [[ -s "${err_file}" ]]; then
-    if grep -q 'TimeoutException' "${err_file}"; then
+  grep -vE '^SLF4J\(W\):' "${err_file}" >"${filtered_err_file}" || true
+  if [[ -s "${filtered_err_file}" ]]; then
+    if grep -q 'TimeoutException' "${filtered_err_file}"; then
       log "INFO: timed out while sampling ${topic}; continuing with collected messages"
     else
-      cat "${err_file}" >&2
+      cat "${filtered_err_file}" >&2
     fi
   fi
-  rm -f "${err_file}"
+  rm -f "${err_file}" "${filtered_err_file}"
 }
 
 log "Resetting compose state"

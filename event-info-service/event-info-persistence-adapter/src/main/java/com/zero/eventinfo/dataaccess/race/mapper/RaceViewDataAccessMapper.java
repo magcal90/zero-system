@@ -3,7 +3,6 @@ package com.zero.eventinfo.dataaccess.race.mapper;
 import com.zero.eventinfo.dataaccess.race.entity.RacePoolViewEntity;
 import com.zero.eventinfo.dataaccess.race.entity.RaceViewEntity;
 import com.zero.eventinfo.domain.model.PoolView;
-import com.zero.eventinfo.domain.model.RacePhase;
 import com.zero.eventinfo.domain.model.RaceView;
 import org.springframework.stereotype.Component;
 

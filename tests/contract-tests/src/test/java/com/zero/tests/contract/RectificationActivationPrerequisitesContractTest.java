@@ -10,7 +10,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -81,7 +80,7 @@ class RectificationActivationPrerequisitesContractTest {
         assertThat(MODE_NO_OP.equals(mode) || MODE_OPTION_B.equals(mode)).as(() -> "race-result-corrected rectificationMode must be one of [" + MODE_NO_OP + ", " + MODE_OPTION_B + "]").isTrue();
 
         if (MODE_NO_OP.equals(mode)) {
-            assertThat(activeCount).as("NO_OP mode requires all rectification contracts to remain non-active").isEqualTo(0);
+            assertThat(activeCount).as("NO_OP mode requires all rectification contracts to remain non-active").isZero();
         }
 
         if (activeCount == REQUIRED_EVENTS.size()) {

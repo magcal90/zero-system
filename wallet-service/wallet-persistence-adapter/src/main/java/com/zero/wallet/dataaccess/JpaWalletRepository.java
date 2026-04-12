@@ -3,7 +3,6 @@ package com.zero.wallet.dataaccess;
 import com.zero.wallet.domain.application.service.WalletRepository;
 import com.zero.wallet.domain.core.Wallet;
 import com.zero.wallet.domain.core.WalletTransaction;
-import com.zero.wallet.domain.core.WalletTransactionType;
 import org.springframework.stereotype.Repository;
 
 import java.util.Comparator;
