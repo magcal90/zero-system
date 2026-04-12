@@ -184,7 +184,7 @@ class WalletRefundFlowIntegrationTest {
 
     @TestConfiguration
     @Profile("wallet-refund-flow-test")
-    static class TestOverrides {
+    static class IntegrationOverrides {
 
         @Bean
         @Primary

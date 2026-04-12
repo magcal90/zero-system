@@ -4,6 +4,7 @@ import com.zero.common.domain.bets.BetPoolType;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -36,7 +37,7 @@ public final class PoolDefinition {
         this.status = status == null ? PoolStatus.DRAFT : status;
         this.commissionRate = normalizeRate(commissionRate);
         this.minimumStake = minimumStake == null ? BigDecimal.ONE : minimumStake;
-        this.currency = currency == null ? "HKD" : currency.toUpperCase();
+        this.currency = currency == null ? "HKD" : currency.toUpperCase(Locale.ROOT);
         this.createdAt = createdAt == null ? Instant.now() : createdAt;
         this.updatedAt = updatedAt == null ? this.createdAt : updatedAt;
     }

@@ -46,8 +46,12 @@ class OutboxEventWriterTest {
         private OutboxEventEntity saved;
 
         private OutboxEventRepository repository() {
+            ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+            if (classLoader == null) {
+                classLoader = ClassLoader.getSystemClassLoader();
+            }
             return (OutboxEventRepository) Proxy.newProxyInstance(
-                    OutboxEventRepository.class.getClassLoader(),
+                    classLoader,
                     new Class<?>[]{OutboxEventRepository.class},
                     (proxy, method, args) -> switch (method.getName()) {
                         case "save" -> {

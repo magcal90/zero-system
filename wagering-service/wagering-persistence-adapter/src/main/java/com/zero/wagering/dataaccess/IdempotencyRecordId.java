@@ -8,6 +8,7 @@ import java.util.Objects;
 
 @Embeddable
 class IdempotencyRecordId implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @Column(name = "request_id", length = 64, nullable = false)
     private String requestId;

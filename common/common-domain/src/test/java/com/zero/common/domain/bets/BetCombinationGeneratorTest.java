@@ -53,7 +53,7 @@ class BetCombinationGeneratorTest {
         var unique = perms.stream().map(Object::toString).collect(Collectors.toSet());
         assertThat(unique.size()).isEqualTo(perms.size());
         perms.forEach(tuple -> {
-            assertThat(tuple.size()).isEqualTo(3);
+            assertThat(tuple).hasSize(3);
             assertThat(allDistinct(tuple)).isTrue();
         });
 

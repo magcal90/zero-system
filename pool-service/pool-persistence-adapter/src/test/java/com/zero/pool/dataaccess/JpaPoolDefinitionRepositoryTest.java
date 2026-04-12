@@ -20,7 +20,7 @@ class JpaPoolDefinitionRepositoryTest {
     private JpaPoolDefinitionRepository repository;
 
     @SpringBootApplication
-    static class TestApplication {
+    static class JpaFixtureApplication {
     }
 
     @Test

@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -39,6 +40,15 @@ public class KafkaWorkflowListener {
     private static final String EVENT_TYPE_LEG_SETTLED_LEGACY = "leg.settled";
     private static final String SOURCE_TOPIC_WAGERING = KafkaTopics.WAGERING_EVENTS;
     private static final String SOURCE_TOPIC_SETTLEMENT = KafkaTopics.SETTLEMENT_EVENTS;
+    private static final String FIELD_SCHEMA = "schema";
+    private static final String FIELD_PAYLOAD = "payload";
+    private static final String FIELD_EVENT_TYPE = "eventType";
+    private static final String FIELD_LEG_NUMBER = "legNumber";
+    private static final String FIELD_LEG_NUMBER_SNAKE = "leg_number";
+    private static final String FIELD_POOL_ID = "poolId";
+    private static final String FIELD_POOL_ID_SNAKE = "pool_id";
+    private static final String FIELD_UNITS = "units";
+    private static final String FIELD_NANOS = "nanos";
 
     private final ObjectMapper objectMapper;
     private final WorkflowService workflowService;
@@ -63,66 +73,64 @@ public class KafkaWorkflowListener {
     }
 
     @KafkaListener(topics = SOURCE_TOPIC_WAGERING, groupId = "orchestrator-service")
-    public void consumeWagering(@Payload String message, ConsumerRecord<String, String> record) {
-        consume(message, record, SOURCE_TOPIC_WAGERING);
+    public void consumeWagering(@Payload String message, ConsumerRecord<String, String> consumerRecord) {
+        consume(message, consumerRecord, SOURCE_TOPIC_WAGERING);
     }
 
     @KafkaListener(topics = SOURCE_TOPIC_SETTLEMENT, groupId = "orchestrator-service")
-    public void consumeSettlement(@Payload String message, ConsumerRecord<String, String> record) {
-        consume(message, record, SOURCE_TOPIC_SETTLEMENT);
+    public void consumeSettlement(@Payload String message, ConsumerRecord<String, String> consumerRecord) {
+        consume(message, consumerRecord, SOURCE_TOPIC_SETTLEMENT);
     }
 
-    private void consume(String message, ConsumerRecord<String, String> record, String expectedTopic) {
+    private void consume(String message, ConsumerRecord<String, String> consumerRecord, String expectedTopic) {
         String eventType = "unknown";
         String correlationId = "unknown";
         try {
             EventEnvelope<Map<String, Object>> envelope = readEnvelope(message);
-            validateEnvelope(envelope, record.topic(), expectedTopic);
+            validateEnvelope(envelope, consumerRecord.topic(), expectedTopic);
             eventType = envelope.eventType();
             correlationId = envelope.correlationId();
             if (supportsRollBetPlaced(envelope.eventType())) {
                 if (EVENT_TYPE_ROLL_BET_PLACED_LEGACY.equals(envelope.eventType())) {
-                    log.warn("Received legacy eventType {}. Canonical is {}", EVENT_TYPE_ROLL_BET_PLACED_LEGACY,
-                            EVENT_TYPE_ROLL_BET_PLACED);
+                    logLegacyEventType(EVENT_TYPE_ROLL_BET_PLACED_LEGACY, EVENT_TYPE_ROLL_BET_PLACED);
                 }
                 StartWorkflowCommand command = handleRollBetPlaced(envelope.payload(), envelope.occurredAt());
-                metricsRecorder.recordInboundEvent(record.topic(), envelope.eventType(), "processed");
+                metricsRecorder.recordInboundEvent(consumerRecord.topic(), envelope.eventType(), "processed");
                 log.info("Workflow event processed topic={} eventType={} correlationId={} workflowId={} betId={} legs={}",
-                        record.topic(), envelope.eventType(), envelope.correlationId(), command.workflowId(),
+                        consumerRecord.topic(), envelope.eventType(), envelope.correlationId(), command.workflowId(),
                         command.betId(), command.totalLegs());
                 return;
             }
             if (supportsLegSettled(envelope.eventType())) {
                 if (EVENT_TYPE_LEG_SETTLED_LEGACY.equals(envelope.eventType())) {
-                    log.warn("Received legacy eventType {}. Canonical is {}", EVENT_TYPE_LEG_SETTLED_LEGACY,
-                            EVENT_TYPE_LEG_SETTLED);
+                    logLegacyEventType(EVENT_TYPE_LEG_SETTLED_LEGACY, EVENT_TYPE_LEG_SETTLED);
                 }
                 LegSettledCommand command = handleLegSettled(envelope.payload(), envelope.occurredAt());
-                metricsRecorder.recordInboundEvent(record.topic(), envelope.eventType(), "processed");
+                metricsRecorder.recordInboundEvent(consumerRecord.topic(), envelope.eventType(), "processed");
                 log.info("Workflow event processed topic={} eventType={} correlationId={} workflowId={} betId={} legNumber={} finalLeg={}",
-                        record.topic(), envelope.eventType(), envelope.correlationId(), command.workflowId(),
+                        consumerRecord.topic(), envelope.eventType(), envelope.correlationId(), command.workflowId(),
                         command.betId(), command.legNumber(), command.finalLeg());
                 return;
             }
-            metricsRecorder.recordInboundEvent(record.topic(), envelope.eventType(), "ignored");
-            log.debug("Ignoring event type {} on topic {}", envelope.eventType(), record.topic());
+            metricsRecorder.recordInboundEvent(consumerRecord.topic(), envelope.eventType(), "ignored");
+            log.debug("Ignoring event type {} on topic {}", envelope.eventType(), consumerRecord.topic());
         } catch (JacksonException e) {
-            deadLetterPublisher.publish(message, record, "DESERIALIZATION_ERROR", e);
-            metricsRecorder.recordInboundEvent(record.topic(), eventType, "deserialization_error");
-            metricsRecorder.recordDeadLetter(record.topic(), "DESERIALIZATION_ERROR");
-            log.error("Failed to deserialize orchestrator event from {}: {}", record.topic(), e.getMessage(), e);
+            deadLetterPublisher.publish(message, consumerRecord, "DESERIALIZATION_ERROR", e);
+            metricsRecorder.recordInboundEvent(consumerRecord.topic(), eventType, "deserialization_error");
+            metricsRecorder.recordDeadLetter(consumerRecord.topic(), "DESERIALIZATION_ERROR");
+            log.error("Failed to deserialize orchestrator event from {}: {}", consumerRecord.topic(), e.getMessage(), e);
         } catch (IllegalArgumentException e) {
-            deadLetterPublisher.publish(message, record, "VALIDATION_ERROR", e);
-            metricsRecorder.recordInboundEvent(record.topic(), eventType, "validation_error");
-            metricsRecorder.recordDeadLetter(record.topic(), "VALIDATION_ERROR");
+            deadLetterPublisher.publish(message, consumerRecord, "VALIDATION_ERROR", e);
+            metricsRecorder.recordInboundEvent(consumerRecord.topic(), eventType, "validation_error");
+            metricsRecorder.recordDeadLetter(consumerRecord.topic(), "VALIDATION_ERROR");
             log.error("Rejected orchestrator event from {} eventType={} correlationId={}: {}",
-                    record.topic(), eventType, correlationId, e.getMessage(), e);
+                    consumerRecord.topic(), eventType, correlationId, e.getMessage(), e);
         } catch (Exception e) {
-            deadLetterPublisher.publish(message, record, "PROCESSING_ERROR", e);
-            metricsRecorder.recordInboundEvent(record.topic(), eventType, "processing_error");
-            metricsRecorder.recordDeadLetter(record.topic(), "PROCESSING_ERROR");
+            deadLetterPublisher.publish(message, consumerRecord, "PROCESSING_ERROR", e);
+            metricsRecorder.recordInboundEvent(consumerRecord.topic(), eventType, "processing_error");
+            metricsRecorder.recordDeadLetter(consumerRecord.topic(), "PROCESSING_ERROR");
             log.error("Failed to process orchestrator event topic={} eventType={} correlationId={}: {}",
-                    record.topic(), eventType, correlationId, e.getMessage(), e);
+                    consumerRecord.topic(), eventType, correlationId, e.getMessage(), e);
         }
     }
 
@@ -139,21 +147,21 @@ public class KafkaWorkflowListener {
             return root;
         }
         JsonNode candidate = root;
-        if (root.has("schema") && root.has("payload") && root.get("payload").isObject()) {
-            candidate = root.get("payload");
+        if (root.has(FIELD_SCHEMA) && root.has(FIELD_PAYLOAD) && root.get(FIELD_PAYLOAD).isObject()) {
+            candidate = root.get(FIELD_PAYLOAD);
         }
-        if (!candidate.has("eventType")
-                && candidate.has("payload")
-                && candidate.get("payload").isObject()
-                && candidate.get("payload").has("eventType")) {
-            candidate = candidate.get("payload");
+        if (!candidate.has(FIELD_EVENT_TYPE)
+                && candidate.has(FIELD_PAYLOAD)
+                && candidate.get(FIELD_PAYLOAD).isObject()
+                && candidate.get(FIELD_PAYLOAD).has(FIELD_EVENT_TYPE)) {
+            candidate = candidate.get(FIELD_PAYLOAD);
         }
         return candidate;
     }
 
     private void validateEnvelope(EventEnvelope<Map<String, Object>> envelope, String topic, String expectedTopic) {
         requireNonBlank(envelope.eventId(), "eventId");
-        requireNonBlank(envelope.eventType(), "eventType");
+        requireNonBlank(envelope.eventType(), FIELD_EVENT_TYPE);
         requireNonBlank(envelope.eventVersion(), "eventVersion");
         requireNonBlank(envelope.source(), "source");
         requireNonBlank(envelope.correlationId(), "correlationId");
@@ -184,11 +192,15 @@ public class KafkaWorkflowListener {
                 || EVENT_TYPE_LEG_SETTLED_LEGACY.equals(eventType);
     }
 
+    private void logLegacyEventType(String legacyEventType, String canonicalEventType) {
+        log.warn("Received legacy eventType {}. Canonical is {}", legacyEventType, canonicalEventType);
+    }
+
     private StartWorkflowCommand handleRollBetPlaced(Map<String, Object> payload, Instant occurredAt) {
         UUID workflowId = requiredUuid(payload, "rollBetId", "roll_bet_id");
         UUID betId = requiredUuid(payload, "betId", "bet_id");
         int totalLegs = legCount(payload.get("legs"), payload.get("totalLegs"));
-        String accountId = requiredString(payload, "accountId", "account_id");
+        String accountId = requiredAccountId(payload);
         Map<Integer, String> legPoolIds = legPoolIds(payload.get("legs"));
         ensureCompleteLegPoolMappings(legPoolIds, totalLegs);
         BigDecimal initialStake = money(payload.getOrDefault("initialStake", payload.get("initial_stake")));
@@ -218,7 +230,7 @@ public class KafkaWorkflowListener {
     private LegSettledCommand handleLegSettled(Map<String, Object> payload, Instant occurredAt) {
         UUID workflowId = requiredUuid(payload, "workflowId", "workflow_id", "rollBetId", "roll_bet_id");
         UUID betId = requiredUuid(payload, "betId", "bet_id");
-        int legNumber = requiredPositiveInt(payload, "legNumber", "leg_number");
+        int legNumber = requiredLegNumber(payload);
         LegSettlementOutcome outcome = settlementOutcome(payload.getOrDefault("outcome", payload.get("status")));
         boolean finalLeg = bool(payload.getOrDefault("finalLeg", payload.get("final_leg")));
         BigDecimal carryForward = decimal(payload.getOrDefault("carryForwardAmount", payload.get("carryForwardStake")));
@@ -248,14 +260,15 @@ public class KafkaWorkflowListener {
         }
     }
 
-    private String requiredString(Map<String, Object> payload, String... keys) {
-        for (String key : keys) {
-            String value = string(payload.get(key));
-            if (value != null) {
-                return value;
-            }
+    private String requiredAccountId(Map<String, Object> payload) {
+        String value = string(payload.get("accountId"));
+        if (value == null) {
+            value = string(payload.get("account_id"));
         }
-        throw new IllegalArgumentException("Missing non-blank value for keys " + String.join(", ", keys));
+        if (value != null) {
+            return value;
+        }
+        throw new IllegalArgumentException("Missing non-blank value for keys accountId, account_id");
     }
 
     private UUID requiredUuid(Map<String, Object> payload, String... keys) {
@@ -288,10 +301,10 @@ public class KafkaWorkflowListener {
 
     private int legCount(Object legsValue, Object totalLegsValue) {
         JsonNode legsNode = asNode(legsValue);
-        if (legsNode != null && legsNode.isArray() && legsNode.size() > 0) {
+        if (legsNode != null && legsNode.isArray() && !legsNode.isEmpty()) {
             return legsNode.size();
         }
-        if (legsValue instanceof JsonNode node && node.isArray() && node.size() > 0) {
+        if (legsValue instanceof JsonNode node && node.isArray() && !node.isEmpty()) {
             return node.size();
         }
         if (legsValue instanceof List<?> list && !list.isEmpty()) {
@@ -306,77 +319,59 @@ public class KafkaWorkflowListener {
         throw new IllegalArgumentException("roll-bet-placed payload must include legs or totalLegs");
     }
 
-    private int requiredPositiveInt(Map<String, Object> payload, String... keys) {
-        for (String key : keys) {
-            Object value = payload.get(key);
-            if (value instanceof Number number && number.intValue() > 0) {
-                return number.intValue();
-            }
-            if (value instanceof String str && !str.isBlank()) {
-                int parsed = Integer.parseInt(str);
-                if (parsed > 0) {
-                    return parsed;
-                }
-            }
+    private int requiredLegNumber(Map<String, Object> payload) {
+        Integer parsed = nullablePositiveInt(preferMapField(payload, FIELD_LEG_NUMBER, FIELD_LEG_NUMBER_SNAKE));
+        if (parsed != null) {
+            return parsed;
         }
-        throw new IllegalArgumentException("Missing positive integer value for keys " + String.join(", ", keys));
+        throw new IllegalArgumentException("Missing positive integer value for keys "
+                + FIELD_LEG_NUMBER + ", " + FIELD_LEG_NUMBER_SNAKE);
     }
 
     private Integer nullablePositiveInt(Object value) {
         if (value instanceof JsonNode node) {
-            if (node.isInt() || node.isLong()) {
-                int parsed = node.intValue();
-                return parsed > 0 ? parsed : null;
-            }
-            if (node.isTextual()) {
-                String text = node.asText();
-                if (!text.isBlank()) {
-                    int parsed = Integer.parseInt(text);
-                    return parsed > 0 ? parsed : null;
-                }
-            }
+            return nullablePositiveIntFromJsonNode(node);
         }
         if (value instanceof Number number && number.intValue() > 0) {
             return number.intValue();
         }
         if (value instanceof String str && !str.isBlank()) {
-            int parsed = Integer.parseInt(str);
-            return parsed > 0 ? parsed : null;
+            return toPositiveIntOrNull(Integer.parseInt(str));
         }
         return null;
     }
 
     private Map<Integer, String> legPoolIds(Object legsValue) {
         JsonNode node = asNode(legsValue);
-        if (node != null && node.isArray() && node.size() > 0) {
-            Map<Integer, String> resolved = new HashMap<>();
-            for (JsonNode leg : node) {
-                Integer legNumber = nullablePositiveInt(leg.get("legNumber") == null ? leg.get("leg_number") : leg.get("legNumber"));
-                String poolId = string(leg.get("poolId") == null ? leg.get("pool_id") : leg.get("poolId"));
-                if (legNumber != null && poolId != null) {
-                    resolved.put(legNumber, poolId);
-                }
-            }
-            return resolved;
+        if (node != null && node.isArray() && !node.isEmpty()) {
+            return legPoolIdsFromNodeArray(node);
         }
         if (!(legsValue instanceof List<?> list) || list.isEmpty()) {
             return Map.of();
         }
+        return legPoolIdsFromList(list);
+    }
+
+    private Map<Integer, String> legPoolIdsFromNodeArray(JsonNode nodeArray) {
+        Map<Integer, String> resolved = new HashMap<>();
+        for (JsonNode leg : nodeArray) {
+            Integer legNumber = nullablePositiveInt(preferNodeField(leg, FIELD_LEG_NUMBER, FIELD_LEG_NUMBER_SNAKE));
+            String poolId = string(preferNodeField(leg, FIELD_POOL_ID, FIELD_POOL_ID_SNAKE));
+            if (legNumber != null && poolId != null) {
+                resolved.put(legNumber, poolId);
+            }
+        }
+        return resolved;
+    }
+
+    private Map<Integer, String> legPoolIdsFromList(List<?> list) {
         Map<Integer, String> resolved = new HashMap<>();
         for (Object item : list) {
             if (!(item instanceof Map<?, ?> leg)) {
                 continue;
             }
-            Object legNumberRaw = leg.get("legNumber");
-            if (legNumberRaw == null) {
-                legNumberRaw = leg.get("leg_number");
-            }
-            Object poolIdRaw = leg.get("poolId");
-            if (poolIdRaw == null) {
-                poolIdRaw = leg.get("pool_id");
-            }
-            Integer legNumber = nullablePositiveInt(legNumberRaw);
-            String poolId = string(poolIdRaw);
+            Integer legNumber = nullablePositiveInt(preferMapField(leg, FIELD_LEG_NUMBER, FIELD_LEG_NUMBER_SNAKE));
+            String poolId = string(preferMapField(leg, FIELD_POOL_ID, FIELD_POOL_ID_SNAKE));
             if (legNumber != null && poolId != null) {
                 resolved.put(legNumber, poolId);
             }
@@ -420,11 +415,9 @@ public class KafkaWorkflowListener {
             if (node.isIntegralNumber()) {
                 return node.longValue();
             }
-            if (node.isTextual()) {
-                String text = node.asText();
-                if (!text.isBlank()) {
-                    return Long.decode(text.trim());
-                }
+            String text = node.stringValue();
+            if (text != null && !text.isBlank()) {
+                return Long.decode(text.trim());
             }
             return null;
         }
@@ -439,45 +432,84 @@ public class KafkaWorkflowListener {
 
     private BigDecimal money(Object value) {
         if (value instanceof JsonNode node) {
-            if (node.isNumber()) {
-                return new BigDecimal(node.asText());
-            }
-            if (node.isObject()) {
-                JsonNode units = node.get("units");
-                JsonNode nanos = node.get("nanos");
-                if (units != null && units.isNumber()) {
-                    BigDecimal amount = BigDecimal.valueOf(units.longValue());
-                    if (nanos != null && nanos.isNumber()) {
-                        amount = amount.add(BigDecimal.valueOf(nanos.longValue(), 9));
-                    }
-                    return amount;
-                }
-            }
+            return moneyFromJsonNode(node);
         }
         if (value instanceof Number number) {
             return new BigDecimal(number.toString());
         }
         if (value instanceof Map<?, ?> map) {
-            Object units = map.get("units");
-            Object nanos = map.get("nanos");
-            if (units instanceof Number unitNumber) {
-                BigDecimal amount = BigDecimal.valueOf(unitNumber.longValue());
-                if (nanos instanceof Number nanosNumber) {
-                    amount = amount.add(BigDecimal.valueOf(nanosNumber.longValue(), 9));
-                }
-                return amount;
-            }
+            return moneyFromMap(map);
         }
         return BigDecimal.ZERO;
     }
 
+    private Integer nullablePositiveIntFromJsonNode(JsonNode node) {
+        if (node.isInt() || node.isLong()) {
+            return toPositiveIntOrNull(node.intValue());
+        }
+        String text = node.stringValue();
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        return toPositiveIntOrNull(Integer.parseInt(text));
+    }
+
+    private Integer toPositiveIntOrNull(int value) {
+        return value > 0 ? value : null;
+    }
+
+    private JsonNode preferNodeField(JsonNode node, String primary, String fallback) {
+        JsonNode value = node.get(primary);
+        return value == null ? node.get(fallback) : value;
+    }
+
+    private Object preferMapField(Map<?, ?> map, String primary, String fallback) {
+        Object value = map.get(primary);
+        return value == null ? map.get(fallback) : value;
+    }
+
+    private BigDecimal moneyFromJsonNode(JsonNode node) {
+        if (node.isNumber()) {
+            return new BigDecimal(node.numberValue().toString());
+        }
+        if (!node.isObject()) {
+            return BigDecimal.ZERO;
+        }
+        JsonNode units = node.get(FIELD_UNITS);
+        if (units == null || !units.isNumber()) {
+            return BigDecimal.ZERO;
+        }
+        JsonNode nanos = node.get(FIELD_NANOS);
+        return composeMoney(units.longValue(), nanos);
+    }
+
+    private BigDecimal moneyFromMap(Map<?, ?> map) {
+        Object units = map.get(FIELD_UNITS);
+        if (!(units instanceof Number unitNumber)) {
+            return BigDecimal.ZERO;
+        }
+        return composeMoney(unitNumber.longValue(), map.get(FIELD_NANOS));
+    }
+
+    private BigDecimal composeMoney(long units, Object nanosValue) {
+        BigDecimal amount = BigDecimal.valueOf(units);
+        if (nanosValue instanceof JsonNode nanosNode && nanosNode.isNumber()) {
+            return amount.add(BigDecimal.valueOf(nanosNode.longValue(), 9));
+        }
+        if (nanosValue instanceof Number nanosNumber) {
+            return amount.add(BigDecimal.valueOf(nanosNumber.longValue(), 9));
+        }
+        return amount;
+    }
+
     private BigDecimal decimal(Object value) {
         if (value instanceof JsonNode node) {
-            if (node.isNumber() || node.isTextual()) {
-                String text = node.asText();
-                if (!text.isBlank()) {
-                    return new BigDecimal(text);
-                }
+            if (node.isNumber()) {
+                return new BigDecimal(node.numberValue().toString());
+            }
+            String text = node.stringValue();
+            if (text != null && !text.isBlank()) {
+                return new BigDecimal(text);
             }
             if (node.isObject()) {
                 return money(node);
@@ -500,11 +532,9 @@ public class KafkaWorkflowListener {
             if (node.isBoolean()) {
                 return node.booleanValue();
             }
-            if (node.isTextual()) {
-                String text = node.asText();
-                if (!text.isBlank()) {
-                    return Boolean.parseBoolean(text);
-                }
+            String text = node.stringValue();
+            if (text != null && !text.isBlank()) {
+                return Boolean.parseBoolean(text);
             }
             return false;
         }
@@ -519,11 +549,8 @@ public class KafkaWorkflowListener {
 
     private String string(Object value) {
         if (value instanceof JsonNode node) {
-            if (node.isTextual() || node.isNumber() || node.isBoolean()) {
-                String text = node.asText();
-                return text == null || text.isBlank() ? null : text;
-            }
-            return null;
+            String text = scalarText(node);
+            return text == null || text.isBlank() ? null : text;
         }
         if (value instanceof String str && !str.isBlank()) {
             return str;
@@ -533,6 +560,23 @@ public class KafkaWorkflowListener {
             if (!resolved.isBlank()) {
                 return resolved;
             }
+        }
+        return null;
+    }
+
+    private String scalarText(JsonNode value) {
+        if (value == null || value.isMissingNode() || value.isNull()) {
+            return null;
+        }
+        String text = value.stringValue();
+        if (text != null) {
+            return text;
+        }
+        if (value.isNumber()) {
+            return value.numberValue().toString();
+        }
+        if (value.isBoolean()) {
+            return Boolean.toString(value.booleanValue());
         }
         return null;
     }
@@ -550,17 +594,13 @@ public class KafkaWorkflowListener {
             return outcome;
         }
         if (value instanceof String str && !str.isBlank()) {
-            String normalized = str.trim().toUpperCase();
-            if ("WON".equals(normalized)) {
-                return LegSettlementOutcome.WIN;
-            }
-            if ("LOST".equals(normalized)) {
-                return LegSettlementOutcome.LOSS;
-            }
-            if ("REFUNDED".equals(normalized)) {
-                return LegSettlementOutcome.REFUND;
-            }
-            return LegSettlementOutcome.valueOf(normalized);
+            String normalized = str.trim().toUpperCase(Locale.ROOT);
+            return switch (normalized) {
+                case "WON" -> LegSettlementOutcome.WIN;
+                case "LOST" -> LegSettlementOutcome.LOSS;
+                case "REFUNDED" -> LegSettlementOutcome.REFUND;
+                default -> LegSettlementOutcome.valueOf(normalized);
+            };
         }
         return LegSettlementOutcome.WIN;
     }

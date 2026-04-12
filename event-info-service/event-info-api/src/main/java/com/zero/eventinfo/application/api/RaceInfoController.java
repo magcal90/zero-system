@@ -4,7 +4,6 @@ import com.zero.eventinfo.application.api.dto.RaceViewResponse;
 import com.zero.eventinfo.application.query.RaceQueryService;
 import com.zero.eventinfo.domain.model.RacePhase;
 import com.zero.eventinfo.domain.model.RaceView;
-import jakarta.validation.constraints.Min;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

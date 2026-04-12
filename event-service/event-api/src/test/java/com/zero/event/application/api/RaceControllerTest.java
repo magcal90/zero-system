@@ -154,7 +154,7 @@ class RaceControllerTest {
         private CloseRaceCommand lastCloseCommand;
         private PublishRaceResultCommand lastPublishCommand;
         private CancelRaceCommand lastCancelCommand;
-        private Race raceToReturn;
+        private final Race raceToReturn;
 
         StubRaceLifecycleService(Race raceToReturn) {
             super(new NoOpRaceRepository(), events -> {});

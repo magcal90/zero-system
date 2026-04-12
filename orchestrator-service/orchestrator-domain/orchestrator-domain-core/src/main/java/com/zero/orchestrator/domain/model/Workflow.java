@@ -27,7 +27,7 @@ public final class Workflow {
     private WorkflowStatus status;
     private Instant createdAt;
     private Instant updatedAt;
-    private String failureReason;
+    private String failureReason = "";
     private String accountId;
     private String channel;
     private String selectionFormat;
@@ -165,7 +165,7 @@ public final class Workflow {
     }
 
     public String failureReason() {
-        return failureReason;
+        return failureReason.isBlank() ? null : failureReason;
     }
 
     public String accountId() {
@@ -274,7 +274,7 @@ public final class Workflow {
             throw new WorkflowLifecycleException("Completed workflow %s cannot fail".formatted(workflowId));
         }
         status = WorkflowStatus.FAILED;
-        failureReason = reason;
+        failureReason = normalizeFailureReason(reason);
         updatedAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
         domainEvents.add(new WorkflowFailedEvent(UUID.randomUUID(), workflowId, reason, occurredAt));
     }
@@ -287,7 +287,7 @@ public final class Workflow {
             throw new WorkflowLifecycleException("Workflow %s has no remaining leg to retry".formatted(workflowId));
         }
         status = WorkflowStatus.WAITING_NEXT_LEG;
-        failureReason = null;
+        failureReason = "";
         updatedAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
     }
 
@@ -384,7 +384,11 @@ public final class Workflow {
                 workflowCurrency
         );
         workflow.currentLeg = currentLeg;
-        workflow.failureReason = failureReason;
+        workflow.failureReason = normalizeFailureReason(failureReason);
         return workflow;
+    }
+
+    private static String normalizeFailureReason(String reason) {
+        return reason == null ? "" : reason;
     }
 }

@@ -5,7 +5,6 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import com.zero.orchestrator.dataaccess.workflow.entity.WorkflowEntity;
 import com.zero.orchestrator.domain.model.Workflow;
-import com.zero.orchestrator.domain.model.WorkflowStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

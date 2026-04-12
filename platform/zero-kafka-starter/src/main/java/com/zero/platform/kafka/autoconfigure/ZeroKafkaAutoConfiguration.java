@@ -62,8 +62,8 @@ public class ZeroKafkaAutoConfiguration {
                 if (bean instanceof AbstractKafkaListenerContainerFactory<?, ?, ?> listenerFactory
                         && listenerFactory.getRecordInterceptor() == null) {
                     @SuppressWarnings({"rawtypes", "unchecked"})
-                    AbstractKafkaListenerContainerFactory factory = (AbstractKafkaListenerContainerFactory) listenerFactory;
-                    factory.setRecordInterceptor(zeroKafkaMdcRecordInterceptor);
+                    RecordInterceptor rawInterceptor = zeroKafkaMdcRecordInterceptor;
+                    listenerFactory.setRecordInterceptor(rawInterceptor);
                 }
                 return bean;
             }

@@ -4,6 +4,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.dataformat.yaml.YAMLMapper; // Use format-specific mapper
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
@@ -19,8 +20,8 @@ public class ContractFixtureLoader {
 
     public Map<String, Object> loadYaml(Path path) throws IOException {
         // Modern Java practice: Use Files.newInputStream instead of path.toFile()
-        try (var inputStream = Files.newInputStream(path)) {
-            return yamlMapper.readValue(inputStream, new TypeReference<>() {});
+        try (InputStream inputStream = Files.newInputStream(path)) {
+            return yamlMapper.readValue(inputStream, new TypeReference<>() { });
         }
     }
 

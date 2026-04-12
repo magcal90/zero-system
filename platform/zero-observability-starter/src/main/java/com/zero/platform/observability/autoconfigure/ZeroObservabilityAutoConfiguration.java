@@ -15,7 +15,7 @@ public class ZeroObservabilityAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(name = "zeroPlatformCommonTagsCustomizer")
-    public io.micrometer.core.instrument.config.MeterFilter zeroPlatformCommonTagsCustomizer(Environment environment) {
+    public MeterFilter zeroPlatformCommonTagsCustomizer(Environment environment) {
         String appName = environment.getProperty("spring.application.name", "unknown-service");
         String env = environment.getProperty("zero.observability.environment", "local");
         return MeterFilter.commonTags(Tags.of(

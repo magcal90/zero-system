@@ -3,6 +3,7 @@ package com.zero.dividend.domain.application.service;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class DividendQueryService {
@@ -49,7 +50,7 @@ public class DividendQueryService {
         if (input == null) {
             return null;
         }
-        String upper = input.trim().toUpperCase();
+        String upper = input.trim().toUpperCase(Locale.ROOT);
         return switch (upper) {
             case "WIN" -> "WIN";
             case "PLA", "PLACE" -> "PLA";

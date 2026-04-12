@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/v1/pools")
@@ -61,7 +62,7 @@ class PoolAdminController {
             return new CreatePoolCommand(
                     poolId,
                     raceId,
-                    BetPoolType.valueOf(poolType.toUpperCase()),
+                    BetPoolType.valueOf(poolType.toUpperCase(Locale.ROOT)),
                     commissionRate,
                     minimumStake,
                     currency

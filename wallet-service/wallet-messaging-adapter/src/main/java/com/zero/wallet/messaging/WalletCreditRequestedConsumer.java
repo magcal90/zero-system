@@ -74,9 +74,12 @@ public class WalletCreditRequestedConsumer extends KafkaEventConsumer<WalletCred
             reject(envelope, ERROR_VALIDATION, ex);
             LOGGER.info("Wallet credit request rejected during validation for request {}: {}",
                     envelope.payload().requestId(), ex.getMessage());
+        } catch (ContractViolationException ex) {
+            reject(envelope, ERROR_VALIDATION, ex);
+            LOGGER.error("Wallet credit request failed before command dispatch for request {}",
+                    envelope.payload().requestId(), ex);
         } catch (RuntimeException ex) {
-            String reason = ex instanceof ContractViolationException ? ERROR_VALIDATION : ERROR_PROCESSING;
-            reject(envelope, reason, ex);
+            reject(envelope, ERROR_PROCESSING, ex);
             LOGGER.error("Wallet credit request failed before command dispatch for request {}",
                     envelope.payload().requestId(), ex);
         }

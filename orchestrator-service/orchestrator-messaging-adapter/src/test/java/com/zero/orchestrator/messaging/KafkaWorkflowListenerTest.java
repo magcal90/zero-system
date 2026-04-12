@@ -475,8 +475,8 @@ class KafkaWorkflowListenerTest {
 
     private static final class RecordingDeadLetterPublisher implements WorkflowEventDeadLetterPublisher {
         private boolean published;
-        private String lastErrorReason;
-        private String lastRawMessage;
+        private String lastErrorReason = "";
+        private String lastRawMessage = "";
 
         @Override
         public void publish(String rawMessage, ConsumerRecord<String, String> record, String errorReason, Throwable cause) {
@@ -487,8 +487,8 @@ class KafkaWorkflowListenerTest {
 
         private void reset() {
             this.published = false;
-            this.lastErrorReason = null;
-            this.lastRawMessage = null;
+            this.lastErrorReason = "";
+            this.lastRawMessage = "";
         }
     }
 }

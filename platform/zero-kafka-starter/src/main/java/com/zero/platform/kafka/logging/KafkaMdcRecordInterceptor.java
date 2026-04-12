@@ -140,8 +140,22 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
         if (value.isMissingNode() || value.isNull()) {
             return null;
         }
-        String text = value.asText();
+        String text = scalarText(value);
         return text == null || text.isBlank() ? null : text;
+    }
+
+    private static String scalarText(JsonNode value) {
+        String text = value.stringValue();
+        if (text != null) {
+            return text;
+        }
+        if (value.isNumber()) {
+            return value.numberValue().toString();
+        }
+        if (value.isBoolean()) {
+            return Boolean.toString(value.booleanValue());
+        }
+        return null;
     }
 
     private static String readFromHeaders(ConsumerRecord<?, ?> record, String headerName) {

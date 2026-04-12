@@ -6,10 +6,6 @@ import com.zero.common.domain.events.race.RaceRunnerResult;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 import tools.jackson.databind.json.JsonMapper;
-
-import java.io.IOException;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 
 @Converter

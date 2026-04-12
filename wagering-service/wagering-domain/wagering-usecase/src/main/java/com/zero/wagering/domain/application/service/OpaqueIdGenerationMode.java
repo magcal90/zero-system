@@ -1,5 +1,7 @@
 package com.zero.wagering.domain.application.service;
 
+import java.util.Locale;
+
 /**
  * Strategy used when the service needs to mint a new opaque identifier.
  */
@@ -12,7 +14,7 @@ public enum OpaqueIdGenerationMode {
             return UUID;
         }
         try {
-            return OpaqueIdGenerationMode.valueOf(raw.trim().toUpperCase());
+            return OpaqueIdGenerationMode.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ignored) {
             return UUID;
         }

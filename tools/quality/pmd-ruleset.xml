@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="zero-system-pmd"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.github.io/pmd-6.55.0/ruleset_xml_schema.xsd"
+         xsi:noNamespaceSchemaLocation="https://pmd.github.io/pmd-6.55.0/ruleset_xml_schema.xsd">
+    <description>
+        Local PMD ruleset for Zero System. Focused on actionable, low-noise findings for iterative cleanup with Codex.
+    </description>
+
+    <rule ref="category/java/errorprone.xml">
+        <exclude name="AvoidDuplicateLiterals"/>
+        <exclude name="AvoidFieldNameMatchingMethodName"/>
+        <exclude name="AssignmentInOperand"/>
+        <exclude name="AvoidLiteralsInIfCondition"/>
+        <exclude name="AvoidBranchingStatementAsLastInLoop"/>
+        <exclude name="ReturnEmptyCollectionRatherThanNull"/>
+        <exclude name="OverrideBothEqualsAndHashCodeOnComparable"/>
+    </rule>
+</ruleset>

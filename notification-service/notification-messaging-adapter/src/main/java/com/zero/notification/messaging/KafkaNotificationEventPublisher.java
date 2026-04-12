@@ -42,26 +42,32 @@ public class KafkaNotificationEventPublisher implements NotificationEventPublish
     }
 
     private OutboundMessage mapEvent(NotificationDomainEvent event) {
-        if (event instanceof NotificationDispatchedEvent dispatched) {
+        if (event instanceof NotificationDispatchedEvent(
+                java.util.UUID eventId, java.util.UUID notificationId,
+                com.zero.notification.domain.model.NotificationChannel channel, String recipient, Instant occurredAt
+        )) {
             Map<String, Object> payload = new HashMap<>();
-            payload.put("notificationId", dispatched.notificationId());
-            payload.put("channel", dispatched.channel());
-            payload.put("recipient", dispatched.recipient());
+            payload.put("notificationId", notificationId);
+            payload.put("channel", channel);
+            payload.put("recipient", recipient);
             return new OutboundMessage(
                     KafkaTopics.NOTIFICATION_EVENTS,
-                    dispatched.notificationId().toString(),
-                    envelope("notification-dispatched", dispatched.eventId().toString(), dispatched.notificationId().toString(), dispatched.occurredAt(), payload)
+                    notificationId.toString(),
+                    envelope("notification-dispatched", eventId.toString(), notificationId.toString(), occurredAt, payload)
             );
         }
-        if (event instanceof NotificationFailedEvent failed) {
+        if (event instanceof NotificationFailedEvent(
+                java.util.UUID eventId, java.util.UUID notificationId,
+                com.zero.notification.domain.model.NotificationChannel channel, String reason, Instant occurredAt
+        )) {
             Map<String, Object> payload = new HashMap<>();
-            payload.put("notificationId", failed.notificationId());
-            payload.put("channel", failed.channel());
-            payload.put("reason", failed.reason());
+            payload.put("notificationId", notificationId);
+            payload.put("channel", channel);
+            payload.put("reason", reason);
             return new OutboundMessage(
                     KafkaTopics.NOTIFICATION_EVENTS,
-                    failed.notificationId().toString(),
-                    envelope("notification-failed", failed.eventId().toString(), failed.notificationId().toString(), failed.occurredAt(), payload)
+                    notificationId.toString(),
+                    envelope("notification-failed", eventId.toString(), notificationId.toString(), occurredAt, payload)
             );
         }
         return null;
