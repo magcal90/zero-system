@@ -13,6 +13,10 @@ import java.io.IOException;
  */
 public final class JsonEventEnvelopeReader {
 
+    private static final String FIELD_EVENT_TYPE = "eventType";
+    private static final String FIELD_PAYLOAD = "payload";
+    private static final String FIELD_SCHEMA = "schema";
+
     private final ObjectMapper objectMapper;
 
     public JsonEventEnvelopeReader(ObjectMapper objectMapper) {
@@ -42,13 +46,13 @@ public final class JsonEventEnvelopeReader {
 
     public String eventType(byte[] payload) throws IOException {
         JsonNode root = unwrapConnectEnvelope(objectMapper.readTree(payload));
-        JsonNode eventType = root.path("eventType");
-        return eventType.isTextual() ? eventType.asText() : null;
+        JsonNode eventType = root.path(FIELD_EVENT_TYPE);
+        return eventType.stringValue();
     }
 
     private JsonNode unwrapConnectEnvelope(JsonNode root) {
-        JsonNode candidate = root.path("payload");
-        if (root.has("schema") && candidate.isObject() && candidate.has("eventType")) {
+        JsonNode candidate = root.path(FIELD_PAYLOAD);
+        if (root.has(FIELD_SCHEMA) && candidate.isObject() && candidate.has(FIELD_EVENT_TYPE)) {
             return candidate;
         }
         return root;

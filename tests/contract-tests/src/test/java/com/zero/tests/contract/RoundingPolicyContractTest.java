@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,7 +33,7 @@ class RoundingPolicyContractTest {
         );
 
         for (Path doc : docs) {
-            String text = Files.readString(doc).toLowerCase();
+            String text = Files.readString(doc).toLowerCase(Locale.ROOT);
             assertThat(text)
                     .as("whole-dollar truncation wording in %s", doc)
                     .containsAnyOf(

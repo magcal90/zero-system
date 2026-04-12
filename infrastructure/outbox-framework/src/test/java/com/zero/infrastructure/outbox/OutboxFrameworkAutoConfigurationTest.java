@@ -9,7 +9,7 @@ class OutboxFrameworkAutoConfigurationTest {
 
     private final OutboxFrameworkAutoConfiguration configuration = new OutboxFrameworkAutoConfiguration();
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final TestOutboxRepository repository = new TestOutboxRepository();
+    private final InMemoryOutboxRepository repository = new InMemoryOutboxRepository();
 
     @Test
     void createsSerializerAndWriter() {

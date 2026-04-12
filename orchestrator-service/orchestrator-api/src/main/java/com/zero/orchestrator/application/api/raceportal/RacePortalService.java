@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -36,6 +37,7 @@ public class RacePortalService {
     private final RacePortalProperties properties;
     private final ObjectMapper objectMapper;
     private final MeterRegistry meterRegistry;
+    private final HttpClient httpClient;
     private final Map<String, CacheEntry<RacePortalSnapshot>> snapshotCache = new ConcurrentHashMap<>();
     private final Map<String, CacheEntry<RacePortalMeetingComparison>> meetingComparisonCache = new ConcurrentHashMap<>();
     private final DistributionSummary compareRowsSummary;
@@ -44,6 +46,9 @@ public class RacePortalService {
         this.properties = properties;
         this.objectMapper = objectMapper;
         this.meterRegistry = meterRegistry;
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(properties.getConnectTimeout())
+                .build();
         this.compareRowsSummary = DistributionSummary.builder("zero.race.portal.compare.rows")
                 .description("Row count returned by race portal meeting comparison endpoint")
                 .register(meterRegistry);
@@ -78,13 +83,9 @@ public class RacePortalService {
     }
 
     private RacePortalSnapshot computeSnapshot(String raceId) {
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(properties.getConnectTimeout())
-                .build();
-
-        UpstreamResponse eventInfo = fetch(client, "event-info", template(properties.getEventInfoRaceUrlTemplate(), raceId));
-        UpstreamResponse pool = fetch(client, "pool", template(properties.getPoolReconciliationUrlTemplate(), raceId));
-        UpstreamResponse dividend = fetchOptional(client, "dividend", properties.getDividendOfficialUrlTemplate(), raceId);
+        UpstreamResponse eventInfo = fetch(httpClient, "event-info", template(properties.getEventInfoRaceUrlTemplate(), raceId));
+        UpstreamResponse pool = fetch(httpClient, "pool", template(properties.getPoolReconciliationUrlTemplate(), raceId));
+        UpstreamResponse dividend = fetchOptional(httpClient, "dividend", properties.getDividendOfficialUrlTemplate(), raceId);
 
         RacePortalSnapshot.RaceResultSnapshot raceResult = buildRaceResult(eventInfo.body());
         RacePortalSnapshot.OfficialDividendSnapshot officialDividends = buildOfficialDividends(dividend.body());
@@ -142,10 +143,7 @@ public class RacePortalService {
             meterRegistry.counter("zero.race.portal.cache.bypass.total", "entity", "meeting_comparison").increment();
         }
 
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(properties.getConnectTimeout())
-                .build();
-        List<JsonNode> meetingRaces = fetchMeetingRaces(client, meetingId);
+        List<JsonNode> meetingRaces = fetchMeetingRaces(httpClient, meetingId);
         Comparator<JsonNode> comparator = Comparator.comparing((JsonNode row) -> integer(row, "raceNumber"), Comparator.nullsLast(Integer::compareTo));
         if ("raceNumber_desc".equals(resolvedSort)) {
             comparator = comparator.reversed();
@@ -218,10 +216,7 @@ public class RacePortalService {
     }
 
     private Optional<String> resolveRaceId(String meetingId, int raceNumber) {
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(properties.getConnectTimeout())
-                .build();
-        List<JsonNode> races = fetchMeetingRaces(client, meetingId);
+        List<JsonNode> races = fetchMeetingRaces(httpClient, meetingId);
         return races.stream()
                 .filter(node -> integer(node, "raceNumber") != null && integer(node, "raceNumber") == raceNumber)
                 .map(node -> text(node, "raceId"))
@@ -315,7 +310,7 @@ public class RacePortalService {
                 entries.add(new RacePortalSnapshot.TopInvestedSelection(
                         poolType,
                         entry.getKey(),
-                        value == null ? null : value.asText(null)
+                        scalarText(value)
                 ));
             }
             entries = entries.stream()
@@ -331,7 +326,7 @@ public class RacePortalService {
     private String minDividend(JsonNode dividends) {
         BigDecimal min = null;
         for (Map.Entry<String, JsonNode> entry : dividends.properties()) {
-            BigDecimal value = decimal(entry.getValue() == null ? null : entry.getValue().asText(null));
+            BigDecimal value = decimal(scalarText(entry.getValue()));
             if (value == null) {
                 continue;
             }
@@ -359,7 +354,7 @@ public class RacePortalService {
                     continue;
                 }
                 JsonNode value = entry.getValue();
-                String rendered = value == null ? null : value.asText(null);
+                String rendered = scalarText(value);
                 if (rendered != null) {
                     result.put(normalized, rendered);
                 }
@@ -392,7 +387,7 @@ public class RacePortalService {
         if (input == null) {
             return null;
         }
-        String upper = input.trim().toUpperCase();
+        String upper = input.trim().toUpperCase(Locale.ROOT);
         return switch (upper) {
             case "WIN" -> "WIN";
             case "PLA", "PLACE" -> "PLA";
@@ -498,7 +493,24 @@ public class RacePortalService {
             return null;
         }
         JsonNode value = node.get(field);
-        return value == null ? null : value.asText(null);
+        return scalarText(value);
+    }
+
+    private String scalarText(JsonNode value) {
+        if (value == null || value.isMissingNode() || value.isNull()) {
+            return null;
+        }
+        String text = value.stringValue();
+        if (text != null) {
+            return text;
+        }
+        if (value.isNumber()) {
+            return value.numberValue().toString();
+        }
+        if (value.isBoolean()) {
+            return Boolean.toString(value.booleanValue());
+        }
+        return null;
     }
 
     private Integer integer(JsonNode node, String field) {

@@ -25,7 +25,7 @@ class JpaPendingBetRepositoryTest {
     private JpaPendingBetRepository repository;
 
     @SpringBootApplication
-    static class TestApplication {
+    static class JpaFixtureApplication {
     }
 
     @Test

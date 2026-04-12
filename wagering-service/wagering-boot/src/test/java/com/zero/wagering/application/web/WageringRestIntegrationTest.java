@@ -51,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 )
 @AutoConfigureMockMvc(addFilters = false)
 @ActiveProfiles({"test", "wagering-rest-test"})
-@Import(WageringRestIntegrationTest.TestOverrides.class)
+@Import(WageringRestIntegrationTest.IntegrationOverrides.class)
 @Transactional
 class WageringRestIntegrationTest {
 
@@ -350,7 +350,7 @@ class WageringRestIntegrationTest {
 
     @TestConfiguration(proxyBeanMethods = false)
     @Profile("wagering-rest-test")
-    static class TestOverrides {
+    static class IntegrationOverrides {
         @Bean
         PoolAvailabilityService poolAvailabilityService() {
             return PoolAvailabilityService.alwaysOpen();

@@ -27,7 +27,7 @@ class JpaPoolOddsProjectionWriterTest {
     private PoolOddsProjectionJpaRepository repository;
 
     @SpringBootApplication
-    static class TestApplication {
+    static class JpaFixtureApplication {
     }
 
     @org.springframework.boot.test.context.TestConfiguration

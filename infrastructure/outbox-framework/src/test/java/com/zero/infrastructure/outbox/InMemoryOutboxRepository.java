@@ -22,17 +22,17 @@ import org.springframework.data.repository.query.FluentQuery;
  * Minimal in-memory stub for {@link OutboxMessageRepository} used in unit tests
  * to avoid mocking frameworks that require JVM instrumentation.
  */
-final class TestOutboxRepository implements OutboxMessageRepository {
+final class InMemoryOutboxRepository implements OutboxMessageRepository {
 
-    private OutboxMessageEntity saved;
+    private Optional<OutboxMessageEntity> saved = Optional.empty();
 
     OutboxMessageEntity getSaved() {
-        return saved;
+        return saved.orElse(null);
     }
 
     @Override
     public <S extends OutboxMessageEntity> S save(S entity) {
-        this.saved = entity;
+        this.saved = Optional.of(entity);
         return entity;
     }
 
@@ -48,17 +48,17 @@ final class TestOutboxRepository implements OutboxMessageRepository {
 
     @Override
     public Optional<OutboxMessageEntity> findById(UUID uuid) {
-        return Optional.ofNullable(saved);
+        return saved;
     }
 
     @Override
     public boolean existsById(UUID uuid) {
-        return saved != null;
+        return saved.isPresent();
     }
 
     @Override
     public List<OutboxMessageEntity> findAll() {
-        return saved == null ? Collections.emptyList() : List.of(saved);
+        return saved.map(List::of).orElseGet(Collections::emptyList);
     }
 
     @Override
@@ -78,32 +78,32 @@ final class TestOutboxRepository implements OutboxMessageRepository {
 
     @Override
     public long count() {
-        return saved == null ? 0 : 1;
+        return saved.isPresent() ? 1 : 0;
     }
 
     @Override
     public void deleteById(UUID uuid) {
-        saved = null;
+        saved = Optional.empty();
     }
 
     @Override
     public void delete(OutboxMessageEntity entity) {
-        saved = null;
+        saved = Optional.empty();
     }
 
     @Override
     public void deleteAllById(Iterable<? extends UUID> uuids) {
-        saved = null;
+        saved = Optional.empty();
     }
 
     @Override
     public void deleteAll(Iterable<? extends OutboxMessageEntity> entities) {
-        saved = null;
+        saved = Optional.empty();
     }
 
     @Override
     public void deleteAll() {
-        saved = null;
+        saved = Optional.empty();
     }
 
     @Override
@@ -113,11 +113,12 @@ final class TestOutboxRepository implements OutboxMessageRepository {
 
     @Override
     public int updateStatus(UUID id, OutboxMessageStatus status, Instant updatedAt) {
-        if (saved == null) {
+        if (saved.isEmpty()) {
             return 0;
         }
-        saved.setStatus(status);
-        saved.setUpdatedAt(updatedAt);
+        OutboxMessageEntity entity = saved.orElseThrow();
+        entity.setStatus(status);
+        entity.setUpdatedAt(updatedAt);
         return 1;
     }
 
@@ -138,32 +139,32 @@ final class TestOutboxRepository implements OutboxMessageRepository {
 
     @Override
     public void deleteAllInBatch(Iterable<OutboxMessageEntity> entities) {
-        saved = null;
+        saved = Optional.empty();
     }
 
     @Override
     public void deleteAllByIdInBatch(Iterable<UUID> uuids) {
-        saved = null;
+        saved = Optional.empty();
     }
 
     @Override
     public void deleteAllInBatch() {
-        saved = null;
+        saved = Optional.empty();
     }
 
     @Override
     public OutboxMessageEntity getOne(UUID uuid) {
-        return saved;
+        return saved.orElse(null);
     }
 
     @Override
     public OutboxMessageEntity getById(UUID uuid) {
-        return saved;
+        return saved.orElse(null);
     }
 
     @Override
     public OutboxMessageEntity getReferenceById(UUID uuid) {
-        return saved;
+        return saved.orElse(null);
     }
 
     @Override
@@ -200,7 +201,7 @@ final class TestOutboxRepository implements OutboxMessageRepository {
     @Override
     public <S extends OutboxMessageEntity, R> R findBy(Example<S> example,
                                                        Function<FluentQuery.FetchableFluentQuery<S>, R> queryFunction) {
-        throw new UnsupportedOperationException("findBy not supported in TestOutboxRepository");
+        throw new UnsupportedOperationException("findBy not supported in InMemoryOutboxRepository");
     }
 
     private <S extends OutboxMessageEntity> List<S> getMatches(Example<S> example) {
@@ -208,9 +209,9 @@ final class TestOutboxRepository implements OutboxMessageRepository {
     }
 
     private <S extends OutboxMessageEntity> List<S> matchExample(Example<S> example) {
-        if (saved == null || !example.getProbeType().isInstance(saved)) {
+        if (saved.isEmpty() || !example.getProbeType().isInstance(saved.orElse(null))) {
             return Collections.emptyList();
         }
-        return List.of(example.getProbeType().cast(saved));
+        return List.of(example.getProbeType().cast(saved.orElseThrow()));
     }
 }

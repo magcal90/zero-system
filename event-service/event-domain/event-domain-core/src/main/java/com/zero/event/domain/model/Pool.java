@@ -1,5 +1,6 @@
 package com.zero.event.domain.model;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -83,6 +84,6 @@ public final class Pool {
         if (trimmed.isEmpty()) {
             throw new IllegalArgumentException("poolCode must not be blank");
         }
-        return trimmed.toUpperCase();
+        return trimmed.toUpperCase(Locale.ROOT);
     }
 }

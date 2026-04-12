@@ -9,6 +9,9 @@ import org.springframework.context.annotation.Bean;
 @ConditionalOnClass(JsonMapperBuilderCustomizer.class)
 public class ZeroJacksonAutoConfiguration {
 
+    public ZeroJacksonAutoConfiguration() {
+    }
+
     @Bean
     public JsonMapperBuilderCustomizer zeroJsonMapperBuilderCustomizer() {
         return builder -> {

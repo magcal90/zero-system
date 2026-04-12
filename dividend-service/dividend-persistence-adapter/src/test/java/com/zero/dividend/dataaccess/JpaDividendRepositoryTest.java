@@ -47,7 +47,7 @@ class JpaDividendRepositoryTest {
     private JpaDividendRepository repository;
 
     @SpringBootApplication
-    static class TestApplication {
+    static class JpaFixtureApplication {
     }
 
     @Test

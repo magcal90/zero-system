@@ -49,7 +49,7 @@ class JpaSettlementRepositoryTest {
     private BetSettlementJpaRepository betSettlementRepository;
 
     @SpringBootApplication
-    static class TestApplication {
+    static class JpaFixtureApplication {
     }
 
     @Test

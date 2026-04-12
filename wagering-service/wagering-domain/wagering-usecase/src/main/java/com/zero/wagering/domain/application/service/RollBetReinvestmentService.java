@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -104,7 +105,7 @@ public class RollBetReinvestmentService {
 
     private SelectionFormat resolveSelectionFormat(String raw) {
         try {
-            return SelectionFormat.valueOf(raw == null ? "SIMPLE" : raw.toUpperCase());
+            return SelectionFormat.valueOf(raw == null ? "SIMPLE" : raw.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
             return SelectionFormat.SIMPLE;
         }

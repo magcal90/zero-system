@@ -2,6 +2,7 @@ package com.zero.wagering.domain.application.service;
 
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -43,7 +44,7 @@ public final class OpaqueIdGenerator {
         }
         OpaqueIdGenerationMode mode;
         try {
-            mode = OpaqueIdGenerationMode.valueOf(rawMode.trim().toUpperCase());
+            mode = OpaqueIdGenerationMode.valueOf(rawMode.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException("Unsupported wagering.id-generation.strategy: " + rawMode, ex);
         }

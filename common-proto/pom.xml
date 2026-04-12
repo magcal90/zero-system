@@ -146,4 +146,35 @@
 
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>static-analysis</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-checkstyle-plugin</artifactId>
+                        <configuration>
+                            <excludes>
+                                **/target/generated-sources/protobuf/java/**/*.java,
+                                **/target/generated-sources/protobuf/grpc-java/**/*.java
+                            </excludes>
+                        </configuration>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-pmd-plugin</artifactId>
+                        <configuration>
+                            <excludeRoots>
+                                <excludeRoot>${project.build.directory}/generated-sources/protobuf/java</excludeRoot>
+                                <excludeRoot>${project.build.directory}/generated-sources/protobuf/grpc-java</excludeRoot>
+                            </excludeRoots>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

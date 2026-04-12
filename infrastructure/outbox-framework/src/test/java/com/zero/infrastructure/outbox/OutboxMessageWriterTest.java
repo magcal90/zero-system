@@ -22,7 +22,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 class OutboxMessageWriterTest {
 
-    private final TestOutboxRepository repository = new TestOutboxRepository();
+    private final InMemoryOutboxRepository repository = new InMemoryOutboxRepository();
     private final OutboxEventSerializer serializer = envelope -> "{\"eventId\":\"" + envelope.eventId() + "\"}";
     private final OutboxMessageWriter writer = new OutboxMessageWriter(repository, serializer);
 

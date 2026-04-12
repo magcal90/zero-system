@@ -27,24 +27,24 @@ public class StatusPortalService {
 
     private final StatusPortalProperties properties;
     private final ObjectMapper objectMapper;
+    private final HttpClient httpClient;
 
     public StatusPortalService(StatusPortalProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(properties.getConnectTimeout())
+                .build();
     }
 
     public StatusPortalSnapshot snapshot() {
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(properties.getConnectTimeout())
-                .build();
-
         List<StatusPortalSnapshot.ServiceHealthSnapshot> services = new ArrayList<>();
         for (Map.Entry<String, String> entry : properties.getTargets().entrySet()) {
-            services.add(fetchServiceHealth(client, entry.getKey(), entry.getValue()));
+            services.add(fetchServiceHealth(httpClient, entry.getKey(), entry.getValue()));
         }
 
         StatusPortalSnapshot.GateSummarySnapshot gateSummary = readGateSummary(properties.getGateSummaryPath());
-        StatusPortalSnapshot.AlertSnapshot alerts = readAlerts(client);
+        StatusPortalSnapshot.AlertSnapshot alerts = readAlerts(httpClient);
         List<StatusPortalSnapshot.IncidentSnapshot> incidents = readIncidentHistory();
         String overallStatus = computeOverallStatus(services, gateSummary);
 
@@ -92,7 +92,8 @@ public class StatusPortalService {
         try {
             JsonNode node = objectMapper.readTree(body);
             JsonNode statusNode = node.get("status");
-            return statusNode == null ? STATUS_UNKNOWN : statusNode.asText(STATUS_UNKNOWN);
+            String status = scalarText(statusNode);
+            return status == null ? STATUS_UNKNOWN : status;
         } catch (Exception ex) {
             return STATUS_UNKNOWN;
         }
@@ -140,7 +141,7 @@ public class StatusPortalService {
 
     private String text(JsonNode node, String field) {
         JsonNode target = node.get(field);
-        return target == null ? null : target.asText(null);
+        return scalarText(target);
     }
 
     private String text(JsonNode node, String field1, String field2) {
@@ -149,7 +150,24 @@ public class StatusPortalService {
             return null;
         }
         JsonNode level2 = level1.get(field2);
-        return level2 == null ? null : level2.asText(null);
+        return scalarText(level2);
+    }
+
+    private String scalarText(JsonNode value) {
+        if (value == null || value.isMissingNode() || value.isNull()) {
+            return null;
+        }
+        String text = value.stringValue();
+        if (text != null) {
+            return text;
+        }
+        if (value.isNumber()) {
+            return value.numberValue().toString();
+        }
+        if (value.isBoolean()) {
+            return Boolean.toString(value.booleanValue());
+        }
+        return null;
     }
 
     private String computeOverallStatus(List<StatusPortalSnapshot.ServiceHealthSnapshot> services,

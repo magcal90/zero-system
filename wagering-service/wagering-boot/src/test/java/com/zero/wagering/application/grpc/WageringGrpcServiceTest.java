@@ -63,7 +63,7 @@ class WageringGrpcServiceTest {
     void placeInternalBetReturnsPendingAndEmitsEvents() {
         PlaceInternalBetRequest request = sampleRequest();
 
-        TestStreamObserver<PlaceInternalBetResponse> observer = new TestStreamObserver<>();
+        BlockingStreamObserver<PlaceInternalBetResponse> observer = new BlockingStreamObserver<>();
 
         grpcService.placeInternalBet(request, observer);
 
@@ -82,7 +82,7 @@ class WageringGrpcServiceTest {
     void getTicketReturnsStoredDocument() {
         saveSampleTicket();
 
-        TestStreamObserver<GetTicketResponse> responseObserver = new TestStreamObserver<>();
+        BlockingStreamObserver<GetTicketResponse> responseObserver = new BlockingStreamObserver<>();
 
         grpcService.getTicket(GetTicketRequest.newBuilder().setTicketId("ticket-grpc-1").build(), responseObserver);
 
@@ -117,7 +117,7 @@ class WageringGrpcServiceTest {
                 .addAttributes(Attribute.newBuilder().setKey("poolId").setValue("TRIO").build())
                 .build();
 
-        TestStreamObserver<PlaceInternalBetResponse> observer = new TestStreamObserver<>();
+        BlockingStreamObserver<PlaceInternalBetResponse> observer = new BlockingStreamObserver<>();
         grpcService.placeInternalBet(request, observer);
         observer.await();
 
@@ -207,7 +207,7 @@ class WageringGrpcServiceTest {
         ticketRepository.save(ticket);
     }
 
-    private static final class TestStreamObserver<T> implements io.grpc.stub.StreamObserver<T> {
+    private static final class BlockingStreamObserver<T> implements io.grpc.stub.StreamObserver<T> {
 
         private T value;
         private Throwable error;

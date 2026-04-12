@@ -140,8 +140,9 @@ class RollBetContinuedConsumer {
             if (node.isNumber()) {
                 return node.decimalValue();
             }
-            if (node.isTextual() && !node.asText().isBlank()) {
-                return new BigDecimal(node.asText());
+            String text = node.stringValue();
+            if (text != null && !text.isBlank()) {
+                return new BigDecimal(text);
             }
             if (node.isObject()) {
                 BigDecimal amount = BigDecimal.ZERO;

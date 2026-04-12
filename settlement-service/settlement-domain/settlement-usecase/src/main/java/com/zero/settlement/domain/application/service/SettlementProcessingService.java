@@ -27,6 +27,7 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -598,7 +599,7 @@ public class SettlementProcessingService {
 
     private String resolvePayoutChannel(String sourceChannel, String accountId) {
         if (sourceChannel != null && !sourceChannel.isBlank()) {
-            String normalised = sourceChannel.trim().toUpperCase();
+            String normalised = sourceChannel.trim().toUpperCase(Locale.ROOT);
             if (normalised.contains("RETAIL") || normalised.contains("CASH")) {
                 return CHANNEL_RETAIL_CASH;
             }
