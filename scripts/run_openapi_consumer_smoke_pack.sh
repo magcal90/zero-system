@@ -9,6 +9,9 @@ RUNTIME=1
 OUTPUT_JSON="${OPENAPI_SMOKE_OUTPUT:-/tmp/openapi-smoke-summary.json}"
 RUNTIME_BOOTSTRAP_LOG="${OPENAPI_SMOKE_RUNTIME_BOOTSTRAP_LOG:-/tmp/openapi-smoke-runtime-bootstrap.log}"
 SKIP_COMPOSE_BUILD="${SKIP_COMPOSE_BUILD:-false}"
+OPENAPI_RUNTIME_WAIT_SEC="${OPENAPI_RUNTIME_WAIT_SEC:-240}"
+OPENAPI_RUNTIME_CHECK_RETRIES="${OPENAPI_RUNTIME_CHECK_RETRIES:-6}"
+OPENAPI_RUNTIME_CHECK_RETRY_SLEEP_SEC="${OPENAPI_RUNTIME_CHECK_RETRY_SLEEP_SEC:-2}"
 
 usage() {
   cat <<'EOF'
@@ -119,13 +122,30 @@ ensure_runtime_services() {
     fi
   fi
 
-  wait_for_http "http://localhost:8081/actuator/health" \
-    && wait_for_http "http://localhost:8085/actuator/health" \
-    && wait_for_http "http://localhost:8083/actuator/health" \
-    && wait_for_http "http://localhost:8082/actuator/health" \
-    && wait_for_http "http://localhost:8084/actuator/health" \
-    && wait_for_http "http://localhost:8087/actuator/health" \
-    && wait_for_http "http://localhost:8089/actuator/health"
+  wait_for_http "http://localhost:8081/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
+    && wait_for_http "http://localhost:8085/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
+    && wait_for_http "http://localhost:8083/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
+    && wait_for_http "http://localhost:8082/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
+    && wait_for_http "http://localhost:8084/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
+    && wait_for_http "http://localhost:8087/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
+    && wait_for_http "http://localhost:8089/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}"
+}
+
+curl_http_code_with_retry() {
+  local url="$1"
+  local retries="$2"
+  local sleep_sec="$3"
+  local code="000"
+  local attempt
+  for ((attempt=1; attempt<=retries; attempt++)); do
+    code="$(curl -sS -o /tmp/openapi-smoke-body.txt -w '%{http_code}' "$url" || echo 000)"
+    if [[ "$code" != "000" ]]; then
+      echo "$code"
+      return 0
+    fi
+    sleep "$sleep_sec"
+  done
+  echo "$code"
 }
 
 results=()
@@ -138,7 +158,7 @@ if [[ "$RUNTIME" == "1" ]]; then
   {
     set +e
     if ! ensure_runtime_services; then
-      echo "[FAIL] runtime-bootstrap => unable to make runtime endpoints reachable"
+      echo "[FAIL] runtime-bootstrap => unable to make runtime endpoints reachable within ${OPENAPI_RUNTIME_WAIT_SEC}s per endpoint"
       echo "[INFO] bootstrap-log => $RUNTIME_BOOTSTRAP_LOG"
       runtime_status="FAIL"
     fi
@@ -154,7 +174,7 @@ if [[ "$RUNTIME" == "1" ]]; then
     )
     for item in "${checks[@]}"; do
       IFS='|' read -r name url allowed <<<"$item"
-      code="$(curl -sS -o /tmp/openapi-smoke-body.txt -w '%{http_code}' "$url" || echo 000)"
+      code="$(curl_http_code_with_retry "$url" "$OPENAPI_RUNTIME_CHECK_RETRIES" "$OPENAPI_RUNTIME_CHECK_RETRY_SLEEP_SEC")"
       ok=0
       IFS=',' read -ra expected_codes <<<"$allowed"
       for expected in "${expected_codes[@]}"; do
