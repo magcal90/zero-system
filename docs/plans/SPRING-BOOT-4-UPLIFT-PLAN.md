@@ -788,3 +788,34 @@ Changes:
 Verification:
 1. `mvn -pl pool-service/pool-persistence-adapter -am -DskipTests dependency:tree -Dincludes=org.testcontainers -DoutputType=text`
 2. `python3 scripts/lint_docs.py`
+
+## Post-Feature Stability Slice (2026-04-16)
+Status: completed.
+
+Root cause:
+1. Boot 4 API-versioned MVC mappings (`version = "1.0"`) require explicit `ApiVersionStrategy` in standalone `MockMvc` tests.
+2. In some local/CI sandboxes (JDK attach restricted), Mockito inline mock-maker fails during test initialization.
+
+Changes:
+1. Event-info API test update:
+   - `event-info-service/event-info-api/src/test/java/com/zero/eventinfo/application/api/RaceInfoControllerTest.java`
+   - standalone `MockMvc` now sets explicit API version strategy from `ApiVersionConfigurer`.
+2. Orchestrator API test stability update:
+   - `orchestrator-service/orchestrator-api/src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker`
+   - force `mock-maker-subclass` for module-local test JVM compatibility.
+3. Notification API test hardening:
+   - `notification-service/notification-api/src/test/java/com/zero/notification/application/service/dispatch/WebhookNotificationAdapterTest.java`
+   - replaced real local HTTP server binding with mocked `WebhookHttpClient` verification.
+   - `notification-service/notification-api/src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker` added (`mock-maker-subclass`).
+4. CI runbook synchronization:
+   - `docs/devops/CI-CHECKS-RUNBOOK.md` updated with Boot 4 API-versioned MockMvc and Mockito mock-maker guidance.
+
+Verification:
+1. `./scripts/run_architecture_enforcement_gate.sh`
+2. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -Pstatic-analysis -DskipTests -Dzero.static.analysis.failOnViolation=true verify`
+3. `./scripts/run_local_pr_gate.sh`
+
+Verification results:
+1. Architecture enforcement gate: PASS.
+2. Static analysis profile: PASS.
+3. Local PR-equivalent gate: PASS.
