@@ -110,6 +110,17 @@ Race portal focused smoke:
 ./scripts/check_race_portal_runtime_smoke.sh
 ```
 
+## Boot 4 Test Notes
+- API-versioned MVC controllers (`@RequestMapping(..., version = "x.y")`) require an `ApiVersionStrategy` in standalone `MockMvc` tests.
+- Preferred standalone setup pattern:
+  - build strategy from `ApiVersionConfigurer`
+  - set on `MockMvcBuilders.standaloneSetup(...).setApiVersionStrategy(...)`
+- In constrained JVM environments (CI sandboxes/WSL), Mockito inline agent attach can fail.
+  - For affected modules, add test resource:
+    - `src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker`
+    - content: `mock-maker-subclass`
+  - Keep scope local to affected modules; do not apply globally unless needed.
+
 ## Diagnostics Retrieval
 Get latest run logs and artifacts:
 

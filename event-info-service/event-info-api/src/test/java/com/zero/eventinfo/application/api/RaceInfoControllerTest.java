@@ -38,7 +38,7 @@ class RaceInfoControllerTest {
         RaceInfoController controller = new RaceInfoController(raceQueryService);
         JsonMapper jsonMapper = JsonMapper.builder().findAndAddModules().build();
 
-        TestApiVersionConfigurer configurer = new TestApiVersionConfigurer();
+        ApiVersionConfigurerBridge configurer = new ApiVersionConfigurerBridge();
         configurer.useRequestHeader("API-Version");
         configurer.setDefaultVersion("1.0");
         configurer.addSupportedVersions("1.0");
@@ -50,7 +50,7 @@ class RaceInfoControllerTest {
                 .build();
     }
 
-    private static final class TestApiVersionConfigurer extends ApiVersionConfigurer {
+    private static final class ApiVersionConfigurerBridge extends ApiVersionConfigurer {
         private ApiVersionStrategy apiVersionStrategy() {
             return getApiVersionStrategy();
         }
