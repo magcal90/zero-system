@@ -957,3 +957,25 @@ Verification:
 
 Verification results:
 1. Docs lint: PASS.
+
+## Post-Feature Runtime Gate Validation + CI Billing Fallback (2026-04-17)
+Status: completed.
+
+Execution:
+1. Pushed `dev` branch updates to origin.
+2. Ran strict local readiness verification:
+   - `./scripts/run_mvp2_readiness_gate.sh --strict`
+3. Triggered GitHub workflow:
+   - `runtime-readiness-report` (workflow_dispatch, strict mode)
+
+Results:
+1. Local strict readiness: PASS.
+   - summary: `/tmp/mvp2-readiness-summary.json`
+   - evidence bundle: `/tmp/mvp2-evidence-20260416T170000Z.tar.gz`
+2. GitHub workflow run `24523291407` failed before starting jobs due account billing/quota:
+   - annotation: `job was not started because recent account payments have failed or spending limit needs to be increased`.
+
+Follow-up:
+1. Added explicit runbook fallback procedure in:
+   - `docs/devops/CI-CHECKS-RUNBOOK.md`
+2. Re-run GitHub strict workflow after billing/quota is restored.
