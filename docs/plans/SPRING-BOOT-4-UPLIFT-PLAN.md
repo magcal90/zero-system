@@ -819,3 +819,24 @@ Verification results:
 1. Architecture enforcement gate: PASS.
 2. Static analysis profile: PASS.
 3. Local PR-equivalent gate: PASS.
+
+## Post-Feature Warning-Noise Cleanup Slice (2026-04-16)
+Status: completed.
+
+Root cause:
+1. `zeroKafkaFactoryDefaultsPostProcessor` was declared as a non-static `@Bean` and directly depended on `RecordInterceptor`, causing early bean creation and repeated `BeanPostProcessorChecker` warnings in Boot tests.
+
+Changes:
+1. `platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/autoconfigure/ZeroKafkaAutoConfiguration.java`
+   - changed `zeroKafkaFactoryDefaultsPostProcessor` bean method to `static`.
+   - switched dependency from direct interceptor bean injection to `ObjectProvider<RecordInterceptor<Object, Object>>`.
+   - lazily resolves interceptor only when needed for listener container factories.
+
+Verification:
+1. `mvn -q -pl platform/zero-kafka-starter,wagering-service/wagering-boot -am test -DskipITs -DskipIntegrationTests`
+2. `mvn -q -pl wagering-service/wagering-boot -am -DskipITs -DskipIntegrationTests -Dtest=WageringRestIntegrationTest test`
+   - checked output for `BeanPostProcessorChecker` warning pattern.
+
+Verification results:
+1. Targeted module tests: PASS.
+2. No `BeanPostProcessorChecker` warnings observed in targeted Boot test run.
