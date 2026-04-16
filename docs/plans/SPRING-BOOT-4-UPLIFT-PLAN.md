@@ -1007,3 +1007,28 @@ Verification results:
 1. Outbox test-compile: PASS, deprecated usage warning removed from module build output.
 2. Docs/spec/contracts verification: PASS.
 3. Architecture/enforcer gate: PASS.
+
+## Post-Feature Orchestrator Proof Logging Cleanup (2026-04-17)
+Status: completed.
+
+Root cause:
+1. Proof scripts `run_duplicate_replay_proof.sh` and `run_out_of_order_leg_proof.sh` still emitted `SLF4J(W): No SLF4J providers were found`.
+2. `orchestrator-messaging-adapter` tests relied on `zero-test-starter` without a module-local logging backend.
+
+Changes:
+1. `orchestrator-service/orchestrator-messaging-adapter/pom.xml`
+   - added test-scoped `ch.qos.logback:logback-classic`.
+
+Verification:
+1. `./scripts/run_duplicate_replay_proof.sh`
+2. `./scripts/run_out_of_order_leg_proof.sh`
+3. searched `/tmp/dup-proof.log` and `/tmp/order-proof.log` for `SLF4J(W)` pattern.
+4. `./scripts/run_architecture_enforcement_gate.sh`
+5. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Duplicate replay proof: PASS.
+2. Out-of-order proof: PASS.
+3. `SLF4J(W)` warnings: not present in both proof logs.
+4. Architecture/enforcer gate: PASS.
+5. Docs/spec/contracts verification: PASS.
