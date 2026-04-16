@@ -110,6 +110,15 @@ Race portal focused smoke:
 ./scripts/check_race_portal_runtime_smoke.sh
 ```
 
+## Architecture Enforcement Rule IDs
+Architecture-enforcement Enforcer execution IDs were normalized to current module taxonomy:
+- `zero-ban-adapters-in-usecase`
+- `zero-ban-adapters-in-api`
+- `zero-ban-cross-service-adapters-in-persistence-adapter`
+
+When triaging `maven-enforcer-plugin` failures in CI logs, use these IDs as the canonical names.
+Legacy ID names from older docs/logs are no longer the active configuration.
+
 ## Boot 4 Test Notes
 - API-versioned MVC controllers (`@RequestMapping(..., version = "x.y")`) require an `ApiVersionStrategy` in standalone `MockMvc` tests.
 - Preferred standalone setup pattern:

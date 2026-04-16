@@ -36,7 +36,7 @@
                                 <bannedDependencies>
                                     <searchTransitive>true</searchTransitive>
                                     <message>
-                                        Common modules must not depend on infrastructure or service modules.
+                                        Common modules must stay reusable and must not depend on infrastructure or service-family modules.
                                     </message>
                                     <excludes>
                                         <exclude>com.zero:kafka-*</exclude>

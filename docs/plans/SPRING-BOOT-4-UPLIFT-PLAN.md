@@ -818,6 +818,28 @@ Verification:
 Verification results:
 1. Architecture enforcement gate: PASS.
 2. Static analysis profile: PASS.
+
+## Post-Feature Cleanup Slice (2026-04-16)
+Status: completed.
+
+Scope:
+1. Naming/governance consistency cleanup only (no runtime behavior changes).
+
+Changes:
+1. Architecture enforcement execution IDs normalized to current taxonomy:
+   - `zero-ban-adapters-in-usecase`
+   - `zero-ban-adapters-in-api`
+   - `zero-ban-cross-service-adapters-in-persistence-adapter`
+2. Architecture docs and CI runbook updated to reference the new execution IDs.
+3. ArchUnit test naming/comments aligned to current taxonomy (`usecase/api/persistence-adapter/messaging-adapter`).
+
+Verification:
+1. `./scripts/run_architecture_enforcement_gate.sh`
+2. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -Pstatic-analysis -DskipTests -Dzero.static.analysis.failOnViolation=true verify`
+
+Verification results:
+1. Architecture enforcement gate: PASS.
+2. Static analysis profile: PASS.
 3. Local PR-equivalent gate: PASS.
 
 ## Post-Feature Warning-Noise Cleanup Slice (2026-04-16)

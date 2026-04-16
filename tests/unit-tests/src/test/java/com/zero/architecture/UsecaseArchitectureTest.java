@@ -8,6 +8,7 @@ class UsecaseArchitectureTest extends BaseArchitectureTest {
 
     @Test
     void usecaseDoesNotDependOnAdaptersOrBoot() {
+        // Usecase layer stays inward-facing and must not compile against outer adapters/boot.
         noClasses()
                 .that().resideInAnyPackage(ArchitecturePackages.USECASE_PACKAGES)
                 .should().dependOnClassesThat().resideInAnyPackage(
@@ -20,6 +21,7 @@ class UsecaseArchitectureTest extends BaseArchitectureTest {
 
     @Test
     void apiDoesNotDependOnPersistenceOrMessagingAdapters() {
+        // API layer remains delivery-only and cannot directly couple to persistence/messaging adapters.
         noClasses()
                 .that().resideInAnyPackage(ArchitecturePackages.API_PACKAGES)
                 .should().dependOnClassesThat().resideInAnyPackage(
