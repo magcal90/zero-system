@@ -180,10 +180,6 @@
                                             <exclude>org.springframework.data:spring-data-redis</exclude>
                                             <exclude>jakarta.persistence:*</exclude>
                                             <exclude>org.hibernate.orm:*</exclude>
-                                            <exclude>com.zero:*-application-service</exclude>
-                                            <exclude>com.zero:*-application</exclude>
-                                            <exclude>com.zero:*-dataaccess</exclude>
-                                            <exclude>com.zero:*-messaging</exclude>
                                             <exclude>com.zero:*-usecase</exclude>
                                             <exclude>com.zero:*-api</exclude>
                                             <exclude>com.zero:*-persistence-adapter</exclude>
@@ -207,8 +203,6 @@
                                             <exclude>com.zero:zero-web-starter</exclude>
                                             <exclude>com.zero:zero-kafka-starter</exclude>
                                             <exclude>com.zero:zero-observability-starter</exclude>
-                                            <exclude>com.zero:*-dataaccess</exclude>
-                                            <exclude>com.zero:*-messaging</exclude>
                                             <exclude>com.zero:*-persistence-adapter</exclude>
                                             <exclude>com.zero:*-messaging-adapter</exclude>
                                             <exclude>com.zero:*-boot</exclude>
@@ -224,7 +218,7 @@
                                 <rules>
                                     <bannedDependencies>
                                         <searchTransitive>true</searchTransitive>
-                                        <message>Dataaccess modules must stay isolated from messaging/dataaccess adapters and boot modules.</message>
+                                        <message>Persistence-adapter modules must stay isolated from messaging/persistence adapters and boot modules.</message>
                                         <excludes>
                                             <exclude>com.zero:pool-persistence-adapter</exclude>
                                             <exclude>com.zero:wagering-persistence-adapter</exclude>
@@ -259,8 +253,6 @@
                                         <searchTransitive>true</searchTransitive>
                                         <message>API (delivery) modules must not depend on persistence/messaging/boot adapters.</message>
                                         <excludes>
-                                            <exclude>com.zero:*-dataaccess</exclude>
-                                            <exclude>com.zero:*-messaging</exclude>
                                             <exclude>com.zero:*-persistence-adapter</exclude>
                                             <exclude>com.zero:*-messaging-adapter</exclude>
                                             <exclude>com.zero:*-boot</exclude>
@@ -276,7 +268,7 @@
                                 <rules>
                                     <bannedDependencies>
                                         <searchTransitive>true</searchTransitive>
-                                        <message>Messaging modules must stay isolated from dataaccess/messaging adapters and boot modules.</message>
+                                        <message>Messaging-adapter modules must stay isolated from persistence/messaging adapters and boot modules.</message>
                                         <excludes>
                                             <exclude>com.zero:pool-persistence-adapter</exclude>
                                             <exclude>com.zero:wagering-persistence-adapter</exclude>
