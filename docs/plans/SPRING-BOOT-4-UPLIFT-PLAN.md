@@ -862,3 +862,38 @@ Verification:
 Verification results:
 1. Targeted module tests: PASS.
 2. No `BeanPostProcessorChecker` warnings observed in targeted Boot test run.
+
+## Post-Feature Generated-Docs Drift Guard Slice (2026-04-16)
+Status: completed.
+
+Root cause:
+1. Annotation inventory/dictionary docs were manually maintained and could drift from the Java codebase.
+2. Initial generator implementation over-counted Javadoc tags (`@param`, `@return`, `@throws`, `@link`) as annotations.
+
+Changes:
+1. Added generator script:
+   - `scripts/generate_annotations_docs.py`
+   - emits:
+     - `docs/generated/annotations-inventory.md`
+     - `docs/generated/annotations-data-dictionary.md`
+2. Added PR guardrail drift check:
+   - `.github/workflows/pr-guardrails.yml`
+   - step: `python3 scripts/generate_annotations_docs.py --check`
+3. Hardened parser logic:
+   - strips comments before scanning
+   - supports fully-qualified annotation usage (`@org.foo.Bar` -> `Bar`)
+   - ignores non-type lowercase tags to avoid Javadoc false positives
+4. Regenerated both annotation docs with the hardened generator.
+
+Verification:
+1. `python3 scripts/generate_annotations_docs.py`
+2. `python3 scripts/generate_annotations_docs.py --check`
+3. `python3 scripts/lint_docs.py`
+4. `./scripts/run_architecture_enforcement_gate.sh`
+5. `./scripts/run_local_pr_gate.sh`
+
+Verification results:
+1. Generator write/check: PASS.
+2. Docs lint: PASS.
+3. Architecture enforcement gate: PASS.
+4. Local PR-equivalent gate: PASS.
