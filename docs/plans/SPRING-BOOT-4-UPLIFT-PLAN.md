@@ -1182,3 +1182,25 @@ Verification:
 Verification results:
 1. Wagering messaging targeted reactor tests: PASS with no `SLF4J(W)` warning.
 2. Architecture/enforcer gate: PASS.
+
+## Post-Feature Wallet Usecase JUnit Version Drift Cleanup (2026-04-17)
+Status: completed.
+
+Root cause:
+1. `wallet-usecase` still pinned `junit-jupiter-api` and `junit-jupiter-engine` to `${junit.jupiter.version}` locally.
+2. Local version pins are redundant under parent/BOM management and create drift risk during test stack upgrades.
+
+Changes:
+1. `wallet-service/wallet-domain/wallet-usecase/pom.xml`
+   - removed explicit `<version>${junit.jupiter.version}</version>` for:
+     - `org.junit.jupiter:junit-jupiter-api`
+     - `org.junit.jupiter:junit-jupiter-engine`
+   - retained test scope and dependency set unchanged otherwise.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl wallet-service/wallet-domain/wallet-usecase -am test -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+
+Verification results:
+1. Wallet usecase targeted reactor tests: PASS.
+2. Architecture/enforcer gate: PASS.
