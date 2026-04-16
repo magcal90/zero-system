@@ -1133,3 +1133,27 @@ Verification:
 
 Verification results:
 1. Static-analysis profile: PASS with zero violations in current baseline.
+
+## Post-Feature Dividend Messaging Test Dependency Simplification (2026-04-17)
+Status: completed.
+
+Root cause:
+1. `dividend-messaging-adapter` declared duplicate direct test dependencies (`junit-jupiter-*`, `mockito-*`) already provided by `zero-test-starter`.
+2. Duplicates increase drift risk across modules during future test-stack updates.
+
+Changes:
+1. `dividend-service/dividend-messaging-adapter/pom.xml`
+   - removed direct test dependencies:
+     - `org.junit.jupiter:junit-jupiter-api`
+     - `org.junit.jupiter:junit-jupiter-engine`
+     - `org.mockito:mockito-core`
+     - `org.mockito:mockito-junit-jupiter`
+   - kept `com.zero:zero-test-starter` and `ch.qos.logback:logback-classic` as module test stack.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl dividend-service/dividend-messaging-adapter -am test -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+
+Verification results:
+1. Dividend messaging targeted reactor tests: PASS.
+2. Architecture/enforcer gate: PASS.
