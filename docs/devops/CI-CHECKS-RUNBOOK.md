@@ -110,6 +110,12 @@ Race portal focused smoke:
 ./scripts/check_race_portal_runtime_smoke.sh
 ```
 
+Generated annotation docs drift check:
+
+```bash
+python3 scripts/generate_annotations_docs.py --check
+```
+
 ## Architecture Enforcement Rule IDs
 Architecture-enforcement Enforcer execution IDs were normalized to current module taxonomy:
 - `zero-ban-adapters-in-usecase`
@@ -146,6 +152,13 @@ For runtime failures, inspect:
 - `dup-proof.log`
 - compose/service logs under diagnostics artifact bundles
 - `meta/manifest.json` and `meta/index.txt` in diagnostics bundles for quick file lookup
+
+For generated annotation docs guard:
+- Generator script: `scripts/generate_annotations_docs.py`
+- Output files:
+  - `docs/generated/annotations-inventory.md`
+  - `docs/generated/annotations-data-dictionary.md`
+- Shared docs gate (`scripts/verify-docs.sh`) and PR Guardrails both enforce `--check`.
 
 For status portal checks:
 - Endpoint: `GET /internal/status-portal`

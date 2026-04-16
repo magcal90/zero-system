@@ -938,3 +938,22 @@ Verification results:
 1. Targeted reactor test run: PASS.
 2. `SLF4J(W)` warning not present in targeted run output.
 3. Local PR-equivalent gate: PASS.
+
+## Post-Feature CI Docs Sync Slice (2026-04-17)
+Status: completed.
+
+Root cause:
+1. CI operator docs did not yet mention the generated annotation-doc drift guard.
+
+Changes:
+1. `docs/devops/CI-CHECKS-RUNBOOK.md`
+   - added explicit local command for `python3 scripts/generate_annotations_docs.py --check`
+   - documented generated outputs and where enforcement runs.
+2. `docs/devops/GITHUB-ACTIONS-BLUEPRINT.md`
+   - updated `scripts/verify-docs.sh` description to include annotation-doc drift enforcement.
+
+Verification:
+1. `python3 scripts/lint_docs.py`
+
+Verification results:
+1. Docs lint: PASS.

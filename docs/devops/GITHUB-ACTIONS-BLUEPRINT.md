@@ -116,6 +116,7 @@ Execution:
 
 - `scripts/verify-docs.sh`
   - wraps docs/spec/contract checks used by PR guardrails and release readiness
+  - enforces generated annotation-doc drift guard (`python3 scripts/generate_annotations_docs.py --check`)
 - `scripts/wait-for-stack.sh`
   - bounded health/readiness wait loop for runtime workflows
 - `scripts/run_runtime_smoke.sh`
