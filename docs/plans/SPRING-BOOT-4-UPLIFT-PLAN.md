@@ -1032,3 +1032,28 @@ Verification results:
 3. `SLF4J(W)` warnings: not present in both proof logs.
 4. Architecture/enforcer gate: PASS.
 5. Docs/spec/contracts verification: PASS.
+
+## Post-Feature Infrastructure Test Logging Cleanup (2026-04-17)
+Status: completed.
+
+Root cause:
+1. `kafka-consumer` and `outbox-framework` unit tests emitted `SLF4J(W): No SLF4J providers were found`.
+2. These modules had test dependencies but no explicit logging backend on test classpath.
+
+Changes:
+1. `infrastructure/kafka/kafka-consumer/pom.xml`
+   - added test-scoped `ch.qos.logback:logback-classic`.
+2. `infrastructure/outbox-framework/pom.xml`
+   - added test-scoped `ch.qos.logback:logback-classic`.
+
+Verification:
+1. `mvn -pl infrastructure/kafka/kafka-consumer,infrastructure/outbox-framework -am test -DskipITs -DskipIntegrationTests`
+2. searched `/tmp/infra-logging-tests.log` for `SLF4J(W)` pattern.
+3. `./scripts/run_architecture_enforcement_gate.sh`
+4. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Targeted infrastructure tests: PASS.
+2. `SLF4J(W)` warnings: not present in targeted test run output.
+3. Architecture/enforcer gate: PASS.
+4. Docs/spec/contracts verification: PASS.
