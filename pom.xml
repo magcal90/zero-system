@@ -184,6 +184,10 @@
                                             <exclude>com.zero:*-application</exclude>
                                             <exclude>com.zero:*-dataaccess</exclude>
                                             <exclude>com.zero:*-messaging</exclude>
+                                            <exclude>com.zero:*-usecase</exclude>
+                                            <exclude>com.zero:*-api</exclude>
+                                            <exclude>com.zero:*-persistence-adapter</exclude>
+                                            <exclude>com.zero:*-messaging-adapter</exclude>
                                             <exclude>com.zero:*-boot</exclude>
                                         </excludes>
                                     </bannedDependencies>
@@ -197,7 +201,7 @@
                                 <rules>
                                     <bannedDependencies>
                                         <searchTransitive>true</searchTransitive>
-                                        <message>Application-service modules must not depend on adapters or boot modules.</message>
+                                        <message>Usecase modules must not depend on adapters or boot modules.</message>
                                         <excludes>
                                             <exclude>com.zero:zero-spring-boot-starter</exclude>
                                             <exclude>com.zero:zero-web-starter</exclude>
@@ -205,6 +209,8 @@
                                             <exclude>com.zero:zero-observability-starter</exclude>
                                             <exclude>com.zero:*-dataaccess</exclude>
                                             <exclude>com.zero:*-messaging</exclude>
+                                            <exclude>com.zero:*-persistence-adapter</exclude>
+                                            <exclude>com.zero:*-messaging-adapter</exclude>
                                             <exclude>com.zero:*-boot</exclude>
                                         </excludes>
                                     </bannedDependencies>
@@ -251,10 +257,12 @@
                                 <rules>
                                     <bannedDependencies>
                                         <searchTransitive>true</searchTransitive>
-                                        <message>Application (delivery) modules must not depend on dataaccess/messaging/boot adapters.</message>
+                                        <message>API (delivery) modules must not depend on persistence/messaging/boot adapters.</message>
                                         <excludes>
                                             <exclude>com.zero:*-dataaccess</exclude>
                                             <exclude>com.zero:*-messaging</exclude>
+                                            <exclude>com.zero:*-persistence-adapter</exclude>
+                                            <exclude>com.zero:*-messaging-adapter</exclude>
                                             <exclude>com.zero:*-boot</exclude>
                                         </excludes>
                                     </bannedDependencies>
