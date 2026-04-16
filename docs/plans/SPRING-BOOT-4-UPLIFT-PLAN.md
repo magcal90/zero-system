@@ -897,3 +897,23 @@ Verification results:
 2. Docs lint: PASS.
 3. Architecture enforcement gate: PASS.
 4. Local PR-equivalent gate: PASS.
+
+## Post-Feature Docs-Gate Consistency Slice (2026-04-17)
+Status: completed.
+
+Root cause:
+1. Annotation-doc drift was enforced in PR workflow only, but not in shared `scripts/verify-docs.sh`.
+2. This allowed local/manual docs verification to diverge from PR guardrail behavior.
+
+Changes:
+1. `scripts/verify-docs.sh` now runs:
+   - `python3 scripts/generate_annotations_docs.py --check`
+   - immediately after `lint_docs.py`.
+
+Verification:
+1. `./scripts/verify-docs.sh HEAD~1`
+2. `./scripts/run_local_pr_gate.sh`
+
+Verification results:
+1. Docs verification script: PASS.
+2. Local PR-equivalent gate: PASS.

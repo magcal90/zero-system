@@ -15,6 +15,9 @@ python3 scripts/lint_openapi.py
 echo "[verify-docs] python3 scripts/lint_docs.py"
 python3 scripts/lint_docs.py
 
+echo "[verify-docs] python3 scripts/generate_annotations_docs.py --check"
+python3 scripts/generate_annotations_docs.py --check
+
 echo "[verify-docs] scripts/check_contract_drift_guard.sh ${BASE_REF}"
 ./scripts/check_contract_drift_guard.sh "${BASE_REF}"
 
