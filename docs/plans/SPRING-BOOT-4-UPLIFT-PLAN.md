@@ -1121,3 +1121,15 @@ Verification:
 Verification results:
 1. Dividend messaging targeted reactor tests: PASS with no `SLF4J(W)` warnings.
 2. Architecture/enforcer gate: PASS.
+
+## Post-Feature Static Analysis Baseline Recheck (2026-04-17)
+Status: completed.
+
+Objective:
+1. Re-run the full configured static-analysis profile after recent cleanup slices to confirm no regression.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -Pstatic-analysis -DskipTests -Dzero.static.analysis.failOnViolation=true verify`
+
+Verification results:
+1. Static-analysis profile: PASS with zero violations in current baseline.
