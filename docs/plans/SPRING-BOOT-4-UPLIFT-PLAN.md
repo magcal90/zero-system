@@ -979,3 +979,31 @@ Follow-up:
 1. Added explicit runbook fallback procedure in:
    - `docs/devops/CI-CHECKS-RUNBOOK.md`
 2. Re-run GitHub strict workflow after billing/quota is restored.
+
+## Post-Feature Outbox Test Deprecation Cleanup (2026-04-17)
+Status: completed.
+
+Root cause:
+1. `infrastructure/outbox-framework` test compile emitted deprecated API usage warning from the in-memory repository stub implementation.
+2. On current Spring Data JPA line, `JpaRepository` still requires compatibility methods `getOne(UUID)` and `getById(UUID)`.
+
+Changes:
+1. `infrastructure/outbox-framework/src/test/java/com/zero/infrastructure/outbox/InMemoryOutboxRepository.java`
+   - retained required compatibility overrides:
+     - `getOne(UUID)`
+     - `getById(UUID)`
+   - added localized `@SuppressWarnings("deprecation")` to those two methods only.
+   - kept non-deprecated path `getReferenceById(UUID)` intact.
+2. Regenerated annotation docs after Java source change:
+   - `docs/generated/annotations-inventory.md`
+   - `docs/generated/annotations-data-dictionary.md`
+
+Verification:
+1. `mvn -pl infrastructure/outbox-framework -am -DskipTests test-compile`
+2. `./scripts/verify-docs.sh HEAD~1`
+3. `./scripts/run_architecture_enforcement_gate.sh`
+
+Verification results:
+1. Outbox test-compile: PASS, deprecated usage warning removed from module build output.
+2. Docs/spec/contracts verification: PASS.
+3. Architecture/enforcer gate: PASS.

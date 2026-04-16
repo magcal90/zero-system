@@ -3,7 +3,7 @@
 Generated from `*.java` sources (excluding `target/`).
 
 - Unique annotations: **115**
-- Total annotation occurrences: **2460**
+- Total annotation occurrences: **2462**
 
 | Annotation | Count | Likely FQN | Example File |
 |---|---:|---|---|
@@ -25,8 +25,8 @@ Generated from `*.java` sources (excluding `target/`).
 | `@Table` | 28 | `jakarta.persistence.Table` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxEventEntity.java` |
 | `@Id` | 27 | `jakarta.persistence.Id` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxEventEntity.java` |
 | `@ExceptionHandler` | 23 | `org.springframework.web.bind.annotation.ExceptionHandler` | `event-info-service/event-info-api/src/main/java/com/zero/eventinfo/application/api/exception/RaceViewExceptionHandler.java` |
+| `@SuppressWarnings` | 23 | `java.lang.SuppressWarnings` | `common/common-api/src/main/java/com/zero/common/application/schema/PayloadValidator.java` |
 | `@Configuration` | 21 | `org.springframework.context.annotation.Configuration` | `common/common-api/src/main/java/com/zero/common/application/kafka/KafkaProducerConfiguration.java` |
-| `@SuppressWarnings` | 21 | `java.lang.SuppressWarnings` | `common/common-api/src/main/java/com/zero/common/application/schema/PayloadValidator.java` |
 | `@Import` | 19 | `org.springframework.context.annotation.Import` | `dividend-service/dividend-boot/src/main/java/com/zero/dividend/boot/DividendBootApplication.java` |
 | `@Value` | 19 | `org.springframework.beans.factory.annotation.Value` | `dividend-service/dividend-api/src/main/java/com/zero/dividend/application/DividendApplicationConfiguration.java` |
 | `@NotNull` | 17 | `jakarta.validation.constraints.NotNull` | `event-service/event-api/src/main/java/com/zero/event/application/api/dto/CancelRaceRequest.java` |
