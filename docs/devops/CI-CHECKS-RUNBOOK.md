@@ -9,9 +9,22 @@ GitHub returned `HTTP 403` for branch-protection APIs on the current plan for th
 Fallback policy in effect:
 - Use PR template checklist to enforce manual gate confirmation.
 - Maintainer must verify both required checks passed before merge:
-  - `PR Guardrails`
-  - `Module Verification`
+- `PR Guardrails`
+- `Module Verification`
 - Do not bypass these checks for normal feature PRs.
+
+## Billing/Quota Failure Mode (GitHub Actions)
+If a workflow fails immediately with:
+- `The job was not started because recent account payments have failed or your spending limit needs to be increased`
+
+Then CI did not execute repository code. Use this temporary fallback until billing is restored:
+1. Run local strict gate:
+   - `./scripts/run_mvp2_readiness_gate.sh --strict`
+2. Confirm summary is pass:
+   - `jq '{status, phases: (.phases|length)}' /tmp/mvp2-readiness-summary.json`
+3. Preserve evidence bundle path from script output:
+   - `/tmp/mvp2-evidence-<timestamp>.tar.gz`
+4. Re-trigger GitHub workflow only after billing/quota is fixed.
 
 ## Required PR Checks
 Set these as required in branch protection for `main`:
