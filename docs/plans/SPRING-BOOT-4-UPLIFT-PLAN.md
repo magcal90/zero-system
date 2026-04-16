@@ -917,3 +917,24 @@ Verification:
 Verification results:
 1. Docs verification script: PASS.
 2. Local PR-equivalent gate: PASS.
+
+## Post-Feature Test Logging Noise Slice (2026-04-17)
+Status: completed.
+
+Root cause:
+1. `common/common-api` test classpath did not include an SLF4J provider.
+2. Local PR/unit-test runs repeatedly emitted `SLF4J(W): No SLF4J providers were found`, reducing signal quality in CI/local logs.
+
+Changes:
+1. `common/common-api/pom.xml`
+   - added test-scoped `org.springframework.boot:spring-boot-starter-logging`.
+
+Verification:
+1. `mvn -pl wagering-service/wagering-persistence-adapter -am test -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_local_pr_gate.sh`
+3. searched logs for `SLF4J(W)` in the targeted module run output.
+
+Verification results:
+1. Targeted reactor test run: PASS.
+2. `SLF4J(W)` warning not present in targeted run output.
+3. Local PR-equivalent gate: PASS.
