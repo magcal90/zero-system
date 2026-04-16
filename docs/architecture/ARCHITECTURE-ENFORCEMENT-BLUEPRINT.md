@@ -20,7 +20,7 @@ The repository currently shows signs of architectural drift:
 
 - platform starters are broad and may leak inward
 - some modules rely on transitive dependencies rather than declaring direct ones
-- `*-application` and `*-application-service` may both contain orchestration logic
+- `*-api` and `*-usecase` may both contain orchestration logic
 - adapter modules may risk coupling sideways across services
 - some modules may include test libraries in production scope
 - module names imply a layered design, but responsibility boundaries are not always sharp
@@ -112,8 +112,8 @@ This layer must not contain use-case orchestration logic after cleanup.
 
 #### D. Infrastructure Adapters
 Examples:
-- `*-dataaccess`
-- `*-messaging`
+- `*-persistence-adapter`
+- `*-messaging-adapter`
 
 Responsibility:
 - persistence adapters
@@ -170,9 +170,9 @@ These are outer-edge modules, not inner-layer dependencies.
 - Spring Kafka
 - Apache Kafka
 - JPA / Hibernate persistence APIs
-- `*-dataaccess`
-- `*-messaging`
-- `*-application`
+- `*-persistence-adapter`
+- `*-messaging-adapter`
+- `*-api`
 - `*-boot`
 
 Allowed dependencies:
@@ -185,10 +185,10 @@ Allowed dependencies:
 
 ### 4.2 Application Service Rules
 
-`*-application-service` and `common-api` must not depend on:
+`*-usecase` and `common-api` must not depend on:
 
-- `*-dataaccess`
-- `*-messaging`
+- `*-persistence-adapter`
+- `*-messaging-adapter`
 - `*-boot`
 - broad platform starter modules
 
@@ -204,35 +204,35 @@ Application service owns orchestration. It must remain independent of delivery a
 
 ### 4.3 Delivery / Application Adapter Rules
 
-`*-application` modules may depend on:
+`*-api` modules may depend on:
 
-- `*-application-service`
+- `*-usecase`
 - own domain-facing DTO mappers
 - web libraries
 - delivery-specific Spring configuration
 - platform web / observability starter if the module is truly delivery-only
 
-`*-application` must not depend on:
-- `*-dataaccess`
-- `*-messaging`
+`*-api` must not depend on:
+- `*-persistence-adapter`
+- `*-messaging-adapter`
 - other services’ application/delivery modules
 - business orchestration code after cleanup
 
-If a `*-application` module currently contains orchestration logic, that logic must be moved into `*-application-service`.
+If a `*-api` module currently contains orchestration logic, that logic must be moved into `*-usecase`.
 
 ---
 
-### 4.4 Dataaccess Rules
+### 4.4 Persistence Adapter Rules
 
-`*-dataaccess` modules may depend on:
-- own `*-application-service`
+`*-persistence-adapter` modules may depend on:
+- own `*-usecase`
 - own `*-domain-core`
 - `common-*` modules
 - direct persistence libraries
 
-`*-dataaccess` modules must not depend on:
-- other services’ `*-dataaccess`
-- any `*-messaging`
+`*-persistence-adapter` modules must not depend on:
+- other services’ `*-persistence-adapter`
+- any `*-messaging-adapter`
 - any `*-boot`
 
 Prefer direct dependency declaration over broad platform starter usage.
@@ -241,16 +241,16 @@ Prefer direct dependency declaration over broad platform starter usage.
 
 ### 4.5 Messaging Rules
 
-`*-messaging` modules may depend on:
-- own `*-application-service`
+`*-messaging-adapter` modules may depend on:
+- own `*-usecase`
 - own `*-domain-core`
 - `common-*` modules
 - Kafka/messaging libraries
 - focused messaging-related platform starter if appropriate
 
-`*-messaging` modules must not depend on:
-- other services’ `*-messaging`
-- any `*-dataaccess`
+`*-messaging-adapter` modules must not depend on:
+- other services’ `*-messaging-adapter`
+- any `*-persistence-adapter`
 - any `*-boot`
 
 ---
@@ -258,7 +258,7 @@ Prefer direct dependency declaration over broad platform starter usage.
 ### 4.6 Boot Rules
 
 `*-boot` modules are allowed to depend on:
-- own application, application-service, domain-core, dataaccess, messaging
+- own `*-api`, `*-usecase`, `*-domain-core`, `*-persistence-adapter`, `*-messaging-adapter`
 - platform starter modules
 - runtime-only integration libraries
 
@@ -288,29 +288,29 @@ This includes, but is not limited to:
 
 ## 5. Allowed Dependency Matrix
 
-| From \ To | domain-core | application-service | application | dataaccess | messaging | boot | platform starters |
+| From \ To | domain-core | usecase | api | persistence-adapter | messaging-adapter | boot | platform starters |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | domain-core | Yes | No | No | No | No | No | No |
-| application-service | Yes | Yes | No | No | No | No | No |
-| application | Yes | Yes | Yes | No | No | No | Yes, if delivery-only |
-| dataaccess | Yes | Yes | No | Yes | No | No | Prefer no |
-| messaging | Yes | Yes | No | No | Yes | No | Yes, focused only |
+| usecase | Yes | Yes | No | No | No | No | No |
+| api | Yes | Yes | Yes | No | No | No | Yes, if delivery-only |
+| persistence-adapter | Yes | Yes | No | Yes | No | No | Prefer no |
+| messaging-adapter | Yes | Yes | No | No | Yes | No | Yes, focused only |
 | boot | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | platform starters | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 
 Notes:
-- `application` here means delivery adapter, not use-case orchestration
-- if current `application` modules are mixed, they must be thinned before starter usage is accepted as normal
+- `api` here means delivery adapter, not use-case orchestration
+- if current `*-api` modules are mixed, they must be thinned before starter usage is accepted as normal
 
 ---
 
-## 6. Layer Clarification for `*-application` vs `*-application-service`
+## 6. Layer Clarification for `*-api` vs `*-usecase`
 
 ### 6.1 Required Split
 
 The correct split is:
 
-#### `*-application-service`
+#### `*-usecase`
 Owns:
 - use-case orchestration
 - command/query flow
@@ -318,7 +318,7 @@ Owns:
 - domain coordination
 - outbound port interaction
 
-#### `*-application`
+#### `*-api`
 Owns:
 - controller entrypoints
 - request parsing
@@ -331,13 +331,13 @@ Owns:
 
 ### 6.2 Smell Definition
 
-If `*-application` and `*-application-service` both contain orchestration logic, the layer split is considered blurred.
+If `*-api` and `*-usecase` both contain orchestration logic, the layer split is considered blurred.
 
 Symptoms:
 - service flows implemented in both modules
 - application module depends on web/runtime and also coordinates domain workflow
 - business logic becomes harder to isolate and test
-- starter usage in `*-application` pulls framework gravity into orchestration
+- starter usage in `*-api` pulls framework gravity into orchestration
 
 This is a refactoring target, not an acceptable steady state.
 
@@ -346,9 +346,9 @@ This is a refactoring target, not an acceptable steady state.
 ### 6.3 Refactoring Direction
 
 When a mixed case is found:
-1. identify orchestration methods in `*-application`
-2. move orchestration into `*-application-service`
-3. leave only delivery/config/DTO translation in `*-application`
+1. identify orchestration methods in `*-api`
+2. move orchestration into `*-usecase`
+3. leave only delivery/config/DTO translation in `*-api`
 4. re-run tests
 5. enforce the boundary with ArchUnit and Enforcer
 
@@ -375,6 +375,9 @@ Primary reusable executions:
 - `zero-ban-test-libs-in-main-modules`
 - `zero-dependency-convergence`
 
+Execution id note:
+- execution ids above are stable names; some still use legacy wording while enforcing current `*-usecase/*-api/*-persistence-adapter/*-messaging-adapter` boundaries.
+
 ---
 
 ### 7.2 ArchUnit
@@ -383,7 +386,7 @@ Use ArchUnit for package/class-level rules.
 
 Primary purposes:
 - ensure domain packages stay framework-free
-- prevent application-service from depending on adapters
+- prevent usecase from depending on adapters
 - keep Kafka usage in messaging/boot only
 - keep JPA annotations out of domain core
 - keep controllers in delivery/application packages
@@ -446,7 +449,7 @@ ArchUnit:
 - `notification-usecase`
 
 Enforcer:
-- apply application-service purity execution
+- apply usecase purity execution (`zero-ban-adapters-in-application-service`)
 - apply test-lib scope guard
 - apply dependency convergence
 
@@ -480,7 +483,7 @@ ArchUnit:
 
 ---
 
-### 8.4 Dataaccess
+### 8.4 Persistence Adapter
 - `common-persistence-adapter`
 - `wagering-persistence-adapter`
 - `wallet-persistence-adapter`
@@ -493,13 +496,13 @@ ArchUnit:
 - `notification-persistence-adapter`
 
 Enforcer:
-- dataaccess isolation
+- persistence-adapter isolation (`zero-ban-cross-service-adapters-in-dataaccess`)
 - no boot dependency outside boot
 - test-lib scope guard
 - dependency convergence
 
 ArchUnit:
-- no cross-service dataaccess dependency
+- no cross-service persistence-adapter dependency
 - no boot package dependency
 
 ---
@@ -516,7 +519,7 @@ ArchUnit:
 - `notification-messaging-adapter`
 
 Enforcer:
-- messaging isolation
+- messaging-adapter isolation (`zero-ban-cross-service-adapters-in-messaging`)
 - no boot dependency outside boot
 - test-lib scope guard
 - dependency convergence
@@ -576,7 +579,7 @@ Apply the same enforcement approach to:
 - `dividend-*`
 
 Fix violations by:
-- moving orchestration from `*-application` into `*-application-service`
+- moving orchestration from `*-api` into `*-usecase`
 - removing forbidden dependencies
 - replacing starter reliance with direct dependencies where appropriate
 
@@ -603,14 +606,14 @@ These should generally prefer direct dependencies rather than broad starter use.
 ### Phase 4 — CI Hardening
 Make selected rules hard-fail in CI for all relevant modules:
 - domain-core purity
-- application-service purity
+- usecase purity
 - no test libs in production scope
 - no boot dependency outside boot
 
 Then gradually tighten:
 - cross-service adapter isolation
 - Kafka/package purity
-- delivery/application thinning rules
+- delivery/api thinning rules
 
 ---
 

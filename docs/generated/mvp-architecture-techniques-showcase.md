@@ -11,9 +11,10 @@ This document explains how the Zero horse-racing MVP applies:
 ## 1) Clean Architecture in practice
 
 The code is split by intent:
-- `*-application`: use-case orchestration and framework wiring
-- `*-domain`: business rules and domain model
-- `*-dataaccess` / `*-messaging`: adapters to DB/Kafka/outbox
+- `*-api`: delivery adapter (REST/gRPC), request/response mapping, web configuration
+- `*-usecase`: use-case orchestration and application flow
+- `*-domain-core`: business rules and domain model
+- `*-persistence-adapter` / `*-messaging-adapter`: adapters to DB/Kafka/outbox
 
 High-level dependency direction:
 
