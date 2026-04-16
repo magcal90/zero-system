@@ -1157,3 +1157,28 @@ Verification:
 Verification results:
 1. Dividend messaging targeted reactor tests: PASS.
 2. Architecture/enforcer gate: PASS.
+
+## Post-Feature Wagering Messaging Test Dependency Simplification (2026-04-17)
+Status: completed.
+
+Root cause:
+1. `wagering-messaging-adapter` duplicated direct test dependencies (`junit-jupiter-*`, `mockito-*`) already provided by `zero-test-starter`.
+2. Targeted test run still emitted `SLF4J(W): No SLF4J providers were found`.
+
+Changes:
+1. `wagering-service/wagering-messaging-adapter/pom.xml`
+   - removed direct test dependencies:
+     - `org.junit.jupiter:junit-jupiter-api`
+     - `org.junit.jupiter:junit-jupiter-engine`
+     - `org.mockito:mockito-core`
+     - `org.mockito:mockito-junit-jupiter`
+   - added test-scoped `ch.qos.logback:logback-classic`.
+   - kept `com.zero:zero-test-starter` as canonical module test stack.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl wagering-service/wagering-messaging-adapter -am test -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+
+Verification results:
+1. Wagering messaging targeted reactor tests: PASS with no `SLF4J(W)` warning.
+2. Architecture/enforcer gate: PASS.
