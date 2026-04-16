@@ -17,11 +17,11 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 
 ## Resolved In Phase4-Slice-02
 
-1. `wagering-api` now wires `zero-ban-adapters-in-application`.
+1. `wagering-api` now wires `zero-ban-adapters-in-api`.
 - Resolution: integration tests that needed adapter modules were moved to `wagering-boot` test scope.
 
-2. `settlement-api` now wires `zero-ban-adapters-in-application`.
-- Resolution: query orchestration and query DTOs moved to `settlement-usecase`; application now depends on query ports rather than dataaccess types.
+2. `settlement-api` now wires `zero-ban-adapters-in-api`.
+- Resolution: query orchestration and query DTOs moved to `settlement-usecase`; API layer now depends on query ports rather than persistence adapter types.
 
 ## Resolved In Phase4-Slice-03
 
@@ -131,7 +131,7 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 
 `sale-terminal-service` and `online-sale-service` are currently flat placeholders. Activate architecture-enforcement onboarding for each service when all conditions below are true:
 
-1. Source packages include at least two distinct layered concerns (for example application + dataaccess, or application + messaging).
+1. Source packages include at least two distinct layered concerns (for example API + persistence-adapter, or API + messaging-adapter).
 2. Module graph introduces service-specific adapter artifacts or equivalent package boundaries.
 3. Service has a stable runtime composition pattern (either explicit `*-boot` module or documented flat-runtime exception).
 

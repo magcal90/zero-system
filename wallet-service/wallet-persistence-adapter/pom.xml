@@ -44,7 +44,7 @@
                 <artifactId>maven-enforcer-plugin</artifactId>
                 <executions>
                     <execution>
-                        <id>zero-ban-cross-service-adapters-in-dataaccess</id>
+                        <id>zero-ban-cross-service-adapters-in-persistence-adapter</id>
                         <goals>
                             <goal>enforce</goal>
                         </goals>

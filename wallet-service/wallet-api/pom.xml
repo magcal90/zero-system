@@ -67,7 +67,7 @@
                 <artifactId>maven-enforcer-plugin</artifactId>
                 <executions>
                     <execution>
-                        <id>zero-ban-adapters-in-application</id>
+                        <id>zero-ban-adapters-in-api</id>
                         <goals>
                             <goal>enforce</goal>
                         </goals>

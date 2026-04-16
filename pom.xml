@@ -192,7 +192,7 @@
                             </configuration>
                         </execution>
                         <execution>
-                            <id>zero-ban-adapters-in-application-service</id>
+                            <id>zero-ban-adapters-in-usecase</id>
                             <configuration>
                                 <rules>
                                     <bannedDependencies>
@@ -213,7 +213,7 @@
                             </configuration>
                         </execution>
                         <execution>
-                            <id>zero-ban-cross-service-adapters-in-dataaccess</id>
+                            <id>zero-ban-cross-service-adapters-in-persistence-adapter</id>
                             <configuration>
                                 <rules>
                                     <bannedDependencies>
@@ -246,7 +246,7 @@
                             </configuration>
                         </execution>
                         <execution>
-                            <id>zero-ban-adapters-in-application</id>
+                            <id>zero-ban-adapters-in-api</id>
                             <configuration>
                                 <rules>
                                     <bannedDependencies>

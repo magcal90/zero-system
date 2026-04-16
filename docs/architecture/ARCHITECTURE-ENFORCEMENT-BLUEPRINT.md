@@ -335,7 +335,7 @@ If `*-api` and `*-usecase` both contain orchestration logic, the layer split is 
 
 Symptoms:
 - service flows implemented in both modules
-- application module depends on web/runtime and also coordinates domain workflow
+- API module depends on web/runtime and also coordinates domain workflow
 - business logic becomes harder to isolate and test
 - starter usage in `*-api` pulls framework gravity into orchestration
 
@@ -368,8 +368,8 @@ Primary purposes:
 
 Primary reusable executions:
 - `zero-ban-platform-and-adapters-in-domain-core`
-- `zero-ban-adapters-in-application-service`
-- `zero-ban-cross-service-adapters-in-dataaccess`
+- `zero-ban-adapters-in-usecase`
+- `zero-ban-cross-service-adapters-in-persistence-adapter`
 - `zero-ban-cross-service-adapters-in-messaging`
 - `zero-ban-boot-dependencies-outside-boot`
 - `zero-ban-test-libs-in-main-modules`
@@ -449,7 +449,7 @@ ArchUnit:
 - `notification-usecase`
 
 Enforcer:
-- apply usecase purity execution (`zero-ban-adapters-in-application-service`)
+- apply usecase purity execution (`zero-ban-adapters-in-usecase`)
 - apply test-lib scope guard
 - apply dependency convergence
 
@@ -496,7 +496,7 @@ ArchUnit:
 - `notification-persistence-adapter`
 
 Enforcer:
-- persistence-adapter isolation (`zero-ban-cross-service-adapters-in-dataaccess`)
+- persistence-adapter isolation (`zero-ban-cross-service-adapters-in-persistence-adapter`)
 - no boot dependency outside boot
 - test-lib scope guard
 - dependency convergence
