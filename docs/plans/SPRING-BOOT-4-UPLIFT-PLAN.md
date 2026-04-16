@@ -1079,3 +1079,26 @@ Verification results:
 1. Wallet messaging targeted reactor tests: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## Post-Feature JUnit BOM Redundancy Cleanup (2026-04-17)
+Status: completed.
+
+Root cause:
+1. A few modules still had module-local `org.junit:junit-bom` imports that were legacy and redundant with current parent-level dependency management.
+2. Keeping local BOM imports increases config drift risk and adds noise without functional benefit.
+
+Changes:
+1. `dividend-service/dividend-messaging-adapter/pom.xml`
+   - removed module-local `dependencyManagement` import for `org.junit:junit-bom`.
+2. `wagering-service/wagering-domain/wagering-domain-core/pom.xml`
+   - removed module-local `dependencyManagement` import for `org.junit:junit-bom`.
+3. `wagering-service/wagering-domain/wagering-usecase/pom.xml`
+   - removed module-local `dependencyManagement` import for `org.junit:junit-bom`.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl dividend-service/dividend-messaging-adapter,wagering-service/wagering-domain/wagering-domain-core,wagering-service/wagering-domain/wagering-usecase -am test -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+
+Verification results:
+1. Targeted module tests: PASS.
+2. Architecture/enforcer gate: PASS.
