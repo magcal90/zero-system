@@ -1102,3 +1102,22 @@ Verification:
 Verification results:
 1. Targeted module tests: PASS.
 2. Architecture/enforcer gate: PASS.
+
+## Post-Feature Dividend Messaging Test Logging Cleanup (2026-04-17)
+Status: completed.
+
+Root cause:
+1. `dividend-messaging-adapter` targeted tests still emitted `SLF4J(W): No SLF4J providers were found`.
+2. Module test classpath had no logging backend provider.
+
+Changes:
+1. `dividend-service/dividend-messaging-adapter/pom.xml`
+   - added test-scoped `ch.qos.logback:logback-classic`.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl dividend-service/dividend-messaging-adapter -am test -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+
+Verification results:
+1. Dividend messaging targeted reactor tests: PASS with no `SLF4J(W)` warnings.
+2. Architecture/enforcer gate: PASS.
