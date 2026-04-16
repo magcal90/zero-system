@@ -1057,3 +1057,25 @@ Verification results:
 2. `SLF4J(W)` warnings: not present in targeted test run output.
 3. Architecture/enforcer gate: PASS.
 4. Docs/spec/contracts verification: PASS.
+
+## Post-Feature Wallet Messaging Test Dependency Cleanup (2026-04-17)
+Status: completed.
+
+Root cause:
+1. `wallet-messaging-adapter` still contained obsolete JUnit 4 dependency wiring while module tests are JUnit 5.
+2. Local dependency block had unnecessary `dependencyManagement` import for `org.junit:junit-bom` and a direct `junit:junit:4.13.2` dependency.
+
+Changes:
+1. `wallet-service/wallet-messaging-adapter/pom.xml`
+   - removed module-local `dependencyManagement` block for `org.junit:junit-bom`.
+   - removed test dependency `junit:junit:4.13.2`.
+
+Verification:
+1. `mvn -pl wallet-service/wallet-messaging-adapter -am test -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Wallet messaging targeted reactor tests: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
