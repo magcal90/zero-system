@@ -1358,3 +1358,28 @@ Verification results:
 1. Pool API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Settlement API (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `settlement-api` used hardcoded internal module versions (`1.0.0-SNAPSHOT`) for intra-repo dependencies.
+2. Hardcoded versions increase drift risk versus converged `${project.version}` convention.
+
+Changes:
+1. `settlement-service/settlement-api/pom.xml`
+   - replaced internal dependency versions with `${project.version}` for:
+     - `com.zero:settlement-usecase`
+     - `com.zero:settlement-domain-core`
+     - `com.zero:common-api`
+     - `com.zero:zero-web-starter`
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl settlement-service/settlement-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Settlement API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
