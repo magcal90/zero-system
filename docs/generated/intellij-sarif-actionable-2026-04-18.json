@@ -1,14 +1,8 @@
 [
   {
-    "ruleId": "VulnerableLibrariesLocal",
-    "file": "wagering-service/wagering-domain/wagering-domain-core/pom.xml",
-    "line": 21,
-    "message": "<html><body> Dependency maven:org.apache.commons:commons-lang3:3.17.0 is vulnerable <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2025-48924?utm_source=Jetbrains\">CVE-2025-48924</a> 5.3 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
-  },
-  {
     "ruleId": "ShellCheck",
     "file": "scripts/dlq_replay.sh",
-    "line": 280,
+    "line": 230,
     "message": "attempt appears unused. Verify use (or export if used externally)."
   }
 ]
