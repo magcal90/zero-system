@@ -1742,3 +1742,25 @@ Verification results:
 1. Dividend API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Pool API Starter Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `pool-api` declared both `spring-boot-starter` and `spring-boot-starter-data-jpa`.
+2. The direct starter dependency was redundant because it is transitively included via `spring-boot-starter-data-jpa`.
+
+Changes:
+1. `pool-service/pool-api/pom.xml`
+   - removed direct dependency `org.springframework.boot:spring-boot-starter`.
+   - retained existing starter/data/test dependencies.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl pool-service/pool-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Pool API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
