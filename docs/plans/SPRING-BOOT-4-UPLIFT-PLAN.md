@@ -1852,3 +1852,25 @@ Verification results:
 1. Event-info API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Event API Jackson Starter Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `event-api` had an explicit `spring-boot-jackson` dependency.
+2. The module already resolves required Boot Jackson auto-config types via existing starter graph, so direct declaration was redundant.
+
+Changes:
+1. `event-service/event-api/pom.xml`
+   - removed direct dependency `org.springframework.boot:spring-boot-jackson`.
+   - retained data-jpa, validation, springdoc, and starter-test dependencies.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl event-service/event-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Event API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
