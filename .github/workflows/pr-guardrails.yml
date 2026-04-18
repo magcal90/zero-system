@@ -52,7 +52,6 @@ jobs:
               - 'orchestrator-service/**'
               - 'notification-service/**'
               - 'dividend-service/**'
-              - 'sale-terminal-service/**'
               - 'online-sale-service/**'
               - 'common/**'
               - 'platform/**'

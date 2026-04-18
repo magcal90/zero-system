@@ -51,7 +51,6 @@ jobs:
             orchestrator:
               - 'orchestrator-service/**'
             flat_services:
-              - 'sale-terminal-service/**'
               - 'online-sale-service/**'
             common:
               - 'common/**'
@@ -273,7 +272,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -q -B -ntp -pl sale-terminal-service,online-sale-service -am test-compile -DskipTests
+      - run: mvn -q -B -ntp -pl online-sale-service -am test-compile -DskipTests
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

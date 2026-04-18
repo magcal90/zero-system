@@ -84,7 +84,7 @@ collect_changed_modules() {
   if grep -qE '^(event-service|notification-service)/' <<<"$changed"; then keys+=("event"); fi
   if grep -qE '^event-info-service/' <<<"$changed"; then keys+=("event-info"); fi
   if grep -qE '^orchestrator-service/' <<<"$changed"; then keys+=("orchestrator"); fi
-  if grep -qE '^(sale-terminal-service|online-sale-service)/' <<<"$changed"; then keys+=("flat"); fi
+  if grep -qE '^online-sale-service/' <<<"$changed"; then keys+=("flat"); fi
   if grep -qE '^(infrastructure|platform|common|common-proto|scripts|tests)/|^docker-compose.*\.yml$|^\.github/workflows/|^pom\.xml$|.*/pom\.xml$' <<<"$changed"; then keys+=("infra"); fi
 
   if [[ ${#keys[@]} -eq 0 ]]; then
@@ -129,7 +129,7 @@ run_module_verify_key() {
       mvn -q -B -ntp -pl orchestrator-service -am verify -DskipITs
       ;;
     flat)
-      mvn -q -B -ntp -pl sale-terminal-service,online-sale-service -am test-compile -DskipTests
+      mvn -q -B -ntp -pl online-sale-service -am test-compile -DskipTests
       ;;
     infra)
       mvn -q -B -ntp -pl infrastructure,platform,common,common-proto -am test-compile -DskipTests
