@@ -26,8 +26,8 @@ public record LegSettledCommand(UUID workflowId,
     }
 
     public LegSettledCommand {
-        workflowId = Objects.requireNonNull(workflowId, "workflowId must not be null");
-        betId = Objects.requireNonNull(betId, "betId must not be null");
+        Objects.requireNonNull(workflowId, "workflowId must not be null");
+        Objects.requireNonNull(betId, "betId must not be null");
         outcome = Objects.requireNonNullElse(outcome, LegSettlementOutcome.WIN);
         if (legNumber <= 0) {
             throw new IllegalArgumentException("legNumber must be positive");

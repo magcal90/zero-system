@@ -17,7 +17,7 @@ public record RaceResult(String officialOutcome,
             throw new IllegalArgumentException("officialOutcome must not be blank");
         }
         officialOutcome = officialOutcome.trim();
-        publishedAt = Objects.requireNonNull(publishedAt, "publishedAt must not be null");
+        Objects.requireNonNull(publishedAt, "publishedAt must not be null");
         sourceSystem = normalise(sourceSystem);
         remarks = normalise(remarks);
     }

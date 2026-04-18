@@ -47,7 +47,7 @@ public record PoolRegistrationRequestedData(String ticketId,
         if (currency.length() != 3) {
             throw new IllegalArgumentException("currency must be a 3-letter ISO code");
         }
-        requestedAt = Objects.requireNonNull(requestedAt, "requestedAt");
+        Objects.requireNonNull(requestedAt, "requestedAt");
     }
 
     private static BigDecimal requirePositive(BigDecimal value, String field) {

@@ -8,7 +8,7 @@ public record RaceCancelledProjectionCommand(UUID raceId,
                                              String reason,
                                              Instant occurredAt) {
     public RaceCancelledProjectionCommand {
-        raceId = Objects.requireNonNull(raceId, "raceId must not be null");
-        occurredAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
+        Objects.requireNonNull(raceId, "raceId must not be null");
+        Objects.requireNonNull(occurredAt, "occurredAt must not be null");
     }
 }

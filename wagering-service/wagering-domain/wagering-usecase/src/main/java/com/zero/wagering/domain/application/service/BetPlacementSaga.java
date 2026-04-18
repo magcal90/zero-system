@@ -38,12 +38,12 @@ public record BetPlacementSaga(
         Objects.requireNonNull(currency, "currency");
         betDescriptors = List.copyOf(Objects.requireNonNull(betDescriptors, "betDescriptors"));
         Objects.requireNonNull(status, "status");
-        totalStake = Objects.requireNonNull(totalStake, "totalStake");
+        Objects.requireNonNull(totalStake, "totalStake");
         if (totalStake.signum() <= 0) {
             throw new IllegalArgumentException("totalStake must be positive");
         }
-        createdAt = Objects.requireNonNull(createdAt, "createdAt");
-        updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
+        Objects.requireNonNull(createdAt, "createdAt");
+        Objects.requireNonNull(updatedAt, "updatedAt");
     }
 
     public BetPlacementSaga withStatus(BetPlacementSagaStatus newStatus, Instant at) {

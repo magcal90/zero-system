@@ -12,10 +12,10 @@ public record NotificationFailedEvent(UUID eventId,
                                       String reason,
                                       Instant occurredAt) implements NotificationDomainEvent {
     public NotificationFailedEvent {
-        eventId = Objects.requireNonNull(eventId, "eventId must not be null");
-        notificationId = Objects.requireNonNull(notificationId, "notificationId must not be null");
-        channel = Objects.requireNonNull(channel, "channel must not be null");
-        reason = Objects.requireNonNull(reason, "reason must not be null");
-        occurredAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
+        Objects.requireNonNull(eventId, "eventId must not be null");
+        Objects.requireNonNull(notificationId, "notificationId must not be null");
+        Objects.requireNonNull(channel, "channel must not be null");
+        Objects.requireNonNull(reason, "reason must not be null");
+        Objects.requireNonNull(occurredAt, "occurredAt must not be null");
     }
 }
