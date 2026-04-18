@@ -49,6 +49,8 @@
         <junit.platform.version>1.12.2</junit.platform.version>
 
         <lombok.version>1.18.44</lombok.version>
+        <tomcat.version>11.0.21</tomcat.version>
+        <log4j2.version>2.25.4</log4j2.version>
         <maven.checkstyle.plugin.version>3.6.0</maven.checkstyle.plugin.version>
         <checkstyle.version>13.4.0</checkstyle.version>
         <maven.pmd.plugin.version>3.28.0</maven.pmd.plugin.version>
