@@ -1610,3 +1610,25 @@ Verification results:
 1. Dividend API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Notification API Hamcrest Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `notification-api` explicitly declared `org.hamcrest:hamcrest` while already using `spring-boot-starter-test`.
+2. Hamcrest is already part of the starter test stack, so explicit dependency was redundant.
+
+Changes:
+1. `notification-service/notification-api/pom.xml`
+   - removed test dependency `org.hamcrest:hamcrest`.
+   - retained `spring-boot-starter-test`.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl notification-service/notification-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Notification API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
