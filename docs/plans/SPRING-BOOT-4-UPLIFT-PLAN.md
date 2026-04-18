@@ -1987,3 +1987,26 @@ Verification results:
 1. Settlement API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Notification API Version Management via Service Parent (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `notification-api` repeated `${project.version}` on internal dependencies.
+2. Version ownership was not centralized at `notification-service` parent level.
+
+Changes:
+1. `notification-service/pom.xml`
+   - added `dependencyManagement` entries for `notification-domain-core`, `notification-usecase`, `common-api`, `zero-web-starter`.
+2. `notification-service/notification-api/pom.xml`
+   - removed direct `<version>${project.version}</version>` from those dependencies.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl notification-service/notification-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Notification API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
