@@ -40,7 +40,7 @@ public record TicketIssuedData(
         if (totalStake.signum() <= 0) {
             throw new IllegalArgumentException("totalStake must be positive");
         }
-        issuedAt = Objects.requireNonNull(issuedAt, "issuedAt");
+        Objects.requireNonNull(issuedAt, "issuedAt");
         if (acceptedCount < 0 || rejectedCount < 0) {
             throw new IllegalArgumentException("accepted/rejected counts must be >= 0");
         }
@@ -72,9 +72,9 @@ public record TicketIssuedData(
                 throw new IllegalArgumentException("poolId must be provided");
             }
             Objects.requireNonNull(product, "product");
-            betUnit = requirePositive(betUnit, "betUnit");
-            baseStake = requirePositive(baseStake, "baseStake");
-            totalStake = requirePositive(totalStake, "totalStake");
+            requirePositive(betUnit, "betUnit");
+            requirePositive(baseStake, "baseStake");
+            requirePositive(totalStake, "totalStake");
             if (combinationsCount < 1) {
                 throw new IllegalArgumentException("combinationsCount must be >= 1");
             }
@@ -82,7 +82,7 @@ public record TicketIssuedData(
             if (selections.isEmpty()) {
                 throw new IllegalArgumentException("selections must contain at least one entry");
             }
-            acceptedAt = Objects.requireNonNull(acceptedAt, "acceptedAt");
+            Objects.requireNonNull(acceptedAt, "acceptedAt");
         }
 
         private static BigDecimal requirePositive(BigDecimal value, String fieldName) {
