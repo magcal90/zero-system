@@ -21,12 +21,12 @@
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>wagering-usecase</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>common-proto</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${project.version}</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.grpc</groupId>
@@ -37,12 +37,12 @@
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>wagering-domain-core</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>common-api</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${project.version}</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.grpc</groupId>
@@ -53,7 +53,7 @@
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>common-domain</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${project.version}</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.grpc</groupId>
@@ -64,7 +64,7 @@
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>zero-web-starter</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -1407,3 +1407,30 @@ Verification results:
 1. Wallet API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Wagering API (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `wagering-api` still pinned multiple internal dependencies to hardcoded `1.0.0-SNAPSHOT`.
+2. This module had the highest remaining internal-version drift within `*-api` modules.
+
+Changes:
+1. `wagering-service/wagering-api/pom.xml`
+   - replaced internal dependency versions with `${project.version}` for:
+     - `com.zero:wagering-usecase`
+     - `com.zero:common-proto`
+     - `com.zero:wagering-domain-core`
+     - `com.zero:common-api`
+     - `com.zero:common-domain`
+     - `com.zero:zero-web-starter`
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl wagering-service/wagering-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Wagering API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
