@@ -1676,3 +1676,25 @@ Verification results:
 1. Event-info API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Event-Info API WebMvc-Test Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `event-info-api` declared both `spring-boot-webmvc-test` and `spring-boot-starter-test`.
+2. Module tests compile and run against starter-provided test stack; extra `webmvc-test` declaration was redundant.
+
+Changes:
+1. `event-info-service/event-info-api/pom.xml`
+   - removed test dependency `org.springframework.boot:spring-boot-webmvc-test`.
+   - retained `org.springframework.boot:spring-boot-starter-test`.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl event-info-service/event-info-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Event-info API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
