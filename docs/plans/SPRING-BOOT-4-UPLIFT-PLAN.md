@@ -1333,3 +1333,28 @@ Verification results:
 1. Dividend API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Pool API (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `pool-api` used hardcoded internal module versions (`1.0.0-SNAPSHOT`) for intra-repo dependencies.
+2. Hardcoded versions create drift risk and reduce consistency with module convergence goals.
+
+Changes:
+1. `pool-service/pool-api/pom.xml`
+   - replaced internal dependency versions with `${project.version}` for:
+     - `com.zero:pool-usecase`
+     - `com.zero:pool-domain-core`
+     - `com.zero:common-api`
+     - `com.zero:zero-web-starter`
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl pool-service/pool-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Pool API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
