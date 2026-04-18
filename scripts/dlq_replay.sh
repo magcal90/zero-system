@@ -290,8 +290,7 @@ wait_for_topic() {
 
 wait_for_topic_absent() {
   local topic="$1"
-  local attempt
-  for attempt in 1 2 3 4 5; do
+  for _ in 1 2 3 4 5; do
     if ! topic_exists "$topic"; then
       return 0
     fi
