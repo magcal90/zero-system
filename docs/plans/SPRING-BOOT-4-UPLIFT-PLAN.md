@@ -1808,3 +1808,25 @@ Verification results:
 1. Notification API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Orchestrator API Jackson Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `orchestrator-api` declared direct `tools.jackson.core:jackson-databind`.
+2. Module already depends on `spring-boot-jackson`, which provides Jackson binding stack transitively.
+
+Changes:
+1. `orchestrator-service/orchestrator-api/pom.xml`
+   - removed direct dependency `tools.jackson.core:jackson-databind`.
+   - kept `spring-boot-jackson` and existing dependencies unchanged.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl orchestrator-service/orchestrator-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Orchestrator API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
