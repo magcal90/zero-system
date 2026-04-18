@@ -1654,3 +1654,25 @@ Verification results:
 1. Orchestrator API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Event-Info API Hamcrest Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `event-info-api` explicitly declared `org.hamcrest:hamcrest` while already using Spring Boot test starter stack.
+2. No direct Hamcrest import usage in module tests required a standalone dependency.
+
+Changes:
+1. `event-info-service/event-info-api/pom.xml`
+   - removed test dependency `org.hamcrest:hamcrest`.
+   - retained existing test stack (`spring-boot-webmvc-test`, `spring-boot-starter-test`).
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl event-info-service/event-info-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Event-info API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
