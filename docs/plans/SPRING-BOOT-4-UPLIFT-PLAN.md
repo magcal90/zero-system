@@ -1456,3 +1456,25 @@ Verification results:
 1. Dividend API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Event API Test Stack Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `event-api` declared direct `org.springframework:spring-test` while also declaring `spring-boot-starter-test`.
+2. This duplicated the same test stack surface.
+
+Changes:
+1. `event-service/event-api/pom.xml`
+   - removed test dependency `org.springframework:spring-test`.
+   - kept `spring-boot-starter-test`.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl event-service/event-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Event API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
