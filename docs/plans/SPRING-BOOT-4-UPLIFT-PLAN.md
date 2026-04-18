@@ -1544,3 +1544,25 @@ Verification results:
 1. Event API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Notification API Zero-Test-Starter Removal (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `notification-api` test sources rely on JUnit/Mockito/AssertJ stack provided by `spring-boot-starter-test`.
+2. Module still declared `zero-test-starter`, creating redundant test dependency surface.
+
+Changes:
+1. `notification-service/notification-api/pom.xml`
+   - removed test dependency `com.zero:zero-test-starter`.
+   - retained `spring-boot-starter-test`.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl notification-service/notification-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Notification API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
