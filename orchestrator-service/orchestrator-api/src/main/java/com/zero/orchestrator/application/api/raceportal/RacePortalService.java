@@ -314,13 +314,19 @@ public class RacePortalService {
                 ));
             }
             entries = entries.stream()
-                    .filter(item -> item.estimatedDividend() != null)
-                    .sorted(Comparator.comparing(item -> decimal(item.estimatedDividend())))
+                    .map(item -> new TopInvestedCandidate(item, decimal(item.estimatedDividend())))
+                    .filter(candidate -> candidate.estimatedDividend() != null)
+                    .sorted(Comparator.comparing(TopInvestedCandidate::estimatedDividend))
                     .limit(3)
+                    .map(TopInvestedCandidate::selection)
                     .toList();
             result.put(poolType, entries);
         }
         return result;
+    }
+
+    private record TopInvestedCandidate(RacePortalSnapshot.TopInvestedSelection selection,
+                                        BigDecimal estimatedDividend) {
     }
 
     private String minDividend(JsonNode dividends) {

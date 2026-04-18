@@ -209,7 +209,7 @@ public final class DividendCalculator {
             return new DividendPayout(Map.of(), share);
         }
 
-        int deadHeatCount = Math.max(1, selectionIndexes.size());
+        int deadHeatCount = selectionIndexes.size();
         BigDecimal totalUnits = selectionIndexes.stream()
                 .map(selectionTotals::get)
                 .filter(Objects::nonNull)
