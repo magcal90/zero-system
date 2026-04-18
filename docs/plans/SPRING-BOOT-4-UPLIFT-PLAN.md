@@ -1964,3 +1964,26 @@ Verification results:
 1. Pool API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Settlement API Version Management via Service Parent (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `settlement-api` repeated `${project.version}` for internal dependencies.
+2. Version ownership was duplicated at module level instead of parent-level management.
+
+Changes:
+1. `settlement-service/pom.xml`
+   - added `dependencyManagement` entries for `settlement-usecase`, `settlement-domain-core`, `common-api`, `zero-web-starter` with `${project.version}`.
+2. `settlement-service/settlement-api/pom.xml`
+   - removed direct `<version>${project.version}</version>` for those dependencies.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl settlement-service/settlement-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Settlement API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
