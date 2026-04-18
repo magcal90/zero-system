@@ -1500,3 +1500,25 @@ Verification results:
 1. Notification API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Orchestrator API Test Stack Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `orchestrator-api` declared direct `org.springframework:spring-test` along with `spring-boot-starter-test`.
+2. Direct `spring-test` declaration duplicated starter-provided test stack.
+
+Changes:
+1. `orchestrator-service/orchestrator-api/pom.xml`
+   - removed test dependency `org.springframework:spring-test`.
+   - kept `spring-boot-starter-test`.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl orchestrator-service/orchestrator-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Orchestrator API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
