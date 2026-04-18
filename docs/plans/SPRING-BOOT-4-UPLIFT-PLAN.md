@@ -1720,3 +1720,25 @@ Verification results:
 1. Wagering API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Dividend API Starter Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `dividend-api` declared both `spring-boot-starter` and `spring-boot-starter-data-jpa`.
+2. `spring-boot-starter-data-jpa` already brings `spring-boot-starter` transitively; the direct starter declaration was redundant.
+
+Changes:
+1. `dividend-service/dividend-api/pom.xml`
+   - removed direct dependency `org.springframework.boot:spring-boot-starter`.
+   - retained `spring-boot-starter-data-jpa` and existing test stack.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl dividend-service/dividend-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Dividend API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
