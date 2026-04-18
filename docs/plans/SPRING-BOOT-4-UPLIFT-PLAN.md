@@ -1896,3 +1896,25 @@ Verification results:
 1. Orchestrator API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Common API Test Stack Consolidation (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `common-api` used fragmented test dependencies (`junit-jupiter-api`, `assertj-core`, `mockito-core`, `logback-classic`).
+2. Module tests only require standard Boot test stack (JUnit + AssertJ), so fragmented declarations were unnecessary maintenance overhead.
+
+Changes:
+1. `common/common-api/pom.xml`
+   - removed test dependencies: `junit-jupiter-api`, `assertj-core`, `mockito-core`, `logback-classic`.
+   - added `org.springframework.boot:spring-boot-starter-test` (test scope).
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl common/common-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Common API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
