@@ -1253,3 +1253,15 @@ Verification results:
 1. Wallet messaging targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## Post-Feature Static Analysis Recheck After Dependency Cleanup (2026-04-18)
+Status: completed.
+
+Objective:
+1. Re-run full static-analysis profile after latest dependency simplification slices to ensure zero regression.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -Pstatic-analysis -DskipTests -Dzero.static.analysis.failOnViolation=true verify`
+
+Verification results:
+1. Static-analysis profile: PASS.
