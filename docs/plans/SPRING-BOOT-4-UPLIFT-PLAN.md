@@ -1309,3 +1309,27 @@ Verification:
 Verification results:
 1. Full static-analysis profile: PASS.
 2. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Dividend API (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `dividend-api` still used hardcoded internal module versions (`1.0.0-SNAPSHOT`) for intra-repo dependencies.
+2. Hardcoded versions increase drift risk during version bumps and reduce consistency across modules.
+
+Changes:
+1. `dividend-service/dividend-api/pom.xml`
+   - replaced internal dependency versions with `${project.version}` for:
+     - `com.zero:dividend-usecase`
+     - `com.zero:dividend-domain-core`
+     - `com.zero:common-api`
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl dividend-service/dividend-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Dividend API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
