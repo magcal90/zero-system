@@ -1764,3 +1764,25 @@ Verification results:
 1. Pool API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Settlement API Starter Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `settlement-api` declared both `spring-boot-starter` and `spring-boot-starter-data-jpa`.
+2. Base starter was redundant as it is transitively provided by JPA starter.
+
+Changes:
+1. `settlement-service/settlement-api/pom.xml`
+   - removed direct dependency `org.springframework.boot:spring-boot-starter`.
+   - retained JPA/Flyway/test dependencies.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl settlement-service/settlement-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Settlement API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
