@@ -1698,3 +1698,25 @@ Verification results:
 1. Event-info API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Wagering API WebMvc-Test Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `wagering-api` declared both `spring-boot-webmvc-test` and `spring-boot-starter-test`.
+2. Starter test stack is sufficient for module compile/test baseline, making direct `webmvc-test` redundant.
+
+Changes:
+1. `wagering-service/wagering-api/pom.xml`
+   - removed test dependency `org.springframework.boot:spring-boot-webmvc-test`.
+   - retained `org.springframework.boot:spring-boot-starter-test`.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl wagering-service/wagering-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Wagering API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
