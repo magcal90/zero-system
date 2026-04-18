@@ -195,23 +195,29 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
         if (sample == null) {
             return;
         }
-        String eventType = firstNonBlank(sample.eventType(), "unknown");
-        String topic = firstNonBlank(sample.topic(), "unknown");
+        String eventType = nonBlankOrDefault(sample.eventType(), "unknown");
+        String topic = nonBlankOrDefault(sample.topic(), "unknown");
+        String safeOutcome = nonBlankOrDefault(outcome, "unknown");
+        String safeErrorType = nonBlankOrDefault(errorType, "none");
 
         meterRegistry.counter(
                         METRIC_EVENTS_TOTAL,
                         "topic", topic,
                         "eventType", eventType,
-                        "outcome", outcome,
-                        "errorType", firstNonBlank(errorType, "none"))
+                        "outcome", safeOutcome,
+                        "errorType", safeErrorType)
                 .increment();
 
         long elapsedNanos = System.nanoTime() - sample.startedNanos();
         Timer.builder(METRIC_EVENTS_LATENCY)
                 .description("Kafka record processing latency by topic and event type")
-                .tags("topic", topic, "eventType", eventType, "outcome", outcome)
+                .tags("topic", topic, "eventType", eventType, "outcome", safeOutcome)
                 .register(meterRegistry)
                 .record(elapsedNanos, TimeUnit.NANOSECONDS);
+    }
+
+    private static String nonBlankOrDefault(String value, String defaultValue) {
+        return (value == null || value.isBlank()) ? defaultValue : value;
     }
 
     private void registerBaselineMeters() {
