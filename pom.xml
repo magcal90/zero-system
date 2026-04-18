@@ -50,8 +50,8 @@
 
         <lombok.version>1.18.44</lombok.version>
         <maven.checkstyle.plugin.version>3.6.0</maven.checkstyle.plugin.version>
+        <checkstyle.version>13.4.0</checkstyle.version>
         <maven.pmd.plugin.version>3.28.0</maven.pmd.plugin.version>
-        <checkstyle.version>10.24.0</checkstyle.version>
         <zero.static.analysis.failOnViolation>false</zero.static.analysis.failOnViolation>
         <asciidoctor.skip>false</asciidoctor.skip>
         <zero.arch.enforcer.slice.skip>true</zero.arch.enforcer.slice.skip>

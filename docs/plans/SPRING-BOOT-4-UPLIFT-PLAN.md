@@ -1288,3 +1288,24 @@ Verification results:
 1. Common API targeted reactor tests: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## Post-Feature Root Checkstyle Baseline Alignment (2026-04-18)
+Status: completed.
+
+Root cause:
+1. Root `pom.xml` contained a pending local property change for Checkstyle engine version.
+2. Change needed to be validated and recorded as an explicit, verified slice instead of leaving untracked drift.
+
+Changes:
+1. `pom.xml`
+   - `checkstyle.version` updated:
+     - from `10.24.0`
+     - to `13.4.0`
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -Pstatic-analysis -DskipTests -Dzero.static.analysis.failOnViolation=true verify`
+2. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Full static-analysis profile: PASS.
+2. Docs/spec/contracts verification: PASS.
