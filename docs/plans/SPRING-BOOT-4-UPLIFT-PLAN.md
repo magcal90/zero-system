@@ -1231,3 +1231,25 @@ Verification results:
 1. Targeted wagering domain tests: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## Post-Feature Wallet Messaging Test Dependency Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `wallet-messaging-adapter` had duplicate direct `org.mockito:mockito-core` despite already importing `zero-test-starter`, which provides Mockito test stack.
+2. Duplicate declaration increases dependency maintenance drift risk.
+
+Changes:
+1. `wallet-service/wallet-messaging-adapter/pom.xml`
+   - removed direct test dependency `org.mockito:mockito-core`.
+   - kept `zero-test-starter` and existing module-specific test dependencies (`spring-kafka-test`, `testcontainers`).
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl wallet-service/wallet-messaging-adapter -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Wallet messaging targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
