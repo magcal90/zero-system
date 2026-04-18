@@ -16,22 +16,18 @@
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>pool-usecase</artifactId>
-            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>pool-domain-core</artifactId>
-            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>common-api</artifactId>
-            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>zero-web-starter</artifactId>
-            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

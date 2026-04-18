@@ -1941,3 +1941,26 @@ Verification results:
 1. Dividend API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Pool API Version Management via Service Parent (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `pool-api` repeated `${project.version}` on internal service dependencies.
+2. Version ownership was duplicated in the module rather than centralized in `pool-service` parent.
+
+Changes:
+1. `pool-service/pom.xml`
+   - added `dependencyManagement` entries for `pool-usecase`, `pool-domain-core`, `common-api`, `zero-web-starter` with `${project.version}`.
+2. `pool-service/pool-api/pom.xml`
+   - removed direct `<version>${project.version}</version>` from those dependencies.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl pool-service/pool-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Pool API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.

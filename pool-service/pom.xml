@@ -16,6 +16,31 @@
         <zero.arch.enforcer.slice.skip>false</zero.arch.enforcer.slice.skip>
     </properties>
 
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.zero</groupId>
+                <artifactId>pool-usecase</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zero</groupId>
+                <artifactId>pool-domain-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zero</groupId>
+                <artifactId>common-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zero</groupId>
+                <artifactId>zero-web-starter</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <modules>
         <module>pool-api</module>
         <module>pool-boot</module>
