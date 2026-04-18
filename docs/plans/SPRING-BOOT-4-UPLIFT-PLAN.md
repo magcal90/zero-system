@@ -1874,3 +1874,25 @@ Verification results:
 1. Event API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Orchestrator API Jackson Starter Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `orchestrator-api` explicitly declared `spring-boot-jackson`.
+2. The module’s existing dependency graph already provides required Boot Jackson auto-config types, so this declaration was redundant.
+
+Changes:
+1. `orchestrator-service/orchestrator-api/pom.xml`
+   - removed direct dependency `org.springframework.boot:spring-boot-jackson`.
+   - retained starter-test and data-jpa dependencies.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl orchestrator-service/orchestrator-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Orchestrator API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
