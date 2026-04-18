@@ -223,11 +223,10 @@ print(total)
 
 topic_message_count() {
   local topic="$1"
-  local attempt
   local count
   local max_count=0
 
-  for attempt in 1 2 3; do
+  for _ in 1 2 3; do
     count="$(raw_topic_message_count "$topic")"
     if [[ "$count" -gt "$max_count" ]]; then
       max_count="$count"
