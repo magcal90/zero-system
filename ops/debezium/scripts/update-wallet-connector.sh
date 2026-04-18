@@ -30,11 +30,11 @@ PY
 connect_curl() {
   local args=("$@")
   local last_index=$((${#args[@]} - 1))
-  local url="${args[$last_index]}"
+  local url="${args[last_index]}"
   if curl -fsS "${args[@]}"; then
     return 0
   fi
-  args[$last_index]="${url/${CONNECT_URL}/http://localhost:8083}"
+  args[last_index]="${url/${CONNECT_URL}/http://localhost:8083}"
   docker compose -f "${ROOT_DIR}/docker-compose.yml" exec -T connect \
     curl -fsS "${args[@]}"
 }

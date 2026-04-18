@@ -1,0 +1,1542 @@
+[
+  {
+    "level": "warning",
+    "ruleId": "UNUSED_IMPORT",
+    "file": "wagering-service/wagering-api/src/main/java/com/zero/wagering/application/grpc/WageringGrpcService.java",
+    "line": 38,
+    "message": "Unused import 'import java.time.ZoneOffset;'"
+  },
+  {
+    "level": "warning",
+    "ruleId": "UNUSED_IMPORT",
+    "file": "wagering-service/wagering-api/src/main/java/com/zero/wagering/application/grpc/WageringGrpcService.java",
+    "line": 37,
+    "message": "Unused import 'import java.time.Instant;'"
+  },
+  {
+    "level": "warning",
+    "ruleId": "UNUSED_IMPORT",
+    "file": "wagering-service/wagering-api/src/main/java/com/zero/wagering/application/grpc/WageringGrpcService.java",
+    "line": 4,
+    "message": "Unused import 'import tools.jackson.core.type.TypeReference;'"
+  },
+  {
+    "level": "warning",
+    "ruleId": "UNUSED_IMPORT",
+    "file": "wagering-service/wagering-persistence-adapter/src/main/java/com/zero/wagering/dataaccess/BetDescriptorListConverter.java",
+    "line": 9,
+    "message": "Unused import 'import java.io.IOException;'"
+  },
+  {
+    "level": "warning",
+    "ruleId": "UNUSED_IMPORT",
+    "file": "wagering-service/wagering-persistence-adapter/src/main/java/com/zero/wagering/dataaccess/PersistedBetListConverter.java",
+    "line": 9,
+    "message": "Unused import 'import java.io.IOException;'"
+  },
+  {
+    "level": "warning",
+    "ruleId": "UNUSED_IMPORT",
+    "file": "wagering-service/wagering-api/src/main/java/com/zero/wagering/application/grpc/WageringGrpcService.java",
+    "line": 12,
+    "message": "Unused import 'import com.zero.common.domain.bets.ExpansionMode;'"
+  },
+  {
+    "level": "warning",
+    "ruleId": "UNUSED_IMPORT",
+    "file": "wagering-service/wagering-api/src/main/java/com/zero/wagering/application/grpc/WageringGrpcService.java",
+    "line": 8,
+    "message": "Unused import 'import com.zero.common.domain.BetSelection;'"
+  },
+  {
+    "level": "warning",
+    "ruleId": "UNUSED_IMPORT",
+    "file": "wagering-service/wagering-api/src/main/java/com/zero/wagering/application/web/BetSelectionDto.java",
+    "line": 5,
+    "message": "Unused import 'import jakarta.validation.constraints.NotBlank;'"
+  },
+  {
+    "level": "warning",
+    "ruleId": "UNUSED_IMPORT",
+    "file": "wagering-service/wagering-api/src/main/java/com/zero/wagering/application/grpc/WageringGrpcService.java",
+    "line": 7,
+    "message": "Unused import 'import com.google.protobuf.Timestamp;'"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 84,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 89,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/bets/SettlementMaskAdapter.java",
+    "line": 35,
+    "message": "Not annotated method overrides method annotated with @NotNull"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/shared/RaceId.java",
+    "line": 13,
+    "message": "Not annotated method overrides method annotated with @NotNull"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/autoconfigure/ZeroKafkaAutoConfiguration.java",
+    "line": 43,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/shared/TicketId.java",
+    "line": 13,
+    "message": "Not annotated method overrides method annotated with @NotNull"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-web-starter/src/main/java/com/zero/platform/web/correlation/CorrelationIdFilter.java",
+    "line": 23,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/shared/AccountId.java",
+    "line": 13,
+    "message": "Not annotated method overrides method annotated with @NotNull"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/shared/BetId.java",
+    "line": 27,
+    "message": "Not annotated method overrides method annotated with @NotNull"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 84,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 43,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 71,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "orchestrator-service/orchestrator-api/src/main/java/com/zero/orchestrator/application/api/status/auth/StatusPortalBasicAuthFilter.java",
+    "line": 39,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 43,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 89,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/shared/PoolId.java",
+    "line": 13,
+    "message": "Not annotated method overrides method annotated with @NotNull"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "orchestrator-service/orchestrator-api/src/main/java/com/zero/orchestrator/application/api/status/auth/StatusPortalBasicAuthFilter.java",
+    "line": 40,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/shared/BetUnit.java",
+    "line": 72,
+    "message": "Not annotated parameter overrides @NotNull parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 89,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/shared/Money.java",
+    "line": 114,
+    "message": "Not annotated parameter overrides @NotNull parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/shared/WalletId.java",
+    "line": 13,
+    "message": "Not annotated method overrides method annotated with @NotNull"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "orchestrator-service/orchestrator-api/src/main/java/com/zero/orchestrator/application/api/status/auth/StatusPortalBasicAuthFilter.java",
+    "line": 38,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/shared/Money.java",
+    "line": 130,
+    "message": "Not annotated method overrides method annotated with @NotNull"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-web-starter/src/main/java/com/zero/platform/web/correlation/CorrelationIdFilter.java",
+    "line": 24,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "NullableProblems",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/autoconfigure/ZeroKafkaAutoConfiguration.java",
+    "line": 43,
+    "message": "Not annotated parameter overrides @NullMarked parameter"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-domain-core/src/main/java/com/zero/notification/domain/event/NotificationFailedEvent.java",
+    "line": 16,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/BetRegisteredProjectionCommand.java",
+    "line": 11,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/RollBetContinuedEvent.java",
+    "line": 34,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCreatedEvent.java",
+    "line": 22,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceClosedEvent.java",
+    "line": 24,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/SettlementCompletedProjectionCommand.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/WorkflowFailedEvent.java",
+    "line": 12,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceResultProjectionCommand.java",
+    "line": 11,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceClosedEvent.java",
+    "line": 19,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-usecase/src/main/java/com/zero/event/application/port/in/command/OpenRaceCommand.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/events/bets/PoolRegistrationRequestedData.java",
+    "line": 40,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/events/ticket/TicketIssuedData.java",
+    "line": 76,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolActivatedEvent.java",
+    "line": 18,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceResultPublishedEvent.java",
+    "line": 22,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/WalletCreditProjectionCommand.java",
+    "line": 11,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-usecase/src/main/java/com/zero/event/application/port/in/command/CancelRaceCommand.java",
+    "line": 16,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/BetSettledProjectionCommand.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/WorkflowCompletedEvent.java",
+    "line": 18,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/DividendDeclaredProjectionCommand.java",
+    "line": 17,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 200,
+    "message": "Argument 'eventType' might be null"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-usecase/src/main/java/com/zero/orchestrator/application/port/in/command/StartWorkflowCommand.java",
+    "line": 31,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCreatedEvent.java",
+    "line": 25,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-usecase/src/main/java/com/zero/orchestrator/application/port/in/command/FailWorkflowCommand.java",
+    "line": 11,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-usecase/src/main/java/com/zero/event/application/port/in/command/PublishRaceResultCommand.java",
+    "line": 18,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-domain-core/src/main/java/com/zero/notification/domain/event/NotificationFailedEvent.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/DividendDeclaredProjectionCommand.java",
+    "line": 12,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/WalletCreditProjectionCommand.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "settlement-service/settlement-domain/settlement-domain-core/src/main/java/com/zero/settlement/domain/core/PlaceForecastDeadHeatTable.java",
+    "line": 45,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/model/RaceResult.java",
+    "line": 20,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/BetRegisteredProjectionCommand.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCreatedEvent.java",
+    "line": 24,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/DividendDeclaredProjectionCommand.java",
+    "line": 13,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceClosedEvent.java",
+    "line": 23,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolActivatedEvent.java",
+    "line": 17,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceResultProjectionCommand.java",
+    "line": 16,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCancelledEvent.java",
+    "line": 19,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceOpenedEvent.java",
+    "line": 20,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceResultPublishedEvent.java",
+    "line": 29,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-domain-core/src/main/java/com/zero/notification/domain/event/NotificationDispatchedEvent.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 199,
+    "message": "Argument 'topic' might be null"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceOpenedEvent.java",
+    "line": 22,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/events/ticket/TicketIssuedData.java",
+    "line": 75,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/RollBetContinuedEvent.java",
+    "line": 44,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "platform/zero-kafka-starter/src/main/java/com/zero/platform/kafka/logging/KafkaMdcRecordInterceptor.java",
+    "line": 202,
+    "message": "Argument 'firstNonBlank(errorType, \"none\")' might be null"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-usecase/src/main/java/com/zero/notification/application/port/in/command/ScheduleNotificationCommand.java",
+    "line": 16,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-domain-core/src/main/java/com/zero/notification/domain/event/NotificationFailedEvent.java",
+    "line": 17,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/WorkflowCompletedEvent.java",
+    "line": 17,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceStatusProjectionCommand.java",
+    "line": 17,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceCreatedProjectionCommand.java",
+    "line": 16,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceOpenedEvent.java",
+    "line": 25,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolCancelledEvent.java",
+    "line": 19,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-usecase/src/main/java/com/zero/orchestrator/application/port/in/command/StartWorkflowCommand.java",
+    "line": 32,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceCancelledProjectionCommand.java",
+    "line": 12,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/PoolTotalsProjectionCommand.java",
+    "line": 13,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/events/bets/PoolRegistrationRequestedData.java",
+    "line": 44,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceStatusProjectionCommand.java",
+    "line": 21,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolActivatedEvent.java",
+    "line": 19,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceCreatedProjectionCommand.java",
+    "line": 21,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/events/ticket/TicketIssuedData.java",
+    "line": 85,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCreatedEvent.java",
+    "line": 26,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/events/bets/PoolRegistrationRequestedData.java",
+    "line": 39,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolCancelledEvent.java",
+    "line": 24,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceResultPublishedEvent.java",
+    "line": 21,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceClosedEvent.java",
+    "line": 20,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-usecase/src/main/java/com/zero/orchestrator/application/port/in/command/LegSettledCommand.java",
+    "line": 30,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-domain-core/src/main/java/com/zero/notification/domain/event/NotificationDispatchedEvent.java",
+    "line": 18,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCreatedEvent.java",
+    "line": 23,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolActivatedEvent.java",
+    "line": 21,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceStatusProjectionCommand.java",
+    "line": 22,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceCancelledProjectionCommand.java",
+    "line": 11,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/WorkflowCompletedEvent.java",
+    "line": 23,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/RollBetContinuedEvent.java",
+    "line": 27,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/WorkflowFailedEvent.java",
+    "line": 13,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/RollBetContinuedEvent.java",
+    "line": 25,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCancelledEvent.java",
+    "line": 20,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-usecase/src/main/java/com/zero/notification/application/port/in/command/ScheduleNotificationCommand.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceClosedEvent.java",
+    "line": 21,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "dividend-service/dividend-domain/dividend-domain-core/src/main/java/com/zero/dividend/domain/core/DividendCalculator.java",
+    "line": 212,
+    "message": "Result of 'max' is the same as the second argument making the call meaningless"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/SettlementCompletedProjectionCommand.java",
+    "line": 11,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceStatusProjectionCommand.java",
+    "line": 16,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-domain-core/src/main/java/com/zero/notification/domain/event/NotificationFailedEvent.java",
+    "line": 19,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/RollBetContinuedEvent.java",
+    "line": 26,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCancelledEvent.java",
+    "line": 22,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCreatedEvent.java",
+    "line": 21,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceOpenedEvent.java",
+    "line": 21,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/PoolTotalsProjectionCommand.java",
+    "line": 14,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/events/bets/PoolRegistrationRequestedData.java",
+    "line": 50,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceOpenedEvent.java",
+    "line": 24,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/BetSettledProjectionCommand.java",
+    "line": 11,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-domain-core/src/main/java/com/zero/notification/domain/event/NotificationDispatchedEvent.java",
+    "line": 17,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolCancelledEvent.java",
+    "line": 20,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/WorkflowCompletedEvent.java",
+    "line": 16,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "wagering-service/wagering-domain/wagering-usecase/src/main/java/com/zero/wagering/domain/application/service/BetPlacementSaga.java",
+    "line": 46,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceResultPublishedEvent.java",
+    "line": 28,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/events/ticket/TicketIssuedData.java",
+    "line": 77,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-api/src/main/java/com/zero/orchestrator/application/api/raceportal/RacePortalService.java",
+    "line": 318,
+    "message": "Function may return null, but it's not allowed here"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/WorkflowFailedEvent.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-usecase/src/main/java/com/zero/event/application/port/in/command/CloseRaceCommand.java",
+    "line": 15,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceCreatedProjectionCommand.java",
+    "line": 17,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/RaceCreatedProjectionCommand.java",
+    "line": 22,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolActivatedEvent.java",
+    "line": 22,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolCancelledEvent.java",
+    "line": 23,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCancelledEvent.java",
+    "line": 23,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "common/common-domain/src/main/java/com/zero/common/domain/events/ticket/TicketIssuedData.java",
+    "line": 43,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceResultPublishedEvent.java",
+    "line": 20,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "notification-service/notification-domain/notification-domain-core/src/main/java/com/zero/notification/domain/event/NotificationDispatchedEvent.java",
+    "line": 16,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/event/WorkflowCompletedEvent.java",
+    "line": 28,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/PoolCancelledEvent.java",
+    "line": 18,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "wagering-service/wagering-domain/wagering-usecase/src/main/java/com/zero/wagering/domain/application/service/BetPlacementSaga.java",
+    "line": 41,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceOpenedEvent.java",
+    "line": 23,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/port/in/command/PoolTotalsProjectionCommand.java",
+    "line": 22,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-usecase/src/main/java/com/zero/orchestrator/application/port/in/command/LegSettledCommand.java",
+    "line": 29,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/event/RaceCancelledEvent.java",
+    "line": 18,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "DataFlowIssue",
+    "file": "wagering-service/wagering-domain/wagering-usecase/src/main/java/com/zero/wagering/domain/application/service/BetPlacementSaga.java",
+    "line": 45,
+    "message": "Variable is already assigned to this value"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "notification-service/notification-api/src/main/java/com/zero/notification/application/service/dispatch/NotificationDispatchException.java",
+    "line": 5,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "wagering-service/wagering-domain/wagering-domain-core/src/main/java/com/zero/wagering/domain/core/WageringDomainException.java",
+    "line": 7,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/model/PoolLifecycleException.java",
+    "line": 8,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "wallet-service/wallet-domain/wallet-domain-core/src/main/java/com/zero/wallet/domain/core/WalletDuplicateReferenceException.java",
+    "line": 4,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "orchestrator-service/orchestrator-domain/orchestrator-domain-core/src/main/java/com/zero/orchestrator/domain/model/WorkflowLifecycleException.java",
+    "line": 5,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "wagering-service/wagering-persistence-adapter/src/main/java/com/zero/wagering/dataaccess/IdempotencyRecordId.java",
+    "line": 11,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "event-service/event-messaging-adapter/src/main/java/com/zero/event/messaging/publisher/RaceEventPublishingException.java",
+    "line": 5,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "settlement-service/settlement-domain/settlement-usecase/src/main/java/com/zero/settlement/application/query/SettlementNotFoundException.java",
+    "line": 5,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/model/RaceLifecycleException.java",
+    "line": 8,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "wallet-service/wallet-domain/wallet-usecase/src/main/java/com/zero/wallet/domain/application/service/WalletNotFoundException.java",
+    "line": 4,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "common/common-api/src/main/java/com/zero/common/application/schema/ContractViolationException.java",
+    "line": 7,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "event-service/event-domain/event-domain-core/src/main/java/com/zero/event/domain/model/RaceNotFoundException.java",
+    "line": 7,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "wallet-service/wallet-domain/wallet-usecase/src/main/java/com/zero/wallet/domain/application/service/WalletAccountMismatchException.java",
+    "line": 4,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "MissingSerialAnnotation",
+    "file": "wallet-service/wallet-domain/wallet-domain-core/src/main/java/com/zero/wallet/domain/core/WalletInsufficientFundsException.java",
+    "line": 6,
+    "message": "'serialVersionUID' can be annotated with '@Serial' annotation"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "wagering-service/wagering-boot/pom.xml",
+    "line": 40,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "wagering-service/wagering-domain/wagering-domain-core/pom.xml",
+    "line": 21,
+    "message": "<html><body> Dependency maven:org.apache.commons:commons-lang3:3.14.0 is vulnerable <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2025-48924?utm_source=Jetbrains\">CVE-2025-48924</a> 5.3 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "wagering-service/wagering-api/pom.xml",
+    "line": 59,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "orchestrator-service/orchestrator-boot/pom.xml",
+    "line": 40,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "pool-service/pool-boot/pom.xml",
+    "line": 40,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "notification-service/notification-boot/pom.xml",
+    "line": 40,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "dividend-service/dividend-boot/pom.xml",
+    "line": 40,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "event-info-service/event-info-api/pom.xml",
+    "line": 31,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "wallet-service/wallet-messaging-adapter/pom.xml",
+    "line": 70,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.commons:commons-compress:1.24.0 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2024-25710?utm_source=JetBrains\">CVE-2024-25710</a> 8.1 Loop with Unreachable Exit Condition ('Infinite Loop') </li><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2024-26308?utm_source=JetBrains\">CVE-2024-26308</a> 5.5 Allocation of Resources Without Limits or Throttling </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "settlement-service/settlement-boot/pom.xml",
+    "line": 40,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "dividend-service/dividend-api/pom.xml",
+    "line": 28,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "settlement-service/settlement-api/pom.xml",
+    "line": 28,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "settlement-service/settlement-persistence-adapter/pom.xml",
+    "line": 49,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.commons:commons-compress:1.24.0 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2024-25710?utm_source=JetBrains\">CVE-2024-25710</a> 8.1 Loop with Unreachable Exit Condition ('Infinite Loop') </li><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2024-26308?utm_source=JetBrains\">CVE-2024-26308</a> 5.5 Allocation of Resources Without Limits or Throttling </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "wallet-service/wallet-boot/pom.xml",
+    "line": 20,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "event-service/event-api/pom.xml",
+    "line": 31,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "pool-service/pool-api/pom.xml",
+    "line": 28,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "tests/unit-tests/pom.xml",
+    "line": 149,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "notification-service/notification-api/pom.xml",
+    "line": 28,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "pool-service/pool-persistence-adapter/pom.xml",
+    "line": 50,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.commons:commons-compress:1.24.0 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2024-25710?utm_source=JetBrains\">CVE-2024-25710</a> 8.1 Loop with Unreachable Exit Condition ('Infinite Loop') </li><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2024-26308?utm_source=JetBrains\">CVE-2024-26308</a> 5.5 Allocation of Resources Without Limits or Throttling </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "event-info-service/event-info-boot/pom.xml",
+    "line": 40,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "wallet-service/wallet-messaging-adapter/pom.xml",
+    "line": 65,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.logging.log4j:log4j-core:2.25.3 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34478?utm_source=Jetbrains\">CVE-2026-34478</a> 5.8 Apache Log4j Core: Log injection in Rfc5424Layout due to silent configuration incompatibility </li><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34480?utm_source=Jetbrains\">CVE-2026-34480</a> 5.8 Apache Log4j Core: Silent log event loss in XmlLayout due to unescaped XML 1.0 forbidden characters </li><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34477?utm_source=Jetbrains\">CVE-2026-34477</a> 4.0 Apache Log4j Core: verifyHostName attribute silently ignored in TLS configuration, allowing hostname verification bypass </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "dividend-service/dividend-persistence-adapter/pom.xml",
+    "line": 49,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.commons:commons-compress:1.24.0 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2024-25710?utm_source=JetBrains\">CVE-2024-25710</a> 8.1 Loop with Unreachable Exit Condition ('Infinite Loop') </li><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2024-26308?utm_source=JetBrains\">CVE-2024-26308</a> 5.5 Allocation of Resources Without Limits or Throttling </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "wallet-service/wallet-api/pom.xml",
+    "line": 16,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "event-service/event-boot/pom.xml",
+    "line": 40,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "platform/zero-web-starter/pom.xml",
+    "line": 18,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "warning",
+    "ruleId": "VulnerableLibrariesLocal",
+    "file": "orchestrator-service/orchestrator-api/pom.xml",
+    "line": 36,
+    "message": "<html><body> Provides transitive vulnerable dependency maven:org.apache.tomcat.embed:tomcat-embed-core:11.0.20 <ul><li><a href=\"https://www.mend.io/vulnerability-database/CVE-2026-34483?utm_source=Jetbrains\">CVE-2026-34483</a> 7.5 Insufficient Information </li></ul> Results powered by <a href=\"https://www.mend.io/jetbrains-lp/?utm_source=JetBrains\">Mend.io</a></body> </html>"
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/reconcile_pool_requested_sagas.sh",
+    "line": 177,
+    "message": "correlation_id appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/reconcile_settlement_wallet.sh",
+    "line": 192,
+    "message": "tx_occurred_at appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "ops/debezium/scripts/register-wallet-connector.sh",
+    "line": 29,
+    "message": "$/${} is unnecessary on arithmetic variables."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/db_debugger.sh",
+    "line": 398,
+    "message": "Note that A && B || C is not if-then-else. C may run when A is true."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/check_event_pipeline.sh",
+    "line": 290,
+    "message": "Multiple redirections compete for stdin. Use cat, tee, or pass filenames instead."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/db_debugger.sh",
+    "line": 380,
+    "message": "Note that A && B || C is not if-then-else. C may run when A is true."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_local_pr_gate.sh",
+    "line": 99,
+    "message": "Remove quotes from right-hand side of =~ to match as a regex rather than literally."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_release_cut_manifest.sh",
+    "line": 9,
+    "message": "Use find instead of ls to better handle non-alphanumeric filenames."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_showcase_products.sh",
+    "line": 388,
+    "message": "LOSER_SELECTIONS appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/reconcile_pool_requested_sagas.sh",
+    "line": 177,
+    "message": "created_at appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/reconcile_pool_requested_sagas.sh",
+    "line": 177,
+    "message": "updated_at appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/db_debugger.sh",
+    "line": 391,
+    "message": "Note that A && B || C is not if-then-else. C may run when A is true."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/db_debugger.sh",
+    "line": 366,
+    "message": "Note that A && B || C is not if-then-else. C may run when A is true."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_showcase_products.sh",
+    "line": 620,
+    "message": "Double quote to prevent globbing and word splitting."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/db_debugger.sh",
+    "line": 373,
+    "message": "Note that A && B || C is not if-then-else. C may run when A is true."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "ops/debezium/scripts/update-wallet-connector.sh",
+    "line": 37,
+    "message": "$/${} is unnecessary on arithmetic variables."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/db_debugger.sh",
+    "line": 389,
+    "message": "Note that A && B || C is not if-then-else. C may run when A is true."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/reconcile_pool_requested_sagas.sh",
+    "line": 177,
+    "message": "total_stake appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_showcase_products.sh",
+    "line": 622,
+    "message": "Double quote to prevent globbing and word splitting."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_showcase_products.sh",
+    "line": 390,
+    "message": "LOSER_STAKES appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_showcase_products.sh",
+    "line": 389,
+    "message": "WINNER_STAKES appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/check_event_pipeline.sh",
+    "line": 290,
+    "message": "Multiple redirections compete for stdin. Use cat, tee, or pass filenames instead."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/reconcile_pool_requested_sagas.sh",
+    "line": 177,
+    "message": "wallet_debited_at appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/db_debugger.sh",
+    "line": 359,
+    "message": "Note that A && B || C is not if-then-else. C may run when A is true."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_showcase_products.sh",
+    "line": 375,
+    "message": "POOL_TYPES appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_showcase_products.sh",
+    "line": 376,
+    "message": "POOL_CODES appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_showcase_products.sh",
+    "line": 624,
+    "message": "Double quote to prevent globbing and word splitting."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/dlq_replay.sh",
+    "line": 310,
+    "message": "attempt appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "tools/verify-docs.sh",
+    "line": 95,
+    "message": "See if you can use ${variable//search/replace} instead."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_showcase_products.sh",
+    "line": 387,
+    "message": "WINNER_SELECTIONS appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/reconcile_pool_requested_sagas.sh",
+    "line": 177,
+    "message": "account_id appears unused. Verify use (or export if used externally)."
+  },
+  {
+    "level": "error",
+    "ruleId": "ShellCheck",
+    "file": "scripts/run_mvp_randomized_scenario.sh",
+    "line": 498,
+    "message": "Double quote to prevent globbing and word splitting."
+  }
+]

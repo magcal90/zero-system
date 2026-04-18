@@ -96,7 +96,7 @@ collect_changed_modules() {
   local unique=()
   local k
   for k in "${keys[@]}"; do
-    if [[ ! " ${unique[*]} " =~ " ${k} " ]]; then
+    if [[ ! " ${unique[*]} " =~ [[:space:]]${k}[[:space:]] ]]; then
       unique+=("$k")
     fi
   done

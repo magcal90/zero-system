@@ -305,9 +305,8 @@ wait_for_topic_absent() {
 wait_for_minimum_count() {
   local topic="$1"
   local expected_min="$2"
-  local attempt
   local count
-  for attempt in 1 2 3 4 5; do
+  for _ in 1 2 3 4 5; do
     count="$(topic_message_count "$topic")"
     if [[ "$count" -ge "$expected_min" ]]; then
       return 0

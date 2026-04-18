@@ -6,7 +6,7 @@ cd "$ROOT_DIR"
 
 BUNDLE="${1:-}"
 if [[ -z "$BUNDLE" ]]; then
-  BUNDLE="$(ls -1t /tmp/mvp2-evidence-*.tar.gz 2>/dev/null | head -n 1 || true)"
+  BUNDLE="$(find /tmp -maxdepth 1 -type f -name 'mvp2-evidence-*.tar.gz' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d' ' -f2- || true)"
 fi
 [[ -n "$BUNDLE" && -f "$BUNDLE" ]] || { echo "Missing evidence bundle"; exit 1; }
 
@@ -31,4 +31,3 @@ doc = {
 out.write_text(json.dumps(doc, indent=2), encoding="utf-8")
 print(f"[PASS] release cut manifest: {out}")
 PY
-

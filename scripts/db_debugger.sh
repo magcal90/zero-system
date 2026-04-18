@@ -356,29 +356,41 @@ debug_int001_summary() {
   if table_exists wagering "wagering_ticket"; then
     local ticket_count
     ticket_count="$(count_query wagering "SELECT COUNT(*) FROM wagering_ticket WHERE ticket_id = '$INT001_TICKET_ID' OR request_id = '$INT001_REQUEST_ID';")"
-    [[ "$ticket_count" -gt 0 ]] && status_line "Wagering ticket recorded" PASS "ticketId=$INT001_TICKET_ID count=$ticket_count" \
-      || status_line "Wagering ticket recorded" FAIL "ticketId=$INT001_TICKET_ID"
+    if [[ "$ticket_count" -gt 0 ]]; then
+      status_line "Wagering ticket recorded" PASS "ticketId=$INT001_TICKET_ID count=$ticket_count"
+    else
+      status_line "Wagering ticket recorded" FAIL "ticketId=$INT001_TICKET_ID"
+    fi
   fi
 
   if table_exists pool_service "pool_definition"; then
     local pool_count
     pool_count="$(count_query pool_service "SELECT COUNT(*) FROM pool_definition WHERE pool_id = '$INT001_POOL_ID';")"
-    [[ -n "$INT001_POOL_ID" && "$pool_count" -gt 0 ]] && status_line "Pool definition recorded" PASS "poolId=$INT001_POOL_ID" \
-      || status_line "Pool definition recorded" FAIL "poolId=${INT001_POOL_ID:-unknown}"
+    if [[ -n "$INT001_POOL_ID" && "$pool_count" -gt 0 ]]; then
+      status_line "Pool definition recorded" PASS "poolId=$INT001_POOL_ID"
+    else
+      status_line "Pool definition recorded" FAIL "poolId=${INT001_POOL_ID:-unknown}"
+    fi
   fi
 
   if table_exists settlement_service "settlement_summary"; then
     local settlement_count
     settlement_count="$(count_query settlement_service "SELECT COUNT(*) FROM settlement_summary WHERE pool_id = '$INT001_POOL_ID';")"
-    [[ -n "$INT001_POOL_ID" && "$settlement_count" -gt 0 ]] && status_line "Settlement summary recorded" PASS "poolId=$INT001_POOL_ID count=$settlement_count" \
-      || status_line "Settlement summary recorded" FAIL "poolId=${INT001_POOL_ID:-unknown}"
+    if [[ -n "$INT001_POOL_ID" && "$settlement_count" -gt 0 ]]; then
+      status_line "Settlement summary recorded" PASS "poolId=$INT001_POOL_ID count=$settlement_count"
+    else
+      status_line "Settlement summary recorded" FAIL "poolId=${INT001_POOL_ID:-unknown}"
+    fi
   fi
 
   if table_exists wallet_service "wallet"; then
     local wallet_count
     wallet_count="$(count_query wallet_service "SELECT COUNT(*) FROM wallet WHERE wallet_id = '$INT001_WALLET_ID' AND account_id = '$INT001_ACCOUNT_ID';")"
-    [[ "$wallet_count" -gt 0 ]] && status_line "Wallet exists" PASS "walletId=$INT001_WALLET_ID" \
-      || status_line "Wallet exists" FAIL "walletId=$INT001_WALLET_ID"
+    if [[ "$wallet_count" -gt 0 ]]; then
+      status_line "Wallet exists" PASS "walletId=$INT001_WALLET_ID"
+    else
+      status_line "Wallet exists" FAIL "walletId=$INT001_WALLET_ID"
+    fi
   fi
 
   if table_exists wallet_service "wallet_transaction"; then
@@ -386,17 +398,26 @@ debug_int001_summary() {
     local credit_count
     debit_count="$(count_query wallet_service "SELECT COUNT(*) FROM wallet_transaction WHERE wallet_id = '$INT001_WALLET_ID' AND type = 'DEBIT';")"
     credit_count="$(count_query wallet_service "SELECT COUNT(*) FROM wallet_transaction WHERE wallet_id = '$INT001_WALLET_ID' AND type IN ('CREDIT', 'PAYOUT');")"
-    [[ "$debit_count" -gt 0 ]] && status_line "Wallet debit observed" PASS "count=$debit_count" \
-      || status_line "Wallet debit observed" FAIL "walletId=$INT001_WALLET_ID"
-    [[ "$credit_count" -gt 0 ]] && status_line "Wallet payout observed" PASS "count=$credit_count" \
-      || status_line "Wallet payout observed" FAIL "walletId=$INT001_WALLET_ID"
+    if [[ "$debit_count" -gt 0 ]]; then
+      status_line "Wallet debit observed" PASS "count=$debit_count"
+    else
+      status_line "Wallet debit observed" FAIL "walletId=$INT001_WALLET_ID"
+    fi
+    if [[ "$credit_count" -gt 0 ]]; then
+      status_line "Wallet payout observed" PASS "count=$credit_count"
+    else
+      status_line "Wallet payout observed" FAIL "walletId=$INT001_WALLET_ID"
+    fi
   fi
 
   if table_exists settlement_service "outbox_event"; then
     local outbox_count
     outbox_count="$(count_query settlement_service "SELECT COUNT(*) FROM outbox_event WHERE aggregate_id = '$INT001_POOL_ID' OR payload LIKE '%$INT001_BET_ID%';")"
-    [[ "$outbox_count" -gt 0 ]] && status_line "Settlement outbox activity observed" PASS "count=$outbox_count" \
-      || status_line "Settlement outbox activity observed" FAIL "betId=$INT001_BET_ID"
+    if [[ "$outbox_count" -gt 0 ]]; then
+      status_line "Settlement outbox activity observed" PASS "count=$outbox_count"
+    else
+      status_line "Settlement outbox activity observed" FAIL "betId=$INT001_BET_ID"
+    fi
   fi
 }
 

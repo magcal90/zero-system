@@ -3,7 +3,7 @@
 Generated from `*.java` sources (excluding `target/`).
 
 - Unique annotations: **115**
-- Total annotation occurrences: **2462**
+- Total annotation occurrences: **2476**
 
 | Annotation | Count | Likely FQN | Example File |
 |---|---:|---|---|
@@ -38,6 +38,7 @@ Generated from `*.java` sources (excluding `target/`).
 | `@SpringBootApplication` | 16 | `org.springframework.boot.autoconfigure.SpringBootApplication` | `dividend-service/dividend-boot/src/main/java/com/zero/dividend/boot/DividendBootApplication.java` |
 | `@Valid` | 16 | `jakarta.validation.Valid` | `event-service/event-api/src/main/java/com/zero/event/application/api/RaceController.java` |
 | `@Repository` | 15 | `org.springframework.stereotype.Repository` | `dividend-service/dividend-persistence-adapter/src/main/java/com/zero/dividend/dataaccess/JpaDividendReadAdapter.java` |
+| `@Serial` | 15 | `java.io.Serial` | `common/common-api/src/main/java/com/zero/common/application/schema/ContractViolationException.java` |
 | `@NotBlank` | 13 | `jakarta.validation.constraints.NotBlank` | `event-service/event-api/src/main/java/com/zero/event/application/api/dto/CreateRaceRequest.java` |
 | `@Primary` | 12 | `org.springframework.context.annotation.Primary` | `dividend-service/dividend-messaging-adapter/src/main/java/com/zero/dividend/messaging/OutboxPublishingDividendEventGateway.java` |
 | `@EntityScan` | 11 | `org.springframework.boot.persistence.autoconfigure.EntityScan` | `dividend-service/dividend-boot/src/main/java/com/zero/dividend/boot/DividendBootApplication.java` |
@@ -118,7 +119,6 @@ Generated from `*.java` sources (excluding `target/`).
 | `@ResponseBody` | 1 | `org.springframework.web.bind.annotation.ResponseBody` | `orchestrator-service/orchestrator-api/src/test/java/com/zero/orchestrator/application/api/status/auth/StatusPortalBasicAuthFilterTest.java` |
 | `@Retryable` | 1 | `org.springframework.resilience.annotation.Retryable` | `notification-service/notification-api/src/main/java/com/zero/notification/application/service/dispatch/WebhookNotificationAdapter.java` |
 | `@SafeVarargs` | 1 | `java.lang.SafeVarargs` | `common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java` |
-| `@Serial` | 1 | `java.io.Serial` | `event-info-service/event-info-domain/event-info-domain-core/src/main/java/com/zero/eventinfo/domain/model/RaceViewNotFoundException.java` |
 | `@Setup` | 1 | `org.openjdk.jmh.annotations.Setup` | `tests/performance/pool-load/src/jmh/java/com/zero/pool/load/PoolRegistrationCoordinatorBenchmark.java` |
 | `@State` | 1 | `org.openjdk.jmh.annotations.State` | `tests/performance/pool-load/src/jmh/java/com/zero/pool/load/PoolRegistrationCoordinatorBenchmark.java` |
 | `@TearDown` | 1 | `org.openjdk.jmh.annotations.TearDown` | `tests/performance/pool-load/src/jmh/java/com/zero/pool/load/PoolRegistrationCoordinatorBenchmark.java` |
