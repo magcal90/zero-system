@@ -1204,3 +1204,30 @@ Verification:
 Verification results:
 1. Wallet usecase targeted reactor tests: PASS.
 2. Architecture/enforcer gate: PASS.
+
+## Post-Feature Wagering Domain JUnit Version Drift Cleanup (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `wagering-domain-core` and `wagering-usecase` still pinned `junit-jupiter-api` and `junit-jupiter-engine` versions locally.
+2. Local version pins are redundant under parent/BOM management and increase drift risk.
+
+Changes:
+1. `wagering-service/wagering-domain/wagering-domain-core/pom.xml`
+   - removed explicit `<version>${junit.jupiter.version}</version>` from:
+     - `org.junit.jupiter:junit-jupiter-api`
+     - `org.junit.jupiter:junit-jupiter-engine`
+2. `wagering-service/wagering-domain/wagering-usecase/pom.xml`
+   - removed explicit `<version>${junit.jupiter.version}</version>` from:
+     - `org.junit.jupiter:junit-jupiter-api`
+     - `org.junit.jupiter:junit-jupiter-engine`
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl wagering-service/wagering-domain/wagering-domain-core,wagering-service/wagering-domain/wagering-usecase -am test -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Targeted wagering domain tests: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
