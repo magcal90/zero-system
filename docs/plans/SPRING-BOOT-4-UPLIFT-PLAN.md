@@ -1265,3 +1265,26 @@ Verification:
 
 Verification results:
 1. Static-analysis profile: PASS.
+
+## Post-Feature Common API Test Logging Dependency Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `common-api` used `spring-boot-starter-logging` only for test logging backend provision.
+2. For tests this is broader than needed and pulls additional transitive surface.
+
+Changes:
+1. `common/common-api/pom.xml`
+   - replaced test dependency:
+     - from `org.springframework.boot:spring-boot-starter-logging`
+     - to `ch.qos.logback:logback-classic`
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl common/common-api -am test -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Common API targeted reactor tests: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
