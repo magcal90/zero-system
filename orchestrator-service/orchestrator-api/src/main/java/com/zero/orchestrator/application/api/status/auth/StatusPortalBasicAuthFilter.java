@@ -29,12 +29,14 @@ public class StatusPortalBasicAuthFilter extends OncePerRequestFilter {
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
         return !path.startsWith(STATUS_PORTAL_PREFIX) && !path.startsWith(RACE_PORTAL_PREFIX);
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {

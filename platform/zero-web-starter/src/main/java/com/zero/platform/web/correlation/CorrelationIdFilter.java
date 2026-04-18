@@ -19,6 +19,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     public static final String REQUEST_MDC_KEY = "requestId";
 
     @Override
+    @SuppressWarnings("NullableProblems")
     protected void doFilterInternal(final HttpServletRequest request,
                                     final HttpServletResponse response,
                                     final FilterChain filterChain) throws ServletException, IOException {

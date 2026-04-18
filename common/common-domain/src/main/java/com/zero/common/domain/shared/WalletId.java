@@ -10,6 +10,7 @@ public record WalletId(String value) {
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public String toString() {
         return value;
     }

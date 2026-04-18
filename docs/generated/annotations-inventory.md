@@ -3,7 +3,7 @@
 Generated from `*.java` sources (excluding `target/`).
 
 - Unique annotations: **115**
-- Total annotation occurrences: **2476**
+- Total annotation occurrences: **2495**
 
 | Annotation | Count | Likely FQN | Example File |
 |---|---:|---|---|
@@ -15,6 +15,7 @@ Generated from `*.java` sources (excluding `target/`).
 | `@Component` | 65 | `org.springframework.stereotype.Component` | `dividend-service/dividend-messaging-adapter/src/main/java/com/zero/dividend/messaging/OutboxPublishingDividendEventGateway.java` |
 | `@BeforeEach` | 56 | `org.junit.jupiter.api.BeforeEach` | `common/common-api/src/test/java/com/zero/common/application/schema/PayloadValidatorTest.java` |
 | `@JsonProperty` | 42 | `com.fasterxml.jackson.annotation.JsonProperty` | `common/common-domain/src/main/java/com/zero/common/domain/events/EventEnvelope.java` |
+| `@SuppressWarnings` | 42 | `java.lang.SuppressWarnings` | `common/common-api/src/main/java/com/zero/common/application/schema/PayloadValidator.java` |
 | `@Autowired` | 33 | `org.springframework.beans.factory.annotation.Autowired` | `dividend-service/dividend-persistence-adapter/src/test/java/com/zero/dividend/dataaccess/JpaDividendRepositoryTest.java` |
 | `@PathVariable` | 33 | `org.springframework.web.bind.annotation.PathVariable` | `dividend-service/dividend-api/src/main/java/com/zero/dividend/application/DividendQueryController.java` |
 | `@KafkaListener` | 31 | `org.springframework.kafka.annotation.KafkaListener` | `dividend-service/dividend-messaging-adapter/src/main/java/com/zero/dividend/messaging/PoolSnapshotConsumer.java` |
@@ -25,7 +26,6 @@ Generated from `*.java` sources (excluding `target/`).
 | `@Table` | 28 | `jakarta.persistence.Table` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxEventEntity.java` |
 | `@Id` | 27 | `jakarta.persistence.Id` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxEventEntity.java` |
 | `@ExceptionHandler` | 23 | `org.springframework.web.bind.annotation.ExceptionHandler` | `event-info-service/event-info-api/src/main/java/com/zero/eventinfo/application/api/exception/RaceViewExceptionHandler.java` |
-| `@SuppressWarnings` | 23 | `java.lang.SuppressWarnings` | `common/common-api/src/main/java/com/zero/common/application/schema/PayloadValidator.java` |
 | `@Configuration` | 21 | `org.springframework.context.annotation.Configuration` | `common/common-api/src/main/java/com/zero/common/application/kafka/KafkaProducerConfiguration.java` |
 | `@Import` | 19 | `org.springframework.context.annotation.Import` | `dividend-service/dividend-boot/src/main/java/com/zero/dividend/boot/DividendBootApplication.java` |
 | `@Value` | 19 | `org.springframework.beans.factory.annotation.Value` | `dividend-service/dividend-api/src/main/java/com/zero/dividend/application/DividendApplicationConfiguration.java` |

@@ -40,6 +40,7 @@ public class ZeroKafkaAutoConfiguration {
             ObjectProvider<RecordInterceptor<Object, Object>> zeroKafkaMdcRecordInterceptorProvider) {
         return new BeanPostProcessor() {
             @Override
+            @SuppressWarnings("NullableProblems")
             public Object postProcessAfterInitialization(Object bean, String beanName) {
                 if (bean instanceof DefaultKafkaProducerFactory<?, ?> producerFactory) {
                     Map<String, Object> defaults = new HashMap<>();

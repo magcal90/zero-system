@@ -40,6 +40,7 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public ConsumerRecord<Object, Object> intercept(ConsumerRecord<Object, Object> record, Consumer<Object, Object> consumer) {
         if (record == null) {
             return null;
@@ -68,6 +69,7 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public void clearThreadState(Consumer<?, ?> consumer) {
         MDC.remove(TOPIC);
         MDC.remove(PARTITION);
@@ -81,11 +83,13 @@ public class KafkaMdcRecordInterceptor implements RecordInterceptor<Object, Obje
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public void success(ConsumerRecord<Object, Object> record, Consumer<Object, Object> consumer) {
         recordMetrics("success", null);
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public void failure(ConsumerRecord<Object, Object> record, Exception exception, Consumer<Object, Object> consumer) {
         recordMetrics("failure", exception == null ? "unknown" : exception.getClass().getSimpleName());
     }
