@@ -1786,3 +1786,25 @@ Verification results:
 1. Settlement API targeted reactor test-compile: PASS.
 2. Architecture/enforcer gate: PASS.
 3. Docs/spec/contracts verification: PASS.
+
+## API Dependency Convergence: Notification API Jackson Simplification (2026-04-18)
+Status: completed.
+
+Root cause:
+1. `notification-api` declared direct `tools.jackson.core:jackson-databind`.
+2. The module already depends on `spring-boot-starter-webflux`, which provides Jackson JSON stack transitively.
+
+Changes:
+1. `notification-service/notification-api/pom.xml`
+   - removed direct dependency `tools.jackson.core:jackson-databind`.
+   - retained existing WebFlux and validation/openapi/test dependencies.
+
+Verification:
+1. `mvn -q -Dmaven.repo.local=/tmp/zero-system-m2 -pl notification-service/notification-api -am test-compile -DskipITs -DskipIntegrationTests`
+2. `./scripts/run_architecture_enforcement_gate.sh`
+3. `./scripts/verify-docs.sh HEAD~1`
+
+Verification results:
+1. Notification API targeted reactor test-compile: PASS.
+2. Architecture/enforcer gate: PASS.
+3. Docs/spec/contracts verification: PASS.
