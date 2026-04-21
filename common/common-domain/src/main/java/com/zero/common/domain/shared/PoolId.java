@@ -10,6 +10,7 @@ public record PoolId(String value) {
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public String toString() {
         return value;
     }

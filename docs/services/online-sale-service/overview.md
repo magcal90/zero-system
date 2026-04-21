@@ -3,6 +3,7 @@
 ## Responsibilities
 - Own online-sale-service business capabilities within Zero System.
 - Maintain compatibility with canonical contracts and schemas.
+- This module remains in active verification scope as the next customer web channel implementation target.
 
 ## APIs
 - Canonical API catalog: [OpenAPI specs](../../specs/openapi/README.md)

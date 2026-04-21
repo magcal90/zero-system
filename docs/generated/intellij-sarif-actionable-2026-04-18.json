@@ -1,0 +1,8 @@
+[
+  {
+    "ruleId": "ShellCheck",
+    "file": "scripts/dlq_replay.sh",
+    "line": 230,
+    "message": "attempt appears unused. Verify use (or export if used externally)."
+  }
+]

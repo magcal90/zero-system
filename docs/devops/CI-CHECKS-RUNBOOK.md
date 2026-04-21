@@ -9,9 +9,22 @@ GitHub returned `HTTP 403` for branch-protection APIs on the current plan for th
 Fallback policy in effect:
 - Use PR template checklist to enforce manual gate confirmation.
 - Maintainer must verify both required checks passed before merge:
-  - `PR Guardrails`
-  - `Module Verification`
+- `PR Guardrails`
+- `Module Verification`
 - Do not bypass these checks for normal feature PRs.
+
+## Billing/Quota Failure Mode (GitHub Actions)
+If a workflow fails immediately with:
+- `The job was not started because recent account payments have failed or your spending limit needs to be increased`
+
+Then CI did not execute repository code. Use this temporary fallback until billing is restored:
+1. Run local strict gate:
+   - `./scripts/run_mvp2_readiness_gate.sh --strict`
+2. Confirm summary is pass:
+   - `jq '{status, phases: (.phases|length)}' /tmp/mvp2-readiness-summary.json`
+3. Preserve evidence bundle path from script output:
+   - `/tmp/mvp2-evidence-<timestamp>.tar.gz`
+4. Re-trigger GitHub workflow only after billing/quota is fixed.
 
 ## Required PR Checks
 Set these as required in branch protection for `main`:
@@ -110,6 +123,32 @@ Race portal focused smoke:
 ./scripts/check_race_portal_runtime_smoke.sh
 ```
 
+Generated annotation docs drift check:
+
+```bash
+python3 scripts/generate_annotations_docs.py --check
+```
+
+## Architecture Enforcement Rule IDs
+Architecture-enforcement Enforcer execution IDs were normalized to current module taxonomy:
+- `zero-ban-adapters-in-usecase`
+- `zero-ban-adapters-in-api`
+- `zero-ban-cross-service-adapters-in-persistence-adapter`
+
+When triaging `maven-enforcer-plugin` failures in CI logs, use these IDs as the canonical names.
+Legacy ID names from older docs/logs are no longer the active configuration.
+
+## Boot 4 Test Notes
+- API-versioned MVC controllers (`@RequestMapping(..., version = "x.y")`) require an `ApiVersionStrategy` in standalone `MockMvc` tests.
+- Preferred standalone setup pattern:
+  - build strategy from `ApiVersionConfigurer`
+  - set on `MockMvcBuilders.standaloneSetup(...).setApiVersionStrategy(...)`
+- In constrained JVM environments (CI sandboxes/WSL), Mockito inline agent attach can fail.
+  - For affected modules, add test resource:
+    - `src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker`
+    - content: `mock-maker-subclass`
+  - Keep scope local to affected modules; do not apply globally unless needed.
+
 ## Diagnostics Retrieval
 Get latest run logs and artifacts:
 
@@ -126,6 +165,13 @@ For runtime failures, inspect:
 - `dup-proof.log`
 - compose/service logs under diagnostics artifact bundles
 - `meta/manifest.json` and `meta/index.txt` in diagnostics bundles for quick file lookup
+
+For generated annotation docs guard:
+- Generator script: `scripts/generate_annotations_docs.py`
+- Output files:
+  - `docs/generated/annotations-inventory.md`
+  - `docs/generated/annotations-data-dictionary.md`
+- Shared docs gate (`scripts/verify-docs.sh`) and PR Guardrails both enforce `--check`.
 
 For status portal checks:
 - Endpoint: `GET /internal/status-portal`
@@ -171,3 +217,8 @@ Expected behavior:
   - `.github/CODEOWNERS`
 - Lightweight manual CI integrity workflow:
   - `.github/workflows/ci-self-check.yml`
+
+## Ownership Mapping References
+- Alert/SLO ownership map: `docs/devops/ALERT-SLO-OWNERSHIP-MAP.md`
+- Boot negative-path coverage: `docs/devops/BOOT-NEGATIVE-PATH-CHECKS.md`
+- Event contract compatibility policy: `docs/contracts/events/COMPATIBILITY-POLICY.md`

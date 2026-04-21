@@ -16,9 +16,9 @@ public record RollBetContinuationCommand(String rollBetId,
                                          Integer lineCount,
                                          BigDecimal stakeAmount) {
     public RollBetContinuationCommand {
-        rollBetId = Objects.requireNonNull(rollBetId, "rollBetId");
-        poolId = Objects.requireNonNull(poolId, "poolId");
-        accountId = Objects.requireNonNull(accountId, "accountId");
+        Objects.requireNonNull(rollBetId, "rollBetId");
+        Objects.requireNonNull(poolId, "poolId");
+        Objects.requireNonNull(accountId, "accountId");
         if (rollBetId.isBlank()) {
             throw new IllegalArgumentException("rollBetId must not be blank");
         }

@@ -10,6 +10,7 @@ public record TicketId(String value) {
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public String toString() {
         return value;
     }

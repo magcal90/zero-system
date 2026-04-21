@@ -189,7 +189,7 @@ ORDER BY occurred_at ASC;" || true)"
       local actual_types=""
 
       if [[ -n "$tx_rows" ]]; then
-        while IFS=$'\t' read -r tx_type tx_amount tx_occurred_at; do
+        while IFS=$'\t' read -r tx_type tx_amount _tx_occurred_at; do
           if [[ -n "$actual_types" ]]; then
             actual_types="${actual_types},"
           fi

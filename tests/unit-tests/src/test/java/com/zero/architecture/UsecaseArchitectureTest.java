@@ -4,12 +4,13 @@ import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-class ApplicationServiceArchitectureTest extends BaseArchitectureTest {
+class UsecaseArchitectureTest extends BaseArchitectureTest {
 
     @Test
-    void applicationServiceDoesNotDependOnAdaptersOrBoot() {
+    void usecaseDoesNotDependOnAdaptersOrBoot() {
+        // Usecase layer stays inward-facing and must not compile against outer adapters/boot.
         noClasses()
-                .that().resideInAnyPackage(ArchitecturePackages.APPLICATION_SERVICE_PACKAGES)
+                .that().resideInAnyPackage(ArchitecturePackages.USECASE_PACKAGES)
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "com.zero..dataaccess..",
                         "com.zero..messaging..",
@@ -19,9 +20,10 @@ class ApplicationServiceArchitectureTest extends BaseArchitectureTest {
     }
 
     @Test
-    void applicationDeliveryDoesNotDependOnDataaccessOrMessaging() {
+    void apiDoesNotDependOnPersistenceOrMessagingAdapters() {
+        // API layer remains delivery-only and cannot directly couple to persistence/messaging adapters.
         noClasses()
-                .that().resideInAnyPackage(ArchitecturePackages.APPLICATION_PACKAGES)
+                .that().resideInAnyPackage(ArchitecturePackages.API_PACKAGES)
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "com.zero..dataaccess..",
                         "com.zero..messaging.."

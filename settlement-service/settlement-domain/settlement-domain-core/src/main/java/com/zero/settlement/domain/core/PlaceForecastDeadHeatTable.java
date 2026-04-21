@@ -42,7 +42,7 @@ public final class PlaceForecastDeadHeatTable {
     public record FractionRule(List<String> positions, int combinations, BigDecimal fraction) {
         public FractionRule {
             positions = List.copyOf(Objects.requireNonNull(positions, "positions"));
-            fraction = Objects.requireNonNull(fraction, "fraction");
+            Objects.requireNonNull(fraction, "fraction");
         }
     }
 

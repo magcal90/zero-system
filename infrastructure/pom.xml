@@ -41,7 +41,7 @@
                                 <bannedDependencies>
                                     <searchTransitive>true</searchTransitive>
                                     <message>
-                                        Infrastructure modules must not depend on business service modules.
+                                        Infrastructure modules must remain shared adapters and must not depend on business service-family modules.
                                     </message>
                                     <excludes>
                                         <exclude>com.zero:wagering-*</exclude>

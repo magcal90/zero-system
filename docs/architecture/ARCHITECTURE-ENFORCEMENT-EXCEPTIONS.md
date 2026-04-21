@@ -17,11 +17,11 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 
 ## Resolved In Phase4-Slice-02
 
-1. `wagering-api` now wires `zero-ban-adapters-in-application`.
+1. `wagering-api` now wires `zero-ban-adapters-in-api`.
 - Resolution: integration tests that needed adapter modules were moved to `wagering-boot` test scope.
 
-2. `settlement-api` now wires `zero-ban-adapters-in-application`.
-- Resolution: query orchestration and query DTOs moved to `settlement-usecase`; application now depends on query ports rather than dataaccess types.
+2. `settlement-api` now wires `zero-ban-adapters-in-api`.
+- Resolution: query orchestration and query DTOs moved to `settlement-usecase`; API layer now depends on query ports rather than persistence adapter types.
 
 ## Resolved In Phase4-Slice-03
 
@@ -103,12 +103,14 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 - Resolution: no Java source files remain under `src/main|test/java/**/port/out/**`.
 - Resolution: active service code uses `port.output` naming convention to avoid `.gitignore` `out/` collisions.
 
-## Assessed In Phase5-Slice-01
+## Resolved In ARC-COMP-001
 
-1. Flat-service activation assessment for `sale-terminal-service` and `online-sale-service`.
-- Finding: both services still contain placeholder-only source roots (`package-info.java` only) with no layered concerns and no service-specific adapter artifacts.
-- Decision: keep both services deferred from architecture-enforcement onboarding; activation trigger remains unchanged.
-- Next check: re-run onboarding assessment when either service introduces concrete application plus adapter package boundaries or a documented runtime composition pattern.
+1. Flat-service scope cleanup for `sale-terminal-service` and `online-sale-service`.
+- Finding: both services remain placeholder-only shells.
+- Decision:
+  - `sale-terminal-service`: explicitly deferred from active architecture-enforcement scope.
+  - `online-sale-service`: kept in active verification scope as the next implementation target.
+- Resolution: architecture-enforcement/module-verification/local parity scripts now exclude `sale-terminal-service` from active gate root sets.
 
 ## Fully Enforced Families
 
@@ -124,14 +126,19 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 
 ## Next Hardening Step
 
-1. Add package-level ArchUnit coverage for `sale-terminal-service` and `online-sale-service` once those services move beyond placeholder packages and expose stable layering boundaries.
-2. Keep architecture gate as release-blocking CI and monitor for newly introduced module families that must be added to the adapter isolation matrix.
+1. Add package-level ArchUnit coverage for `sale-terminal-service` once it moves beyond placeholder packages and exposes stable layering boundaries.
+2. Add package-level ArchUnit coverage for `online-sale-service` when layered implementation lands (API + adapter concern minimum).
+3. Keep architecture gate as release-blocking CI and monitor for newly introduced module families that must be added to the adapter isolation matrix.
 
 ## Flat-Service Activation Trigger
 
-`sale-terminal-service` and `online-sale-service` are currently flat placeholders. Activate architecture-enforcement onboarding for each service when all conditions below are true:
+`sale-terminal-service` and `online-sale-service` currently have placeholder-only structure. Use the following policy:
+- `sale-terminal-service`: deferred; do not onboard until explicit activation decision.
+- `online-sale-service`: onboarding remains pending implementation and should trigger once the conditions below are met.
 
-1. Source packages include at least two distinct layered concerns (for example application + dataaccess, or application + messaging).
+Activate architecture-enforcement onboarding when all conditions below are true:
+
+1. Source packages include at least two distinct layered concerns (for example API + persistence-adapter, or API + messaging-adapter).
 2. Module graph introduces service-specific adapter artifacts or equivalent package boundaries.
 3. Service has a stable runtime composition pattern (either explicit `*-boot` module or documented flat-runtime exception).
 

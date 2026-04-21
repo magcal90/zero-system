@@ -15,13 +15,13 @@ public record PoolCancelledEvent(UUID eventId,
                                  LifecycleMetadata metadata) implements PoolDomainEvent {
 
     public PoolCancelledEvent {
-        eventId = Objects.requireNonNull(eventId, "eventId must not be null");
-        raceId = Objects.requireNonNull(raceId, "raceId must not be null");
-        poolId = Objects.requireNonNull(poolId, "poolId must not be null");
-        poolCode = Objects.requireNonNull(poolCode, "poolCode must not be null");
+        Objects.requireNonNull(eventId, "eventId must not be null");
+        Objects.requireNonNull(raceId, "raceId must not be null");
+        Objects.requireNonNull(poolId, "poolId must not be null");
+        Objects.requireNonNull(poolCode, "poolCode must not be null");
         reason = normalise(reason);
-        occurredAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
-        metadata = Objects.requireNonNull(metadata, "metadata must not be null");
+        Objects.requireNonNull(occurredAt, "occurredAt must not be null");
+        Objects.requireNonNull(metadata, "metadata must not be null");
     }
 
     private static String normalise(String value) {

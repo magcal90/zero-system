@@ -1,5 +1,6 @@
 package com.zero.wagering.dataaccess;
 
+import java.io.Serial;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
@@ -8,6 +9,7 @@ import java.util.Objects;
 
 @Embeddable
 class IdempotencyRecordId implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Column(name = "request_id", length = 64, nullable = false)

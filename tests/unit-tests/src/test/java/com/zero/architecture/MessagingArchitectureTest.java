@@ -7,10 +7,11 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 class MessagingArchitectureTest extends BaseArchitectureTest {
 
     @Test
-    void messagingDoesNotDependOnDataaccess() {
+    void messagingAdapterDoesNotDependOnPersistenceAdapter() {
+        // Keep adapter directions clean: messaging should not reach into persistence implementation code.
         noClasses()
-                .that().resideInAnyPackage(ArchitecturePackages.MESSAGING_PACKAGES)
-                .should().dependOnClassesThat().resideInAnyPackage(ArchitecturePackages.DATAACCESS_PACKAGES)
+                .that().resideInAnyPackage(ArchitecturePackages.MESSAGING_ADAPTER_PACKAGES)
+                .should().dependOnClassesThat().resideInAnyPackage(ArchitecturePackages.PERSISTENCE_ADAPTER_PACKAGES)
                 .check(CLASSES);
     }
 }

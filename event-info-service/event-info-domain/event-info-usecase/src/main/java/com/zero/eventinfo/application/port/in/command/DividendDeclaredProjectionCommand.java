@@ -9,11 +9,11 @@ public record DividendDeclaredProjectionCommand(UUID raceId,
                                                 long declaredDividendCents,
                                                 Instant declaredAt) {
     public DividendDeclaredProjectionCommand {
-        raceId = Objects.requireNonNull(raceId, "raceId must not be null");
-        poolId = Objects.requireNonNull(poolId, "poolId must not be null");
+        Objects.requireNonNull(raceId, "raceId must not be null");
+        Objects.requireNonNull(poolId, "poolId must not be null");
         if (declaredDividendCents < 0) {
             throw new IllegalArgumentException("declaredDividendCents must be non-negative");
         }
-        declaredAt = Objects.requireNonNull(declaredAt, "declaredAt must not be null");
+        Objects.requireNonNull(declaredAt, "declaredAt must not be null");
     }
 }

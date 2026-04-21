@@ -16,6 +16,31 @@
         <zero.arch.enforcer.slice.skip>false</zero.arch.enforcer.slice.skip>
     </properties>
 
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.zero</groupId>
+                <artifactId>dividend-usecase</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zero</groupId>
+                <artifactId>dividend-domain-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zero</groupId>
+                <artifactId>common-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zero</groupId>
+                <artifactId>zero-web-starter</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <modules>
         <module>dividend-api</module>
         <module>dividend-boot</module>

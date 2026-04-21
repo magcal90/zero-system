@@ -32,17 +32,17 @@
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>wallet-usecase</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>wallet-domain-core</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>common-api</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -67,7 +67,7 @@
                 <artifactId>maven-enforcer-plugin</artifactId>
                 <executions>
                     <execution>
-                        <id>zero-ban-adapters-in-application</id>
+                        <id>zero-ban-adapters-in-api</id>
                         <goals>
                             <goal>enforce</goal>
                         </goals>

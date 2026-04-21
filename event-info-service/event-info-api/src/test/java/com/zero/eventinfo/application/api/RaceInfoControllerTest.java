@@ -9,6 +9,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.accept.ApiVersionStrategy;
+import org.springframework.web.servlet.config.annotation.ApiVersionConfigurer;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
@@ -35,9 +37,23 @@ class RaceInfoControllerTest {
         raceQueryService = mock(RaceQueryService.class);
         RaceInfoController controller = new RaceInfoController(raceQueryService);
         JsonMapper jsonMapper = JsonMapper.builder().findAndAddModules().build();
+
+        ApiVersionConfigurerBridge configurer = new ApiVersionConfigurerBridge();
+        configurer.useRequestHeader("API-Version");
+        configurer.setDefaultVersion("1.0");
+        configurer.addSupportedVersions("1.0");
+        ApiVersionStrategy apiVersionStrategy = configurer.apiVersionStrategy();
+
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setApiVersionStrategy(apiVersionStrategy)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
                 .build();
+    }
+
+    private static final class ApiVersionConfigurerBridge extends ApiVersionConfigurer {
+        private ApiVersionStrategy apiVersionStrategy() {
+            return getApiVersionStrategy();
+        }
     }
 
     @Test

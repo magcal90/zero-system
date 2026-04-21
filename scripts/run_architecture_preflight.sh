@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_MODULES="${ROOT_MODULES:-pool-service,wagering-service,wallet-service,event-service,event-info-service,settlement-service,dividend-service,orchestrator-service,notification-service,sale-terminal-service,online-sale-service}"
+ROOT_MODULES="${ROOT_MODULES:-pool-service,wagering-service,wallet-service,event-service,event-info-service,settlement-service,dividend-service,orchestrator-service,notification-service,online-sale-service}"
 
 echo "[arch-preflight] Ignored Java source safety check..."
 ./scripts/check_ignored_java_sources.sh

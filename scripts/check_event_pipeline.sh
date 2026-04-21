@@ -287,11 +287,11 @@ show_connector_status() {
       status_json="$(CONNECTOR_FILE="$connector_file" ./ops/debezium/scripts/status-wallet-connector.sh)"
       printf '%s\n' "$status_json"
       if [[ "$INT001_MODE" == "1" ]]; then
-        if ! python3 - <<'PY' <<<"$status_json"
+        if ! python3 - "$status_json" <<'PY'
 import json
 import sys
 
-data = json.load(sys.stdin)
+data = json.loads(sys.argv[1])
 connector_state = data.get("connector", {}).get("state")
 task_states = [task.get("state") for task in data.get("tasks", [])]
 if connector_state != "RUNNING" or not task_states or any(state != "RUNNING" for state in task_states):

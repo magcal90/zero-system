@@ -12,9 +12,9 @@ public record NotificationDispatchedEvent(UUID eventId,
                                           String recipient,
                                           Instant occurredAt) implements NotificationDomainEvent {
     public NotificationDispatchedEvent {
-        eventId = Objects.requireNonNull(eventId, "eventId must not be null");
-        notificationId = Objects.requireNonNull(notificationId, "notificationId must not be null");
-        channel = Objects.requireNonNull(channel, "channel must not be null");
-        occurredAt = Objects.requireNonNull(occurredAt, "occurredAt must not be null");
+        Objects.requireNonNull(eventId, "eventId must not be null");
+        Objects.requireNonNull(notificationId, "notificationId must not be null");
+        Objects.requireNonNull(channel, "channel must not be null");
+        Objects.requireNonNull(occurredAt, "occurredAt must not be null");
     }
 }

@@ -98,7 +98,10 @@ PY
 
 echo "Scope mode: $scope_mode"
 echo "Markdown roots:"
-echo "$scope_roots" | sed 's/^/  - /'
+while IFS= read -r root; do
+  [[ -n "$root" ]] || continue
+  echo "  - $root"
+done <<<"$scope_roots"
 
 # 1) Markdown relative link check with scoped roots
 link_tmp="$(mktemp)"

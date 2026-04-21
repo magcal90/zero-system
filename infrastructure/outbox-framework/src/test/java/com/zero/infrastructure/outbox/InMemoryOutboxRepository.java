@@ -153,11 +153,15 @@ final class InMemoryOutboxRepository implements OutboxMessageRepository {
     }
 
     @Override
+    @SuppressWarnings("deprecation")
+    // Compatibility overrides required by JpaRepository on the current Spring Data line.
     public OutboxMessageEntity getOne(UUID uuid) {
         return saved.orElse(null);
     }
 
     @Override
+    @SuppressWarnings("deprecation")
+    // Compatibility overrides required by JpaRepository on the current Spring Data line.
     public OutboxMessageEntity getById(UUID uuid) {
         return saved.orElse(null);
     }

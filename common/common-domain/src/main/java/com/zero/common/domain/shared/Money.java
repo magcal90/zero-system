@@ -111,6 +111,7 @@ public record Money(long amountMinor, CurrencyCode currency) implements Comparab
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public int compareTo(Money other) {
         ensureSameCurrency(other);
         return Long.compare(this.amountMinor, other.amountMinor);
@@ -127,6 +128,7 @@ public record Money(long amountMinor, CurrencyCode currency) implements Comparab
 
     // Java
     @Override
+    @SuppressWarnings("NullableProblems")
     public String toString() {
         // Debug/log output; not locale-aware
         if (currency == null) {

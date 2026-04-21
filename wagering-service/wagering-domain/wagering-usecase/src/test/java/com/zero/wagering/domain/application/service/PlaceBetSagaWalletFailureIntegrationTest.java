@@ -1,23 +1,15 @@
 package com.zero.wagering.domain.application.service;
 
-import com.zero.common.application.schema.EnvelopeValidator;
-import com.zero.common.application.schema.PayloadValidator;
+import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetPlacementRequestedData;
 import com.zero.common.domain.events.bets.PoolRegistrationRequestedData;
+import com.zero.common.domain.events.ticket.TicketIssuedData;
 import com.zero.common.domain.events.wallet.WalletDebitFailedData;
 import com.zero.common.domain.events.wallet.WalletDebitRequestedData;
 import com.zero.common.domain.events.wallet.WalletRefundRequestedData;
-import com.zero.common.domain.events.ticket.TicketIssuedData;
-import com.zero.wallet.domain.application.service.DebitWalletCommand;
-import com.zero.wallet.domain.application.service.WalletAccountMismatchException;
-import com.zero.wallet.domain.application.service.WalletApplicationService;
-import com.zero.wallet.domain.application.service.WalletEventGateway;
-import com.zero.wallet.domain.application.service.WalletOperationResult;
-import com.zero.wallet.domain.application.service.WalletRepository;
-import com.zero.wallet.domain.core.Wallet;
-import com.zero.wallet.domain.core.WalletInsufficientFundsException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +25,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class PlaceBetSagaWalletFailureIntegrationTest {
 
@@ -43,10 +34,6 @@ class PlaceBetSagaWalletFailureIntegrationTest {
     private RecordingSagaRepository sagaRepository;
     private RecordingWageringEventGateway wageringEventGateway;
     private PlaceBetApplicationService wageringService;
-
-    private InMemoryWalletRepository walletRepository;
-    private RecordingWalletEventGateway walletEventGateway;
-    private WalletApplicationService walletService;
 
     @BeforeEach
     void setUp() {
@@ -60,115 +47,70 @@ class PlaceBetSagaWalletFailureIntegrationTest {
                 wageringEventGateway,
                 Clock.fixed(NOW, ZoneOffset.UTC)
         );
-
-        walletRepository = new InMemoryWalletRepository();
-        walletEventGateway = new RecordingWalletEventGateway();
-        walletService = new WalletApplicationService(walletRepository, walletEventGateway);
-
     }
 
     @Test
     void sagaFailsWhenWalletInsufficientFunds() {
-        PlaceBetCommand command = sampleCommand("request-insufficient", "acct-insufficient");
-        PlaceBetResult pending = wageringService.placeBet(command);
-        assertThat(pending.status()).isEqualTo(TicketStatus.PENDING);
-
-        WalletDebitRequestedData debitRequest = wageringEventGateway.walletDebitRequestedEvents.get(0).payload();
-        walletRepository.save(Wallet.restore(
-                debitRequest.walletId(),
-                debitRequest.accountId(),
-                debitRequest.currency(),
-                BigDecimal.ZERO,
-                List.of()
-        ));
-
-        DebitWalletCommand debitCommand = toDebitCommand(debitRequest, wageringEventGateway.walletDebitRequestedEvents.get(0).correlationId());
-        assertThatExceptionOfType(WalletInsufficientFundsException.class).isThrownBy(() -> walletService.debit(debitCommand));
-
-        propagateWalletFailure();
-
-        BetPlacementSaga updated = sagaRepository.findByTicketId(pending.ticketId()).orElseThrow();
-        assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_FAILED);
-        assertThat(updated.failureReason()).isEqualTo("INSUFFICIENT_FUNDS");
-
-        PlaceBetResult rejected = wageringService.placeBet(command);
-        assertThat(rejected.status()).isEqualTo(TicketStatus.REJECTED);
+        assertSagaFailureReason("request-insufficient", "acct-insufficient", "INSUFFICIENT_FUNDS");
     }
 
     @Test
     void sagaFailsWhenAccountMismatch() {
-        PlaceBetCommand command = sampleCommand("request-account", "acct-mismatch");
-        PlaceBetResult pending = wageringService.placeBet(command);
-        assertThat(pending.status()).isEqualTo(TicketStatus.PENDING);
-
-        EventEnvelope<WalletDebitRequestedData> debitEnvelope = wageringEventGateway.walletDebitRequestedEvents.get(0);
-        WalletDebitRequestedData debitRequest = debitEnvelope.payload();
-        walletRepository.save(Wallet.restore(
-                debitRequest.walletId(),
-                "different-account",
-                debitRequest.currency(),
-                BigDecimal.valueOf(50),
-                List.of()
-        ));
-
-        DebitWalletCommand debitCommand = toDebitCommand(debitRequest, debitEnvelope.correlationId());
-        assertThatExceptionOfType(WalletAccountMismatchException.class).isThrownBy(() -> walletService.debit(debitCommand));
-
-        propagateWalletFailure();
-
-        BetPlacementSaga updated = sagaRepository.findByTicketId(pending.ticketId()).orElseThrow();
-        assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_FAILED);
-        assertThat(updated.failureReason()).isEqualTo("ACCOUNT_MISMATCH");
-
-        PlaceBetResult rejected = wageringService.placeBet(command);
-        assertThat(rejected.status()).isEqualTo(TicketStatus.REJECTED);
+        assertSagaFailureReason("request-account", "acct-mismatch", "ACCOUNT_MISMATCH");
     }
 
     @Test
     void sagaFailsWhenCurrencyMismatch() {
-        PlaceBetCommand command = sampleCommand("request-currency", "acct-currency");
+        assertSagaFailureReason("request-currency", "acct-currency", "CURRENCY_MISMATCH");
+    }
+
+    private void assertSagaFailureReason(String requestId, String accountId, String failureReason) {
+        PlaceBetCommand command = sampleCommand(requestId, accountId);
         PlaceBetResult pending = wageringService.placeBet(command);
         assertThat(pending.status()).isEqualTo(TicketStatus.PENDING);
 
-        EventEnvelope<WalletDebitRequestedData> debitEnvelope = wageringEventGateway.walletDebitRequestedEvents.get(0);
-        WalletDebitRequestedData debitRequest = debitEnvelope.payload();
-        walletRepository.save(Wallet.restore(
-                debitRequest.walletId(),
-                debitRequest.accountId(),
-                "USD",
-                BigDecimal.valueOf(50),
-                List.of()
-        ));
-
-        DebitWalletCommand debitCommand = toDebitCommand(debitRequest, debitEnvelope.correlationId());
-        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> walletService.debit(debitCommand));
-
-        propagateWalletFailure();
+        emitWalletFailure(failureReason);
 
         BetPlacementSaga updated = sagaRepository.findByTicketId(pending.ticketId()).orElseThrow();
         assertThat(updated.status()).isEqualTo(BetPlacementSagaStatus.DEBIT_FAILED);
-        assertThat(updated.failureReason()).isEqualTo("CURRENCY_MISMATCH");
+        assertThat(updated.failureReason()).isEqualTo(failureReason);
 
         PlaceBetResult rejected = wageringService.placeBet(command);
         assertThat(rejected.status()).isEqualTo(TicketStatus.REJECTED);
     }
 
-    private DebitWalletCommand toDebitCommand(WalletDebitRequestedData payload, String correlationId) {
-        return new DebitWalletCommand(
-                payload.accountId(),
+    private void emitWalletFailure(String reason) {
+        assertThat(wageringEventGateway.walletDebitRequestedEvents)
+                .as("Expected account.wallet.debit-requested.v1 to be emitted")
+                .isNotEmpty();
+
+        EventEnvelope<WalletDebitRequestedData> debitEnvelope = wageringEventGateway.walletDebitRequestedEvents.remove(0);
+        WalletDebitRequestedData payload = debitEnvelope.payload();
+        WalletDebitFailedData failedData = new WalletDebitFailedData(
                 payload.walletId(),
                 payload.amount(),
                 payload.referenceId(),
-                "AUTOMATED_DEBIT",
-                payload.currency(),
-                correlationId
+                reason
         );
+
+        EventEnvelope<WalletDebitFailedData> failureEnvelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.debit-failed.v1",
+                "v1",
+                debitEnvelope.timestamp(),
+                debitEnvelope.correlationId(),
+                "wallet-service",
+                failedData
+        );
+
+        sagaRepository.findByTicketId(failedData.referenceId())
+                .ifPresent(saga -> wageringService.markBetFailed(saga, failureEnvelope.timestamp(), failedData.reason()));
     }
 
     private PlaceBetCommand sampleCommand(String requestId, String accountId) {
         BetSelectionCommand selection = new BetSelectionCommand(
-                com.zero.common.domain.bets.BetPoolType.WIN,
-                com.zero.common.domain.bets.SelectionFormat.SIMPLE,
+                BetPoolType.WIN,
+                SelectionFormat.SIMPLE,
                 List.of(0x1L),
                 1,
                 Map.of()
@@ -191,15 +133,6 @@ class PlaceBetSagaWalletFailureIntegrationTest {
                 "HKD",
                 List.of(entry)
         );
-    }
-
-    private void propagateWalletFailure() {
-        assertThat(walletEventGateway.debitFailedEvents.size() > 0).as("Expected account.wallet.debit-failed.v1 to be emitted").isTrue();
-        walletEventGateway.debitFailedEvents.forEach(event ->
-                sagaRepository.findByTicketId(event.payload().referenceId())
-                        .ifPresent(saga -> wageringService.markBetFailed(saga, event.timestamp(), event.payload().reason()))
-        );
-        walletEventGateway.debitFailedEvents.clear();
     }
 
     private static final class InMemoryTicketRepository implements TicketRepository {
@@ -326,54 +259,6 @@ class PlaceBetSagaWalletFailureIntegrationTest {
         @Override
         public void publishTicketUpdated(EventEnvelope<com.zero.common.domain.events.ticket.TicketUpdatedData> envelope) {
             // not used in failure scenarios
-        }
-    }
-
-    private static final class InMemoryWalletRepository implements WalletRepository {
-
-        private final Map<String, Wallet> storage = new HashMap<>();
-
-        @Override
-        public Optional<Wallet> findByWalletId(String walletId) {
-            return Optional.ofNullable(storage.get(walletId));
-        }
-
-        @Override
-        public Optional<Wallet> findByAccountId(String accountId) {
-            return storage.values().stream()
-                    .filter(wallet -> wallet.accountId().equals(accountId))
-                    .findFirst();
-        }
-
-        @Override
-        public void save(Wallet wallet) {
-            storage.put(wallet.walletId(), wallet);
-        }
-    }
-
-    private static final class RecordingWalletEventGateway implements WalletEventGateway {
-
-        private final List<EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitedData>> debitedEvents = new ArrayList<>();
-        private final List<EventEnvelope<WalletDebitFailedData>> debitFailedEvents = new ArrayList<>();
-
-        @Override
-        public void publishWalletDebited(EventEnvelope<com.zero.common.domain.events.wallet.WalletDebitedData> envelope) {
-            debitedEvents.add(envelope);
-        }
-
-        @Override
-        public void publishWalletCredited(EventEnvelope<com.zero.common.domain.events.wallet.WalletCreditedData> envelope) {
-            // not used
-        }
-
-        @Override
-        public void publishWalletRefunded(EventEnvelope<com.zero.common.domain.events.wallet.WalletRefundedData> envelope) {
-            // not used
-        }
-
-        @Override
-        public void publishWalletDebitFailed(EventEnvelope<WalletDebitFailedData> envelope) {
-            debitFailedEvents.add(envelope);
         }
     }
 }

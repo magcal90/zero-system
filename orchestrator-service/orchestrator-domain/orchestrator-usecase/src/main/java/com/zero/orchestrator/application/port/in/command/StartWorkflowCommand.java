@@ -28,8 +28,8 @@ public record StartWorkflowCommand(UUID workflowId,
     }
 
     public StartWorkflowCommand {
-        workflowId = Objects.requireNonNull(workflowId, "workflowId must not be null");
-        betId = Objects.requireNonNull(betId, "betId must not be null");
+        Objects.requireNonNull(workflowId, "workflowId must not be null");
+        Objects.requireNonNull(betId, "betId must not be null");
         if (totalLegs <= 0) {
             throw new IllegalArgumentException("totalLegs must be positive");
         }

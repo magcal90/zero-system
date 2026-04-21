@@ -223,11 +223,10 @@ print(total)
 
 topic_message_count() {
   local topic="$1"
-  local attempt
   local count
   local max_count=0
 
-  for attempt in 1 2 3; do
+  for _ in 1 2 3; do
     count="$(raw_topic_message_count "$topic")"
     if [[ "$count" -gt "$max_count" ]]; then
       max_count="$count"
@@ -276,8 +275,7 @@ ensure_topic() {
 
 wait_for_topic() {
   local topic="$1"
-  local attempt
-  for attempt in 1 2 3 4 5; do
+  for _ in 1 2 3 4 5; do
     if topic_exists "$topic"; then
       return 0
     fi
@@ -290,8 +288,7 @@ wait_for_topic() {
 
 wait_for_topic_absent() {
   local topic="$1"
-  local attempt
-  for attempt in 1 2 3 4 5; do
+  for _ in 1 2 3 4 5; do
     if ! topic_exists "$topic"; then
       return 0
     fi
@@ -305,9 +302,8 @@ wait_for_topic_absent() {
 wait_for_minimum_count() {
   local topic="$1"
   local expected_min="$2"
-  local attempt
   local count
-  for attempt in 1 2 3 4 5; do
+  for _ in 1 2 3 4 5; do
     count="$(topic_message_count "$topic")"
     if [[ "$count" -ge "$expected_min" ]]; then
       return 0

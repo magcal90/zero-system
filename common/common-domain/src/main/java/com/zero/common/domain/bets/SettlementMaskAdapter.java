@@ -32,6 +32,7 @@ public final class SettlementMaskAdapter {
         }
 
         @Override
+        @SuppressWarnings("NullableProblems")
         public String toString() {
             if (isOrdered()) {
                 return Arrays.toString(masks);

@@ -15,8 +15,8 @@ public record PublishRaceResultCommand(UUID raceId,
                                        String causationId) {
 
     public PublishRaceResultCommand {
-        raceId = Objects.requireNonNull(raceId, "raceId must not be null");
-        officialOutcome = Objects.requireNonNull(officialOutcome, "officialOutcome must not be null");
+        Objects.requireNonNull(raceId, "raceId must not be null");
+        Objects.requireNonNull(officialOutcome, "officialOutcome must not be null");
         if (officialOutcome.isBlank()) {
             throw new IllegalArgumentException("officialOutcome must not be blank");
         }

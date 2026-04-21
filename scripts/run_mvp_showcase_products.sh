@@ -362,18 +362,10 @@ declare -A WINNER_TICKET_IDS
 declare -A LOSER_TICKET_IDS
 declare -A WINNER_REQUEST_IDS
 declare -A LOSER_REQUEST_IDS
-declare -A WINNER_SELECTIONS
-declare -A LOSER_SELECTIONS
-declare -A POOL_TYPES
-declare -A POOL_CODES
-declare -A WINNER_STAKES
-declare -A LOSER_STAKES
 
 for row in "${PRODUCT_ROWS[@]}"; do
-  IFS='|' read -r label pool_type pool_code winner_selection loser_selection winner_stake loser_stake <<<"$row"
+  IFS='|' read -r label _pool_type _pool_code _winner_selection _loser_selection _winner_stake _loser_stake <<<"$row"
   POOL_IDS["$label"]="$(uuidgen | tr '[:upper:]' '[:lower:]')"
-  POOL_TYPES["$label"]="$pool_type"
-  POOL_CODES["$label"]="$pool_code"
   WINNER_ACCOUNT_IDS["$label"]="acct-showcase-${label,,}-winner"
   LOSER_ACCOUNT_IDS["$label"]="acct-showcase-${label,,}-loser"
   WINNER_WALLET_IDS["$label"]="${WINNER_ACCOUNT_IDS[$label]}"
@@ -384,10 +376,6 @@ for row in "${PRODUCT_ROWS[@]}"; do
   LOSER_TICKET_IDS["$label"]="ticket-showcase-${label,,}-loser"
   WINNER_REQUEST_IDS["$label"]="req-showcase-${label,,}-winner"
   LOSER_REQUEST_IDS["$label"]="req-showcase-${label,,}-loser"
-  WINNER_SELECTIONS["$label"]="$winner_selection"
-  LOSER_SELECTIONS["$label"]="$loser_selection"
-  WINNER_STAKES["$label"]="$winner_stake"
-  LOSER_STAKES["$label"]="$loser_stake"
 done
 
 SHOWCASE_POOL_IDS="$(
@@ -617,11 +605,11 @@ for row in "${PRODUCT_ROWS[@]}"; do
   IFS='|' read -r label _pool_type _pool_code _winner_selection _loser_selection winner_stake _loser_stake <<<"$row"
 
   curl_in_stack -fsS "http://wallet-service:8080/api/v1/wallets/${WINNER_WALLET_IDS[$label]}" \
-    -H "X-Account-Id: ${WINNER_ACCOUNT_IDS[$label]}" >/tmp/showcase-${label,,}-winner-wallet.json
+    -H "X-Account-Id: ${WINNER_ACCOUNT_IDS[$label]}" >"/tmp/showcase-${label,,}-winner-wallet.json"
   curl_in_stack -fsS "http://wallet-service:8080/api/v1/wallets/${LOSER_WALLET_IDS[$label]}" \
-    -H "X-Account-Id: ${LOSER_ACCOUNT_IDS[$label]}" >/tmp/showcase-${label,,}-loser-wallet.json
+    -H "X-Account-Id: ${LOSER_ACCOUNT_IDS[$label]}" >"/tmp/showcase-${label,,}-loser-wallet.json"
   curl_in_stack -fsS "http://wagering-service:8080/api/v1/wagering/tickets/${WINNER_TICKET_IDS[$label]}" \
-    >/tmp/showcase-${label,,}-winner-ticket.json
+    >"/tmp/showcase-${label,,}-winner-ticket.json"
 
   LABEL="$label" \
   POOL_ID="${POOL_IDS[$label]}" \

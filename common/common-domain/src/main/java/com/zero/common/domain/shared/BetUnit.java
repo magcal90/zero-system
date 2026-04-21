@@ -69,6 +69,7 @@ public final class BetUnit implements Comparable<BetUnit> {
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public int compareTo(BetUnit other) {
         ensureSameScale(other);
         return Long.compare(this.value, other.value);
@@ -88,6 +89,7 @@ public final class BetUnit implements Comparable<BetUnit> {
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public String toString() {
         return toBigDecimal().toPlainString();
     }

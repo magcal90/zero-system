@@ -7,15 +7,15 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 class CrossServiceAdapterIsolationTest extends BaseArchitectureTest {
 
     private static final String[][] ADAPTER_FAMILIES = {
-            {ArchitecturePackages.POOL_DATAACCESS, ArchitecturePackages.POOL_MESSAGING},
-            {ArchitecturePackages.WAGERING_DATAACCESS, ArchitecturePackages.WAGERING_MESSAGING},
-            {ArchitecturePackages.WALLET_DATAACCESS, ArchitecturePackages.WALLET_MESSAGING},
-            {ArchitecturePackages.EVENT_DATAACCESS, ArchitecturePackages.EVENT_MESSAGING},
-            {ArchitecturePackages.EVENT_INFO_DATAACCESS, ArchitecturePackages.EVENT_INFO_MESSAGING},
-            {ArchitecturePackages.SETTLEMENT_DATAACCESS, ArchitecturePackages.SETTLEMENT_MESSAGING},
-            {ArchitecturePackages.DIVIDEND_DATAACCESS, ArchitecturePackages.DIVIDEND_MESSAGING},
-            {ArchitecturePackages.ORCHESTRATOR_DATAACCESS, ArchitecturePackages.ORCHESTRATOR_MESSAGING},
-            {ArchitecturePackages.NOTIFICATION_DATAACCESS, ArchitecturePackages.NOTIFICATION_MESSAGING}
+            {ArchitecturePackages.POOL_PERSISTENCE_ADAPTER, ArchitecturePackages.POOL_MESSAGING_ADAPTER},
+            {ArchitecturePackages.WAGERING_PERSISTENCE_ADAPTER, ArchitecturePackages.WAGERING_MESSAGING_ADAPTER},
+            {ArchitecturePackages.WALLET_PERSISTENCE_ADAPTER, ArchitecturePackages.WALLET_MESSAGING_ADAPTER},
+            {ArchitecturePackages.EVENT_PERSISTENCE_ADAPTER, ArchitecturePackages.EVENT_MESSAGING_ADAPTER},
+            {ArchitecturePackages.EVENT_INFO_PERSISTENCE_ADAPTER, ArchitecturePackages.EVENT_INFO_MESSAGING_ADAPTER},
+            {ArchitecturePackages.SETTLEMENT_PERSISTENCE_ADAPTER, ArchitecturePackages.SETTLEMENT_MESSAGING_ADAPTER},
+            {ArchitecturePackages.DIVIDEND_PERSISTENCE_ADAPTER, ArchitecturePackages.DIVIDEND_MESSAGING_ADAPTER},
+            {ArchitecturePackages.ORCHESTRATOR_PERSISTENCE_ADAPTER, ArchitecturePackages.ORCHESTRATOR_MESSAGING_ADAPTER},
+            {ArchitecturePackages.NOTIFICATION_PERSISTENCE_ADAPTER, ArchitecturePackages.NOTIFICATION_MESSAGING_ADAPTER}
     };
 
     @Test

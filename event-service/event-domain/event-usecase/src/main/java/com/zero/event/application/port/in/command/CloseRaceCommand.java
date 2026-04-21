@@ -12,7 +12,7 @@ public record CloseRaceCommand(UUID raceId,
                                String causationId) {
 
     public CloseRaceCommand {
-        raceId = Objects.requireNonNull(raceId, "raceId must not be null");
+        Objects.requireNonNull(raceId, "raceId must not be null");
         occurredAt = occurredAt == null ? Instant.now() : occurredAt;
     }
 

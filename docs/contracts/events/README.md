@@ -2,7 +2,9 @@
 
 ## Purpose
 This folder defines the contract catalog for integration events used between services.
-Canonical policy is defined in [EVENT-GOVERNANCE.md](EVENT-GOVERNANCE.md).
+Canonical policy is defined in:
+- [EVENT-GOVERNANCE.md](EVENT-GOVERNANCE.md)
+- [COMPATIBILITY-POLICY.md](COMPATIBILITY-POLICY.md)
 
 ## Contract Model
 Each event contract entry should include:
@@ -23,6 +25,7 @@ Notes:
 - `event-catalog.yaml` - canonical event contract index.
 - `event-envelope.yaml` - canonical shared Kafka envelope contract.
 - `EVENT-GOVERNANCE.md` - naming, envelope, and versioning rules.
+- `COMPATIBILITY-POLICY.md` - backward-compatibility rules and CI enforcement.
 - `../../architecture/event-topology.yaml` - descriptive topology input.
 - `../../architecture/kafka-topology.puml` - generated topology output.
 

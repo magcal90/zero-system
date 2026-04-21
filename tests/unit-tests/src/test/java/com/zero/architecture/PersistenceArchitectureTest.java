@@ -8,10 +8,11 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 class PersistenceArchitectureTest extends BaseArchitectureTest {
 
     @Test
-    void jpaEntitiesStayInDataaccessLayer() {
+    void jpaEntitiesStayInPersistenceAdapterLayer() {
+        // JPA annotations are infrastructure concerns and must stay inside persistence adapters.
         classes()
                 .that().areAnnotatedWith(Entity.class)
-                .should().resideInAnyPackage(ArchitecturePackages.DATAACCESS_PACKAGES)
+                .should().resideInAnyPackage(ArchitecturePackages.PERSISTENCE_ADAPTER_PACKAGES)
                 .check(CLASSES);
     }
 }

@@ -24,6 +24,7 @@ public record BetId(TicketId ticketId, String betId) {
     }
 
     @Override
+    @SuppressWarnings("NullableProblems")
     public String toString() {
         return compositeKey();
     }

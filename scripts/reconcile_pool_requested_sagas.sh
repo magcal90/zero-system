@@ -174,7 +174,7 @@ printf '%-21s %-18s %-13s %-7s %-7s %-24s %s\n' \
 printf '%-21s %-18s %-13s %-7s %-7s %-24s %s\n' \
   "---------------------" "------------------" "-------------" "-------" "-------" "------------------------" "---------"
 
-while IFS=$'\t' read -r request_id ticket_id correlation_id account_id wallet_id total_stake age_minutes wallet_debited_at updated_at created_at; do
+while IFS=$'\t' read -r request_id ticket_id _correlation_id _account_id wallet_id _total_stake age_minutes _wallet_debited_at _updated_at _created_at; do
   ticket_status="$(run_scalar wagering "
     SELECT COALESCE(status, '')
     FROM wagering_ticket

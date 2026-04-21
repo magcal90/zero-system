@@ -36,25 +36,24 @@ public record PoolRegistrationRequestedData(String ticketId,
         if (selections.isEmpty()) {
             throw new IllegalArgumentException("selections must contain at least one entry");
         }
-        unitPrice = requirePositive(unitPrice, "unitPrice");
-        betUnit = requirePositive(betUnit, "betUnit");
+        requirePositive(unitPrice, "unitPrice");
+        requirePositive(betUnit, "betUnit");
         if (combinationsCount < 1) {
             throw new IllegalArgumentException("combinationsCount must be >= 1");
         }
-        totalStake = requirePositive(totalStake, "totalStake");
+        requirePositive(totalStake, "totalStake");
         Objects.requireNonNull(channel, "channel");
         Objects.requireNonNull(currency, "currency");
         if (currency.length() != 3) {
             throw new IllegalArgumentException("currency must be a 3-letter ISO code");
         }
-        requestedAt = Objects.requireNonNull(requestedAt, "requestedAt");
+        Objects.requireNonNull(requestedAt, "requestedAt");
     }
 
-    private static BigDecimal requirePositive(BigDecimal value, String field) {
+    private static void requirePositive(BigDecimal value, String field) {
         Objects.requireNonNull(value, field);
         if (value.signum() <= 0) {
             throw new IllegalArgumentException(field + " must be greater than zero");
         }
-        return value;
     }
 }

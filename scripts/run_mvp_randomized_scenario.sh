@@ -495,7 +495,7 @@ echo "[MVP-RANDOM] Capturing wallet views..."
 while IFS=$'\t' read -r account_id _funding_amount; do
   [[ -z "$account_id" ]] && continue
   curl_in_stack -fsS "http://wallet-service:8080/api/v1/wallets/$account_id" \
-    -H "X-Account-Id: $account_id" >/tmp/mvp-random-wallet-${account_id}.json
+    -H "X-Account-Id: $account_id" >"/tmp/mvp-random-wallet-${account_id}.json"
 done </tmp/mvp-random-accounts.txt
 
 echo "[MVP-RANDOM] Validating evidence..."

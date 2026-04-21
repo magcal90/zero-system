@@ -111,4 +111,9 @@ class JpaSettlementRepositoryTest {
         assertThat(first.getPayoutChannel()).isEqualTo("WALLET_ACCOUNT");
         assertThat(first.getBettorFinality()).isEqualTo("RECTIFIABLE");
     }
+
+    @Test
+    void returnsEmptyWhenNoPendingBetsForPool() {
+        assertThat(repository.findBetsByPoolId("missing-pool")).isEmpty();
+    }
 }

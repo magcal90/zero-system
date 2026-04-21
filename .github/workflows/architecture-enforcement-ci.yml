@@ -15,7 +15,6 @@ on:
       - 'dividend-service/**'
       - 'orchestrator-service/**'
       - 'notification-service/**'
-      - 'sale-terminal-service/**'
       - 'online-sale-service/**'
       - 'tests/unit-tests/**'
       - 'scripts/run_architecture_enforcement_gate.sh'

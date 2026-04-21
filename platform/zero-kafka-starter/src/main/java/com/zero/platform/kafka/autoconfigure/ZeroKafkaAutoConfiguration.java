@@ -36,9 +36,11 @@ public class ZeroKafkaAutoConfiguration {
     }
 
     @Bean
-    public BeanPostProcessor zeroKafkaFactoryDefaultsPostProcessor(RecordInterceptor<Object, Object> zeroKafkaMdcRecordInterceptor) {
+    public static BeanPostProcessor zeroKafkaFactoryDefaultsPostProcessor(
+            ObjectProvider<RecordInterceptor<Object, Object>> zeroKafkaMdcRecordInterceptorProvider) {
         return new BeanPostProcessor() {
             @Override
+            @SuppressWarnings("NullableProblems")
             public Object postProcessAfterInitialization(Object bean, String beanName) {
                 if (bean instanceof DefaultKafkaProducerFactory<?, ?> producerFactory) {
                     Map<String, Object> defaults = new HashMap<>();
@@ -61,6 +63,11 @@ public class ZeroKafkaAutoConfiguration {
                 }
                 if (bean instanceof AbstractKafkaListenerContainerFactory<?, ?, ?> listenerFactory
                         && listenerFactory.getRecordInterceptor() == null) {
+                    RecordInterceptor<Object, Object> zeroKafkaMdcRecordInterceptor =
+                            zeroKafkaMdcRecordInterceptorProvider.getIfAvailable();
+                    if (zeroKafkaMdcRecordInterceptor == null) {
+                        return bean;
+                    }
                     @SuppressWarnings({"rawtypes", "unchecked"})
                     RecordInterceptor rawInterceptor = zeroKafkaMdcRecordInterceptor;
                     listenerFactory.setRecordInterceptor(rawInterceptor);
