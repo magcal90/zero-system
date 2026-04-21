@@ -68,6 +68,7 @@ class JpaTicketRepositoryTest {
         assertThat(loaded.ticketId()).isEqualTo("ticket-1");
         assertThat(loaded.acceptedBets()).hasSize(1);
         assertThat(loaded.acceptedBets().get(0).betId()).isEqualTo("bet-1");
+        assertThat(repository.findByRequestId("missing-request")).isEmpty();
     }
     @org.springframework.boot.SpringBootConfiguration
     @org.springframework.boot.autoconfigure.EnableAutoConfiguration

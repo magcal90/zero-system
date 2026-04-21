@@ -217,3 +217,8 @@ Expected behavior:
   - `.github/CODEOWNERS`
 - Lightweight manual CI integrity workflow:
   - `.github/workflows/ci-self-check.yml`
+
+## Ownership Mapping References
+- Alert/SLO ownership map: `docs/devops/ALERT-SLO-OWNERSHIP-MAP.md`
+- Boot negative-path coverage: `docs/devops/BOOT-NEGATIVE-PATH-CHECKS.md`
+- Event contract compatibility policy: `docs/contracts/events/COMPATIBILITY-POLICY.md`

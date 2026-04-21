@@ -142,6 +142,35 @@ class WalletDebitRequestedConsumerTest {
         assertThat(((WalletDebitRequestedData) deadLetterPublisher.lastEnvelope.payload()).requestId()).isEqualTo("req-500");
     }
 
+    @Test
+    void ignoresOutOfScopeEventTypeWithoutDeadLetter() throws Exception {
+        WalletDebitRequestedData payload = new WalletDebitRequestedData(
+                "req-skip",
+                "wallet-skip",
+                "acct-skip",
+                BigDecimal.ONE,
+                "HKD",
+                "bet-skip",
+                "BET_STAKE",
+                Instant.now(),
+                "corr-skip"
+        );
+        EventEnvelope<WalletDebitRequestedData> envelope = new EventEnvelope<>(
+                UUID.randomUUID().toString(),
+                "account.wallet.refund-requested.v1",
+                "v1",
+                Instant.now(),
+                "corr-skip",
+                "wagering-service",
+                payload
+        );
+
+        consumer.onMessage(objectMapper.writeValueAsBytes(envelope));
+
+        assertThat(walletApplicationService.lastCommand).isNull();
+        assertThat(deadLetterPublisher.published).isFalse();
+    }
+
     private static final class RecordingWalletApplicationService extends WalletApplicationService {
 
         private DebitWalletCommand lastCommand;

@@ -77,4 +77,9 @@ class JpaPoolRepositoryTest {
         assertThat(snapshot.selectionTotals())
                 .containsEntry(7, new BigDecimal("6.50"));
     }
+
+    @Test
+    void returnsEmptyForUnknownPoolId() {
+        assertThat(repository.findByPoolId("missing-pool")).isEmpty();
+    }
 }
