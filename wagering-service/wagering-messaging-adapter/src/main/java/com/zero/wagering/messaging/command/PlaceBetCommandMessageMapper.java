@@ -41,9 +41,9 @@ public final class PlaceBetCommandMessageMapper {
                 trimToNull(dto.betId()),
                 requiredText(dto.poolId(), "poolId"),
                 required(dto.betUnit(), "betUnit"),
-                required(dto.baseStake(), "baseStake"),
-                requiredInt(dto.combinationsCount(), "combinationsCount"),
-                required(dto.totalStake(), "totalStake"),
+                dto.baseStake(),
+                dto.combinationsCount(),
+                dto.totalStake(),
                 selection
         );
     }
@@ -85,13 +85,6 @@ public final class PlaceBetCommandMessageMapper {
     }
 
     private static BigDecimal required(BigDecimal value, String field) {
-        if (value == null) {
-            throw new IllegalArgumentException(field + " must not be null");
-        }
-        return value;
-    }
-
-    private static int requiredInt(Integer value, String field) {
         if (value == null) {
             throw new IllegalArgumentException(field + " must not be null");
         }

@@ -282,13 +282,17 @@ class PlaceBetApplicationServiceTest {
     }
 
     @Test
-    void placeBetRejectsInvalidBetInputBeforeWalletDebitDispatch() {
-        PlaceBetCommand invalid = invalidStakeCommand();
+    void placeBetDerivesStakeFieldsFromBetTypeAndSelectionBeforeWalletDebitDispatch() {
+        PlaceBetCommand command = commandWithMismatchedDerivedStakeFields();
 
-        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> service.placeBet(invalid));
-        assertThat(eventGateway.betRequestedEvents.isEmpty()).isTrue();
-        assertThat(eventGateway.walletDebitRequestedPublishAttempts).isEqualTo(0);
-        assertThat(sagaRepository.sagasByRequest.isEmpty()).isTrue();
+        service.placeBet(command);
+
+        BetPlacementSaga saga = sagaRepository.sagasByRequest.get(command.requestId());
+        assertThat(saga).isNotNull();
+        assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.valueOf(5));
+        assertThat(saga.betDescriptors().getFirst().baseStake()).isEqualByComparingTo(BigDecimal.valueOf(5));
+        assertThat(saga.betDescriptors().getFirst().combinationsCount()).isEqualTo(1);
+        assertThat(eventGateway.walletDebitRequested.payload().amount()).isEqualByComparingTo(BigDecimal.valueOf(5));
     }
 
     @Test
@@ -514,7 +518,7 @@ class PlaceBetApplicationServiceTest {
         );
     }
 
-    private PlaceBetCommand invalidStakeCommand() {
+    private PlaceBetCommand commandWithMismatchedDerivedStakeFields() {
         BetSelectionCommand selection = new BetSelectionCommand(
                 BetPoolType.WIN,
                 SelectionFormat.SIMPLE,
@@ -526,8 +530,8 @@ class PlaceBetApplicationServiceTest {
                 "bet-invalid",
                 "pool-1",
                 BigDecimal.ONE,
-                BigDecimal.valueOf(5),
-                1,
+                BigDecimal.valueOf(10),
+                99,
                 BigDecimal.valueOf(4),
                 selection
         );

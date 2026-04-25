@@ -11,7 +11,7 @@ public record BetEntryCommand(
         String poolId,
         BigDecimal betUnit,
         BigDecimal baseStake,
-        int combinationsCount,
+        Integer combinationsCount,
         BigDecimal totalStake,
         BetSelectionCommand selection) {
 
@@ -21,19 +21,17 @@ public record BetEntryCommand(
             throw new IllegalArgumentException("poolId must not be blank");
         }
         Objects.requireNonNull(betUnit, "betUnit");
-        Objects.requireNonNull(baseStake, "baseStake");
-        Objects.requireNonNull(totalStake, "totalStake");
         Objects.requireNonNull(selection, "selection");
         if (betUnit.signum() <= 0) {
             throw new IllegalArgumentException("betUnit must be > 0");
         }
-        if (baseStake.signum() <= 0) {
+        if (baseStake != null && baseStake.signum() <= 0) {
             throw new IllegalArgumentException("baseStake must be > 0");
         }
-        if (totalStake.signum() <= 0) {
+        if (totalStake != null && totalStake.signum() <= 0) {
             throw new IllegalArgumentException("totalStake must be > 0");
         }
-        if (combinationsCount < 1) {
+        if (combinationsCount != null && combinationsCount < 1) {
             throw new IllegalArgumentException("combinationsCount must be >= 1");
         }
     }

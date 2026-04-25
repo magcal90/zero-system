@@ -89,16 +89,13 @@ class WageringRestIntegrationTest {
                   "channel": "ONLINE_APP",
                   "currency": "HKD",
                   "bets": [
-                    {
-                      "betId": "bet-rest-1",
-                      "poolId": "WIN",
-                      "betUnit": 1,
-                      "baseStake": 10,
-                      "combinationsCount": 1,
-                      "totalStake": 10,
-                      "selection": {
-                        "poolType": "WIN",
-                        "selectionFormat": "SIMPLE",
+	                    {
+	                      "betId": "bet-rest-1",
+	                      "poolId": "WIN",
+	                      "betUnit": 1,
+	                      "selection": {
+	                        "poolType": "WIN",
+	                        "selectionFormat": "SIMPLE",
                         "placeMasks": [1],
                         "metadata": {
                           "runner": "1"
@@ -133,7 +130,7 @@ class WageringRestIntegrationTest {
         BetPlacementSaga saga = maybeSaga.orElseThrow();
         assertThat(saga.status()).isEqualTo(BetPlacementSagaStatus.POOL_REQUESTED);
         assertThat(saga.betDescriptors()).hasSize(1);
-        assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.TEN);
+        assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.valueOf(5));
 
         assertThat(outboxEventRepository.findAll())
                 .extracting(message -> message.getTopic())
@@ -141,18 +138,18 @@ class WageringRestIntegrationTest {
     }
 
     @Test
-    void placeBetReturnsBadRequestForInvalidBetInput() throws Exception {
+    void placeBetIgnoresCallerSuppliedDerivedStakeFields() throws Exception {
         String payload = """
                 {
-                  "ticketId": "ticket-invalid-1",
-                  "requestId": "req-invalid-1",
-                  "correlationId": "corr-invalid-1",
-                  "accountId": "acct-invalid-1",
+                  "ticketId": "ticket-derived-1",
+                  "requestId": "req-derived-1",
+                  "correlationId": "corr-derived-1",
+                  "accountId": "acct-derived-1",
                   "channel": "ONLINE_APP",
                   "currency": "HKD",
                   "bets": [
                     {
-                      "betId": "bet-invalid-1",
+                      "betId": "bet-derived-1",
                       "poolId": "WIN",
                       "betUnit": 1,
                       "baseStake": 10,
@@ -171,13 +168,15 @@ class WageringRestIntegrationTest {
         mockMvc.perform(post("/api/v1/wagering/tickets")
                         .contentType("application/json")
                         .content(payload))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
-                .andExpect(jsonPath("$.message").exists())
-                .andExpect(jsonPath("$.timestamp").exists());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ticketId").value("ticket-derived-1"))
+                .andExpect(jsonPath("$.status").value("PENDING"));
 
-        assertThat(outboxEventRepository.findAll()).isEmpty();
-        assertThat(sagaRepository.findByRequestId("req-invalid-1")).isEmpty();
+        Optional<BetPlacementSaga> maybeSaga = sagaRepository.findByRequestId("req-derived-1");
+        assertThat(maybeSaga).isPresent();
+        BetPlacementSaga saga = maybeSaga.orElseThrow();
+        assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.valueOf(5));
+        assertThat(saga.betDescriptors().getFirst().baseStake()).isEqualByComparingTo(BigDecimal.valueOf(5));
     }
 
     @Test
@@ -191,16 +190,13 @@ class WageringRestIntegrationTest {
                   "channel": "ONLINE_APP",
                   "currency": "HKD",
                   "bets": [
-                    {
-                      "betId": "bet-invalid-2",
-                      "poolId": "WIN",
-                      "betUnit": 1,
-                      "baseStake": 10,
-                      "combinationsCount": 1,
-                      "totalStake": 10,
-                      "selection": {
-                        "selectionFormat": "SIMPLE",
-                        "placeMasks": [1]
+	                    {
+	                      "betId": "bet-invalid-2",
+	                      "poolId": "WIN",
+	                      "betUnit": 1,
+	                      "selection": {
+	                        "selectionFormat": "SIMPLE",
+	                        "placeMasks": [1]
                       }
                     }
                   ]

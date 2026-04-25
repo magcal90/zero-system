@@ -72,6 +72,8 @@ public class WageringApplicationConfiguration {
                                                                  WageringEventGateway eventGateway,
                                                                  PoolAvailabilityService poolAvailabilityService,
                                                                  IdempotencyRecordRepository idempotencyRecordRepository,
+                                                                 BetTypeRegistry betTypeRegistry,
+                                                                 BetCombinationCalculator betCombinationCalculator,
                                                                  Clock wageringClock,
                                                                  @Value("${wagering.idempotency.ttl:PT10M}") java.time.Duration idempotencyTtl,
                                                                  Supplier<String> wageringIdGenerator) {
@@ -84,7 +86,9 @@ public class WageringApplicationConfiguration {
                 wageringClock,
                 idempotencyRecordRepository,
                 idempotencyTtl,
-                wageringIdGenerator
+                wageringIdGenerator,
+                betTypeRegistry,
+                betCombinationCalculator
         );
     }
 
