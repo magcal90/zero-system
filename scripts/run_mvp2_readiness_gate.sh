@@ -236,6 +236,9 @@ if os.path.exists(artifact_path):
                                     "reason": payload.get("reason"),
                                 }
                             )
+                    artifact_pass = payload.get("pass")
+                    if isinstance(artifact_pass, bool):
+                        entry["pass"] = artifact_pass
             artifacts_by_phase[phase_name].append(entry)
 
 if os.path.exists(phase_path):
@@ -418,8 +421,9 @@ phase_eventinfo_projection_freshness() {
     while (( attempt <= attempts )); do
       if ./scripts/check_eventinfo_projection_freshness.sh --threshold-seconds "${EVENTINFO_FRESHNESS_THRESHOLD_STRICT}"; then
         return 0
+      else
+        rc=$?
       fi
-      rc=$?
       if (( attempt == attempts )); then
         return "$rc"
       fi

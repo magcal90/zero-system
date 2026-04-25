@@ -1,7 +1,7 @@
 # Engineering Debt + System Complexity 6-Week Plan
 
-Status: proposed  
-Date: 2026-04-25  
+Status: active
+Date: 2026-04-25
 Duration: 6 weeks
 
 ## Goal
@@ -22,6 +22,11 @@ Reduce accidental engineering debt while containing necessary distributed-system
 - DEA/DSA: domain/data consistency
 
 ## Module Priority
+
+These names reflect the current repository topology for debt tracking. Future service consolidation should follow
+`docs/plans/service-modularization-and-event-strategy-plan.md`; do not harden current supporting-service names as
+permanent target architecture.
+
 1. wagering-service
 2. wallet-service
 3. orchestrator-service
@@ -40,11 +45,14 @@ Reduce accidental engineering debt while containing necessary distributed-system
 - W1-S1 (SAA/DOA/QTA): lock canonical quality gates
   - Scope: `scripts/run_local_pr_gate.sh`, `scripts/run_mvp2_readiness_gate.sh`, `.github/workflows/*`
   - Outcome: one canonical PR gate + one canonical strict readiness gate
+  - Baseline: `scripts/run_local_pr_gate.sh` is the canonical local PR gate; `scripts/run_mvp2_readiness_gate.sh --strict` is the canonical strict runtime readiness gate.
 - W1-S2 (SAA): architecture exception audit
   - Scope: `docs/architecture/ARCHITECTURE-ENFORCEMENT-EXCEPTIONS.md`
   - Outcome: every exception has owner + expiry
+  - Baseline: active temporary exceptions are currently none; `sale-terminal-service` remains a deferred activation trigger, not an exception.
 - W1-S3 (DOA): CI flake baseline
   - Outcome: top-10 failure signatures with owners
+  - Baseline: `docs/generated/ci-flake-baseline-2026-04-25.md`
 
 ### Week 2: Core Runtime Reliability
 - W2-S1 (SDA/QTA): stabilize wagering/wallet/orchestrator runtime critical path
@@ -85,6 +93,14 @@ Reduce accidental engineering debt while containing necessary distributed-system
 - `./scripts/check_mvp2_readiness_summary_schema.sh /tmp/mvp2-readiness-summary.json`
 - `./scripts/check_mvp2_readiness_artifact_consistency.sh /tmp/mvp2-readiness-summary.json`
 
+## Week 1 Execution Notes - 2026-04-25
+- Local PR gate: PASS using `./scripts/run_local_pr_gate.sh --skip-module-verify`.
+- Architecture enforcement: PASS using `./scripts/run_architecture_enforcement_gate.sh`.
+- Strict readiness: PASS using `./scripts/run_mvp2_readiness_gate.sh --strict`; summary `/tmp/mvp2-readiness-summary.json` reported `status=PASS`, `phaseCount=29`, and `totalDurationSeconds=1746`.
+- Documentation hygiene: PASS using `git ls-files '*.md' | xargs scripts/trim_md_trailing_ws.sh --check` and `python3 scripts/lint_docs.py`.
+- Targeted regression: PASS for `OutboxPublishingOnlineSaleEventPublisherTest` after replacing Mockito inline mocking with a recorder.
+- Fixed follow-up: readiness now propagates Event-Info Projection Freshness retry failure, and artifact consistency rejects PASS phases whose JSON evidence reports `pass=false`.
+
 ## Tracking Template Per Slice
 Use this for each executed slice in PR/plan updates:
 - Slice ID:
@@ -93,4 +109,3 @@ Use this for each executed slice in PR/plan updates:
 - Risks:
 - Verification commands/results:
 - Deferred follow-ups:
-

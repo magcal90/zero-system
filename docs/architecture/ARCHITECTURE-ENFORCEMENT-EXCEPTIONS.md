@@ -15,6 +15,14 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 
 - None.
 
+## Week 1 Baseline Audit - 2026-04-25
+
+- Owner: SAA
+- Review trigger: any new module family, service boundary change, or architecture gate failure.
+- Result: no active temporary architecture-enforcement exceptions.
+- Deferred item: `sale-terminal-service` remains outside active enforcement until the flat-service activation trigger below is met.
+- Verification path: `./scripts/run_architecture_enforcement_gate.sh`
+
 ## Resolved In Phase4-Slice-02
 
 1. `wagering-api` now wires `zero-ban-adapters-in-api`.
