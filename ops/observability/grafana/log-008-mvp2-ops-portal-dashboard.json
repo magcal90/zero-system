@@ -24,9 +24,9 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "Prometheus"
+        "uid": "prometheus"
       },
-      "description": "Core targets reporting up=1.",
+      "description": "Core services reporting OTLP runtime metrics.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -77,22 +77,22 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "Prometheus"
+            "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(up{job=~\".*(wagering|wallet|pool|event|event-info|settlement|orchestrator|notification).*\"} == 1)",
-          "legendFormat": "up_targets",
+          "expr": "count(count by (service_name) (process_uptime_milliseconds{service_name=~\"wagering-service|wallet-service|pool-service|event-service|event-info-service|settlement-service|orchestrator-service|notification-service|online-sale-service\"}))",
+          "legendFormat": "services_reporting",
           "range": true,
           "refId": "A"
         }
       ],
-      "title": "Core Targets Up",
+      "title": "Core Services Reporting",
       "type": "stat"
     },
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "Prometheus"
+        "uid": "prometheus"
       },
       "description": "Current failure ratio for Kafka record processing.",
       "fieldConfig": {
@@ -149,7 +149,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "Prometheus"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum(rate(zero_kafka_record_processed_count_total{outcome=\"failure\"}[5m])) / clamp_min(sum(rate(zero_kafka_record_processed_count_total[5m])), 1)",
@@ -164,7 +164,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "Prometheus"
+        "uid": "prometheus"
       },
       "description": "Current failure ratio for orchestrator workflow commands.",
       "fieldConfig": {
@@ -221,7 +221,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "Prometheus"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum(rate(orchestrator_workflow_command_count_total{outcome!=\"success\"}[5m])) / clamp_min(sum(rate(orchestrator_workflow_command_count_total[5m])), 1)",
@@ -236,15 +236,15 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "Prometheus"
+        "uid": "prometheus"
       },
-      "description": "p95 latency for kafka processing in seconds.",
+      "description": "p95 latency for kafka processing in milliseconds.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "s"
+          "unit": "ms"
         },
         "overrides": []
       },
@@ -271,10 +271,10 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "Prometheus"
+            "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(zero_kafka_record_processed_latency_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(zero_kafka_record_processed_latency_milliseconds_bucket[5m])))",
           "legendFormat": "kafka_p95",
           "range": true,
           "refId": "A"
@@ -286,7 +286,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "Prometheus"
+        "uid": "prometheus"
       },
       "description": "Processing throughput split by topic and outcome.",
       "fieldConfig": {
@@ -321,7 +321,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "Prometheus"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (topic, outcome) (rate(zero_kafka_record_processed_count_total[5m]))",
@@ -336,7 +336,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "Prometheus"
+        "uid": "prometheus"
       },
       "description": "Wallet failures by reason.",
       "fieldConfig": {
@@ -371,7 +371,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "Prometheus"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (reason) (rate(wallet_debit_count_total{outcome=\"failure\"}[5m]))",
@@ -382,7 +382,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "Prometheus"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (reason) (rate(wallet_refund_count_total{outcome=\"failure\"}[5m]))",
@@ -397,7 +397,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "Prometheus"
+        "uid": "prometheus"
       },
       "description": "Portal links for runbooks and query packs.",
       "fieldConfig": {
@@ -420,7 +420,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "Prometheus"
+            "uid": "prometheus"
           },
           "refId": "A"
         }
@@ -431,7 +431,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -481,7 +481,7 @@
       },
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "prometheus"
       },
       "targets": [
         {
@@ -518,7 +518,7 @@
       },
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "prometheus"
       },
       "targets": [
         {
@@ -555,7 +555,7 @@
       },
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "prometheus"
       },
       "targets": [
         {

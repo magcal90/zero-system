@@ -33,7 +33,7 @@ jobs:
           docker compose up -d --build \
             postgres kafka connect \
             wagering-service wallet-service event-service pool-service \
-            settlement-service orchestrator-service notification-service event-info-service
+            settlement-service orchestrator-service notification-service event-info-service online-sale-service
 
       - name: Readiness
         env:

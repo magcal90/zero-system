@@ -39,7 +39,15 @@
         </encoder>
     </appender>
 
+    <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
+        <captureMdcAttributes>*</captureMdcAttributes>
+        <captureCodeAttributes>true</captureCodeAttributes>
+        <captureMarkerAttribute>true</captureMarkerAttribute>
+        <captureKeyValuePairAttributes>true</captureKeyValuePairAttributes>
+    </appender>
+
     <root level="${LOG_LEVEL_ROOT:-INFO}">
         <appender-ref ref="JSON_CONSOLE"/>
+        <appender-ref ref="OTEL"/>
     </root>
 </configuration>

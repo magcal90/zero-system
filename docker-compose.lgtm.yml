@@ -1,0 +1,85 @@
+services:
+  lgtm:
+    image: grafana/otel-lgtm:latest
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - zero-lgtm-data:/data
+      - ./ops/observability/grafana/provisioning/datasources/zero-datasources.yaml:/otel-lgtm/grafana/conf/provisioning/datasources/zero-datasources.yaml:ro
+      - ./ops/observability/grafana/provisioning/dashboards/zero-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/zero-dashboards.yaml:ro
+      - ./ops/observability/grafana:/otel-lgtm/zero-dashboards:ro
+
+  wagering-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+  event-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+  pool-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+  dividend-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+  settlement-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+  wallet-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+  online-sale-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+  orchestrator-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+  notification-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+  event-info-service:
+    environment:
+      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+
+volumes:
+  zero-lgtm-data:

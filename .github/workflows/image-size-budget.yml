@@ -37,6 +37,7 @@ jobs:
             event-info-service/event-info-boot
             event-service/event-boot
             notification-service/notification-boot
+            online-sale-service/online-sale-boot
             orchestrator-service/orchestrator-boot
             pool-service/pool-boot
             settlement-service/settlement-boot

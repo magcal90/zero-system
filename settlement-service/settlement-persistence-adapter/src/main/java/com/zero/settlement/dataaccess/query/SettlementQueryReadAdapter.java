@@ -57,6 +57,14 @@ public class SettlementQueryReadAdapter implements SettlementQueryReadPort {
         return findBySettlementId(betSettlement.getSettlementId());
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public SettlementView findByCorrelationId(String correlationId) {
+        BetSettlementEntity betSettlement = betSettlementRepository.findTopByCorrelationIdOrderBySettledAtDesc(correlationId)
+                .orElseThrow(() -> new SettlementNotFoundException("No settlement found for correlation %s".formatted(correlationId)));
+        return findBySettlementId(betSettlement.getSettlementId());
+    }
+
     private SettlementView toView(SettlementSummaryEntity summary) {
         List<BetSettlementEntity> betEntities = betSettlementRepository.findBySettlementIdOrderBySettledAtAsc(summary.getSettlementId());
         List<SettlementBetView> bets = betEntities.stream()

@@ -23,7 +23,7 @@ PORTS=(
 
 required_patterns=(
   '^zero_kafka_record_processed_count_total'
-  '^zero_kafka_record_processed_latency_seconds(_count|_sum|_bucket|_max)'
+  '^zero_kafka_record_processed_latency_(seconds|milliseconds)(_count|_sum|_bucket|_max)'
   '^orchestrator_workflow_command_count_total'
   '^wallet_debit_count_total'
   '^wallet_refund_count_total'

@@ -3,10 +3,15 @@ package com.zero.platform.observability.autoconfigure;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import io.micrometer.core.instrument.config.MeterFilter;
+import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.observation.aop.ObservedAspect;
+import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.core.env.Environment;
 
 @AutoConfiguration
@@ -23,5 +28,19 @@ public class ZeroObservabilityAutoConfiguration {
                 "application", appName,
                 "env", env
         ));
+    }
+
+    @Bean
+    @ConditionalOnClass(ObservedAspect.class)
+    @ConditionalOnMissingBean
+    public ObservedAspect observedAspect(ObservationRegistry observationRegistry) {
+        return new ObservedAspect(observationRegistry);
+    }
+
+    @Bean
+    @ConditionalOnClass(OpenTelemetryAppender.class)
+    @ConditionalOnMissingBean(name = "zeroOpenTelemetryLogbackInstaller")
+    public SmartInitializingSingleton zeroOpenTelemetryLogbackInstaller(OpenTelemetry openTelemetry) {
+        return () -> OpenTelemetryAppender.install(openTelemetry);
     }
 }

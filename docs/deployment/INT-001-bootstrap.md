@@ -8,14 +8,15 @@ This bootstrap covers only the INT-001 minimum stack:
 - `pool-service`
 - `dividend-service`
 - `settlement-service`
+- `notification-service`
+- `event-info-service`
+- `online-sale-service`
 - `postgres`
 - `kafka`
 - `connect`
 
 Out of scope for this slice:
-- `event-info-service`
 - `orchestrator-service`
-- `notification-service`
 - rectification test paths
 
 ## Startup Order
@@ -30,6 +31,9 @@ Out of scope for this slice:
 9. `wagering-service`
 10. `dividend-service`
 11. `settlement-service`
+12. `notification-service`
+13. `event-info-service`
+14. `online-sale-service`
 
 Kafka Connect is mandatory for a complete INT-001 run. Without it, CDC/outbox verification is incomplete and the run is partial only.
 

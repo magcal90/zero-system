@@ -6,6 +6,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.DistributionSummary;
+import io.micrometer.observation.annotation.Observed;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -62,6 +63,7 @@ public class RacePortalService {
                 .register(meterRegistry);
     }
 
+    @Observed(name = "zero.race_portal.snapshot", contextualName = "race-portal.snapshot")
     public RacePortalSnapshot snapshot(String raceId, boolean refresh) {
         if (!refresh) {
             RacePortalSnapshot cached = cacheGet(snapshotCache, raceId);
@@ -127,6 +129,7 @@ public class RacePortalService {
         return snapshotByMeetingAndRaceNumber(meetingId, raceNumber, false);
     }
 
+    @Observed(name = "zero.race_portal.compare_meeting", contextualName = "race-portal.compare-meeting")
     public RacePortalMeetingComparison compareMeeting(String meetingId, int limit, int offset, String sort, boolean refresh) {
         int boundedLimit = Math.max(1, Math.min(limit, 50));
         int boundedOffset = Math.max(0, offset);

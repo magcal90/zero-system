@@ -80,4 +80,46 @@ class SettlementQueryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.settlementId").value("sett-200"));
     }
+
+    @Test
+    void returnsSettlementByCorrelationId() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        SettlementView view = new SettlementView(
+                "sett-corr-200",
+                "pool-corr-200",
+                new BigDecimal("300.00"),
+                2L,
+                Instant.parse("2025-01-08T15:00:00Z"),
+                "HKD",
+                List.of()
+        );
+
+        when(queryService.getByCorrelationId("online-sale-req-corr-200")).thenReturn(view);
+
+        mockMvc.perform(get("/api/v1/settlements/correlations/{correlationId}", "online-sale-req-corr-200")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.settlementId").value("sett-corr-200"));
+    }
+
+    @Test
+    void returnsSettlementByRequestIdAlias() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        SettlementView view = new SettlementView(
+                "sett-req-200",
+                "pool-req-200",
+                new BigDecimal("300.00"),
+                2L,
+                Instant.parse("2025-01-08T15:00:00Z"),
+                "HKD",
+                List.of()
+        );
+
+        when(queryService.getByRequestId("online-sale-req-200")).thenReturn(view);
+
+        mockMvc.perform(get("/api/v1/settlements/requests/{requestId}", "online-sale-req-200")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.settlementId").value("sett-req-200"));
+    }
 }

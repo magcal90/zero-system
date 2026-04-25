@@ -34,6 +34,9 @@ public class BetSettlementEntity {
     @Column(name = "account_id")
     private String accountId;
 
+    @Column(name = "correlation_id")
+    private String correlationId;
+
     @Column(name = "payout_channel")
     private String payoutChannel;
 
@@ -83,6 +86,7 @@ public class BetSettlementEntity {
                         String betId,
                         String ticketId,
                         String accountId,
+                        String correlationId,
                         String payoutChannel,
                         String bettorFinality,
                         String poolId,
@@ -101,6 +105,7 @@ public class BetSettlementEntity {
         this.betId = betId;
         this.ticketId = ticketId;
         this.accountId = accountId;
+        this.correlationId = correlationId;
         this.payoutChannel = payoutChannel;
         this.bettorFinality = bettorFinality;
         this.poolId = poolId;
@@ -135,6 +140,10 @@ public class BetSettlementEntity {
 
     public String getAccountId() {
         return accountId;
+    }
+
+    public String getCorrelationId() {
+        return correlationId;
     }
 
     public String getPayoutChannel() {

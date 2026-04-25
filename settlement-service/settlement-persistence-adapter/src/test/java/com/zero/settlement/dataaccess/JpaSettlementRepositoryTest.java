@@ -102,6 +102,7 @@ class JpaSettlementRepositoryTest {
         BetSettlementEntity first = stored.getFirst();
         assertThat(first.getTicketId()).isEqualTo("ticket-1");
         assertThat(first.getAccountId()).isEqualTo("acct-1");
+        assertThat(first.getCorrelationId()).isEqualTo("corr-1");
         assertThat(first.getRaceId()).isEqualTo("race-1");
         assertThat(first.getSelectionIndex()).isEqualTo(1);
         assertThat(first.getStake()).isEqualByComparingTo("10.00");
@@ -110,6 +111,11 @@ class JpaSettlementRepositoryTest {
         assertThat(first.getPreviousDividendVersion()).isZero();
         assertThat(first.getPayoutChannel()).isEqualTo("WALLET_ACCOUNT");
         assertThat(first.getBettorFinality()).isEqualTo("RECTIFIABLE");
+        assertThat(betSettlementRepository.findTopByCorrelationIdOrderBySettledAtDesc("corr-1"))
+                .isPresent()
+                .get()
+                .extracting(BetSettlementEntity::getBetId)
+                .isEqualTo("bet-1");
     }
 
     @Test

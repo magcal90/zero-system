@@ -7,15 +7,24 @@
 
 ## APIs
 - Canonical API catalog: [OpenAPI specs](../../specs/openapi/README.md)
-- Current online-sale entry points are provided indirectly through the wagering HTTP contract in [wagering-service.openapi.yaml](../../specs/openapi/wagering-service.openapi.yaml).
-- There is no dedicated `online-sale-service` OpenAPI file under `docs/specs/openapi/` and no service-specific messaging contract under `docs/contracts/events/`.
-- The module currently exists as a placeholder shell in the build, so its external behavior should be treated as delegated to the canonical wagering contract until a dedicated online-channel service spec is added.
+- Dedicated service contract is defined in [online-sale-service.openapi.yaml](../../specs/openapi/online-sale-service.openapi.yaml).
+- Primary endpoints:
+  - `POST /api/v1/online-sales/bets`
+  - `GET /api/v1/online-sales/bets/{saleId}`
+  - `GET /api/v1/online-sales/traces/{correlationId}`
+- Idempotency key may be supplied as body `requestId` or header `X-Request-Id`; duplicate request IDs return the existing sale receipt without emitting duplicate wagering command events.
+- Trace path:
+  - submit/get online sale by `requestId`
+  - query wagering ticket by `requestId` or `correlationId`
+  - query settlement by `correlationId` via `GET /api/v1/settlements/correlations/{correlationId}`
+  - operational runbook: [ONLINE-SALE-TRACE-RUNBOOK.md](../../deployment/ONLINE-SALE-TRACE-RUNBOOK.md)
 
 ## Events Produced
-- No online-sale-specific producer contract is published. See [event-catalog.yaml](../../contracts/events/event-catalog.yaml) for the active canonical event set.
+- Produces `online-sale.bet-placement-requested.v1` to `zero.wagering.cmd.v1`.
+- Contract is defined in [online-sale-bet-placement-requested.yaml](../../contracts/events/online-sale-bet-placement-requested.yaml).
 
 ## Events Consumed
-- No online-sale-specific consumer contract is published. See [event-catalog.yaml](../../contracts/events/event-catalog.yaml) for the active canonical event set.
+- No online-sale-specific consumer contract is currently published.
 
 ## Data Stores
 - Refer to service implementation and [database design notes](../../design/data/database.md).

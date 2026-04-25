@@ -124,6 +124,43 @@ class SettlementProcessingServiceTest {
     }
 
     @Test
+    void settlementWalletInstructionPreservesRegisteredCorrelationId() {
+        BetRegisteredData registered = new BetRegisteredData(
+                "bet-corr-1",
+                "ticket-corr-1",
+                "pool-corr-1",
+                "acct-corr-1",
+                new BigDecimal("10.00"),
+                1,
+                new BigDecimal("100.00"),
+                new BigDecimal("50.00"),
+                "HKD",
+                Instant.parse("2025-01-01T02:00:00Z")
+        );
+        service.recordRegisteredBet(registered, "online-sale-req-corr-1");
+
+        service.settle(new DividendDeclaredData(
+                "pool-corr-1",
+                "race-corr-1",
+                Instant.parse("2025-01-01T02:05:00Z"),
+                Map.of(1, new BigDecimal("10.00")),
+                "rules-v1",
+                "WHOLE_DOLLAR_DOWN",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0
+        ));
+
+        assertThat(walletGateway.payoutRequests).hasSize(1);
+        assertThat(walletGateway.payoutRequests.getFirst().correlationId()).isEqualTo("online-sale-req-corr-1");
+        assertThat(eventGateway.betSettledEvents).hasSize(1);
+        assertThat(eventGateway.betSettledEvents.getFirst().correlationId()).isEqualTo("online-sale-req-corr-1");
+    }
+
+    @Test
     void legSettledUsesRegisteredCorrelationAsWorkflowId() {
         BetRegisteredData registered = new BetRegisteredData(
                 "bet-roll-42",

@@ -29,6 +29,7 @@
     <properties>
         <java.version>21</java.version>
         <protobuf.version>4.29.2</protobuf.version>
+        <protobuf.runtime.version>4.32.0</protobuf.runtime.version>
         <protobuf-plugin.version>0.6.1</protobuf-plugin.version>
         <grpc.version>1.69.0</grpc.version>
         <spring-boot.repackage.skip>true</spring-boot.repackage.skip>
@@ -103,6 +104,18 @@
                 <version>3.1.1</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java</artifactId>
+                <version>${protobuf.runtime.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java-util</artifactId>
+                <version>${protobuf.runtime.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

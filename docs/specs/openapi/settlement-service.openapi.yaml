@@ -73,6 +73,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SettlementView'
+  /api/v1/settlements/correlations/{correlationId}:
+    get:
+      tags: [Settlement]
+      operationId: getSettlementByCorrelationId
+      parameters:
+        - in: path
+          name: correlationId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Settlement details by correlation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementView'
+  /api/v1/settlements/requests/{requestId}:
+    get:
+      tags: [Settlement]
+      operationId: getSettlementByRequestId
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Settlement details by request id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementView'
 components:
   schemas:
     SettlementView:

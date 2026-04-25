@@ -1,0 +1,26 @@
+schema: OnlineSaleBetPlacementRequested
+version: 1
+status: active
+description: >
+  Command event produced by online-sale-service to request bet placement handling in wagering-service.
+
+canonical:
+  eventName: online-sale-bet-placement-requested
+  catalog: docs/contracts/events/event-catalog.yaml
+  contractFormat: json-envelope
+
+fields:
+  saleId:      { type: string, required: true }
+  requestId:   { type: string, required: true }
+  customerId:  { type: string, required: true }
+  meetingId:   { type: string, required: true }
+  raceNo:      { type: integer, required: true }
+  betType:     { type: string, required: true }
+  amount:      { type: decimal, required: true }
+  currency:    { type: string, required: true }
+  selections:  { type: array<integer>, required: true }
+  status:      { type: string, required: true }
+  acceptedAt:  { type: datetime, required: true }
+
+idempotency:
+  key: "requestId"

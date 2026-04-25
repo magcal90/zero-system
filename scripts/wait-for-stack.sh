@@ -25,6 +25,7 @@ ENDPOINTS=(
   "orchestrator-service|http://localhost:8087/actuator/health"
   "notification-service|http://localhost:8089/actuator/health"
   "event-info-service|http://localhost:8090/actuator/health"
+  "online-sale-service|http://localhost:8091/actuator/health"
 )
 
 wait_http() {

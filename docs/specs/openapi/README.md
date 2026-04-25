@@ -14,6 +14,7 @@ This folder stores OpenAPI contracts for HTTP APIs exposed by Zero System servic
 - `notification-service.openapi.yaml`
 - `orchestrator-service.openapi.yaml`
 - `settlement-service.openapi.yaml`
+- `online-sale-service.openapi.yaml`
 
 ## Maintenance Rules
 - Update specs in the same change as controller contract changes.

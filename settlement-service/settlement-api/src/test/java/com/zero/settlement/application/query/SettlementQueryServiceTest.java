@@ -83,4 +83,50 @@ class SettlementQueryServiceTest {
         assertThat(view.bets()).hasSize(1);
         assertThat(view.bets().getFirst().betId()).isEqualTo("bet-22");
     }
+
+    @Test
+    void resolvesSettlementByCorrelationId() {
+        Instant completedAt = Instant.parse("2025-01-07T12:00:00Z");
+        SettlementView mapped = new SettlementView(
+                "sett-corr-1",
+                "pool-corr-1",
+                new BigDecimal("20.00"),
+                1L,
+                completedAt,
+                "HKD",
+                List.of(new SettlementBetView(
+                        "bet-corr-1",
+                        "WON",
+                        new BigDecimal("20.00"),
+                        BigDecimal.ZERO,
+                        completedAt,
+                        "HKD"))
+        );
+        when(readPort.findByCorrelationId("online-sale-req-corr-1")).thenReturn(mapped);
+
+        SettlementView view = service.getByCorrelationId("online-sale-req-corr-1");
+
+        assertThat(view.settlementId()).isEqualTo("sett-corr-1");
+        assertThat(view.bets()).hasSize(1);
+        assertThat(view.bets().getFirst().betId()).isEqualTo("bet-corr-1");
+    }
+
+    @Test
+    void resolvesSettlementByRequestIdAlias() {
+        Instant completedAt = Instant.parse("2025-01-07T12:00:00Z");
+        SettlementView mapped = new SettlementView(
+                "sett-req-1",
+                "pool-req-1",
+                new BigDecimal("50.00"),
+                1L,
+                completedAt,
+                "HKD",
+                List.of()
+        );
+        when(readPort.findByCorrelationId("online-sale-req-1")).thenReturn(mapped);
+
+        SettlementView view = service.getByRequestId("online-sale-req-1");
+
+        assertThat(view.settlementId()).isEqualTo("sett-req-1");
+    }
 }

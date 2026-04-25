@@ -48,6 +48,7 @@ class OutboxPublishingWalletSettlementGatewayTest {
         verify(outboxWriter).persist(eq("WALLET"), eq("account-123"), eq(KafkaTopics.WALLET_COMMANDS), captor.capture());
         EventEnvelope<?> published = captor.getValue();
         assertThat(published.eventType()).isEqualTo("account.wallet.credit.requested.v1");
+        assertThat(published.correlationId()).isEqualTo(payload.betId());
         WalletCreditRequestedData walletPayload = (WalletCreditRequestedData) published.payload();
         assertThat(walletPayload.reason()).isEqualTo("SETTLEMENT_PAYOUT");
     }
@@ -81,7 +82,30 @@ class OutboxPublishingWalletSettlementGatewayTest {
 
         ArgumentCaptor<EventEnvelope> captor = ArgumentCaptor.forClass(EventEnvelope.class);
         verify(outboxWriter).persist(eq("WALLET"), eq("account-456"), eq(KafkaTopics.WALLET_COMMANDS), captor.capture());
-        WalletCreditRequestedData walletPayload = (WalletCreditRequestedData) captor.getValue().payload();
+        EventEnvelope<?> published = captor.getValue();
+        assertThat(published.correlationId()).isEqualTo(payload.betId());
+        WalletCreditRequestedData walletPayload = (WalletCreditRequestedData) published.payload();
         assertThat(walletPayload.reason()).isEqualTo("SETTLEMENT_REFUND");
+    }
+
+    @Test
+    void preservesIncomingCorrelationIdWhenPresent() {
+        BetSettledData payload = new BetSettledData(
+                "bet-4", "ticket-4", "account-789", "pool-4", "settlement-4",
+                BetSettlementStatus.WON, new BigDecimal("12.00"), BigDecimal.ZERO,
+                "HKD", Instant.parse("2025-01-05T10:30:30Z"));
+        EventEnvelope<BetSettledData> envelope = EventEnvelope.<BetSettledData>builder(
+                        UUID.randomUUID().toString(), "betting.bet.settled.v1", "v1",
+                        payload.settledAt(), "settlement-service", payload)
+                .correlationId("online-sale-req-4")
+                .partitionKey("online-sale-req-4")
+                .producedAt(payload.settledAt())
+                .build();
+
+        gateway.requestPayout(envelope);
+
+        ArgumentCaptor<EventEnvelope> captor = ArgumentCaptor.forClass(EventEnvelope.class);
+        verify(outboxWriter).persist(eq("WALLET"), eq("account-789"), eq(KafkaTopics.WALLET_COMMANDS), captor.capture());
+        assertThat(captor.getValue().correlationId()).isEqualTo("online-sale-req-4");
     }
 }

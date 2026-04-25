@@ -99,6 +99,7 @@ class JpaSettlementRepository implements SettlementRepository {
                     outcome.betId(),
                     bet.ticketId(),
                     bet.accountId(),
+                    bet.correlationId(),
                     bet.payoutChannel(),
                     bet.bettorFinality(),
                     poolId,

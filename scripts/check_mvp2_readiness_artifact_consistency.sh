@@ -38,6 +38,9 @@ artifact_required_phases = {
     "Roll-Bet Recovery Proof",
     "Duplicate Replay Proof",
     "OpenAPI Consumer Smoke Pack",
+    "Online-Sale Trace Smoke",
+    "LGTM Runtime Readiness",
+    "OTLP Correlation Proof",
     "Demo Observability Stack (Bounded)",
     "Evidence Bundle",
 }

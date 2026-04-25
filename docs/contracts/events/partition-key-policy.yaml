@@ -12,6 +12,7 @@ policy:
     partitionKey: correlationId
   - producer: wallet-service
     partitionKey: correlationId
+  - producer: online-sale-service
+    partitionKey: requestId
   - producer: orchestrator-service
     partitionKey: workflowId
-

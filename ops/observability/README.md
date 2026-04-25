@@ -2,6 +2,33 @@
 
 This folder stores dashboard/query assets for local MVP operations.
 
+## LGTM Quick Start (Boot 4 + OTel)
+
+1. Start stack with LGTM overlay:
+   - `./scripts/run_lgtm_stack.sh up`
+2. Open Grafana:
+   - `http://localhost:3000` (`admin` / `admin`)
+3. Generate traffic (example):
+   - `./scripts/run_online_sale_trace_smoke.sh`
+4. Explore in Grafana:
+   - `Traces` via Tempo datasource
+   - `Metrics` via Prometheus/Mimir datasource
+   - `Logs` via Loki datasource
+
+Services export OTLP telemetry to `http://lgtm:4318` when `docker-compose.lgtm.yml` is used.
+The starter config exports:
+- traces: `management.opentelemetry.tracing.export.otlp.endpoint`
+- metrics: `management.otlp.metrics.export.url`
+- logs: `management.opentelemetry.logging.export.otlp.endpoint`
+
+### Log-to-Trace Pivot
+
+Structured logs include `traceId` and `spanId`, and OTLP logging appender exports log records with span context.
+In Grafana Explore:
+1. Query logs in Loki.
+2. Copy `traceId` from a log line.
+3. Open Tempo and search by trace ID to jump to the full distributed trace.
+
 ## Contents
 
 - `promql/log-006-mvp2-observability.promql`

@@ -106,10 +106,10 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 ## Resolved In ARC-COMP-001
 
 1. Flat-service scope cleanup for `sale-terminal-service` and `online-sale-service`.
-- Finding: both services remain placeholder-only shells.
+- Finding: both services were placeholder-only shells.
 - Decision:
   - `sale-terminal-service`: explicitly deferred from active architecture-enforcement scope.
-  - `online-sale-service`: kept in active verification scope as the next implementation target.
+  - `online-sale-service`: kept in active verification scope as the next implementation target, now onboarded with layered modules.
 - Resolution: architecture-enforcement/module-verification/local parity scripts now exclude `sale-terminal-service` from active gate root sets.
 
 ## Fully Enforced Families
@@ -123,18 +123,17 @@ This file tracks temporary enforcement exceptions and deferred hardening items f
 - `dividend-*`
 - `orchestrator-*`
 - `notification-*`
+- `online-sale-*`
 
 ## Next Hardening Step
 
 1. Add package-level ArchUnit coverage for `sale-terminal-service` once it moves beyond placeholder packages and exposes stable layering boundaries.
-2. Add package-level ArchUnit coverage for `online-sale-service` when layered implementation lands (API + adapter concern minimum).
-3. Keep architecture gate as release-blocking CI and monitor for newly introduced module families that must be added to the adapter isolation matrix.
+2. Keep architecture gate as release-blocking CI and monitor for newly introduced module families that must be added to the adapter isolation matrix.
 
 ## Flat-Service Activation Trigger
 
-`sale-terminal-service` and `online-sale-service` currently have placeholder-only structure. Use the following policy:
+`sale-terminal-service` currently has placeholder-only structure. Use the following policy:
 - `sale-terminal-service`: deferred; do not onboard until explicit activation decision.
-- `online-sale-service`: onboarding remains pending implementation and should trigger once the conditions below are met.
 
 Activate architecture-enforcement onboarding when all conditions below are true:
 

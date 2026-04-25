@@ -16,6 +16,7 @@ It contains architecture records, design docs, API specs, event contracts, and s
 - [docs/specs/openapi/](specs/openapi/) - HTTP API contracts
 - [docs/contracts/events/](contracts/events/) - Event contract catalog
 - [docs/schemas/](schemas/) - JSON/YAML schema assets
+- [Service modularization and event strategy plan](plans/service-modularization-and-event-strategy-plan.md) - Hybrid service/module direction
 - [deployment/docker-demo.md](deployment/docker-demo.md) - Docker and cloud demo guide
 
 Recommended onboarding path:
