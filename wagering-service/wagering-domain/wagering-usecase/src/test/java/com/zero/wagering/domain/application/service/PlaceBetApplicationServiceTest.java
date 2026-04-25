@@ -289,10 +289,11 @@ class PlaceBetApplicationServiceTest {
 
         BetPlacementSaga saga = sagaRepository.sagasByRequest.get(command.requestId());
         assertThat(saga).isNotNull();
-        assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.valueOf(5));
+        assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.valueOf(15));
         assertThat(saga.betDescriptors().getFirst().baseStake()).isEqualByComparingTo(BigDecimal.valueOf(5));
-        assertThat(saga.betDescriptors().getFirst().combinationsCount()).isEqualTo(1);
-        assertThat(eventGateway.walletDebitRequested.payload().amount()).isEqualByComparingTo(BigDecimal.valueOf(5));
+        assertThat(saga.betDescriptors().getFirst().combinationsCount()).isEqualTo(3);
+        assertThat(saga.betDescriptors().getFirst().selection().lineCount()).isNull();
+        assertThat(eventGateway.walletDebitRequested.payload().amount()).isEqualByComparingTo(BigDecimal.valueOf(15));
     }
 
     @Test
@@ -467,7 +468,7 @@ class PlaceBetApplicationServiceTest {
                 BetPoolType.WIN,
                 SelectionFormat.SIMPLE,
                 List.of(0x1L),
-                1,
+                null,
                 Map.of()
         );
         BetEntryCommand entry = new BetEntryCommand(
@@ -495,7 +496,7 @@ class PlaceBetApplicationServiceTest {
                 BetPoolType.WIN,
                 SelectionFormat.SIMPLE,
                 List.of(0x1L),
-                1,
+                null,
                 Map.of()
         );
         BetEntryCommand entry = new BetEntryCommand(
@@ -522,8 +523,8 @@ class PlaceBetApplicationServiceTest {
         BetSelectionCommand selection = new BetSelectionCommand(
                 BetPoolType.WIN,
                 SelectionFormat.SIMPLE,
-                List.of(0x1L),
-                1,
+                List.of(0x7L),
+                99,
                 Map.of()
         );
         BetEntryCommand entry = new BetEntryCommand(

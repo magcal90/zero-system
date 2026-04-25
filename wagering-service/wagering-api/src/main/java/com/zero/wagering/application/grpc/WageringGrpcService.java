@@ -129,12 +129,11 @@ public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImpl
         BetPoolType poolType = toPoolType(protoPoolType);
         com.zero.common.domain.bets.SelectionFormat selectionFormat = toSelectionFormat(selectionMask.getSelectionFormat());
 
-        Integer providedLineCount = selectionMask.getLineCount() == 0 ? null : selectionMask.getLineCount();
         BetSelectionCommand rawSelection = new BetSelectionCommand(
                 poolType,
                 selectionFormat,
                 selectionMask.getPlaceMasksList(),
-                providedLineCount,
+                null,
                 selectionMetadata
         );
 
@@ -143,15 +142,7 @@ public class WageringGrpcService extends WageringServiceGrpc.WageringServiceImpl
             combinations = 1;
         }
 
-        BetSelectionCommand selection = providedLineCount != null
-                ? rawSelection
-                : new BetSelectionCommand(
-                        rawSelection.poolType(),
-                        rawSelection.selectionFormat(),
-                        rawSelection.placeMasks(),
-                        combinations,
-                        rawSelection.metadata()
-                );
+        BetSelectionCommand selection = rawSelection;
 
         BigDecimal totalStake = toBigDecimal(request.getStake());
         BigDecimal baseStake = resolveBaseStake(poolType, combinations, totalStake);

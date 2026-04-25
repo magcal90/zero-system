@@ -64,7 +64,7 @@ public final class PlaceBetCommandMessageMapper {
                 required(selection.poolType(), "selection.poolType"),
                 required(selection.selectionFormat(), "selection.selectionFormat"),
                 masks,
-                selection.lineCount(),
+                null,
                 metadata
         );
     }

@@ -158,7 +158,7 @@ class WageringRestIntegrationTest {
                       "selection": {
                         "poolType": "WIN",
                         "selectionFormat": "SIMPLE",
-                        "placeMasks": [1]
+                        "placeMasks": [7]
                       }
                     }
                   ]
@@ -175,8 +175,10 @@ class WageringRestIntegrationTest {
         Optional<BetPlacementSaga> maybeSaga = sagaRepository.findByRequestId("req-derived-1");
         assertThat(maybeSaga).isPresent();
         BetPlacementSaga saga = maybeSaga.orElseThrow();
-        assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.valueOf(5));
+        assertThat(saga.totalStake()).isEqualByComparingTo(BigDecimal.valueOf(15));
         assertThat(saga.betDescriptors().getFirst().baseStake()).isEqualByComparingTo(BigDecimal.valueOf(5));
+        assertThat(saga.betDescriptors().getFirst().combinationsCount()).isEqualTo(3);
+        assertThat(saga.betDescriptors().getFirst().selection().lineCount()).isNull();
     }
 
     @Test

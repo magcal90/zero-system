@@ -67,7 +67,7 @@ public final class PlaceBetDtoMapper {
                 selection.poolType(),
                 selection.selectionFormat(),
                 selection.placeMasks(),
-                selection.lineCount(),
+                null,
                 metadata
         );
         return new BetEntryCommand(

@@ -3,12 +3,12 @@
 Generated from `*.java` sources (excluding `target/`).
 
 - Unique annotations: **116**
-- Total annotation occurrences: **2598**
+- Total annotation occurrences: **2602**
 
 | Annotation | Count | Likely FQN | Example File |
 |---|---:|---|---|
 | `@Override` | 692 | `java.lang.Override` | `common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java` |
-| `@Test` | 473 | `org.junit.jupiter.api.Test` | `common/common-api/src/test/java/com/zero/common/application/kafka/KafkaTopicsTest.java` |
+| `@Test` | 477 | `org.junit.jupiter.api.Test` | `common/common-api/src/test/java/com/zero/common/application/kafka/KafkaTopicsTest.java` |
 | `@Column` | 231 | `jakarta.persistence.Column` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxEventEntity.java` |
 | `@Transactional` | 79 | `org.springframework.transaction.annotation.Transactional` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxMessageCleanupScheduler.java` |
 | `@Bean` | 70 | `org.springframework.context.annotation.Bean` | `common/common-api/src/main/java/com/zero/common/application/kafka/KafkaProducerConfiguration.java` |

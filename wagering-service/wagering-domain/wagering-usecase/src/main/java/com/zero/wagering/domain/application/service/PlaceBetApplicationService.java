@@ -500,7 +500,7 @@ public class PlaceBetApplicationService {
                 selection.poolType(),
                 selection.selectionFormat(),
                 selection.placeMasks(),
-                selection.lineCount() != null ? selection.lineCount() : combinationsCount,
+                null,
                 selection.metadata()
         );
 

@@ -242,7 +242,11 @@ public final class BetSelectionBitmapCodec {
         switch (format) {
             case SIMPLE -> {
                 ensureMaskCount(masks, 1);
-                ensureSelectionCount(masks.get(0), type.selectionSetSize());
+                if (type == BetTypeDefinition.WIN || type == BetTypeDefinition.PLA) {
+                    ensureAtLeastSelectionCount(masks.get(0), type.selectionSetSize());
+                } else {
+                    ensureSelectionCount(masks.get(0), type.selectionSetSize());
+                }
             }
             case BOX -> {
                 ensureMaskCount(masks, 1);

@@ -16,6 +16,7 @@ class BetSelectionBitmapCodecTest {
     void roundTripRepresentativeSelections() {
         List<SelectionScenario> scenarios = List.of(
                 scenario(BetTypeDefinition.WIN, BetPoolType.WIN, SelectionFormat.SIMPLE, "5", List.of(mask(5))),
+                scenario(BetTypeDefinition.PLA, BetPoolType.PLACE, SelectionFormat.SIMPLE, "2-4-6", List.of(mask(2, 4, 6))),
                 scenario(BetTypeDefinition.FCT, BetPoolType.FORECAST, SelectionFormat.BANKER, "1#2-3", List.of(mask(1), mask(2, 3))),
                 scenario(BetTypeDefinition.TTT, BetPoolType.TRIPLE_TRIO, SelectionFormat.SIMPLE, "1-2-3/4-5-6/7-8-9", List.of(mask(1, 2, 3), mask(4, 5, 6), mask(7, 8, 9)))
         );
