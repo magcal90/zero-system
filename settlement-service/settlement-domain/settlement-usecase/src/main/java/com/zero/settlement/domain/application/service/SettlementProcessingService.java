@@ -418,13 +418,14 @@ public class SettlementProcessingService {
             if (bet == null) {
                 continue;
             }
-            BetSettledData payload = new BetSettledData(
+            BetSettledData payload = BetSettledData.withSelectionRef(
                     bet.betId(),
                     bet.ticketId(),
                     bet.accountId(),
                     bet.poolId(),
                     settlementId,
                     bet.selectionKey(),
+                    bet.selectionRef(),
                     outcome.status(),
                     outcome.payout(),
                     outcome.refund(),

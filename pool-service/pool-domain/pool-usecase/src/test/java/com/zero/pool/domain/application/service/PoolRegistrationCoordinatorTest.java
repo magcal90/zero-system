@@ -74,9 +74,11 @@ class PoolRegistrationCoordinatorTest {
         BetRegisteredData payload = eventGateway.lastBetRegistered.payload();
         assertThat(payload.betId()).isEqualTo("bet-1");
         assertThat(payload.selectionKey()).isEqualTo("WIN:1");
+        assertThat(payload.selectionMask1()).isEqualTo(1L);
         assertThat(payload.selectionTotal()).isEqualByComparingTo("10.00");
         assertThat(eventGateway.lastRegisterAccepted).isNotNull();
         assertThat(eventGateway.lastRegisterAccepted.payload().selectionKey()).isEqualTo("WIN:1");
+        assertThat(eventGateway.lastRegisterAccepted.payload().selectionMask1()).isEqualTo(1L);
         assertThat(eventGateway.lastTotalsUpdated).isNotNull();
         assertThat(projectionWriter.lastView).isNotNull();
         assertThat(projectionWriter.lastView.raceId()).isEqualTo("race-1");

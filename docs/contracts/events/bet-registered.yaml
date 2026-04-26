@@ -16,7 +16,11 @@ fields:
   accountId:       { type: string, required: false }
   stake:           { type: decimal, required: false }
   selectionIndex:  { type: integer, required: true }
-  selectionKey:    { type: string, required: false }
+  selectionKey:    { type: string, required: false, deprecated: true, note: "Compatibility display/key. Prefer selectionMask1..4 for internal matching." }
+  selectionMask1:  { type: integer, required: false, default: 0 }
+  selectionMask2:  { type: integer, required: false, default: 0 }
+  selectionMask3:  { type: integer, required: false, default: 0 }
+  selectionMask4:  { type: integer, required: false, default: 0 }
   poolTotal:       { type: decimal, required: true }
   selectionTotal:  { type: decimal, required: true }
   currency:        { type: string, required: false }

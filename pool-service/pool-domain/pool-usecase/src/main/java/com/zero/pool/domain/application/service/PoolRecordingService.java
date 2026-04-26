@@ -70,11 +70,14 @@ public class PoolRecordingService {
         String primarySelectionKey = expandedSelections.isEmpty()
                 ? UNKNOWN_SELECTION
                 : expandedSelections.getFirst().selectionKey();
+        CanonicalSelectionRef primarySelectionRef = expandedSelections.isEmpty()
+                ? null
+                : expandedSelections.getFirst().selectionRef();
         int selectionIndex = compatibilitySelectionIndex(primarySelectionKey);
         BigDecimal selectionTotal = !UNKNOWN_SELECTION.equals(primarySelectionKey)
                 ? snapshot.selectionTotals().getOrDefault(primarySelectionKey, BigDecimal.ZERO)
                 : BigDecimal.ZERO;
-        return new PoolRecordResult(snapshot, selectionIndex, primarySelectionKey, selectionTotal);
+        return new PoolRecordResult(snapshot, selectionIndex, primarySelectionKey, primarySelectionRef, selectionTotal);
     }
 
     private List<ExpandedSelection> expand(BetSelection selection) {
@@ -120,7 +123,15 @@ public class PoolRecordingService {
     public record PoolRecordResult(PoolSnapshot snapshot,
                                    int selectionIndex,
                                    String selectionKey,
+                                   CanonicalSelectionRef selectionRef,
                                    BigDecimal selectionTotal) {
+
+        public PoolRecordResult(PoolSnapshot snapshot,
+                                int selectionIndex,
+                                String selectionKey,
+                                BigDecimal selectionTotal) {
+            this(snapshot, selectionIndex, selectionKey, null, selectionTotal);
+        }
     }
 
     private int compatibilitySelectionIndex(String selectionKey) {

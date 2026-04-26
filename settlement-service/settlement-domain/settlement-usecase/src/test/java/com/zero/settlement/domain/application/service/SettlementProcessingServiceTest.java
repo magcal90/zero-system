@@ -94,6 +94,7 @@ class SettlementProcessingServiceTest {
         BetSettledData payload = eventGateway.betSettledEvents.get(0).payload();
         assertThat(payload.payoutAmount()).isEqualByComparingTo("120.00");
         assertThat(payload.selectionKey()).isEqualTo("WIN:1");
+        assertThat(payload.selectionMask1()).isEqualTo(1L);
         assertThat(eventGateway.betSettledEvents.get(0).correlationId()).isEqualTo("ticket-1");
         assertThat(walletGateway.payoutRequests).hasSize(1);
         assertThat(walletGateway.refundRequests).isEmpty();
