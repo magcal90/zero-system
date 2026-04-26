@@ -1,5 +1,6 @@
 package com.zero.settlement.domain.core;
 
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.events.bets.BetSettlementStatus;
 
 import java.math.BigDecimal;
@@ -34,20 +35,28 @@ public final class SettlementCalculator {
     public SettlementComputation settle(List<SettlementBet> bets,
                                         Map<Integer, BigDecimal> dividends,
                                         Instant settledAt) {
+        return settle(bets, dividends, Map.of(), settledAt);
+    }
+
+    public SettlementComputation settle(List<SettlementBet> bets,
+                                        Map<Integer, BigDecimal> dividends,
+                                        Map<CanonicalSelectionRef, BigDecimal> selectionRefDividends,
+                                        Instant settledAt) {
         Objects.requireNonNull(bets, "bets");
         Objects.requireNonNull(dividends, "dividends");
+        Objects.requireNonNull(selectionRefDividends, "selectionRefDividends");
         Objects.requireNonNull(settledAt, "settledAt");
 
         List<BetSettlementOutcome> outcomes = new ArrayList<>(bets.size());
         BigDecimal totalPayout = BigDecimal.ZERO;
 
         for (SettlementBet bet : bets) {
-            BigDecimal dividend = dividends.get(bet.selectionIndex());
+            BigDecimal dividend = resolveDividend(bet, dividends, selectionRefDividends);
             BetSettlementStatus status;
             BigDecimal payout;
             BigDecimal refund;
 
-            if (bet.selectionIndex() < 0) {
+            if (bet.selectionIndex() < 0 && bet.selectionRef() == null) {
                 payout = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
                 refund = bet.stake().setScale(2, RoundingMode.HALF_UP);
                 status = BetSettlementStatus.REFUNDED;
@@ -77,6 +86,18 @@ public final class SettlementCalculator {
         }
 
         return new SettlementComputation(outcomes, totalPayout.setScale(2, RoundingMode.UNNECESSARY));
+    }
+
+    private BigDecimal resolveDividend(SettlementBet bet,
+                                       Map<Integer, BigDecimal> dividends,
+                                       Map<CanonicalSelectionRef, BigDecimal> selectionRefDividends) {
+        if (bet.selectionRef() != null) {
+            BigDecimal dividend = selectionRefDividends.get(bet.selectionRef());
+            if (dividend != null) {
+                return dividend;
+            }
+        }
+        return dividends.get(bet.selectionIndex());
     }
 
     private BigDecimal normalizeDividend(BigDecimal dividend) {

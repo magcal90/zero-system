@@ -74,6 +74,14 @@ class BetSelectionExpanderTest {
     }
 
     @Test
+    void parsesCanonicalSelectionKeyIntoSelectionRef() {
+        assertThat(CanonicalSelectionRef.fromSelectionKey("FORECAST:1,3"))
+                .contains(new CanonicalSelectionRef(5L, 0L, 0L, 0L, false));
+        assertThat(CanonicalSelectionRef.fromSelectionKey("TIERCE:1-3-2"))
+                .contains(new CanonicalSelectionRef(1L, 4L, 2L, 0L, true));
+    }
+
+    @Test
     void expandsTrioAsUnorderedThreeRunnerSelections() {
         BetSelection selection = new BetSelection(BetPoolType.TRIO, SelectionFormat.BOX, List.of(0b1111L));
 

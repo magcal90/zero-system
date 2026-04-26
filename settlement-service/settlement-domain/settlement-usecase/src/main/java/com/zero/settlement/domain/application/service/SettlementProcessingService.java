@@ -3,6 +3,7 @@ package com.zero.settlement.domain.application.service;
 import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.bets.BetSelectionExpander;
 import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.bets.ExpandedSelection;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
@@ -143,6 +144,7 @@ public class SettlementProcessingService {
                         derivedSettlementBetId(betPlaced.betId(), expandedSelection.selectionKey()),
                         compatibilitySelectionIndex(expandedSelection.selectionKey()),
                         expandedSelection.selectionKey(),
+                        expandedSelection.selectionRef(),
                         stakeShare,
                         false,
                         legNumber,
@@ -177,6 +179,7 @@ public class SettlementProcessingService {
                                           String settlementBetId,
                                           int selectionIndex,
                                           String selectionKey,
+                                          CanonicalSelectionRef selectionRef,
                                           BigDecimal stake,
                                           boolean rollBet,
                                           Integer legNumber,
@@ -189,6 +192,7 @@ public class SettlementProcessingService {
                 betPlaced.poolId(),
                 selectionIndex,
                 selectionKey,
+                selectionRef,
                 stake,
                 betPlaced.currency(),
                 resolvePayoutChannel(betPlaced.channel(), betPlaced.accountId()),

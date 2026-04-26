@@ -2,6 +2,8 @@ package com.zero.common.domain.bets;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Numeric canonical identity for an expanded pool selection.
@@ -48,6 +50,27 @@ public record CanonicalSelectionRef(long selectionMask1,
         return new CanonicalSelectionRef(normalized[0], normalized[1], normalized[2], normalized[3], true);
     }
 
+    public static Optional<CanonicalSelectionRef> fromSelectionKey(String selectionKey) {
+        if (selectionKey == null || selectionKey.isBlank()) {
+            return Optional.empty();
+        }
+        String normalized = selectionKey.trim().toUpperCase(Locale.ROOT);
+        int separator = normalized.indexOf(':');
+        if (separator <= 0 || separator >= normalized.length() - 1) {
+            return Optional.empty();
+        }
+        String poolType = normalized.substring(0, separator);
+        String display = normalized.substring(separator + 1);
+        try {
+            return switch (poolType) {
+                case "TIERCE", "QUARTET", "ROLL_WIN" -> Optional.of(ordered(parseMasks(display, "-")));
+                default -> Optional.of(unordered(parseMasks(display, ",")));
+            };
+        } catch (IllegalArgumentException ex) {
+            return Optional.empty();
+        }
+    }
+
     public List<Long> masks() {
         List<Long> masks = new ArrayList<>(4);
         masks.add(selectionMask1);
@@ -89,5 +112,21 @@ public record CanonicalSelectionRef(long selectionMask1,
             remaining >>>= 1;
         }
         return String.join(",", runners);
+    }
+
+    private static List<Long> parseMasks(String display, String separator) {
+        if (display == null || display.isBlank()) {
+            return List.of();
+        }
+        String[] parts = display.split(java.util.regex.Pattern.quote(separator));
+        List<Long> masks = new ArrayList<>(parts.length);
+        for (String part : parts) {
+            int runner = Integer.parseInt(part.trim());
+            if (runner <= 0) {
+                throw new IllegalArgumentException("runner must be positive");
+            }
+            masks.add(1L << (runner - 1));
+        }
+        return masks;
     }
 }

@@ -6,9 +6,7 @@ import com.zero.common.domain.bets.CanonicalSelectionRef;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -293,34 +291,10 @@ public class PoolLedger {
         String normalizedPoolType = poolType == null ? "" : poolType.trim().toUpperCase(Locale.ROOT);
         String normalizedSelection = selectionKey.trim().toUpperCase(Locale.ROOT);
         int separator = normalizedSelection.indexOf(':');
-        String selectionType = separator > 0 ? normalizedSelection.substring(0, separator) : normalizedPoolType;
-        String display = separator >= 0 && separator < normalizedSelection.length() - 1
-                ? normalizedSelection.substring(separator + 1)
-                : normalizedSelection;
-        try {
-            return switch (selectionType) {
-                case "TIERCE", "QUARTET", "ROLL_WIN" -> java.util.Optional.of(CanonicalSelectionRef.ordered(masks(display, "-")));
-                default -> java.util.Optional.of(CanonicalSelectionRef.unordered(masks(display, ",")));
-            };
-        } catch (IllegalArgumentException ex) {
-            return java.util.Optional.empty();
-        }
-    }
-
-    private static List<Long> masks(String display, String separator) {
-        if (display == null || display.isBlank()) {
-            return List.of();
-        }
-        String[] parts = display.split(java.util.regex.Pattern.quote(separator));
-        List<Long> masks = new ArrayList<>(parts.length);
-        for (String part : parts) {
-            int runner = Integer.parseInt(part.trim());
-            if (runner <= 0) {
-                throw new IllegalArgumentException("runner must be positive");
-            }
-            masks.add(1L << (runner - 1));
-        }
-        return masks;
+        String canonicalSelectionKey = separator > 0
+                ? normalizedSelection
+                : normalizedPoolType + ":" + normalizedSelection;
+        return CanonicalSelectionRef.fromSelectionKey(canonicalSelectionKey);
     }
 
     private static int compatibilitySelectionIndex(String selectionKey) {

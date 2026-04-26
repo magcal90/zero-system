@@ -3,6 +3,7 @@ package com.zero.settlement.domain.application.service;
 import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
@@ -222,6 +223,13 @@ class SettlementProcessingServiceTest {
         assertThat(repository.savedBets)
                 .extracting(SettlementBet::selectionKey)
                 .containsExactly("FORECAST:1,2", "FORECAST:1,3", "FORECAST:2,3");
+        assertThat(repository.savedBets)
+                .extracting(SettlementBet::selectionRef)
+                .containsExactly(
+                        new CanonicalSelectionRef(3L, 0L, 0L, 0L, false),
+                        new CanonicalSelectionRef(5L, 0L, 0L, 0L, false),
+                        new CanonicalSelectionRef(6L, 0L, 0L, 0L, false)
+                );
 
         service.settle(new DividendDeclaredData(
                 "pool-fct-box-1",
@@ -271,6 +279,16 @@ class SettlementProcessingServiceTest {
                         "TIERCE:2-3-1",
                         "TIERCE:3-1-2",
                         "TIERCE:3-2-1"
+                );
+        assertThat(repository.savedBets)
+                .extracting(SettlementBet::selectionRef)
+                .contains(
+                        new CanonicalSelectionRef(1L, 2L, 4L, 0L, true),
+                        new CanonicalSelectionRef(1L, 4L, 2L, 0L, true),
+                        new CanonicalSelectionRef(2L, 1L, 4L, 0L, true),
+                        new CanonicalSelectionRef(2L, 4L, 1L, 0L, true),
+                        new CanonicalSelectionRef(4L, 1L, 2L, 0L, true),
+                        new CanonicalSelectionRef(4L, 2L, 1L, 0L, true)
                 );
 
         service.settle(new DividendDeclaredData(

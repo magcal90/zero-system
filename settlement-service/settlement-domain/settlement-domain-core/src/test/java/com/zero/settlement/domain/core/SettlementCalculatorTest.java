@@ -1,5 +1,6 @@
 package com.zero.settlement.domain.core;
 
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -29,6 +30,67 @@ class SettlementCalculatorTest {
         assertThat(computation.outcomes()).hasSize(2);
         assertThat(computation.outcomes().get(0).status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.WON);
         assertThat(computation.outcomes().get(1).status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.LOST);
+    }
+
+    @Test
+    void prefersSelectionRefDividendWhenAvailable() {
+        CanonicalSelectionRef selectionRef = new CanonicalSelectionRef(1L, 4L, 2L, 0L, true);
+        SettlementBet bet = new SettlementBet(
+                "bet-tce-1",
+                "ticket-tce-1",
+                "acct-tce-1",
+                null,
+                "pool-tce-1",
+                99,
+                "TIERCE:1-3-2",
+                selectionRef,
+                new BigDecimal("10.00"),
+                "HKD",
+                "WALLET_ACCOUNT",
+                "RECTIFIABLE",
+                false,
+                null,
+                null
+        );
+
+        SettlementComputation computation = calculator.settle(
+                List.of(bet),
+                Map.of(99, new BigDecimal("1.00")),
+                Map.of(selectionRef, new BigDecimal("6.00")),
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        assertThat(computation.outcomes().getFirst().payout()).isEqualByComparingTo("60.00");
+    }
+
+    @Test
+    void derivesSelectionRefFromSelectionKey() {
+        SettlementBet bet = new SettlementBet(
+                "bet-fct-1",
+                "ticket-fct-1",
+                "acct-fct-1",
+                null,
+                "pool-fct-1",
+                -1,
+                "FORECAST:1,3",
+                new BigDecimal("10.00"),
+                "HKD",
+                "WALLET_ACCOUNT",
+                "RECTIFIABLE",
+                false,
+                null,
+                null
+        );
+
+        SettlementComputation computation = calculator.settle(
+                List.of(bet),
+                Map.of(),
+                Map.of(new CanonicalSelectionRef(5L, 0L, 0L, 0L, false), new BigDecimal("3.00")),
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        assertThat(bet.selectionRef()).isEqualTo(new CanonicalSelectionRef(5L, 0L, 0L, 0L, false));
+        assertThat(computation.outcomes().getFirst().payout()).isEqualByComparingTo("30.00");
     }
 
     @Test
