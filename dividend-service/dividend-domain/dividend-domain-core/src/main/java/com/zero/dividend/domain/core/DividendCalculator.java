@@ -5,6 +5,7 @@ import com.zero.common.domain.bets.BetTypeDefinition;
 import com.zero.common.domain.bets.BetSelectionBitmapCodec;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.WinningSelectionKeyBuilder;
 import com.zero.common.domain.events.race.RaceRunnerResult;
 
 import java.math.BigDecimal;
@@ -73,10 +74,12 @@ public final class DividendCalculator {
     }
 
     private DividendPayout computeWinDividends(DividendContext context, BetPoolType poolType) {
-        List<RaceRunnerResult> firstPlace = context.placings().stream()
-                .filter(result -> result.position() != null && result.position() == 1)
-                .toList();
-        return distributeShare(context.netPool(), firstPlace, context.selectionTotals(), poolType);
+        return distributeShareAcrossCanonicalKeys(
+                context.netPool(),
+                WinningSelectionKeyBuilder.winningKeys(poolType, context.placings()),
+                context.selectionTotals(),
+                poolType
+        );
     }
 
     private DividendPayout computePlaceDividends(DividendContext context, BetPoolType poolType) {
@@ -95,7 +98,13 @@ public final class DividendCalculator {
         for (int i = 0; i < slots; i++) {
             int position = sortedPositions.get(i);
             List<RaceRunnerResult> runners = groups.get(position);
-            DividendPayout payout = distributeShare(perSlotShare, runners, context.selectionTotals(), poolType);
+            List<String> winningKeys = runners.stream()
+                    .map(this::parseRunnerIndex)
+                    .filter(OptionalInt::isPresent)
+                    .map(OptionalInt::getAsInt)
+                    .map(runner -> "PLACE:" + runner)
+                    .toList();
+            DividendPayout payout = distributeShareAcrossCanonicalKeys(perSlotShare, winningKeys, context.selectionTotals(), poolType);
             dividends.putAll(payout.dividends());
             carry = carry.add(payout.carryForward());
         }
@@ -103,43 +112,30 @@ public final class DividendCalculator {
     }
 
     private DividendPayout computeDefaultDividends(DividendContext context, BetPoolType poolType) {
-        List<RaceRunnerResult> winners = context.placings().stream()
-                .filter(result -> result.position() != null && result.position() == 1)
-                .toList();
-        return distributeShare(context.netPool(), winners, context.selectionTotals(), poolType);
+        return computeWinDividends(context, BetPoolType.WIN);
     }
 
     private DividendPayout computeForecastDividends(DividendContext context, BetPoolType poolType) {
-        List<Integer> topTwo = topFinishers(context.placings(), 2);
-        if (topTwo.size() < 2) {
+        List<String> winningKeys = WinningSelectionKeyBuilder.winningKeys(poolType, context.placings());
+        if (winningKeys.isEmpty()) {
             return new DividendPayout(Map.of(), context.netPool());
         }
-        List<Set<Integer>> winningSelections = List.of(Set.copyOf(List.of(
-                encodedSelectionIndex(BetTypeDefinition.FCT, SelectionFormat.SIMPLE, topTwo.get(0) + "-" + topTwo.get(1)),
-                encodedSelectionIndex(BetTypeDefinition.FCT, SelectionFormat.SIMPLE, topTwo.get(1) + "-" + topTwo.get(0)),
-                selectionKeyIndex(sortedKey(topTwo))
-        )));
-        return distributeShareAcrossSelectionIndexes(context.netPool(), winningSelections, context.selectionTotals(), poolType);
+        return distributeShareAcrossCanonicalKeys(context.netPool(), winningKeys, context.selectionTotals(), poolType);
     }
 
     private DividendPayout computePlaceForecastDividends(DividendContext context, BetPoolType poolType) {
-        List<Integer> topThree = topFinishers(context.placings(), 3);
-        if (topThree.size() < 3) {
+        List<String> winningKeys = WinningSelectionKeyBuilder.winningKeys(poolType, context.placings());
+        if (winningKeys.isEmpty()) {
             return new DividendPayout(Map.of(), context.netPool());
         }
 
-        BigDecimal perShare = safeDivide(context.netPool(), BigDecimal.valueOf(3));
+        BigDecimal perShare = safeDivide(context.netPool(), BigDecimal.valueOf(winningKeys.size()));
         BigDecimal carry = BigDecimal.ZERO;
         Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
-        List<List<Integer>> pairs = List.of(
-                List.of(topThree.get(0), topThree.get(1)),
-                List.of(topThree.get(0), topThree.get(2)),
-                List.of(topThree.get(1), topThree.get(2))
-        );
-        for (List<Integer> pair : pairs) {
-            DividendPayout payout = distributeShareAcrossSelectionIndexes(
+        for (String winningKey : winningKeys) {
+            DividendPayout payout = distributeShareAcrossCanonicalKeys(
                     perShare,
-                    List.of(unorderedWinnerIndexes(BetTypeDefinition.PFT, pair)),
+                    List.of(winningKey),
                     context.selectionTotals(),
                     poolType
             );
@@ -150,42 +146,37 @@ public final class DividendCalculator {
     }
 
     private DividendPayout computeTierceDividends(DividendContext context, BetPoolType poolType) {
-        List<Integer> topThree = topFinishers(context.placings(), 3);
-        if (topThree.size() < 3) {
+        List<String> winningKeys = WinningSelectionKeyBuilder.winningKeys(poolType, context.placings());
+        if (winningKeys.isEmpty()) {
             return new DividendPayout(Map.of(), context.netPool());
         }
-        return distributeShareAcrossSelectionIndexes(
-                context.netPool(),
-                List.of(orderedWinnerIndexes(BetTypeDefinition.TCE, topThree)),
-                context.selectionTotals(),
-                poolType
-        );
+        return distributeShareAcrossCanonicalKeys(context.netPool(), winningKeys, context.selectionTotals(), poolType);
     }
 
     private DividendPayout computeTrioDividends(DividendContext context, BetPoolType poolType) {
-        List<Integer> topThree = topFinishers(context.placings(), 3);
-        if (topThree.size() < 3) {
+        List<String> winningKeys = WinningSelectionKeyBuilder.winningKeys(poolType, context.placings());
+        if (winningKeys.isEmpty()) {
             return new DividendPayout(Map.of(), context.netPool());
         }
-        return distributeShareAcrossSelectionIndexes(
-                context.netPool(),
-                List.of(unorderedWinnerIndexes(BetTypeDefinition.TRI, topThree)),
-                context.selectionTotals(),
-                poolType
-        );
+        return distributeShareAcrossCanonicalKeys(context.netPool(), winningKeys, context.selectionTotals(), poolType);
     }
 
     private DividendPayout computeQuartetDividends(DividendContext context, BetPoolType poolType) {
-        List<Integer> topFour = topFinishers(context.placings(), 4);
-        if (topFour.size() < 4) {
+        List<String> winningKeys = WinningSelectionKeyBuilder.winningKeys(poolType, context.placings());
+        if (winningKeys.isEmpty()) {
             return new DividendPayout(Map.of(), context.netPool());
         }
-        return distributeShareAcrossSelectionIndexes(
-                context.netPool(),
-                List.of(orderedWinnerIndexes(BetTypeDefinition.QTT, topFour)),
-                context.selectionTotals(),
-                poolType
-        );
+        return distributeShareAcrossCanonicalKeys(context.netPool(), winningKeys, context.selectionTotals(), poolType);
+    }
+
+    private DividendPayout distributeShareAcrossCanonicalKeys(BigDecimal share,
+                                                              List<String> winningKeys,
+                                                              Map<Integer, BigDecimal> selectionTotals,
+                                                              BetPoolType poolType) {
+        List<Set<Integer>> winningSelections = winningKeys.stream()
+                .map(key -> winnerIndexes(poolType, key))
+                .toList();
+        return distributeShareAcrossSelectionIndexes(share, winningSelections, selectionTotals, poolType);
     }
 
     private DividendPayout distributeShare(BigDecimal share,
@@ -266,7 +257,7 @@ public final class DividendCalculator {
         Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
         for (Set<Integer> alternatives : winningSelections) {
             for (Integer selectionIndex : alternatives) {
-                if (selectionIndex != null && selectionIndex > 0) {
+                if (selectionIndex != null && selectionIndex > 0 && selectionTotals.containsKey(selectionIndex)) {
                     dividends.put(selectionIndex, declaredDividend);
                 }
             }
@@ -330,22 +321,51 @@ public final class DividendCalculator {
                 .toList();
     }
 
-    private Set<Integer> unorderedWinnerIndexes(BetTypeDefinition type, List<Integer> runners) {
-        List<Integer> sorted = runners.stream().sorted().toList();
-        return winnerIndexes(type, sortedKey(sorted), sorted);
-    }
-
-    private Set<Integer> orderedWinnerIndexes(BetTypeDefinition type, List<Integer> runners) {
-        return winnerIndexes(type, orderedKey(runners), runners);
-    }
-
-    private Set<Integer> winnerIndexes(BetTypeDefinition type, String selectionKey, List<Integer> orderedRunners) {
+    private Set<Integer> winnerIndexes(BetPoolType poolType, String canonicalSelectionKey) {
         Set<Integer> indexes = new LinkedHashSet<>();
-        indexes.add(selectionKeyIndex(selectionKey));
-        indexes.add(encodedSelectionIndex(type, SelectionFormat.SIMPLE, orderedKey(orderedRunners)));
+        indexes.add(selectionKeyIndex(canonicalSelectionKey));
+
+        String suffix = suffix(canonicalSelectionKey);
+        if (suffix.chars().allMatch(Character::isDigit)) {
+            indexes.add(Integer.parseInt(suffix));
+        }
+
+        String legacyDisplay = suffix.replace(',', '-');
+        indexes.add(selectionKeyIndex(legacyDisplay));
+        BetTypeDefinition legacyType = legacyType(poolType);
+        if (legacyType != null) {
+            indexes.add(encodedSelectionIndex(legacyType, SelectionFormat.SIMPLE, legacyDisplay));
+            if (poolType == BetPoolType.FORECAST && legacyDisplay.contains("-")) {
+                List<String> parts = List.of(legacyDisplay.split("-"));
+                if (parts.size() == 2) {
+                    indexes.add(encodedSelectionIndex(legacyType, SelectionFormat.SIMPLE, parts.get(1) + "-" + parts.get(0)));
+                }
+            }
+        }
         return indexes.stream()
                 .filter(index -> index > 0)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private String suffix(String canonicalSelectionKey) {
+        if (canonicalSelectionKey == null) {
+            return "";
+        }
+        int separator = canonicalSelectionKey.indexOf(':');
+        return separator >= 0 && separator < canonicalSelectionKey.length() - 1
+                ? canonicalSelectionKey.substring(separator + 1)
+                : canonicalSelectionKey;
+    }
+
+    private BetTypeDefinition legacyType(BetPoolType poolType) {
+        return switch (poolType) {
+            case FORECAST -> BetTypeDefinition.FCT;
+            case PLACE_FORECAST -> BetTypeDefinition.PFT;
+            case TIERCE -> BetTypeDefinition.TCE;
+            case TRIO -> BetTypeDefinition.TRI;
+            case QUARTET -> BetTypeDefinition.QTT;
+            default -> null;
+        };
     }
 
     private int selectionKeyIndex(String selectionKey) {
@@ -357,19 +377,6 @@ public final class DividendCalculator {
                 BetSelectionBitmapCodec.encode(type, format, display),
                 format
         ).orElse(-1);
-    }
-
-    private String orderedKey(List<Integer> runners) {
-        return runners.stream()
-                .map(String::valueOf)
-                .collect(Collectors.joining("-"));
-    }
-
-    private String sortedKey(List<Integer> runners) {
-        return runners.stream()
-                .sorted()
-                .map(String::valueOf)
-                .collect(Collectors.joining("-"));
     }
 
     private BigDecimal roundDownToWholeDollar(BigDecimal value) {

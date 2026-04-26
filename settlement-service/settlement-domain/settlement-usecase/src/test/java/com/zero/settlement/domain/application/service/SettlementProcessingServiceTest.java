@@ -124,6 +124,29 @@ class SettlementProcessingServiceTest {
     }
 
     @Test
+    void recordsSingleCombinationExoticBetUsingCanonicalSelectionIndex() {
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-tce-1",
+                "bet-tce-1",
+                "acct-tce-1",
+                "pool-tce-1",
+                new BetSelection(BetPoolType.TIERCE, SelectionFormat.SIMPLE, List.of(1L, 2L, 4L), null, Map.of()),
+                new BigDecimal("10.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        service.recordBet(betPlaced, "corr-tce-1");
+
+        SettlementBet stored = repository.savedBets.getFirst();
+        assertThat(stored.selectionIndex())
+                .isEqualTo(SelectionIndexResolver.resolveSelectionKey("TIERCE:1-2-3").orElseThrow());
+        assertThat(stored.correlationId()).isEqualTo("corr-tce-1");
+    }
+
+    @Test
     void settlementWalletInstructionPreservesRegisteredCorrelationId() {
         BetRegisteredData registered = new BetRegisteredData(
                 "bet-corr-1",

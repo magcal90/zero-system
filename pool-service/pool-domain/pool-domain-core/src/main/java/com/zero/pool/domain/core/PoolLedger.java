@@ -232,6 +232,13 @@ public class PoolLedger {
         if (selectionKey == null || selectionKey.isBlank()) {
             return -1;
         }
+        int separator = selectionKey.indexOf(':');
+        if (separator >= 0 && separator < selectionKey.length() - 1) {
+            String suffix = selectionKey.substring(separator + 1);
+            if (suffix.chars().allMatch(Character::isDigit)) {
+                return Integer.parseInt(suffix);
+            }
+        }
         try {
             return Integer.parseInt(selectionKey);
         } catch (NumberFormatException ignored) {

@@ -1,7 +1,9 @@
 package com.zero.settlement.domain.application.service;
 
 import com.zero.common.domain.SelectionIndexResolver;
+import com.zero.common.domain.bets.BetSelectionExpander;
 import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.ExpandedSelection;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetSettledData;
@@ -123,7 +125,7 @@ public class SettlementProcessingService {
     }
 
     public void recordBet(BetPlacedData betPlaced, String correlationId) {
-        int selectionIndex = SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
+        int selectionIndex = resolveSettlementSelectionIndex(betPlaced);
         boolean rollBet = betPlaced.selection() != null && betPlaced.selection().poolType() == BetPoolType.ROLL_WIN;
         Map<String, String> metadata = betPlaced.selection() != null ? betPlaced.selection().metadata() : null;
         Integer legNumber = parsePositiveInt(metadata, KEY_LEG_NUMBER, KEY_LEG_NUMBER_SNAKE);
@@ -146,6 +148,34 @@ public class SettlementProcessingService {
                 totalLegs
         );
         repository.saveBet(bet);
+    }
+
+    private int resolveSettlementSelectionIndex(BetPlacedData betPlaced) {
+        if (betPlaced.selection() == null) {
+            return -1;
+        }
+        if (betPlaced.selection().poolType() == BetPoolType.ROLL_WIN) {
+            return SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
+        }
+        List<ExpandedSelection> expandedSelections = BetSelectionExpander.expand(betPlaced.selection());
+        if (expandedSelections.size() == 1) {
+            return compatibilitySelectionIndex(expandedSelections.getFirst().selectionKey());
+        }
+        return SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
+    }
+
+    private int compatibilitySelectionIndex(String selectionKey) {
+        if (selectionKey == null || selectionKey.isBlank()) {
+            return -1;
+        }
+        int separator = selectionKey.indexOf(':');
+        if (separator >= 0 && separator < selectionKey.length() - 1) {
+            String suffix = selectionKey.substring(separator + 1);
+            if (suffix.chars().allMatch(Character::isDigit)) {
+                return Integer.parseInt(suffix);
+            }
+        }
+        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
     }
 
     private void ensureRollLegMetadataIntegrity(boolean rollBet,
