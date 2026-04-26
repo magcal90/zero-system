@@ -40,6 +40,7 @@ class JpaSettlementRepository implements SettlementRepository {
                 bet.totalLegs(),
                 bet.poolId(),
                 bet.selectionIndex(),
+                bet.selectionKey(),
                 bet.stake().setScale(2, RoundingMode.HALF_UP),
                 bet.currency()
         );
@@ -105,6 +106,7 @@ class JpaSettlementRepository implements SettlementRepository {
                     poolId,
                     raceId,
                     bet.selectionIndex(),
+                    bet.selectionKey(),
                     bet.stake().setScale(2, RoundingMode.HALF_UP),
                     resultVersion,
                     dividendVersion,
@@ -130,6 +132,7 @@ class JpaSettlementRepository implements SettlementRepository {
                 entity.getCorrelationId(),
                 entity.getPoolId(),
                 entity.getSelectionIndex(),
+                entity.getSelectionKey(),
                 entity.getStake(),
                 entity.getCurrency(),
                 entity.getPayoutChannel(),

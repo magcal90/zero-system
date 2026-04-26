@@ -141,6 +141,7 @@ public class SettlementProcessingService {
                         correlationId,
                         derivedSettlementBetId(betPlaced.betId(), expandedSelection.selectionKey()),
                         compatibilitySelectionIndex(expandedSelection.selectionKey()),
+                        expandedSelection.selectionKey(),
                         stakeShare,
                         false,
                         legNumber,
@@ -158,6 +159,7 @@ public class SettlementProcessingService {
                 correlationId,
                 betPlaced.poolId(),
                 selectionIndex,
+                resolveSettlementSelectionKey(betPlaced),
                 betPlaced.totalStake() == null ? BigDecimal.ZERO : betPlaced.totalStake(),
                 betPlaced.currency(),
                 resolvePayoutChannel(betPlaced.channel(), betPlaced.accountId()),
@@ -173,6 +175,7 @@ public class SettlementProcessingService {
                                           String correlationId,
                                           String settlementBetId,
                                           int selectionIndex,
+                                          String selectionKey,
                                           BigDecimal stake,
                                           boolean rollBet,
                                           Integer legNumber,
@@ -184,6 +187,7 @@ public class SettlementProcessingService {
                 correlationId,
                 betPlaced.poolId(),
                 selectionIndex,
+                selectionKey,
                 stake,
                 betPlaced.currency(),
                 resolvePayoutChannel(betPlaced.channel(), betPlaced.accountId()),
@@ -217,6 +221,14 @@ public class SettlementProcessingService {
             return compatibilitySelectionIndex(expandedSelections.getFirst().selectionKey());
         }
         return SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
+    }
+
+    private String resolveSettlementSelectionKey(BetPlacedData betPlaced) {
+        if (betPlaced.selection() == null || betPlaced.selection().poolType() == BetPoolType.ROLL_WIN) {
+            return null;
+        }
+        List<ExpandedSelection> expandedSelections = BetSelectionExpander.expand(betPlaced.selection());
+        return expandedSelections.size() == 1 ? expandedSelections.getFirst().selectionKey() : null;
     }
 
     private int compatibilitySelectionIndex(String selectionKey) {

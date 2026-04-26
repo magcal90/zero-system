@@ -61,6 +61,7 @@ class JpaSettlementRepositoryTest {
                 "corr-1",
                 "pool-1",
                 1,
+                "WIN:1",
                 new BigDecimal("10.00"),
                 "HKD",
                 "WALLET_ACCOUNT",
@@ -73,6 +74,7 @@ class JpaSettlementRepositoryTest {
 
         List<SettlementBet> loaded = repository.findBetsByPoolId("pool-1");
         assertThat(loaded).hasSize(1);
+        assertThat(loaded.getFirst().selectionKey()).isEqualTo("WIN:1");
 
         BetSettlementOutcome outcome = new BetSettlementOutcome(
                 "bet-1",
@@ -105,6 +107,7 @@ class JpaSettlementRepositoryTest {
         assertThat(first.getCorrelationId()).isEqualTo("corr-1");
         assertThat(first.getRaceId()).isEqualTo("race-1");
         assertThat(first.getSelectionIndex()).isEqualTo(1);
+        assertThat(first.getSelectionKey()).isEqualTo("WIN:1");
         assertThat(first.getStake()).isEqualByComparingTo("10.00");
         assertThat(first.getResultVersion()).isEqualTo(1);
         assertThat(first.getDividendVersion()).isEqualTo(1);

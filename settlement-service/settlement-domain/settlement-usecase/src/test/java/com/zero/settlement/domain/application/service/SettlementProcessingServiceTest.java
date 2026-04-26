@@ -143,6 +143,7 @@ class SettlementProcessingServiceTest {
         SettlementBet stored = repository.savedBets.getFirst();
         assertThat(stored.selectionIndex())
                 .isEqualTo(SelectionIndexResolver.resolveSelectionKey("TIERCE:1-2-3").orElseThrow());
+        assertThat(stored.selectionKey()).isEqualTo("TIERCE:1-2-3");
         assertThat(stored.correlationId()).isEqualTo("corr-tce-1");
     }
 
@@ -173,6 +174,9 @@ class SettlementProcessingServiceTest {
         assertThat(repository.savedBets)
                 .extracting(SettlementBet::stake)
                 .allSatisfy(stake -> assertThat(stake).isEqualByComparingTo("10.000000"));
+        assertThat(repository.savedBets)
+                .extracting(SettlementBet::selectionKey)
+                .containsExactly("WIN:1", "WIN:2", "WIN:3");
 
         service.settle(new DividendDeclaredData(
                 "pool-win-box-1",

@@ -52,6 +52,9 @@ public class BetSettlementEntity {
     @Column(name = "selection_index", nullable = false)
     private int selectionIndex;
 
+    @Column(name = "selection_key")
+    private String selectionKey;
+
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal stake;
 
@@ -92,6 +95,7 @@ public class BetSettlementEntity {
                         String poolId,
                         String raceId,
                         int selectionIndex,
+                        String selectionKey,
                         BigDecimal stake,
                         int resultVersion,
                         int dividendVersion,
@@ -111,6 +115,7 @@ public class BetSettlementEntity {
         this.poolId = poolId;
         this.raceId = raceId;
         this.selectionIndex = selectionIndex;
+        this.selectionKey = selectionKey;
         this.stake = stake;
         this.resultVersion = resultVersion;
         this.dividendVersion = dividendVersion;
@@ -164,6 +169,10 @@ public class BetSettlementEntity {
 
     public int getSelectionIndex() {
         return selectionIndex;
+    }
+
+    public String getSelectionKey() {
+        return selectionKey;
     }
 
     public BigDecimal getStake() {

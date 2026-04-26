@@ -12,6 +12,7 @@ public record SettlementBet(String betId,
                             String correlationId,
                             String poolId,
                             int selectionIndex,
+                            String selectionKey,
                             BigDecimal stake,
                             String currency,
                             String payoutChannel,
@@ -39,5 +40,23 @@ public record SettlementBet(String betId,
         if (legNumber != null && totalLegs != null && legNumber > totalLegs) {
             throw new IllegalArgumentException("legNumber must be <= totalLegs when both are provided");
         }
+        selectionKey = selectionKey == null || selectionKey.isBlank() ? null : selectionKey.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    public SettlementBet(String betId,
+                         String ticketId,
+                         String accountId,
+                         String correlationId,
+                         String poolId,
+                         int selectionIndex,
+                         BigDecimal stake,
+                         String currency,
+                         String payoutChannel,
+                         String bettorFinality,
+                         boolean rollBet,
+                         Integer legNumber,
+                         Integer totalLegs) {
+        this(betId, ticketId, accountId, correlationId, poolId, selectionIndex, null, stake, currency,
+                payoutChannel, bettorFinality, rollBet, legNumber, totalLegs);
     }
 }
