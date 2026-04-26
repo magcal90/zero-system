@@ -1265,6 +1265,12 @@ components:
           type: integer
           format: int64
           minimum: 0
+        selectionTotalsCents:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+            minimum: 0
     EventInfoErrorResponse:
       type: object
       additionalProperties: false

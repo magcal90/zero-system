@@ -1,7 +1,10 @@
 package com.zero.eventinfo.domain.model;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,6 +21,7 @@ public final class PoolView {
     private Instant declaredDividendAt;
     private long settledPayoutCents;
     private Instant settlementUpdatedAt;
+    private final Map<String, Long> selectionTotalsCents = new LinkedHashMap<>();
 
     private PoolView(UUID poolId, String poolCode) {
         this.poolId = Objects.requireNonNull(poolId, "poolId must not be null");
@@ -60,6 +64,10 @@ public final class PoolView {
         return settlementUpdatedAt;
     }
 
+    public Map<String, Long> selectionTotalsCents() {
+        return Collections.unmodifiableMap(selectionTotalsCents);
+    }
+
     public void updateTotals(long stakeCents, Instant updatedAt) {
         if (stakeCents < 0) {
             throw new IllegalArgumentException("stakeCents must be non-negative");
@@ -69,6 +77,19 @@ public final class PoolView {
             return;
         }
         this.totalStakeCents = stakeCents;
+        this.totalsUpdatedAt = updatedAt;
+    }
+
+    public void updateSelectionTotal(String selectionKey, long selectionTotalCents, Instant updatedAt) {
+        if (selectionTotalCents < 0) {
+            throw new IllegalArgumentException("selectionTotalCents must be non-negative");
+        }
+        Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+        String normalizedKey = validateSelectionKey(selectionKey);
+        if (totalsUpdatedAt != null && updatedAt.isBefore(totalsUpdatedAt)) {
+            return;
+        }
+        selectionTotalsCents.put(normalizedKey, selectionTotalCents);
         this.totalsUpdatedAt = updatedAt;
     }
 
@@ -101,6 +122,15 @@ public final class PoolView {
         String trimmed = poolCode.trim();
         if (trimmed.isEmpty()) {
             throw new IllegalArgumentException("poolCode must not be blank");
+        }
+        return trimmed.toUpperCase(Locale.ROOT);
+    }
+
+    private static String validateSelectionKey(String selectionKey) {
+        Objects.requireNonNull(selectionKey, "selectionKey must not be null");
+        String trimmed = selectionKey.trim();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("selectionKey must not be blank");
         }
         return trimmed.toUpperCase(Locale.ROOT);
     }

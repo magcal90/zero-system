@@ -213,8 +213,17 @@ public class KafkaEventInfoListener {
         return new BetRegisteredProjectionCommand(
                 IdentifierCompat.parse("poolId", payload.poolId()),
                 toMinorUnits(payload.poolTotal()),
+                selectionKey(payload),
+                toMinorUnits(payload.selectionTotal()),
                 payload.registeredAt() == null ? envelope.occurredAt() : payload.registeredAt()
         );
+    }
+
+    private String selectionKey(BetRegisteredData payload) {
+        if (payload.selectionKey() != null && !payload.selectionKey().isBlank()) {
+            return payload.selectionKey();
+        }
+        return String.valueOf(payload.selectionIndex());
     }
 
     private DividendDeclaredProjectionCommand mapDividendDeclared(EventEnvelope<?> envelope) {

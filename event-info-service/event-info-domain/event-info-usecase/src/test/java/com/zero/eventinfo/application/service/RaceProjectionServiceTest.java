@@ -1,6 +1,7 @@
 package com.zero.eventinfo.application.service;
 
 import com.zero.eventinfo.application.port.in.command.BetSettledProjectionCommand;
+import com.zero.eventinfo.application.port.in.command.BetRegisteredProjectionCommand;
 import com.zero.eventinfo.application.port.in.command.DividendDeclaredProjectionCommand;
 import com.zero.eventinfo.application.port.in.command.RaceCreatedProjectionCommand;
 import com.zero.eventinfo.application.port.in.command.RaceResultProjectionCommand;
@@ -110,6 +111,40 @@ class RaceProjectionServiceTest {
 
         RaceView view = repository.findById(raceId).orElseThrow();
         assertThat(view.totalPayoutCents()).isEqualTo(250_00L);
+    }
+
+    @Test
+    void recordsSelectionTotalsFromBetRegisteredProjection() {
+        UUID raceId = UUID.randomUUID();
+        UUID poolId = UUID.randomUUID();
+        UUID meetingId = UUID.randomUUID();
+
+        service.onRaceCreated(new RaceCreatedProjectionCommand(
+                raceId,
+                meetingId,
+                1,
+                OffsetDateTime.of(2025, 4, 10, 9, 0, 0, 0, ZoneOffset.UTC),
+                "Meeting",
+                "Venue",
+                Instant.parse("2025-03-01T01:00:00Z")));
+        service.onPoolTotalsUpdated(new PoolTotalsProjectionCommand(
+                raceId,
+                poolId,
+                "FORECAST",
+                0L,
+                Instant.parse("2025-04-10T09:01:00Z")));
+
+        service.onBetRegistered(new BetRegisteredProjectionCommand(
+                poolId,
+                30_00L,
+                "FORECAST:1,2",
+                10_00L,
+                Instant.parse("2025-04-10T09:02:00Z")));
+
+        RaceView view = repository.findById(raceId).orElseThrow();
+        assertThat(view.pool(poolId).selectionTotalsCents())
+                .containsEntry("FORECAST:1,2", 10_00L);
+        assertThat(view.totalStakeCents()).isEqualTo(30_00L);
     }
 
     @Test

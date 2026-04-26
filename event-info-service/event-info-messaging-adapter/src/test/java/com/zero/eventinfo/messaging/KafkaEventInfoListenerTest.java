@@ -232,6 +232,77 @@ class KafkaEventInfoListenerTest {
     }
 
     @Test
+    void consumesBetRegisteredSelectionKeyIntoPoolSelectionTotals() {
+        UUID raceId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        UUID poolId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+        String raceOpened = """
+                {
+                  "eventId":"11111111-1111-1111-1111-111111111111",
+                  "eventType":"race.opened.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T09:55:00Z",
+                  "source":"event-service",
+                  "correlationId":"corr-1",
+                  "payload":{
+                    "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "meetingId":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                    "raceNumber":5,
+                    "scheduledStart":"2025-01-15T10:00:00Z",
+                    "openedAt":"2025-01-15T09:55:00Z"
+                  }
+                }
+                """;
+        String poolActivated = """
+                {
+                  "eventId":"11111111-1111-1111-1111-111111111113",
+                  "eventType":"pool.activated.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T09:56:00Z",
+                  "source":"pool-service",
+                  "correlationId":"corr-1",
+                  "payload":{
+                    "poolId":"cccccccc-cccc-cccc-cccc-cccccccccccc",
+                    "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "poolCode":"FORECAST",
+                    "activatedAt":"2025-01-15T09:56:00Z"
+                  }
+                }
+                """;
+        String betRegistered = """
+                {
+                  "eventId":"22222222-2222-2222-2222-222222222223",
+                  "eventType":"betting.bet.registered.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T09:57:00Z",
+                  "source":"pool-service",
+                  "correlationId":"corr-2",
+                  "payload":{
+                    "betId":"bet-1",
+                    "ticketId":"ticket-1",
+                    "poolId":"cccccccc-cccc-cccc-cccc-cccccccccccc",
+                    "accountId":"acct-1",
+                    "stake":30.00,
+                    "selectionIndex":123,
+                    "selectionKey":"FORECAST:1,2",
+                    "poolTotal":30.00,
+                    "selectionTotal":10.00,
+                    "currency":"HKD",
+                    "registeredAt":"2025-01-15T09:57:00Z"
+                  }
+                }
+                """;
+
+        listener.consume(raceOpened, new ConsumerRecord<>("zero.event.evt.v1", 0, 0L, "k", raceOpened));
+        listener.consume(poolActivated, new ConsumerRecord<>("zero.pool.evt.v1", 0, 0L, "k", poolActivated));
+        listener.consume(betRegistered, new ConsumerRecord<>("zero.pool.evt.v1", 0, 1L, "k", betRegistered));
+
+        RaceView view = repository.findById(raceId).orElseThrow();
+        assertThat(view.pool(poolId).selectionTotalsCents())
+                .containsEntry("FORECAST:1,2", 1000L);
+    }
+
+    @Test
     void consumesRaceResultCorrectedAndIgnoresOutOfOrderOlderResult() {
         UUID raceId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 

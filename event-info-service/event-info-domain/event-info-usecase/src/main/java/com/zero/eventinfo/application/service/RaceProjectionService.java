@@ -90,7 +90,18 @@ public class RaceProjectionService {
                     if (poolView == null) {
                         return raceView;
                     }
-                    raceView.updatePoolTotals(command.poolId(), poolView.poolCode(), command.poolTotalCents(), command.occurredAt());
+                    if (command.selectionKey() == null) {
+                        raceView.updatePoolTotals(command.poolId(), poolView.poolCode(), command.poolTotalCents(), command.occurredAt());
+                    } else {
+                        raceView.updatePoolSelectionTotal(
+                                command.poolId(),
+                                poolView.poolCode(),
+                                command.poolTotalCents(),
+                                command.selectionKey(),
+                                command.selectionTotalCents(),
+                                command.occurredAt()
+                        );
+                    }
                     return raceViewRepository.save(raceView);
                 })
                 .orElse(null);
