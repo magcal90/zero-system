@@ -8,7 +8,14 @@ import java.util.Objects;
  */
 public record ExpandedSelection(String selectionKey,
                                 List<Long> placeMasks,
-                                boolean ordered) {
+                                boolean ordered,
+                                CanonicalSelectionRef selectionRef) {
+
+    public ExpandedSelection(String selectionKey, List<Long> placeMasks, boolean ordered) {
+        this(selectionKey, placeMasks, ordered, ordered
+                ? CanonicalSelectionRef.ordered(placeMasks)
+                : CanonicalSelectionRef.unordered(placeMasks));
+    }
 
     public ExpandedSelection {
         Objects.requireNonNull(selectionKey, "selectionKey");
@@ -16,5 +23,6 @@ public record ExpandedSelection(String selectionKey,
         if (placeMasks.isEmpty()) {
             throw new IllegalArgumentException("placeMasks must contain at least one mask");
         }
+        selectionRef = Objects.requireNonNull(selectionRef, "selectionRef");
     }
 }

@@ -15,6 +15,12 @@ class BetSelectionExpanderTest {
 
         assertThat(selectionKeys(selection))
                 .containsExactly("WIN:1", "WIN:2", "WIN:3");
+        assertThat(selectionRefs(selection))
+                .containsExactly(
+                        new CanonicalSelectionRef(1L, 0L, 0L, 0L, false),
+                        new CanonicalSelectionRef(2L, 0L, 0L, 0L, false),
+                        new CanonicalSelectionRef(4L, 0L, 0L, 0L, false)
+                );
     }
 
     @Test
@@ -23,6 +29,13 @@ class BetSelectionExpanderTest {
 
         assertThat(selectionKeys(selection))
                 .containsExactly("FORECAST:1,2", "FORECAST:1,3", "FORECAST:2,3");
+        assertThat(selectionRefs(selection))
+                .containsExactly(
+                        new CanonicalSelectionRef(3L, 0L, 0L, 0L, false),
+                        new CanonicalSelectionRef(5L, 0L, 0L, 0L, false),
+                        new CanonicalSelectionRef(6L, 0L, 0L, 0L, false)
+                );
+        assertThat(selectionRefs(selection).getFirst().display()).isEqualTo("1,2");
     }
 
     @Test
@@ -38,6 +51,15 @@ class BetSelectionExpanderTest {
                         "TIERCE:3-1-2",
                         "TIERCE:3-2-1"
                 );
+        assertThat(selectionRefs(selection))
+                .containsExactly(
+                        new CanonicalSelectionRef(1L, 2L, 4L, 0L, true),
+                        new CanonicalSelectionRef(1L, 4L, 2L, 0L, true),
+                        new CanonicalSelectionRef(2L, 1L, 4L, 0L, true),
+                        new CanonicalSelectionRef(2L, 4L, 1L, 0L, true),
+                        new CanonicalSelectionRef(4L, 1L, 2L, 0L, true),
+                        new CanonicalSelectionRef(4L, 2L, 1L, 0L, true)
+                );
     }
 
     @Test
@@ -46,6 +68,9 @@ class BetSelectionExpanderTest {
 
         assertThat(selectionKeys(selection))
                 .containsExactly("QUARTET:1-2-3-4");
+        assertThat(selectionRefs(selection))
+                .containsExactly(new CanonicalSelectionRef(1L, 2L, 4L, 8L, true));
+        assertThat(selectionRefs(selection).getFirst().display()).isEqualTo("1-2-3-4");
     }
 
     @Test
@@ -67,6 +92,12 @@ class BetSelectionExpanderTest {
     private List<String> selectionKeys(BetSelection selection) {
         return BetSelectionExpander.expand(selection).stream()
                 .map(ExpandedSelection::selectionKey)
+                .toList();
+    }
+
+    private List<CanonicalSelectionRef> selectionRefs(BetSelection selection) {
+        return BetSelectionExpander.expand(selection).stream()
+                .map(ExpandedSelection::selectionRef)
                 .toList();
     }
 }
