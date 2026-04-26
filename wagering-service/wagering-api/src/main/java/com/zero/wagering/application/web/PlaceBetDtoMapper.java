@@ -85,6 +85,7 @@ public final class PlaceBetDtoMapper {
         return new AcceptedBetDto(
                 bet.betId(),
                 bet.poolId(),
+                bet.selections().isEmpty() ? null : SelectionDisplayMapper.toDisplay(bet.selections().get(0)),
                 bet.totalStake(),
                 bet.status().name(),
                 bet.createdAt()

@@ -12,6 +12,10 @@ Representation: **Four unsigned 64-bit hex bitmasks (`0x`-prefixed) for placings
 - FORECAST/Place Forecast use `place1` and `place2`.
 - TIERCE/TRIO use `place1..place3`.
 - QUARTET/QUADRO use all four.
+- Pool and Settlement calculations must use canonical expanded selection keys,
+  not aggregate-mask hashes. Unordered products use sorted comma keys
+  (`FORECAST:1,2`, `TRIO:1,2,3`); ordered products preserve order with dash
+  keys (`TIERCE:1-2-3`, `QUARTET:1-2-3-4`).
 
 ## Ticket
 Docs: BET-RULES.md, bet.yaml

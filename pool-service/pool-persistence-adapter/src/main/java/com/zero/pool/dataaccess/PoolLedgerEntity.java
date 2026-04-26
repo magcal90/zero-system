@@ -27,8 +27,8 @@ class PoolLedgerEntity {
     private String status;
 
     @Column(name = "selection_totals", columnDefinition = "TEXT")
-    @Convert(converter = SelectionTotalsConverter.class)
-    private Map<Integer, BigDecimal> selectionTotals;
+    @Convert(converter = StringSelectionTotalsConverter.class)
+    private Map<String, BigDecimal> selectionTotals;
 
     @Column(name = "total_bets")
     private Long totalBets;
@@ -55,7 +55,7 @@ class PoolLedgerEntity {
                      String poolType,
                      BigDecimal totalStake,
                      String status,
-                     Map<Integer, BigDecimal> selectionTotals,
+                     Map<String, BigDecimal> selectionTotals,
                      Long totalBets,
                      String raceId,
                      String currency,
@@ -87,7 +87,7 @@ class PoolLedgerEntity {
         return totalStake;
     }
 
-    Map<Integer, BigDecimal> getSelectionTotals() {
+    Map<String, BigDecimal> getSelectionTotals() {
         return selectionTotals;
     }
 

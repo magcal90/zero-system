@@ -30,7 +30,11 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
     - Selection schema + size limits (e.g., WIN/PLACE optimized mask, exotics via mask list).
     - Stake min/max, channel/account checks, risk controls.
 2. **Bet Calculation**
-    - Expand BOX/BANKER/SYSTEM/DOUBLE_BANKER, compute `numCombinations`, `unitPrice`, `totalStake`.
+    - Expand BOX/BANKER/SYSTEM/DOUBLE_BANKER to count canonical combinations,
+      compute `numCombinations`, `unitPrice`, and `totalStake`.
+    - Preserve original masks for ticket audit/display, but pass enough
+      selection detail for Pool and Settlement to derive canonical expanded
+      selection keys.
     - Use **mask encoding** per design decisions (single `BIGINT` mask for WIN/PLACE; JSON hex array for exotics).
 3. **PlaceBet Saga**
     - Debit wallet → register bet in pool → emit `TicketIssued` on accept.
@@ -135,7 +139,9 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
     - Produce `wallet.debit.requested.v1` (or sync via WalletPort) with `amount = totalStake`.
     - Await `WalletDebited` / `WalletDebitFailed` (with timeouts & retry/backoff).
 3. **Pool Register**
-    - On debit success, produce `pool.register.requested.v1` with expanded combinations/masks.
+    - On debit success, produce `pool.register.requested.v1` with original masks
+      plus the computed combination count; Pool expands to canonical
+      per-selection investment keys.
     - Await `PoolRegisterAccepted` / `PoolRegisterRejected`.
 4. **Outcome**
     - On accept → issue **Ticket**, emit `ticket-issued.v1`.
@@ -148,11 +154,22 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
 
 ## 7) Bet Calculator Rules (extract)
 
-- **WIN**: mask has exactly one bit set. `numCombinations = |selections|` (for BOX, same due to single-runner).
-- **PLACE**: single mask; settlement checks `(mask & placeMask) != 0` per design.
-- **TRIO/QTT/TCE**: expand by combinations/permutations, subject to `BANKER` and `DOUBLE_BANKER` constraints.
+- **WIN/PLACE**: a mask may contain multiple selected runners; each runner is
+  one expanded combination.
+- **FORECAST/PLACE_FORECAST**: expand to unordered 2-runner combinations.
+- **TRIO/QUADRO**: expand to unordered sorted 3-runner/4-runner combinations.
+- **TIERCE/QUARTET**: expand to ordered exact 3-runner/4-runner permutations
+  when the selection method covers multiple orderings.
+- **TRIPLE_TRIO**: expand as unordered trio combinations per leg.
+- **ROLL_WIN**: preserve ordered leg sequence; winnings/refunds roll between
+  legs.
 - **SYSTEM**: derive all k-combinations per product rules; cap with configured upper bounds.
 - **Roll/Multi-Leg**: do not settle here—forward to **Workflow Orchestrator** after initial validation and wallet handling if using “internal stake carry-forward” (Option B).
+
+Canonical keys use sorted commas for unordered products (`FORECAST:1,2`,
+`TRIO:1,2,3`) and dashes for ordered products (`TIERCE:1-2-3`,
+`QUARTET:1-2-3-4`). `numCombinations` must equal the number of canonical
+expanded combinations; `lineCount` must not be authoritative.
 
 ## 8) Persistence Model (write-side)
 

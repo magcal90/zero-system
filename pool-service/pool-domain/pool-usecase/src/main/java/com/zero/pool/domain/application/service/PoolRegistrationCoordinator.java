@@ -198,7 +198,7 @@ public class PoolRegistrationCoordinator {
 
         Map<String, BigDecimal> totals = snapshot.selectionTotals().entrySet().stream()
                 .collect(LinkedHashMap::new,
-                        (map, entry) -> map.put(String.valueOf(entry.getKey()),
+                        (map, entry) -> map.put(entry.getKey(),
                                 entry.getValue().setScale(2, RoundingMode.HALF_UP)),
                         LinkedHashMap::putAll);
         PoolTotalsUpdatedData totalsUpdated = new PoolTotalsUpdatedData(
@@ -231,10 +231,10 @@ public class PoolRegistrationCoordinator {
 
     private java.util.List<PoolRegisterAcceptedData.SelectionStake> topSelections(PoolSnapshot snapshot) {
         return snapshot.selectionTotals().entrySet().stream()
-                .sorted(Map.Entry.<Integer, BigDecimal>comparingByValue().reversed())
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
                 .limit(5)
                 .map(entry -> new PoolRegisterAcceptedData.SelectionStake(
-                        String.valueOf(entry.getKey()),
+                        entry.getKey(),
                         entry.getValue().setScale(2, RoundingMode.HALF_UP)))
                 .toList();
     }
@@ -249,7 +249,7 @@ public class PoolRegistrationCoordinator {
         snapshot.selectionTotals().forEach((selection, total) -> {
             if (total != null && total.signum() > 0) {
                 BigDecimal dividend = net.divide(total, 4, RoundingMode.HALF_UP);
-                dividends.put(selection, dividend);
+                dividends.put(compatibilitySelectionIndex(selection), dividend);
             }
         });
         String raceId = snapshot.raceId() != null && !snapshot.raceId().isBlank()
@@ -272,6 +272,29 @@ public class PoolRegistrationCoordinator {
             return false;
         }
         return "REGISTERED".equalsIgnoreCase(status) || "REJECTED".equalsIgnoreCase(status);
+    }
+
+    private int compatibilitySelectionIndex(String selectionKey) {
+        if (selectionKey == null || selectionKey.isBlank()) {
+            return -1;
+        }
+        int separator = selectionKey.indexOf(':');
+        if (separator >= 0 && separator < selectionKey.length() - 1) {
+            String suffix = selectionKey.substring(separator + 1);
+            if (suffix.chars().allMatch(Character::isDigit)) {
+                return Integer.parseInt(suffix);
+            }
+        }
+        try {
+            return Integer.parseInt(selectionKey);
+        } catch (NumberFormatException ignored) {
+            int hashed = selectionKey.hashCode();
+            if (hashed == Integer.MIN_VALUE) {
+                return 1;
+            }
+            int positive = Math.abs(hashed);
+            return positive == 0 ? 1 : positive;
+        }
     }
 
     private BetPlacedData withStatus(BetPlacedData source, String status) {

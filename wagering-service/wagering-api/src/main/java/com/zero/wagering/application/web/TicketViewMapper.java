@@ -32,11 +32,13 @@ final class TicketViewMapper {
     }
 
     private static TicketViewDto.BetViewDto toBetView(Bet bet) {
+        var selection = bet.selections().isEmpty() ? null : bet.selections().get(0);
         return new TicketViewDto.BetViewDto(
                 bet.betId(),
                 bet.poolId(),
-                bet.selections().isEmpty() ? null : bet.selections().get(0).selectionFormat().name(),
-                bet.selections().isEmpty() ? List.of() : bet.selections().get(0).placeMasks(),
+                selection == null ? null : selection.selectionFormat().name(),
+                selection == null ? List.of() : selection.placeMasks(),
+                SelectionDisplayMapper.toDisplay(selection),
                 bet.betUnit(),
                 bet.totalStake()
         );

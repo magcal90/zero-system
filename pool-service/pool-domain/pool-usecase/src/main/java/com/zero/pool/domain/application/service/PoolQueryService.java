@@ -44,10 +44,33 @@ public class PoolQueryService {
         Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
         snapshot.selectionTotals().forEach((selection, total) -> {
             if (total != null && total.signum() > 0) {
-                dividends.put(selection, net.divide(total, 4, RoundingMode.HALF_UP));
+                dividends.put(compatibilitySelectionIndex(selection), net.divide(total, 4, RoundingMode.HALF_UP));
             }
         });
         return new PoolOddsView(snapshot.poolId(), snapshot.raceId(), snapshot.poolType(), gross, net, snapshot.currency(), dividends, snapshot.updatedAt());
+    }
+
+    private int compatibilitySelectionIndex(String selectionKey) {
+        if (selectionKey == null || selectionKey.isBlank()) {
+            return -1;
+        }
+        int separator = selectionKey.indexOf(':');
+        if (separator >= 0 && separator < selectionKey.length() - 1) {
+            String suffix = selectionKey.substring(separator + 1);
+            if (suffix.chars().allMatch(Character::isDigit)) {
+                return Integer.parseInt(suffix);
+            }
+        }
+        try {
+            return Integer.parseInt(selectionKey);
+        } catch (NumberFormatException ignored) {
+            int hashed = selectionKey.hashCode();
+            if (hashed == Integer.MIN_VALUE) {
+                return 1;
+            }
+            int positive = Math.abs(hashed);
+            return positive == 0 ? 1 : positive;
+        }
     }
 
     public record PoolDetails(PoolDefinition definition, PoolOddsView odds) {

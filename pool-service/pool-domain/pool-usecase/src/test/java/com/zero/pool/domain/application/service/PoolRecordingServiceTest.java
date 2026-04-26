@@ -62,9 +62,79 @@ class PoolRecordingServiceTest {
         assertThat(repository.savedLedger).isNotNull();
         assertThat(eventGateway.lastEnvelope).isNotNull();
         assertThat(eventGateway.lastEnvelope.payload().poolId()).isEqualTo("pool-1");
-        assertThat(eventGateway.lastEnvelope.payload().selectionTotals()).containsEntry("1", BigDecimal.TEN);
+        assertThat(eventGateway.lastEnvelope.payload().selectionTotals()).containsEntry("WIN:1", new BigDecimal("10.000000"));
         assertThat(result.selectionIndex()).isEqualTo(1);
         assertThat(result.selectionTotal()).isEqualByComparingTo(BigDecimal.TEN);
+    }
+
+    @Test
+    void expandsMultiRunnerWinSelectionBeforeRecordingInvestmentTotals() {
+        BetSelection selection = new BetSelection(
+                BetPoolType.WIN,
+                SelectionFormat.SIMPLE,
+                List.of(0b111L),
+                3,
+                Map.of()
+        );
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-1",
+                "bet-1",
+                "acct-1",
+                "pool-1",
+                selection,
+                new BigDecimal("30.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        PoolSnapshot snapshot = service.record(betPlaced).snapshot();
+
+        assertThat(snapshot.totalStake()).isEqualByComparingTo("30.00");
+        assertThat(snapshot.selectionTotals())
+                .containsEntry("WIN:1", new BigDecimal("10.000000"))
+                .containsEntry("WIN:2", new BigDecimal("10.000000"))
+                .containsEntry("WIN:3", new BigDecimal("10.000000"));
+        assertThat(eventGateway.lastEnvelope.payload().selectionTotals())
+                .containsEntry("WIN:1", new BigDecimal("10.000000"))
+                .containsEntry("WIN:2", new BigDecimal("10.000000"))
+                .containsEntry("WIN:3", new BigDecimal("10.000000"));
+    }
+
+    @Test
+    void expandsForecastAsUnorderedPairsBeforeRecordingInvestmentTotals() {
+        BetSelection selection = new BetSelection(
+                BetPoolType.FORECAST,
+                SelectionFormat.BOX,
+                List.of(0b111L, 0b111L),
+                3,
+                Map.of()
+        );
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-1",
+                "bet-1",
+                "acct-1",
+                "pool-1",
+                selection,
+                new BigDecimal("30.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        PoolSnapshot snapshot = service.record(betPlaced).snapshot();
+
+        assertThat(snapshot.totalStake()).isEqualByComparingTo("30.00");
+        assertThat(snapshot.selectionTotals())
+                .containsEntry("FORECAST:1,2", new BigDecimal("10.000000"))
+                .containsEntry("FORECAST:1,3", new BigDecimal("10.000000"))
+                .containsEntry("FORECAST:2,3", new BigDecimal("10.000000"));
+        assertThat(eventGateway.lastEnvelope.payload().selectionTotals())
+                .containsEntry("FORECAST:1,2", new BigDecimal("10.000000"))
+                .containsEntry("FORECAST:1,3", new BigDecimal("10.000000"))
+                .containsEntry("FORECAST:2,3", new BigDecimal("10.000000"));
     }
 
     private static final class RecordingPoolRepository implements PoolRepository {

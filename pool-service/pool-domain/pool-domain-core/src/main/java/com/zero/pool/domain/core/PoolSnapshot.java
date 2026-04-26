@@ -13,7 +13,7 @@ public record PoolSnapshot(
         String poolType,
         PoolStatus status,
         BigDecimal totalStake,
-        Map<Integer, BigDecimal> selectionTotals,
+        Map<String, BigDecimal> selectionTotals,
         long totalBets,
         String currency,
         BigDecimal commissionRate,

@@ -221,9 +221,35 @@ components:
     PlaceBetResponse:
       type: object
       additionalProperties: true
+      properties:
+        acceptedBets:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcceptedBet'
     TicketView:
       type: object
       additionalProperties: true
+      properties:
+        acceptedBets:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketBetView'
+    AcceptedBet:
+      type: object
+      additionalProperties: true
+      properties:
+        selectionDisplay:
+          type: string
+          description: Human-readable display string derived from the accepted bet selection masks.
+          example: "1-2-3"
+    TicketBetView:
+      type: object
+      additionalProperties: true
+      properties:
+        selectionDisplay:
+          type: string
+          description: Human-readable display string derived from the stored selection masks.
+          example: "1-2-3"
     PoolAvailability:
       type: object
       additionalProperties: true

@@ -1,7 +1,8 @@
 package com.zero.pool.domain.application.service;
 
 import com.zero.common.domain.BetSelection;
-import com.zero.common.domain.SelectionIndexResolver;
+import com.zero.common.domain.bets.BetSelectionExpander;
+import com.zero.common.domain.bets.ExpandedSelection;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.pool.PoolUpdatedData;
@@ -9,8 +10,11 @@ import com.zero.pool.domain.core.PoolLedger;
 import com.zero.pool.domain.core.PoolSnapshot;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +25,7 @@ import java.util.UUID;
 public class PoolRecordingService {
 
     private static final String EVENT_TYPE_POOL_UPDATED = "pool.updated.v1";
+    private static final String UNKNOWN_SELECTION = "UNKNOWN";
 
     private final PoolRepository poolRepository;
     private final PoolEventGateway eventGateway;
@@ -50,9 +55,10 @@ public class PoolRecordingService {
                 .orElseGet(() -> PoolLedger.create(poolId, poolType));
 
         BigDecimal stake = Optional.ofNullable(betPlaced.totalStake()).orElse(BigDecimal.ZERO);
-        int selectionIndex = SelectionIndexResolver.resolve(selection).orElse(-1);
-        PoolSnapshot snapshot = ledger.recordStake(
-                selectionIndex,
+        List<ExpandedSelection> expandedSelections = expand(selection);
+        Map<String, BigDecimal> expandedStakeShares = stakeShares(expandedSelections, stake);
+        PoolSnapshot snapshot = ledger.recordExpandedStakes(
+                expandedStakeShares,
                 stake,
                 betPlaced.currency(),
                 Instant.now(clock)
@@ -60,10 +66,34 @@ public class PoolRecordingService {
         poolRepository.save(ledger);
 
         publishSnapshot(snapshot);
-        BigDecimal selectionTotal = selectionIndex >= 0
-                ? snapshot.selectionTotals().getOrDefault(selectionIndex, BigDecimal.ZERO)
+        String primarySelectionKey = expandedSelections.isEmpty()
+                ? UNKNOWN_SELECTION
+                : expandedSelections.getFirst().selectionKey();
+        int selectionIndex = compatibilitySelectionIndex(primarySelectionKey);
+        BigDecimal selectionTotal = !UNKNOWN_SELECTION.equals(primarySelectionKey)
+                ? snapshot.selectionTotals().getOrDefault(primarySelectionKey, BigDecimal.ZERO)
                 : BigDecimal.ZERO;
         return new PoolRecordResult(snapshot, selectionIndex, selectionTotal);
+    }
+
+    private List<ExpandedSelection> expand(BetSelection selection) {
+        if (selection == null) {
+            return List.of();
+        }
+        List<ExpandedSelection> expanded = BetSelectionExpander.expand(selection);
+        return expanded == null ? List.of() : expanded;
+    }
+
+    private Map<String, BigDecimal> stakeShares(List<ExpandedSelection> expandedSelections, BigDecimal stake) {
+        if (expandedSelections.isEmpty()) {
+            return Map.of(UNKNOWN_SELECTION, stake);
+        }
+        BigDecimal share = stake.divide(BigDecimal.valueOf(expandedSelections.size()), 6, RoundingMode.HALF_UP);
+        Map<String, BigDecimal> shares = new LinkedHashMap<>();
+        for (ExpandedSelection expandedSelection : expandedSelections) {
+            shares.merge(expandedSelection.selectionKey(), share, BigDecimal::add);
+        }
+        return shares;
     }
 
     private void publishSnapshot(PoolSnapshot snapshot) {
@@ -71,13 +101,7 @@ public class PoolRecordingService {
                 snapshot.poolId(),
                 snapshot.poolType(),
                 snapshot.totalStake(),
-                snapshot.selectionTotals().entrySet().stream()
-                        .collect(java.util.stream.Collectors.toMap(
-                                entry -> String.valueOf(entry.getKey()),
-                                Map.Entry::getValue,
-                                (left, right) -> left,
-                                java.util.LinkedHashMap::new
-                        )),
+                new LinkedHashMap<>(snapshot.selectionTotals()),
                 snapshot.updatedAt()
         );
         EventEnvelope<PoolUpdatedData> envelope = new EventEnvelope<>(
@@ -95,5 +119,24 @@ public class PoolRecordingService {
     public record PoolRecordResult(PoolSnapshot snapshot,
                                    int selectionIndex,
                                    BigDecimal selectionTotal) {
+    }
+
+    private int compatibilitySelectionIndex(String selectionKey) {
+        if (selectionKey == null || selectionKey.isBlank() || UNKNOWN_SELECTION.equals(selectionKey)) {
+            return -1;
+        }
+        int separator = selectionKey.indexOf(':');
+        if (separator >= 0 && separator < selectionKey.length() - 1) {
+            String suffix = selectionKey.substring(separator + 1);
+            if (suffix.chars().allMatch(Character::isDigit)) {
+                return Integer.parseInt(suffix);
+            }
+        }
+        int hashed = selectionKey.hashCode();
+        if (hashed == Integer.MIN_VALUE) {
+            return 1;
+        }
+        int positive = Math.abs(hashed);
+        return positive == 0 ? 1 : positive;
     }
 }

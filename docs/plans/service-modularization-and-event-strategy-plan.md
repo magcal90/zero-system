@@ -126,15 +126,21 @@ The architecture remains event-driven.
 
 Use this rule:
 
-- Direct application interface for immediate decisions.
+- gRPC for cross-service internal synchronous business decisions.
+- Direct application interface for same-deployable immediate decisions.
 - Internal event handler for local reactions.
 - Outbox + Kafka for external durable events.
 
-Use a direct application interface when the caller needs an immediate decision or
-result. Examples include `wagering-service` calling a wallet debit interface,
-`wagering-service` calling a pool accept-bet interface, and
-`settlement-service` querying a final pool snapshot through a published API or
-contract.
+Use gRPC when a caller in another service needs an immediate business decision
+or result. Examples include `wagering-service` calling `wallet-service` to debit
+a wallet, `wagering-service` calling `pool-service` to accept a bet, and
+`settlement-service` querying a final pool snapshot through an internal
+published contract when settlement requires immediate snapshot access.
+
+Use a direct application interface when the caller and callee are modules inside
+the same deployable. Examples include `resulting-module` invoking
+`settlement-module`, or `web-publisher-module` reading from event-info
+projection/query application services.
 
 Use an internal event handler when the reaction is local to the same deployable
 and does not require durable cross-service delivery. Examples include
@@ -162,8 +168,13 @@ already happened. Examples include:
 
 ## 7. Communication Rules
 
-Rule 1: Use synchronous REST or application interface for immediate business
-decisions.
+Rule 1: Use gRPC for cross-service internal synchronous business decisions.
+
+Rule 1a: Use direct application interfaces for synchronous decisions between
+modules inside the same deployable.
+
+Rule 1b: Use REST for public APIs, admin APIs, operational endpoints, and
+read/query APIs.
 
 Rule 2: Use Kafka events for facts that already happened.
 
@@ -182,6 +193,29 @@ directly unless explicitly part of the same bounded context.
 
 Rule 8: Event contracts must remain versioned and catalogued even when the
 producer and consumer are deployed together.
+
+## 7a. Sync Decision Migration Candidates
+
+The current repository has very little core service-to-service REST client
+usage. Core workflows mostly communicate asynchronously through
+Kafka/Outbox/Debezium. The migration is therefore not a REST-to-gRPC rewrite;
+it is a selective async-saga-to-sync-decision migration.
+
+Recommended candidates:
+
+- `wagering-service` to `wallet-service`: synchronous wallet debit through
+  gRPC when placing a bet needs an immediate funding decision.
+- `wagering-service` to `pool-service`: synchronous pool accept/register bet
+  through gRPC when placing a bet needs immediate pool acceptance.
+- `settlement-service` to `pool-service`: synchronous final pool snapshot query
+  through an internal contract when settlement requires immediate snapshot
+  access.
+- internal workflow or reinvestment callers to `wagering-service`: keep the
+  existing gRPC direction and allow adapter-level conversion from stake amount
+  to wagering unit where required.
+
+Kafka/Outbox/Debezium should remain the standard path for durable facts and
+side effects after the synchronous decision completes.
 
 ## 8. Example Flow: Place Bet
 
@@ -314,6 +348,28 @@ Settlement are different bounded contexts.
 - Add ArchUnit rules where practical.
 - Prevent cross-module, domain, and dataaccess leakage.
 - Ensure services/modules depend only on allowed API packages.
+
+### Phase 8: Standardize Internal Sync Decisions on gRPC
+
+- Implement `WalletService` gRPC server for debit first, reusing existing wallet
+  application services and preserving wallet outbox events.
+- Implement `PoolService` gRPC server for place-bet/accept-bet first, reusing
+  existing pool application services and preserving pool outbox events.
+- Add wagering outbound ports and gRPC adapters for wallet debit and pool
+  accept-bet.
+- Switch `wagering-service` place-bet behavior behind a feature flag before
+  making sync gRPC the default.
+- Keep async compensation for cases where wallet debit succeeds but pool
+  acceptance fails.
+- Update tests and readiness gates that currently expect `PENDING` or
+  `POOL_REQUESTED` immediately after place bet.
+
+Estimated effort:
+
+- Minimal pilot with wallet/pool gRPC servers and wagering adapters: 3-5 days.
+- Proper MVP conversion of place bet to synchronous wallet/pool decisions:
+  1.5-2.5 weeks.
+- Full cleanup of obsolete async request paths and saga states: 3-5 weeks.
 
 ## 15. Deliverables
 

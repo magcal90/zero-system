@@ -57,7 +57,7 @@ class JpaPoolRepositoryTest {
         PoolSnapshot snapshot = reloaded.snapshot();
 
         assertThat(snapshot.totalStake()).isEqualByComparingTo("10.50");
-        assertThat(snapshot.selectionTotals()).containsEntry(1, new BigDecimal("10.50"));
+        assertThat(snapshot.selectionTotals()).containsEntry("1", new BigDecimal("10.50"));
     }
 
     @Test
@@ -75,7 +75,7 @@ class JpaPoolRepositoryTest {
 
         assertThat(snapshot.totalStake()).isEqualByComparingTo("6.50");
         assertThat(snapshot.selectionTotals())
-                .containsEntry(7, new BigDecimal("6.50"));
+                .containsEntry("7", new BigDecimal("6.50"));
     }
 
     @Test

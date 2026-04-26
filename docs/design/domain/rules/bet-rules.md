@@ -61,6 +61,46 @@ Selections can be structured in different ways:
 - **displayString** – human-readable input format (e.g., `1#2-3-4`).
 - **masks** – internal bitmap representation of selections (used for fast validation and settlement).
 - **order** – applies to ordered pools (WIN, TIERCE, QUARTET).
+- **expanded selection key** – canonical business key used for pool investment totals,
+  approximate dividends, and winner matching. Original masks remain the audit/display
+  representation, but business calculations use expanded keys.
+
+### 3.1 Canonical Expansion Rules
+
+Selections must be expanded into canonical simple combinations before pool
+investment aggregation and settlement/resulting winner matching.
+
+| Bet Type | Canonical Expansion | Key Shape | Winner Matching |
+|---|---|---|---|
+| WIN | one runner per combination | `WIN:1` | selected runner is 1st |
+| PLACE | one runner per combination | `PLACE:1` | selected runner is in a paying place |
+| FORECAST | unordered 2-runner sets | `FORECAST:1,2` | top two finishers in any order |
+| PLACE FORECAST | unordered 2-runner sets | `PLACE_FORECAST:1,2` | any two paying-place finishers |
+| TIERCE | ordered 3-runner sequences | `TIERCE:1-2-3` | exact 1st-2nd-3rd order |
+| TRIO | unordered 3-runner sets | `TRIO:1,2,3` | top three finishers in any order |
+| QUARTET | ordered 4-runner sequences | `QUARTET:1-2-3-4` | exact 1st-2nd-3rd-4th order |
+| QUADRO | unordered 4-runner sets | `QUADRO:1,2,3,4` | top four finishers in any order |
+| TRIPLE TRIO | three unordered trio legs | `TRIPLE_TRIO:1,2,3/4,5,6/7,8,9` | every live leg matches its trio set |
+| ROLL | ordered leg sequence | `ROLL_WIN:L1:1/L2:3` | each leg wins before stake rolls forward |
+
+Unordered keys must sort runner numbers ascending and use commas. Ordered keys
+must preserve finishing/position order and use dashes. Hashes of aggregate masks
+must not be used as authoritative pool total or settlement keys.
+
+Examples:
+
+- `FORECAST` with runners `1,2,3` expands to `FORECAST:1,2`,
+  `FORECAST:1,3`, and `FORECAST:2,3`; result `2,1` matches
+  `FORECAST:1,2`.
+- `TIERCE` with runners `1,2,3` expands to `TIERCE:1-2-3` only.
+- `TIERCE BOX` with runners `1,2,3` expands to all six ordered
+  permutations.
+- `QUARTET` with runners `1,2,3,4` expands to `QUARTET:1-2-3-4` only.
+- `QUARTET BOX` expands to all ordered four-runner permutations.
+
+For investment totals, each expanded combination receives
+`totalStake / combinationsCount`. The pool gross total increases by the original
+bet total once; per-selection investment totals receive the divided shares.
 
 ---
 
