@@ -13,6 +13,7 @@ public record BetRegisteredData(String betId,
                                  String accountId,
                                  BigDecimal stake,
                                  int selectionIndex,
+                                 String selectionKey,
                                  BigDecimal poolTotal,
                                  BigDecimal selectionTotal,
                                  String currency,
@@ -27,5 +28,19 @@ public record BetRegisteredData(String betId,
         if (selectionIndex < 0) {
             throw new IllegalArgumentException("selectionIndex must be non-negative");
         }
+        selectionKey = selectionKey == null || selectionKey.isBlank() ? null : selectionKey.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    public BetRegisteredData(String betId,
+                             String ticketId,
+                             String poolId,
+                             String accountId,
+                             BigDecimal stake,
+                             int selectionIndex,
+                             BigDecimal poolTotal,
+                             BigDecimal selectionTotal,
+                             String currency,
+                             Instant registeredAt) {
+        this(betId, ticketId, poolId, accountId, stake, selectionIndex, null, poolTotal, selectionTotal, currency, registeredAt);
     }
 }

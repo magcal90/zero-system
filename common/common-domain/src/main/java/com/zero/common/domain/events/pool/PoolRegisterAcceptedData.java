@@ -15,6 +15,7 @@ public record PoolRegisterAcceptedData(String betId,
                                        String accountId,
                                        String currency,
                                        int selectionIndex,
+                                       String selectionKey,
                                        BigDecimal totalStake,
                                        BigDecimal grossPool,
                                        BigDecimal netPool,
@@ -34,9 +35,26 @@ public record PoolRegisterAcceptedData(String betId,
         if (selectionIndex < 0) {
             throw new IllegalArgumentException("selectionIndex must be non-negative");
         }
+        selectionKey = selectionKey == null || selectionKey.isBlank() ? null : selectionKey.trim().toUpperCase(java.util.Locale.ROOT);
         if (currency != null && currency.length() != 3) {
             throw new IllegalArgumentException("currency must be 3-letter ISO code");
         }
+    }
+
+    public PoolRegisterAcceptedData(String betId,
+                                    String ticketId,
+                                    String poolId,
+                                    String poolType,
+                                    String accountId,
+                                    String currency,
+                                    int selectionIndex,
+                                    BigDecimal totalStake,
+                                    BigDecimal grossPool,
+                                    BigDecimal netPool,
+                                    Instant registeredAt,
+                                    List<SelectionStake> topSelections) {
+        this(betId, ticketId, poolId, poolType, accountId, currency, selectionIndex, null,
+                totalStake, grossPool, netPool, registeredAt, topSelections);
     }
 
     public record SelectionStake(String selectionKey, BigDecimal totalStake) {

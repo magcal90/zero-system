@@ -12,6 +12,7 @@ public record BetSettledData(String betId,
                              String accountId,
                              String poolId,
                              String settlementId,
+                             String selectionKey,
                              BetSettlementStatus status,
                              BigDecimal payoutAmount,
                              BigDecimal refundAmount,
@@ -31,5 +32,19 @@ public record BetSettledData(String betId,
         if (currency != null && currency.length() != 3) {
             throw new IllegalArgumentException("currency must be a 3-letter ISO code when provided");
         }
+        selectionKey = selectionKey == null || selectionKey.isBlank() ? null : selectionKey.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    public BetSettledData(String betId,
+                          String ticketId,
+                          String accountId,
+                          String poolId,
+                          String settlementId,
+                          BetSettlementStatus status,
+                          BigDecimal payoutAmount,
+                          BigDecimal refundAmount,
+                          String currency,
+                          Instant settledAt) {
+        this(betId, ticketId, accountId, poolId, settlementId, null, status, payoutAmount, refundAmount, currency, settledAt);
     }
 }

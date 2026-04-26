@@ -73,7 +73,7 @@ public class PoolRecordingService {
         BigDecimal selectionTotal = !UNKNOWN_SELECTION.equals(primarySelectionKey)
                 ? snapshot.selectionTotals().getOrDefault(primarySelectionKey, BigDecimal.ZERO)
                 : BigDecimal.ZERO;
-        return new PoolRecordResult(snapshot, selectionIndex, selectionTotal);
+        return new PoolRecordResult(snapshot, selectionIndex, primarySelectionKey, selectionTotal);
     }
 
     private List<ExpandedSelection> expand(BetSelection selection) {
@@ -118,6 +118,7 @@ public class PoolRecordingService {
 
     public record PoolRecordResult(PoolSnapshot snapshot,
                                    int selectionIndex,
+                                   String selectionKey,
                                    BigDecimal selectionTotal) {
     }
 

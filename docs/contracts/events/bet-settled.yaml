@@ -15,6 +15,7 @@ fields:
   accountId:     { type: string, required: false }
   poolId:        { type: string, required: true }
   settlementId:  { type: string, required: false }
+  selectionKey:  { type: string, required: false }
   status:        { type: string, required: true }
   payoutAmount:  { type: decimal, required: false }
   refundAmount:  { type: decimal, required: false }

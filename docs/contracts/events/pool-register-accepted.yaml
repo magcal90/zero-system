@@ -17,6 +17,7 @@ fields:
   accountId:       { type: string, required: false }
   currency:        { type: string, required: false }
   selectionIndex:  { type: integer, required: true }
+  selectionKey:    { type: string, required: false }
   totalStake:      { type: decimal, required: true }
   grossPool:       { type: decimal, required: true }
   netPool:         { type: decimal, required: true }
