@@ -147,6 +147,57 @@ class SettlementProcessingServiceTest {
     }
 
     @Test
+    void recordsAndSettlesExpandedMultiRunnerWinBet() {
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-win-box-1",
+                "bet-win-box-1",
+                "acct-win-box-1",
+                "pool-win-box-1",
+                new BetSelection(BetPoolType.WIN, SelectionFormat.SIMPLE, List.of(0b111L), null, Map.of()),
+                new BigDecimal("30.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        service.recordBet(betPlaced, "corr-win-box-1");
+
+        assertThat(repository.savedBets)
+                .extracting(SettlementBet::betId)
+                .containsExactly(
+                        "bet-win-box-1::WIN:1",
+                        "bet-win-box-1::WIN:2",
+                        "bet-win-box-1::WIN:3"
+                );
+        assertThat(repository.savedBets)
+                .extracting(SettlementBet::stake)
+                .allSatisfy(stake -> assertThat(stake).isEqualByComparingTo("10.000000"));
+
+        service.settle(new DividendDeclaredData(
+                "pool-win-box-1",
+                "race-win-box-1",
+                Instant.parse("2025-01-01T00:05:00Z"),
+                Map.of(2, new BigDecimal("12.00")),
+                "rules-v1",
+                "WHOLE_DOLLAR_DOWN",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0
+        ));
+
+        assertThat(repository.recordedOutcomes).hasSize(3);
+        assertThat(repository.recordedOutcomes)
+                .filteredOn(outcome -> outcome.betId().equals("bet-win-box-1::WIN:2"))
+                .singleElement()
+                .satisfies(outcome -> assertThat(outcome.payout()).isEqualByComparingTo("120.00"));
+        assertThat(repository.lastSummary.totalPayout()).isEqualByComparingTo("120.00");
+    }
+
+    @Test
     void settlementWalletInstructionPreservesRegisteredCorrelationId() {
         BetRegisteredData registered = new BetRegisteredData(
                 "bet-corr-1",

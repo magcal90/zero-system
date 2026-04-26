@@ -125,13 +125,32 @@ public class SettlementProcessingService {
     }
 
     public void recordBet(BetPlacedData betPlaced, String correlationId) {
-        int selectionIndex = resolveSettlementSelectionIndex(betPlaced);
         boolean rollBet = betPlaced.selection() != null && betPlaced.selection().poolType() == BetPoolType.ROLL_WIN;
         Map<String, String> metadata = betPlaced.selection() != null ? betPlaced.selection().metadata() : null;
         Integer legNumber = parsePositiveInt(metadata, KEY_LEG_NUMBER, KEY_LEG_NUMBER_SNAKE);
         Integer totalLegs = parsePositiveInt(metadata, KEY_TOTAL_LEGS, KEY_TOTAL_LEGS_SNAKE);
         ensureRollLegMetadataIntegrity(rollBet, legNumber, totalLegs, betPlaced.betId());
 
+        List<ExpandedSelection> expandedSelections = expandedSettlementSelections(betPlaced, rollBet);
+        if (!rollBet && expandedSelections.size() > 1) {
+            BigDecimal stake = betPlaced.totalStake() == null ? BigDecimal.ZERO : betPlaced.totalStake();
+            BigDecimal stakeShare = stake.divide(BigDecimal.valueOf(expandedSelections.size()), 6, RoundingMode.HALF_UP);
+            for (ExpandedSelection expandedSelection : expandedSelections) {
+                repository.saveBet(toSettlementBet(
+                        betPlaced,
+                        correlationId,
+                        derivedSettlementBetId(betPlaced.betId(), expandedSelection.selectionKey()),
+                        compatibilitySelectionIndex(expandedSelection.selectionKey()),
+                        stakeShare,
+                        false,
+                        legNumber,
+                        totalLegs
+                ));
+            }
+            return;
+        }
+
+        int selectionIndex = resolveSettlementSelectionIndex(betPlaced);
         SettlementBet bet = new SettlementBet(
                 betPlaced.betId(),
                 betPlaced.ticketId(),
@@ -148,6 +167,42 @@ public class SettlementProcessingService {
                 totalLegs
         );
         repository.saveBet(bet);
+    }
+
+    private SettlementBet toSettlementBet(BetPlacedData betPlaced,
+                                          String correlationId,
+                                          String settlementBetId,
+                                          int selectionIndex,
+                                          BigDecimal stake,
+                                          boolean rollBet,
+                                          Integer legNumber,
+                                          Integer totalLegs) {
+        return new SettlementBet(
+                settlementBetId,
+                betPlaced.ticketId(),
+                betPlaced.accountId(),
+                correlationId,
+                betPlaced.poolId(),
+                selectionIndex,
+                stake,
+                betPlaced.currency(),
+                resolvePayoutChannel(betPlaced.channel(), betPlaced.accountId()),
+                resolveBettorFinality(betPlaced.channel(), betPlaced.accountId()),
+                rollBet,
+                legNumber,
+                totalLegs
+        );
+    }
+
+    private List<ExpandedSelection> expandedSettlementSelections(BetPlacedData betPlaced, boolean rollBet) {
+        if (rollBet || betPlaced.selection() == null) {
+            return List.of();
+        }
+        return BetSelectionExpander.expand(betPlaced.selection());
+    }
+
+    private String derivedSettlementBetId(String betId, String selectionKey) {
+        return betId + "::" + selectionKey;
     }
 
     private int resolveSettlementSelectionIndex(BetPlacedData betPlaced) {
