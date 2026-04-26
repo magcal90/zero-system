@@ -214,6 +214,10 @@ public class KafkaEventInfoListener {
                 IdentifierCompat.parse("poolId", payload.poolId()),
                 toMinorUnits(payload.poolTotal()),
                 selectionKey(payload),
+                payload.selectionMask1(),
+                payload.selectionMask2(),
+                payload.selectionMask3(),
+                payload.selectionMask4(),
                 toMinorUnits(payload.selectionTotal()),
                 payload.registeredAt() == null ? envelope.occurredAt() : payload.registeredAt()
         );
@@ -222,6 +226,10 @@ public class KafkaEventInfoListener {
     private String selectionKey(BetRegisteredData payload) {
         if (payload.selectionKey() != null && !payload.selectionKey().isBlank()) {
             return payload.selectionKey();
+        }
+        if (payload.selectionMask1() != 0L || payload.selectionMask2() != 0L
+                || payload.selectionMask3() != 0L || payload.selectionMask4() != 0L) {
+            return null;
         }
         return String.valueOf(payload.selectionIndex());
     }

@@ -13,6 +13,7 @@ import com.zero.eventinfo.application.port.in.command.WalletCreditProjectionComm
 import com.zero.eventinfo.domain.model.PoolView;
 import com.zero.eventinfo.domain.model.RaceView;
 import com.zero.eventinfo.domain.model.RaceViewNotFoundException;
+import com.zero.eventinfo.domain.model.SelectionRef;
 import com.zero.eventinfo.domain.spi.RaceViewRepository;
 
 import java.time.Instant;
@@ -90,7 +91,14 @@ public class RaceProjectionService {
                     if (poolView == null) {
                         return raceView;
                     }
-                    if (command.selectionKey() == null) {
+                    SelectionRef selectionRef = command.hasSelectionMasks()
+                            ? SelectionRef.fromMasks(
+                            command.selectionMask1(),
+                            command.selectionMask2(),
+                            command.selectionMask3(),
+                            command.selectionMask4())
+                            : null;
+                    if (command.selectionKey() == null && selectionRef == null) {
                         raceView.updatePoolTotals(command.poolId(), poolView.poolCode(), command.poolTotalCents(), command.occurredAt());
                     } else {
                         raceView.updatePoolSelectionTotal(
@@ -98,6 +106,7 @@ public class RaceProjectionService {
                                 poolView.poolCode(),
                                 command.poolTotalCents(),
                                 command.selectionKey(),
+                                selectionRef,
                                 command.selectionTotalCents(),
                                 command.occurredAt()
                         );

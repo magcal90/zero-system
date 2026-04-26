@@ -205,9 +205,19 @@ public final class RaceView {
                                          String selectionKey,
                                          long selectionTotalCents,
                                          Instant updatedAt) {
+        updatePoolSelectionTotal(poolId, poolCode, poolStakeCents, selectionKey, null, selectionTotalCents, updatedAt);
+    }
+
+    public void updatePoolSelectionTotal(UUID poolId,
+                                         String poolCode,
+                                         long poolStakeCents,
+                                         String selectionKey,
+                                         SelectionRef selectionRef,
+                                         long selectionTotalCents,
+                                         Instant updatedAt) {
         PoolView poolView = pools.computeIfAbsent(poolId, id -> PoolView.create(id, poolCode));
         poolView.updateTotals(poolStakeCents, updatedAt);
-        poolView.updateSelectionTotal(selectionKey, selectionTotalCents, updatedAt);
+        poolView.updateSelectionTotal(selectionKey, selectionRef, selectionTotalCents, updatedAt);
         recalculateTotalStake();
         this.updatedAt = updatedAt;
     }

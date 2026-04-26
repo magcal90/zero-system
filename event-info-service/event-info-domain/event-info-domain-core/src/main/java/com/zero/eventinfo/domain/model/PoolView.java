@@ -22,6 +22,7 @@ public final class PoolView {
     private long settledPayoutCents;
     private Instant settlementUpdatedAt;
     private final Map<String, Long> selectionTotalsCents = new LinkedHashMap<>();
+    private final Map<SelectionRef, Long> selectionRefTotalsCents = new LinkedHashMap<>();
 
     private PoolView(UUID poolId, String poolCode) {
         this.poolId = Objects.requireNonNull(poolId, "poolId must not be null");
@@ -68,6 +69,10 @@ public final class PoolView {
         return Collections.unmodifiableMap(selectionTotalsCents);
     }
 
+    public Map<SelectionRef, Long> selectionRefTotalsCents() {
+        return Collections.unmodifiableMap(selectionRefTotalsCents);
+    }
+
     public void updateTotals(long stakeCents, Instant updatedAt) {
         if (stakeCents < 0) {
             throw new IllegalArgumentException("stakeCents must be non-negative");
@@ -81,13 +86,26 @@ public final class PoolView {
     }
 
     public void updateSelectionTotal(String selectionKey, long selectionTotalCents, Instant updatedAt) {
+        updateSelectionTotal(selectionKey, null, selectionTotalCents, updatedAt);
+    }
+
+    public void updateSelectionTotal(String selectionKey,
+                                     SelectionRef selectionRef,
+                                     long selectionTotalCents,
+                                     Instant updatedAt) {
         if (selectionTotalCents < 0) {
             throw new IllegalArgumentException("selectionTotalCents must be non-negative");
         }
         Objects.requireNonNull(updatedAt, "updatedAt must not be null");
-        String normalizedKey = validateSelectionKey(selectionKey);
+        SelectionRef effectiveSelectionRef = selectionRef != null
+                ? selectionRef
+                : SelectionRef.fromSelectionKey(selectionKey).orElse(null);
+        String normalizedKey = effectiveSelectionRef != null ? selectionKey(effectiveSelectionRef) : validateSelectionKey(selectionKey);
         if (totalsUpdatedAt != null && updatedAt.isBefore(totalsUpdatedAt)) {
             return;
+        }
+        if (effectiveSelectionRef != null) {
+            selectionRefTotalsCents.put(effectiveSelectionRef, selectionTotalCents);
         }
         selectionTotalsCents.put(normalizedKey, selectionTotalCents);
         this.totalsUpdatedAt = updatedAt;
@@ -133,5 +151,9 @@ public final class PoolView {
             throw new IllegalArgumentException("selectionKey must not be blank");
         }
         return trimmed.toUpperCase(Locale.ROOT);
+    }
+
+    private String selectionKey(SelectionRef selectionRef) {
+        return poolCode + ":" + selectionRef.display();
     }
 }
