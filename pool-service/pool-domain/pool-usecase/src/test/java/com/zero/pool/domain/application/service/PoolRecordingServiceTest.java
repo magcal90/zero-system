@@ -2,6 +2,7 @@ package com.zero.pool.domain.application.service;
 
 import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.bets.SelectionFormat;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
@@ -96,6 +97,10 @@ class PoolRecordingServiceTest {
                 .containsEntry("WIN:1", new BigDecimal("10.000000"))
                 .containsEntry("WIN:2", new BigDecimal("10.000000"))
                 .containsEntry("WIN:3", new BigDecimal("10.000000"));
+        assertThat(snapshot.selectionRefTotals())
+                .containsEntry(new CanonicalSelectionRef(1L, 0L, 0L, 0L, false), new BigDecimal("10.000000"))
+                .containsEntry(new CanonicalSelectionRef(2L, 0L, 0L, 0L, false), new BigDecimal("10.000000"))
+                .containsEntry(new CanonicalSelectionRef(4L, 0L, 0L, 0L, false), new BigDecimal("10.000000"));
         assertThat(eventGateway.lastEnvelope.payload().selectionTotals())
                 .containsEntry("WIN:1", new BigDecimal("10.000000"))
                 .containsEntry("WIN:2", new BigDecimal("10.000000"))
@@ -131,6 +136,10 @@ class PoolRecordingServiceTest {
                 .containsEntry("FORECAST:1,2", new BigDecimal("10.000000"))
                 .containsEntry("FORECAST:1,3", new BigDecimal("10.000000"))
                 .containsEntry("FORECAST:2,3", new BigDecimal("10.000000"));
+        assertThat(snapshot.selectionRefTotals())
+                .containsEntry(new CanonicalSelectionRef(3L, 0L, 0L, 0L, false), new BigDecimal("10.000000"))
+                .containsEntry(new CanonicalSelectionRef(5L, 0L, 0L, 0L, false), new BigDecimal("10.000000"))
+                .containsEntry(new CanonicalSelectionRef(6L, 0L, 0L, 0L, false), new BigDecimal("10.000000"));
         assertThat(eventGateway.lastEnvelope.payload().selectionTotals())
                 .containsEntry("FORECAST:1,2", new BigDecimal("10.000000"))
                 .containsEntry("FORECAST:1,3", new BigDecimal("10.000000"))

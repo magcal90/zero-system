@@ -2,6 +2,7 @@ package com.zero.pool.domain.application.service;
 
 import com.zero.common.domain.BetSelection;
 import com.zero.common.domain.bets.BetSelectionExpander;
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.bets.ExpandedSelection;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
@@ -56,8 +57,8 @@ public class PoolRecordingService {
 
         BigDecimal stake = Optional.ofNullable(betPlaced.totalStake()).orElse(BigDecimal.ZERO);
         List<ExpandedSelection> expandedSelections = expand(selection);
-        Map<String, BigDecimal> expandedStakeShares = stakeShares(expandedSelections, stake);
-        PoolSnapshot snapshot = ledger.recordExpandedStakes(
+        Map<CanonicalSelectionRef, BigDecimal> expandedStakeShares = stakeShares(expandedSelections, stake);
+        PoolSnapshot snapshot = ledger.recordExpandedSelectionStakes(
                 expandedStakeShares,
                 stake,
                 betPlaced.currency(),
@@ -84,14 +85,14 @@ public class PoolRecordingService {
         return expanded == null ? List.of() : expanded;
     }
 
-    private Map<String, BigDecimal> stakeShares(List<ExpandedSelection> expandedSelections, BigDecimal stake) {
+    private Map<CanonicalSelectionRef, BigDecimal> stakeShares(List<ExpandedSelection> expandedSelections, BigDecimal stake) {
         if (expandedSelections.isEmpty()) {
-            return Map.of(UNKNOWN_SELECTION, stake);
+            return Map.of();
         }
         BigDecimal share = stake.divide(BigDecimal.valueOf(expandedSelections.size()), 6, RoundingMode.HALF_UP);
-        Map<String, BigDecimal> shares = new LinkedHashMap<>();
+        Map<CanonicalSelectionRef, BigDecimal> shares = new LinkedHashMap<>();
         for (ExpandedSelection expandedSelection : expandedSelections) {
-            shares.merge(expandedSelection.selectionKey(), share, BigDecimal::add);
+            shares.merge(expandedSelection.selectionRef(), share, BigDecimal::add);
         }
         return shares;
     }

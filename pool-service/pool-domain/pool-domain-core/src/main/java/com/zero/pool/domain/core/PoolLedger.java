@@ -1,11 +1,14 @@
 package com.zero.pool.domain.core;
 
 import com.zero.common.domain.events.pool.PoolSnapshotData;
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -24,6 +27,7 @@ public class PoolLedger {
     private PoolStatus status;
     private BigDecimal totalStake;
     private final Map<String, BigDecimal> selectionTotals;
+    private final Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals;
     private Instant updatedAt;
     private long totalBets;
     private String raceId;
@@ -47,6 +51,7 @@ public class PoolLedger {
         this.status = status == null ? PoolStatus.ACTIVE : status;
         this.totalStake = totalStake == null ? BigDecimal.ZERO : totalStake;
         this.selectionTotals = new LinkedHashMap<>(selectionTotals == null ? Map.of() : selectionTotals);
+        this.selectionRefTotals = new LinkedHashMap<>(selectionRefTotals(poolType, this.selectionTotals));
         this.totalBets = Math.max(0L, totalBets);
         this.raceId = raceId;
         this.currency = normalizeCurrency(currency);
@@ -112,6 +117,39 @@ public class PoolLedger {
         return snapshot();
     }
 
+    public PoolSnapshot recordExpandedSelectionStakes(Map<CanonicalSelectionRef, BigDecimal> selectionStakes,
+                                                      BigDecimal totalStake,
+                                                      String currency,
+                                                      Instant recordedAt) {
+        Objects.requireNonNull(totalStake, "totalStake");
+        if (totalStake.signum() <= 0) {
+            throw new IllegalArgumentException("stake must be positive");
+        }
+        if (status != PoolStatus.ACTIVE) {
+            throw new IllegalStateException("Pool %s is not active (status=%s)".formatted(poolId, status));
+        }
+        Map<CanonicalSelectionRef, BigDecimal> effectiveStakes = selectionStakes == null || selectionStakes.isEmpty()
+                ? Map.of()
+                : selectionStakes;
+        if (effectiveStakes.isEmpty()) {
+            selectionTotals.merge(UNKNOWN_SELECTION, totalStake, BigDecimal::add);
+        } else {
+            effectiveStakes.forEach((selectionRef, selectionStake) -> {
+                if (selectionRef != null && selectionStake != null && selectionStake.signum() > 0) {
+                    selectionRefTotals.merge(selectionRef, selectionStake, BigDecimal::add);
+                    selectionTotals.merge(selectionKey(selectionRef), selectionStake, BigDecimal::add);
+                }
+            });
+        }
+        this.totalStake = this.totalStake.add(totalStake);
+        totalBets += 1;
+        if (currency != null && !currency.isBlank()) {
+            this.currency = normalizeCurrency(currency);
+        }
+        updatedAt = recordedAt == null ? Instant.now() : recordedAt;
+        return snapshot();
+    }
+
     public PoolSnapshot snapshot() {
         return new PoolSnapshot(
                 poolId,
@@ -119,6 +157,7 @@ public class PoolLedger {
                 status,
                 totalStake,
                 Map.copyOf(selectionTotals),
+                Map.copyOf(selectionRefTotals),
                 totalBets,
                 currency,
                 commissionRate,
@@ -182,6 +221,10 @@ public class PoolLedger {
         return Map.copyOf(selectionTotals);
     }
 
+    public Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals() {
+        return Map.copyOf(selectionRefTotals);
+    }
+
     public BigDecimal totalStake() {
         return totalStake;
     }
@@ -226,6 +269,58 @@ public class PoolLedger {
             return UNKNOWN_SELECTION;
         }
         return value.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String selectionKey(CanonicalSelectionRef selectionRef) {
+        return poolType + ":" + selectionRef.display();
+    }
+
+    private static Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals(String poolType,
+                                                                            Map<String, BigDecimal> selectionTotals) {
+        Map<CanonicalSelectionRef, BigDecimal> refTotals = new LinkedHashMap<>();
+        if (selectionTotals == null || selectionTotals.isEmpty()) {
+            return refTotals;
+        }
+        selectionTotals.forEach((selectionKey, total) -> parseSelectionRef(poolType, selectionKey)
+                .ifPresent(selectionRef -> refTotals.merge(selectionRef, total, BigDecimal::add)));
+        return refTotals;
+    }
+
+    private static java.util.Optional<CanonicalSelectionRef> parseSelectionRef(String poolType, String selectionKey) {
+        if (selectionKey == null || selectionKey.isBlank() || UNKNOWN_SELECTION.equals(selectionKey)) {
+            return java.util.Optional.empty();
+        }
+        String normalizedPoolType = poolType == null ? "" : poolType.trim().toUpperCase(Locale.ROOT);
+        String normalizedSelection = selectionKey.trim().toUpperCase(Locale.ROOT);
+        int separator = normalizedSelection.indexOf(':');
+        String selectionType = separator > 0 ? normalizedSelection.substring(0, separator) : normalizedPoolType;
+        String display = separator >= 0 && separator < normalizedSelection.length() - 1
+                ? normalizedSelection.substring(separator + 1)
+                : normalizedSelection;
+        try {
+            return switch (selectionType) {
+                case "TIERCE", "QUARTET", "ROLL_WIN" -> java.util.Optional.of(CanonicalSelectionRef.ordered(masks(display, "-")));
+                default -> java.util.Optional.of(CanonicalSelectionRef.unordered(masks(display, ",")));
+            };
+        } catch (IllegalArgumentException ex) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    private static List<Long> masks(String display, String separator) {
+        if (display == null || display.isBlank()) {
+            return List.of();
+        }
+        String[] parts = display.split(java.util.regex.Pattern.quote(separator));
+        List<Long> masks = new ArrayList<>(parts.length);
+        for (String part : parts) {
+            int runner = Integer.parseInt(part.trim());
+            if (runner <= 0) {
+                throw new IllegalArgumentException("runner must be positive");
+            }
+            masks.add(1L << (runner - 1));
+        }
+        return masks;
     }
 
     private static int compatibilitySelectionIndex(String selectionKey) {
