@@ -203,6 +203,99 @@ class SettlementProcessingServiceTest {
     }
 
     @Test
+    void settlesForecastBoxAgainstUnorderedWinnerKey() {
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-fct-box-1",
+                "bet-fct-box-1",
+                "acct-fct-box-1",
+                "pool-fct-box-1",
+                new BetSelection(BetPoolType.FORECAST, SelectionFormat.BOX, List.of(0b111L, 0b111L), null, Map.of()),
+                new BigDecimal("30.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        service.recordBet(betPlaced, "corr-fct-box-1");
+
+        assertThat(repository.savedBets)
+                .extracting(SettlementBet::selectionKey)
+                .containsExactly("FORECAST:1,2", "FORECAST:1,3", "FORECAST:2,3");
+
+        service.settle(new DividendDeclaredData(
+                "pool-fct-box-1",
+                "race-fct-box-1",
+                Instant.parse("2025-01-01T00:05:00Z"),
+                Map.of(SelectionIndexResolver.resolveSelectionKey("FORECAST:1,2").orElseThrow(), new BigDecimal("15.00")),
+                "rules-v1",
+                "WHOLE_DOLLAR_DOWN",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0
+        ));
+
+        assertThat(repository.recordedOutcomes)
+                .filteredOn(outcome -> outcome.betId().equals("bet-fct-box-1::FORECAST:1,2"))
+                .singleElement()
+                .satisfies(outcome -> assertThat(outcome.payout()).isEqualByComparingTo("150.00"));
+        assertThat(repository.lastSummary.totalPayout()).isEqualByComparingTo("150.00");
+    }
+
+    @Test
+    void settlesTierceOnlyForExactOrderSelectionKey() {
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-tce-box-1",
+                "bet-tce-box-1",
+                "acct-tce-box-1",
+                "pool-tce-box-1",
+                new BetSelection(BetPoolType.TIERCE, SelectionFormat.BOX, List.of(0b111L, 0b111L, 0b111L), null, Map.of()),
+                new BigDecimal("60.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        service.recordBet(betPlaced, "corr-tce-box-1");
+
+        assertThat(repository.savedBets)
+                .extracting(SettlementBet::selectionKey)
+                .contains(
+                        "TIERCE:1-2-3",
+                        "TIERCE:1-3-2",
+                        "TIERCE:2-1-3",
+                        "TIERCE:2-3-1",
+                        "TIERCE:3-1-2",
+                        "TIERCE:3-2-1"
+                );
+
+        service.settle(new DividendDeclaredData(
+                "pool-tce-box-1",
+                "race-tce-box-1",
+                Instant.parse("2025-01-01T00:05:00Z"),
+                Map.of(SelectionIndexResolver.resolveSelectionKey("TIERCE:1-2-3").orElseThrow(), new BigDecimal("20.00")),
+                "rules-v1",
+                "WHOLE_DOLLAR_DOWN",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0
+        ));
+
+        assertThat(repository.recordedOutcomes)
+                .filteredOn(outcome -> outcome.betId().equals("bet-tce-box-1::TIERCE:1-2-3"))
+                .singleElement()
+                .satisfies(outcome -> assertThat(outcome.payout()).isEqualByComparingTo("200.00"));
+        assertThat(repository.lastSummary.totalPayout()).isEqualByComparingTo("200.00");
+    }
+
+    @Test
     void settlementWalletInstructionPreservesRegisteredCorrelationId() {
         BetRegisteredData registered = new BetRegisteredData(
                 "bet-corr-1",
