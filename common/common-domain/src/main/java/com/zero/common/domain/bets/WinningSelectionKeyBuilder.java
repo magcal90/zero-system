@@ -22,7 +22,9 @@ public final class WinningSelectionKeyBuilder {
         Objects.requireNonNull(poolType, "poolType");
         List<Integer> topFour = topFinishers(placings, 4);
         return switch (poolType) {
-            case WIN -> topFour.isEmpty() ? List.of() : List.of("WIN:" + topFour.getFirst());
+            case WIN -> finishersAtPosition(placings, 1).stream()
+                    .map(runner -> "WIN:" + runner)
+                    .toList();
             case PLACE -> placeKeys(topFour);
             case FORECAST -> topFour.size() < 2 ? List.of() : List.of(unorderedKey("FORECAST", topFour.subList(0, 2)));
             case PLACE_FORECAST -> placeForecastKeys(topFour);
@@ -38,6 +40,18 @@ public final class WinningSelectionKeyBuilder {
         return topFour.stream()
                 .limit(DEFAULT_PLACE_SLOTS)
                 .map(runner -> "PLACE:" + runner)
+                .toList();
+    }
+
+    private static List<Integer> finishersAtPosition(List<RaceRunnerResult> placings, int position) {
+        if (placings == null || placings.isEmpty()) {
+            return List.of();
+        }
+        return placings.stream()
+                .filter(result -> result.position() != null && result.position() == position)
+                .sorted(Comparator.comparing(WinningSelectionKeyBuilder::parseRunnerNumber))
+                .map(WinningSelectionKeyBuilder::parseRunnerNumber)
+                .filter(runner -> runner > 0)
                 .toList();
     }
 

@@ -74,11 +74,16 @@ public final class DividendCalculator {
     }
 
     private DividendPayout computeWinDividends(DividendContext context, BetPoolType poolType) {
+        List<String> winningKeys = WinningSelectionKeyBuilder.winningKeys(poolType, context.placings());
+        if (winningKeys.isEmpty()) {
+            return new DividendPayout(Map.of(), context.netPool());
+        }
         return distributeShareAcrossCanonicalKeys(
                 context.netPool(),
-                WinningSelectionKeyBuilder.winningKeys(poolType, context.placings()),
+                winningKeys,
                 context.selectionTotals(),
-                poolType
+                poolType,
+                winningKeys.size()
         );
     }
 
@@ -173,10 +178,18 @@ public final class DividendCalculator {
                                                               List<String> winningKeys,
                                                               Map<Integer, BigDecimal> selectionTotals,
                                                               BetPoolType poolType) {
+        return distributeShareAcrossCanonicalKeys(share, winningKeys, selectionTotals, poolType, 1);
+    }
+
+    private DividendPayout distributeShareAcrossCanonicalKeys(BigDecimal share,
+                                                              List<String> winningKeys,
+                                                              Map<Integer, BigDecimal> selectionTotals,
+                                                              BetPoolType poolType,
+                                                              int deadHeatCount) {
         List<Set<Integer>> winningSelections = winningKeys.stream()
                 .map(key -> winnerIndexes(poolType, key))
                 .toList();
-        return distributeShareAcrossSelectionIndexes(share, winningSelections, selectionTotals, poolType);
+        return distributeShareAcrossSelectionIndexes(share, winningSelections, selectionTotals, poolType, deadHeatCount);
     }
 
     private DividendPayout distributeShare(BigDecimal share,
@@ -232,6 +245,14 @@ public final class DividendCalculator {
                                                                  List<Set<Integer>> winningSelections,
                                                                  Map<Integer, BigDecimal> selectionTotals,
                                                                  BetPoolType poolType) {
+        return distributeShareAcrossSelectionIndexes(share, winningSelections, selectionTotals, poolType, 1);
+    }
+
+    private DividendPayout distributeShareAcrossSelectionIndexes(BigDecimal share,
+                                                                 List<Set<Integer>> winningSelections,
+                                                                 Map<Integer, BigDecimal> selectionTotals,
+                                                                 BetPoolType poolType,
+                                                                 int deadHeatCount) {
         if (share == null || share.signum() <= 0) {
             return new DividendPayout(Map.of(), BigDecimal.ZERO);
         }
@@ -251,7 +272,8 @@ public final class DividendCalculator {
             return new DividendPayout(Map.of(), share);
         }
 
-        BigDecimal rawDividend = safeDivide(share, totalUnits);
+        BigDecimal effectiveUnits = totalUnits.multiply(BigDecimal.valueOf(Math.max(1, deadHeatCount)));
+        BigDecimal rawDividend = safeDivide(share, effectiveUnits);
         BigDecimal roundedDividend = roundDownToWholeDollar(rawDividend);
         BigDecimal declaredDividend = applyMinimumDividend(roundedDividend, rawDividend, poolType);
         Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();

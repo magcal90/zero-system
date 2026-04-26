@@ -1,0 +1,338 @@
+package com.zero.tests.unit.canonical;
+
+import com.zero.common.domain.BetSelection;
+import com.zero.common.domain.SelectionIndexResolver;
+import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.SelectionFormat;
+import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.bets.BetPlacedData;
+import com.zero.common.domain.events.bets.BetRegisteredData;
+import com.zero.common.domain.events.bets.BetRejectedData;
+import com.zero.common.domain.events.bets.BetSettledData;
+import com.zero.common.domain.events.dividend.DividendDeclaredData;
+import com.zero.common.domain.events.pool.PoolRegisterAcceptedData;
+import com.zero.common.domain.events.pool.PoolRegisterRejectedData;
+import com.zero.common.domain.events.pool.PoolSnapshotData;
+import com.zero.common.domain.events.pool.PoolTotalsUpdatedData;
+import com.zero.common.domain.events.pool.PoolUpdatedData;
+import com.zero.common.domain.events.race.RaceRunnerResult;
+import com.zero.common.domain.events.settlement.LegSettledData;
+import com.zero.common.domain.events.settlement.SettlementCompletedData;
+import com.zero.dividend.domain.core.DividendCalculator;
+import com.zero.dividend.domain.core.DividendDeclaration;
+import com.zero.eventinfo.application.port.in.command.BetRegisteredProjectionCommand;
+import com.zero.eventinfo.application.port.in.command.PoolTotalsProjectionCommand;
+import com.zero.eventinfo.application.port.in.command.RaceCreatedProjectionCommand;
+import com.zero.eventinfo.application.service.RaceProjectionService;
+import com.zero.eventinfo.domain.model.RaceView;
+import com.zero.eventinfo.domain.spi.RaceViewRepository;
+import com.zero.pool.domain.application.service.PoolEventGateway;
+import com.zero.pool.domain.application.service.PoolRecordingService;
+import com.zero.pool.domain.application.service.PoolRepository;
+import com.zero.pool.domain.core.PoolLedger;
+import com.zero.pool.domain.core.PoolSnapshot;
+import com.zero.settlement.domain.application.service.SettlementEventGateway;
+import com.zero.settlement.domain.application.service.SettlementProcessingService;
+import com.zero.settlement.domain.application.service.SettlementRepository;
+import com.zero.settlement.domain.application.service.WalletSettlementGateway;
+import com.zero.settlement.domain.application.service.model.SettledBetBasis;
+import com.zero.settlement.domain.core.BetSettlementOutcome;
+import com.zero.settlement.domain.core.PlaceForecastDeadHeatTable;
+import com.zero.settlement.domain.core.SettlementBet;
+import com.zero.settlement.domain.core.SettlementCalculator;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class CanonicalSelectionScenarioTest {
+
+    @Test
+    void multiRunnerWinUsesSameCanonicalSelectionKeyAcrossPoolDividendSettlementAndEventInfo() {
+        UUID raceId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        UUID poolId = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        Instant placedAt = Instant.parse("2025-01-01T00:00:00Z");
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-win-1",
+                "bet-win-1",
+                "acct-win-1",
+                poolId.toString(),
+                new BetSelection(BetPoolType.WIN, SelectionFormat.SIMPLE, List.of(0b111L), null, Map.of()),
+                new BigDecimal("30.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                placedAt
+        );
+
+        RecordingPoolRepository poolRepository = new RecordingPoolRepository();
+        RecordingPoolEventGateway poolGateway = new RecordingPoolEventGateway();
+        PoolRecordingService poolRecordingService = new PoolRecordingService(poolRepository, poolGateway, Clock.systemUTC());
+
+        PoolRecordingService.PoolRecordResult poolResult = poolRecordingService.record(betPlaced);
+        PoolSnapshot poolSnapshot = poolResult.snapshot();
+
+        assertThat(poolSnapshot.selectionTotals())
+                .containsEntry("WIN:1", new BigDecimal("10.000000"))
+                .containsEntry("WIN:2", new BigDecimal("10.000000"))
+                .containsEntry("WIN:3", new BigDecimal("10.000000"));
+
+        DividendDeclaration dividend = new DividendCalculator().declare(new DividendCalculator.DividendContext(
+                poolId.toString(),
+                raceId.toString(),
+                "WIN",
+                new BigDecimal("30.00"),
+                new BigDecimal("30.00"),
+                compatibilitySelectionTotals(poolSnapshot.selectionTotals()),
+                List.of(new RaceRunnerResult(1, "2", false)),
+                Instant.parse("2025-01-01T00:05:00Z"),
+                "rules-v1",
+                "HKD"
+        ));
+
+        assertThat(dividend.dividends())
+                .containsEntry(2, new BigDecimal("3.00"))
+                .doesNotContainKeys(1, 3);
+
+        RecordingSettlementRepository settlementRepository = new RecordingSettlementRepository();
+        RecordingSettlementEventGateway settlementGateway = new RecordingSettlementEventGateway();
+        SettlementProcessingService settlementService = new SettlementProcessingService(
+                settlementRepository,
+                settlementGateway,
+                WalletSettlementGateway.noop(),
+                new SettlementCalculator(),
+                PlaceForecastDeadHeatTable.loadDefault(),
+                Clock.systemUTC()
+        );
+
+        settlementService.recordBet(betPlaced, "corr-win-1");
+        assertThat(settlementRepository.savedBets)
+                .extracting(SettlementBet::selectionKey)
+                .containsExactly("WIN:1", "WIN:2", "WIN:3");
+
+        settlementService.settle(new DividendDeclaredData(
+                poolId.toString(),
+                raceId.toString(),
+                dividend.declaredAt(),
+                dividend.dividends(),
+                dividend.ruleVersion(),
+                dividend.roundingMode(),
+                dividend.currency(),
+                dividend.carryForwardAmount(),
+                dividend.carryForward(),
+                1,
+                1,
+                0
+        ));
+
+        assertThat(settlementRepository.recordedOutcomes)
+                .filteredOn(outcome -> outcome.betId().equals("bet-win-1::WIN:2"))
+                .singleElement()
+                .satisfies(outcome -> assertThat(outcome.payout()).isEqualByComparingTo("30.00"));
+        assertThat(settlementGateway.betSettledEvents)
+                .filteredOn(envelope -> "WIN:2".equals(envelope.payload().selectionKey()))
+                .singleElement()
+                .satisfies(envelope -> assertThat(envelope.payload().payoutAmount()).isEqualByComparingTo("30.00"));
+
+        RecordingRaceViewRepository raceViewRepository = new RecordingRaceViewRepository();
+        RaceProjectionService projectionService = new RaceProjectionService(raceViewRepository);
+        projectionService.onRaceCreated(new RaceCreatedProjectionCommand(
+                raceId,
+                UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+                1,
+                OffsetDateTime.of(2025, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC),
+                "Meeting",
+                "Venue",
+                placedAt
+        ));
+        projectionService.onPoolTotalsUpdated(new PoolTotalsProjectionCommand(
+                raceId,
+                poolId,
+                "WIN",
+                0L,
+                placedAt
+        ));
+        projectionService.onBetRegistered(new BetRegisteredProjectionCommand(
+                poolId,
+                30_00L,
+                "WIN:2",
+                10_00L,
+                Instant.parse("2025-01-01T00:01:00Z")
+        ));
+
+        RaceView raceView = raceViewRepository.findById(raceId).orElseThrow();
+        assertThat(raceView.pool(poolId).selectionTotalsCents())
+                .containsEntry("WIN:2", 10_00L);
+        assertThat(raceView.totalStakeCents()).isEqualTo(30_00L);
+    }
+
+    private Map<Integer, BigDecimal> compatibilitySelectionTotals(Map<String, BigDecimal> selectionTotals) {
+        Map<Integer, BigDecimal> totals = new LinkedHashMap<>();
+        selectionTotals.forEach((selectionKey, total) -> totals.put(compatibilitySelectionIndex(selectionKey), total));
+        return totals;
+    }
+
+    private int compatibilitySelectionIndex(String selectionKey) {
+        int separator = selectionKey.indexOf(':');
+        if (separator >= 0 && separator < selectionKey.length() - 1) {
+            String suffix = selectionKey.substring(separator + 1);
+            if (suffix.chars().allMatch(Character::isDigit)) {
+                return Integer.parseInt(suffix);
+            }
+        }
+        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElseThrow();
+    }
+
+    private static final class RecordingPoolRepository implements PoolRepository {
+        private PoolLedger ledger;
+
+        @Override
+        public Optional<PoolLedger> findByPoolId(String poolId) {
+            return Optional.ofNullable(ledger);
+        }
+
+        @Override
+        public void save(PoolLedger ledger) {
+            this.ledger = ledger;
+        }
+    }
+
+    private static final class RecordingPoolEventGateway implements PoolEventGateway {
+        @Override
+        public void publishPoolUpdated(EventEnvelope<PoolUpdatedData> envelope) {
+        }
+
+        @Override
+        public void publishPoolSnapshot(EventEnvelope<PoolSnapshotData> envelope) {
+        }
+
+        @Override
+        public void publishBetRegistered(EventEnvelope<BetRegisteredData> envelope) {
+        }
+
+        @Override
+        public void publishBetRejected(EventEnvelope<BetRejectedData> envelope) {
+        }
+
+        @Override
+        public void publishPoolRegisterAccepted(EventEnvelope<PoolRegisterAcceptedData> envelope) {
+        }
+
+        @Override
+        public void publishPoolRegisterRejected(EventEnvelope<PoolRegisterRejectedData> envelope) {
+        }
+
+        @Override
+        public void publishPoolTotalsUpdated(EventEnvelope<PoolTotalsUpdatedData> envelope) {
+        }
+    }
+
+    private static final class RecordingSettlementRepository implements SettlementRepository {
+        private final List<SettlementBet> savedBets = new ArrayList<>();
+        private final List<BetSettlementOutcome> recordedOutcomes = new ArrayList<>();
+
+        @Override
+        public void saveBet(SettlementBet bet) {
+            savedBets.add(bet);
+        }
+
+        @Override
+        public List<SettlementBet> findBetsByPoolId(String poolId) {
+            return savedBets.stream()
+                    .filter(bet -> bet.poolId().equals(poolId))
+                    .toList();
+        }
+
+        @Override
+        public List<SettledBetBasis> findSettledBetsByPoolIdAndDividendVersion(String poolId, int dividendVersion) {
+            return List.of();
+        }
+
+        @Override
+        public boolean hasSettledBetsForPoolAndDividendVersion(String poolId, int dividendVersion) {
+            return false;
+        }
+
+        @Override
+        public void recordSettlement(String settlementId,
+                                     String poolId,
+                                     String raceId,
+                                     List<SettlementBet> bets,
+                                     List<BetSettlementOutcome> outcomes,
+                                     BigDecimal totalPayout,
+                                     String currency,
+                                     Instant settledAt,
+                                     int resultVersion,
+                                     int dividendVersion,
+                                     int previousDividendVersion) {
+            recordedOutcomes.addAll(outcomes);
+            savedBets.removeIf(bet -> bet.poolId().equals(poolId));
+        }
+    }
+
+    private static final class RecordingSettlementEventGateway implements SettlementEventGateway {
+        private final List<EventEnvelope<BetSettledData>> betSettledEvents = new ArrayList<>();
+
+        @Override
+        public void publishBetSettled(EventEnvelope<BetSettledData> envelope) {
+            betSettledEvents.add(envelope);
+        }
+
+        @Override
+        public void publishSettlementCompleted(EventEnvelope<SettlementCompletedData> envelope) {
+        }
+
+        @Override
+        public void publishLegSettled(EventEnvelope<LegSettledData> envelope) {
+        }
+    }
+
+    private static final class RecordingRaceViewRepository implements RaceViewRepository {
+        private final Map<UUID, RaceView> store = new HashMap<>();
+
+        @Override
+        public RaceView save(RaceView raceView) {
+            store.put(raceView.raceId(), raceView);
+            return raceView;
+        }
+
+        @Override
+        public Optional<RaceView> findById(UUID raceId) {
+            return Optional.ofNullable(store.get(raceId));
+        }
+
+        @Override
+        public Optional<RaceView> findByPoolId(UUID poolId) {
+            return store.values().stream()
+                    .filter(view -> view.pool(poolId) != null)
+                    .findFirst();
+        }
+
+        @Override
+        public List<RaceView> findByMeeting(UUID meetingId) {
+            return List.of();
+        }
+
+        @Override
+        public List<RaceView> findUpcoming(OffsetDateTime from, OffsetDateTime to) {
+            return List.of();
+        }
+
+        @Override
+        public List<RaceView> findByPhase(com.zero.eventinfo.domain.model.RacePhase phase) {
+            return List.of();
+        }
+    }
+}
