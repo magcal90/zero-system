@@ -178,6 +178,202 @@ class CanonicalSelectionScenarioTest {
         assertThat(raceView.totalStakeCents()).isEqualTo(30_00L);
     }
 
+    @Test
+    void forecastBoxUsesUnorderedCanonicalSelectionKeyAcrossServices() {
+        assertCanonicalExoticScenario(
+                BetPoolType.FORECAST,
+                SelectionFormat.BOX,
+                List.of(0b111L, 0b111L),
+                new BigDecimal("30.00"),
+                List.of(
+                        new RaceRunnerResult(1, "2", false),
+                        new RaceRunnerResult(2, "1", false),
+                        new RaceRunnerResult(3, "3", false)
+                ),
+                Map.of(
+                        "FORECAST:1,2", new BigDecimal("10.000000"),
+                        "FORECAST:1,3", new BigDecimal("10.000000"),
+                        "FORECAST:2,3", new BigDecimal("10.000000")
+                ),
+                "FORECAST:1,2",
+                new BigDecimal("3.00"),
+                new BigDecimal("30.00")
+        );
+    }
+
+    @Test
+    void tierceBoxUsesOrderedExactCanonicalSelectionKeyAcrossServices() {
+        assertCanonicalExoticScenario(
+                BetPoolType.TIERCE,
+                SelectionFormat.BOX,
+                List.of(0b111L, 0b111L, 0b111L),
+                new BigDecimal("60.00"),
+                List.of(
+                        new RaceRunnerResult(1, "1", false),
+                        new RaceRunnerResult(2, "3", false),
+                        new RaceRunnerResult(3, "2", false)
+                ),
+                Map.of(
+                        "TIERCE:1-2-3", new BigDecimal("10.000000"),
+                        "TIERCE:1-3-2", new BigDecimal("10.000000"),
+                        "TIERCE:2-1-3", new BigDecimal("10.000000"),
+                        "TIERCE:2-3-1", new BigDecimal("10.000000"),
+                        "TIERCE:3-1-2", new BigDecimal("10.000000"),
+                        "TIERCE:3-2-1", new BigDecimal("10.000000")
+                ),
+                "TIERCE:1-3-2",
+                new BigDecimal("6.00"),
+                new BigDecimal("60.00")
+        );
+    }
+
+    @Test
+    void quartetSimpleUsesOrderedExactCanonicalSelectionKeyAcrossServices() {
+        assertCanonicalExoticScenario(
+                BetPoolType.QUARTET,
+                SelectionFormat.SIMPLE,
+                List.of(1L, 2L, 4L, 8L),
+                new BigDecimal("12.00"),
+                List.of(
+                        new RaceRunnerResult(1, "1", false),
+                        new RaceRunnerResult(2, "2", false),
+                        new RaceRunnerResult(3, "3", false),
+                        new RaceRunnerResult(4, "4", false)
+                ),
+                Map.of("QUARTET:1-2-3-4", new BigDecimal("12.000000")),
+                "QUARTET:1-2-3-4",
+                new BigDecimal("1.00"),
+                new BigDecimal("12.00")
+        );
+    }
+
+    private void assertCanonicalExoticScenario(BetPoolType poolType,
+                                               SelectionFormat selectionFormat,
+                                               List<Long> placeMasks,
+                                               BigDecimal stake,
+                                               List<RaceRunnerResult> placings,
+                                               Map<String, BigDecimal> expectedSelectionTotals,
+                                               String winningSelectionKey,
+                                               BigDecimal expectedDividend,
+                                               BigDecimal expectedPayout) {
+        UUID raceId = UUID.randomUUID();
+        UUID poolId = UUID.randomUUID();
+        Instant placedAt = Instant.parse("2025-01-01T01:00:00Z");
+        String betId = "bet-" + poolType.name().toLowerCase();
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-" + poolType.name().toLowerCase(),
+                betId,
+                "acct-" + poolType.name().toLowerCase(),
+                poolId.toString(),
+                new BetSelection(poolType, selectionFormat, placeMasks, null, Map.of()),
+                stake,
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                placedAt
+        );
+
+        RecordingPoolRepository poolRepository = new RecordingPoolRepository();
+        PoolRecordingService poolRecordingService = new PoolRecordingService(
+                poolRepository,
+                new RecordingPoolEventGateway(),
+                Clock.systemUTC()
+        );
+        PoolSnapshot poolSnapshot = poolRecordingService.record(betPlaced).snapshot();
+
+        assertThat(poolSnapshot.selectionTotals()).containsAllEntriesOf(expectedSelectionTotals);
+
+        DividendDeclaration dividend = new DividendCalculator().declare(new DividendCalculator.DividendContext(
+                poolId.toString(),
+                raceId.toString(),
+                poolType.name(),
+                stake,
+                stake,
+                compatibilitySelectionTotals(poolSnapshot.selectionTotals()),
+                placings,
+                Instant.parse("2025-01-01T01:05:00Z"),
+                "rules-v1",
+                "HKD"
+        ));
+
+        int winningSelectionIndex = compatibilitySelectionIndex(winningSelectionKey);
+        assertThat(dividend.dividends())
+                .containsEntry(winningSelectionIndex, expectedDividend);
+
+        RecordingSettlementRepository settlementRepository = new RecordingSettlementRepository();
+        RecordingSettlementEventGateway settlementGateway = new RecordingSettlementEventGateway();
+        SettlementProcessingService settlementService = new SettlementProcessingService(
+                settlementRepository,
+                settlementGateway,
+                WalletSettlementGateway.noop(),
+                new SettlementCalculator(),
+                PlaceForecastDeadHeatTable.loadDefault(),
+                Clock.systemUTC()
+        );
+
+        settlementService.recordBet(betPlaced, "corr-" + poolType.name().toLowerCase());
+        assertThat(settlementRepository.savedBets)
+                .extracting(SettlementBet::selectionKey)
+                .containsAll(expectedSelectionTotals.keySet());
+
+        settlementService.settle(new DividendDeclaredData(
+                poolId.toString(),
+                raceId.toString(),
+                dividend.declaredAt(),
+                dividend.dividends(),
+                dividend.ruleVersion(),
+                dividend.roundingMode(),
+                dividend.currency(),
+                dividend.carryForwardAmount(),
+                dividend.carryForward(),
+                1,
+                1,
+                0
+        ));
+
+        String expectedSettlementBetId = expectedSelectionTotals.size() == 1
+                ? betId
+                : betId + "::" + winningSelectionKey;
+        assertThat(settlementRepository.recordedOutcomes)
+                .filteredOn(outcome -> outcome.betId().equals(expectedSettlementBetId))
+                .singleElement()
+                .satisfies(outcome -> assertThat(outcome.payout()).isEqualByComparingTo(expectedPayout));
+        assertThat(settlementGateway.betSettledEvents)
+                .filteredOn(envelope -> winningSelectionKey.equals(envelope.payload().selectionKey()))
+                .singleElement()
+                .satisfies(envelope -> assertThat(envelope.payload().payoutAmount()).isEqualByComparingTo(expectedPayout));
+
+        RecordingRaceViewRepository raceViewRepository = new RecordingRaceViewRepository();
+        RaceProjectionService projectionService = new RaceProjectionService(raceViewRepository);
+        projectionService.onRaceCreated(new RaceCreatedProjectionCommand(
+                raceId,
+                UUID.randomUUID(),
+                1,
+                OffsetDateTime.of(2025, 1, 1, 1, 0, 0, 0, ZoneOffset.UTC),
+                "Meeting",
+                "Venue",
+                placedAt
+        ));
+        projectionService.onPoolTotalsUpdated(new PoolTotalsProjectionCommand(
+                raceId,
+                poolId,
+                poolType.name(),
+                0L,
+                placedAt
+        ));
+        projectionService.onBetRegistered(new BetRegisteredProjectionCommand(
+                poolId,
+                stake.movePointRight(2).longValueExact(),
+                winningSelectionKey,
+                expectedSelectionTotals.get(winningSelectionKey).movePointRight(2).longValue(),
+                Instant.parse("2025-01-01T01:01:00Z")
+        ));
+
+        RaceView raceView = raceViewRepository.findById(raceId).orElseThrow();
+        assertThat(raceView.pool(poolId).selectionTotalsCents())
+                .containsEntry(winningSelectionKey, expectedSelectionTotals.get(winningSelectionKey).movePointRight(2).longValue());
+    }
+
     private Map<Integer, BigDecimal> compatibilitySelectionTotals(Map<String, BigDecimal> selectionTotals) {
         Map<Integer, BigDecimal> totals = new LinkedHashMap<>();
         selectionTotals.forEach((selectionKey, total) -> totals.put(compatibilitySelectionIndex(selectionKey), total));
