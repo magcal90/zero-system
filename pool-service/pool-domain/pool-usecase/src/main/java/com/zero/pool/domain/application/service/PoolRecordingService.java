@@ -74,7 +74,7 @@ public class PoolRecordingService {
         CanonicalSelectionRef primarySelectionRef = expandedSelections.isEmpty()
                 ? null
                 : expandedSelections.getFirst().selectionRef();
-        int selectionIndex = compatibilitySelectionIndex(primarySelectionKey);
+        int selectionIndex = SelectionIndexResolver.resolveSelectionKey(primarySelectionKey).orElse(-1);
         BigDecimal selectionTotal = !UNKNOWN_SELECTION.equals(primarySelectionKey)
                 ? snapshot.selectionTotals().getOrDefault(primarySelectionKey, BigDecimal.ZERO)
                 : BigDecimal.ZERO;
@@ -133,9 +133,5 @@ public class PoolRecordingService {
                                 BigDecimal selectionTotal) {
             this(snapshot, selectionIndex, selectionKey, null, selectionTotal);
         }
-    }
-
-    private int compatibilitySelectionIndex(String selectionKey) {
-        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
     }
 }

@@ -45,17 +45,13 @@ public class PoolQueryService {
         Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
         snapshot.selectionTotals().forEach((selection, total) -> {
             if (total != null && total.signum() > 0) {
-                int selectionIndex = compatibilitySelectionIndex(selection);
+                int selectionIndex = SelectionIndexResolver.resolveSelectionKey(selection).orElse(-1);
                 if (selectionIndex >= 0) {
                     dividends.put(selectionIndex, net.divide(total, 4, RoundingMode.HALF_UP));
                 }
             }
         });
         return new PoolOddsView(snapshot.poolId(), snapshot.raceId(), snapshot.poolType(), gross, net, snapshot.currency(), dividends, snapshot.updatedAt());
-    }
-
-    private int compatibilitySelectionIndex(String selectionKey) {
-        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
     }
 
     public record PoolDetails(PoolDefinition definition, PoolOddsView odds) {

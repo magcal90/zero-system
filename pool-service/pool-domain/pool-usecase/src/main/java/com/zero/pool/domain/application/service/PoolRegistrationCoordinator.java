@@ -254,7 +254,7 @@ public class PoolRegistrationCoordinator {
         snapshot.selectionTotals().forEach((selection, total) -> {
             if (total != null && total.signum() > 0) {
                 BigDecimal dividend = net.divide(total, 4, RoundingMode.HALF_UP);
-                int selectionIndex = compatibilitySelectionIndex(selection);
+                int selectionIndex = SelectionIndexResolver.resolveSelectionKey(selection).orElse(-1);
                 if (selectionIndex >= 0) {
                     dividends.put(selectionIndex, dividend);
                 }
@@ -281,11 +281,6 @@ public class PoolRegistrationCoordinator {
         }
         return "REGISTERED".equalsIgnoreCase(status) || "REJECTED".equalsIgnoreCase(status);
     }
-
-    private int compatibilitySelectionIndex(String selectionKey) {
-        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
-    }
-
     private BetPlacedData withStatus(BetPlacedData source, String status) {
         return new BetPlacedData(
                 source.ticketId(),
