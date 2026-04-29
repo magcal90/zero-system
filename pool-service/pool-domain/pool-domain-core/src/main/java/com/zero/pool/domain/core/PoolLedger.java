@@ -1,7 +1,7 @@
 package com.zero.pool.domain.core;
 
-import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.common.domain.bets.CanonicalSelectionRef;
+import com.zero.common.domain.events.pool.PoolSnapshotData;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -330,12 +330,7 @@ public class PoolLedger {
         try {
             return Integer.parseInt(selectionKey);
         } catch (NumberFormatException ignored) {
-            int hashed = selectionKey.hashCode();
-            if (hashed == Integer.MIN_VALUE) {
-                return 1;
-            }
-            int positive = Math.abs(hashed);
-            return positive == 0 ? 1 : positive;
+            return -1;
         }
     }
 

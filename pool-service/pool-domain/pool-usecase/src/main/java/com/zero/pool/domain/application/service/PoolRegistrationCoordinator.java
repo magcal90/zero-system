@@ -253,7 +253,10 @@ public class PoolRegistrationCoordinator {
         snapshot.selectionTotals().forEach((selection, total) -> {
             if (total != null && total.signum() > 0) {
                 BigDecimal dividend = net.divide(total, 4, RoundingMode.HALF_UP);
-                dividends.put(compatibilitySelectionIndex(selection), dividend);
+                int selectionIndex = compatibilitySelectionIndex(selection);
+                if (selectionIndex >= 0) {
+                    dividends.put(selectionIndex, dividend);
+                }
             }
         });
         String raceId = snapshot.raceId() != null && !snapshot.raceId().isBlank()
@@ -292,12 +295,7 @@ public class PoolRegistrationCoordinator {
         try {
             return Integer.parseInt(selectionKey);
         } catch (NumberFormatException ignored) {
-            int hashed = selectionKey.hashCode();
-            if (hashed == Integer.MIN_VALUE) {
-                return 1;
-            }
-            int positive = Math.abs(hashed);
-            return positive == 0 ? 1 : positive;
+            return -1;
         }
     }
 

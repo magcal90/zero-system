@@ -44,7 +44,10 @@ public class PoolQueryService {
         Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
         snapshot.selectionTotals().forEach((selection, total) -> {
             if (total != null && total.signum() > 0) {
-                dividends.put(compatibilitySelectionIndex(selection), net.divide(total, 4, RoundingMode.HALF_UP));
+                int selectionIndex = compatibilitySelectionIndex(selection);
+                if (selectionIndex >= 0) {
+                    dividends.put(selectionIndex, net.divide(total, 4, RoundingMode.HALF_UP));
+                }
             }
         });
         return new PoolOddsView(snapshot.poolId(), snapshot.raceId(), snapshot.poolType(), gross, net, snapshot.currency(), dividends, snapshot.updatedAt());
@@ -64,12 +67,7 @@ public class PoolQueryService {
         try {
             return Integer.parseInt(selectionKey);
         } catch (NumberFormatException ignored) {
-            int hashed = selectionKey.hashCode();
-            if (hashed == Integer.MIN_VALUE) {
-                return 1;
-            }
-            int positive = Math.abs(hashed);
-            return positive == 0 ? 1 : positive;
+            return -1;
         }
     }
 
