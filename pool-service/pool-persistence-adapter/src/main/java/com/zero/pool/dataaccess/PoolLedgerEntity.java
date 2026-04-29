@@ -30,6 +30,10 @@ class PoolLedgerEntity {
     @Convert(converter = StringSelectionTotalsConverter.class)
     private Map<String, BigDecimal> selectionTotals;
 
+    @Column(name = "selection_ref_totals", columnDefinition = "TEXT")
+    @Convert(converter = StringSelectionTotalsConverter.class)
+    private Map<String, BigDecimal> selectionRefTotals;
+
     @Column(name = "total_bets")
     private Long totalBets;
 
@@ -56,6 +60,7 @@ class PoolLedgerEntity {
                      BigDecimal totalStake,
                      String status,
                      Map<String, BigDecimal> selectionTotals,
+                     Map<String, BigDecimal> selectionRefTotals,
                      Long totalBets,
                      String raceId,
                      String currency,
@@ -66,6 +71,7 @@ class PoolLedgerEntity {
         this.poolType = poolType;
         this.totalStake = totalStake;
         this.selectionTotals = selectionTotals;
+        this.selectionRefTotals = selectionRefTotals;
         this.status = status;
         this.totalBets = totalBets;
         this.raceId = raceId;
@@ -89,6 +95,10 @@ class PoolLedgerEntity {
 
     Map<String, BigDecimal> getSelectionTotals() {
         return selectionTotals;
+    }
+
+    Map<String, BigDecimal> getSelectionRefTotals() {
+        return selectionRefTotals;
     }
 
     Instant getUpdatedAt() {

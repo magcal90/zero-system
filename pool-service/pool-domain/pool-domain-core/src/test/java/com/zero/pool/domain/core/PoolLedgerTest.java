@@ -30,6 +30,7 @@ class PoolLedgerTest {
                 "WIN",
                 BigDecimal.valueOf(50),
                 Map.of("5", BigDecimal.valueOf(50)),
+                Map.of(),
                 4L,
                 PoolStatus.ACTIVE,
                 "race-1",

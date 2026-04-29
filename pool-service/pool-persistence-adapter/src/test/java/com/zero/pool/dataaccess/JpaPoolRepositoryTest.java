@@ -2,6 +2,7 @@ package com.zero.pool.dataaccess;
 
 import com.zero.pool.domain.core.PoolLedger;
 import com.zero.pool.domain.core.PoolSnapshot;
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -58,6 +59,8 @@ class JpaPoolRepositoryTest {
 
         assertThat(snapshot.totalStake()).isEqualByComparingTo("10.50");
         assertThat(snapshot.selectionTotals()).containsEntry("1", new BigDecimal("10.50"));
+        assertThat(snapshot.selectionRefTotals())
+                .containsEntry(new CanonicalSelectionRef(1L, 0L, 0L, 0L, false), new BigDecimal("10.50"));
     }
 
     @Test
@@ -76,6 +79,8 @@ class JpaPoolRepositoryTest {
         assertThat(snapshot.totalStake()).isEqualByComparingTo("6.50");
         assertThat(snapshot.selectionTotals())
                 .containsEntry("7", new BigDecimal("6.50"));
+        assertThat(snapshot.selectionRefTotals())
+                .containsEntry(new CanonicalSelectionRef(64L, 0L, 0L, 0L, false), new BigDecimal("6.50"));
     }
 
     @Test

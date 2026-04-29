@@ -1,5 +1,6 @@
 package com.zero.settlement.dataaccess;
 
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.settlement.domain.application.service.SettlementRepository;
 import com.zero.settlement.domain.application.service.model.SettledBetBasis;
 import com.zero.settlement.domain.core.BetSettlementOutcome;
@@ -41,6 +42,10 @@ class JpaSettlementRepository implements SettlementRepository {
                 bet.poolId(),
                 bet.selectionIndex(),
                 bet.selectionKey(),
+                selectionMask(bet.selectionRef(), 1),
+                selectionMask(bet.selectionRef(), 2),
+                selectionMask(bet.selectionRef(), 3),
+                selectionMask(bet.selectionRef(), 4),
                 bet.stake().setScale(2, RoundingMode.HALF_UP),
                 bet.currency()
         );
@@ -107,6 +112,10 @@ class JpaSettlementRepository implements SettlementRepository {
                     raceId,
                     bet.selectionIndex(),
                     bet.selectionKey(),
+                    selectionMask(bet.selectionRef(), 1),
+                    selectionMask(bet.selectionRef(), 2),
+                    selectionMask(bet.selectionRef(), 3),
+                    selectionMask(bet.selectionRef(), 4),
                     bet.stake().setScale(2, RoundingMode.HALF_UP),
                     resultVersion,
                     dividendVersion,
@@ -133,6 +142,7 @@ class JpaSettlementRepository implements SettlementRepository {
                 entity.getPoolId(),
                 entity.getSelectionIndex(),
                 entity.getSelectionKey(),
+                selectionRef(entity.getSelectionMask1(), entity.getSelectionMask2(), entity.getSelectionMask3(), entity.getSelectionMask4(), entity.getSelectionKey()),
                 entity.getStake(),
                 entity.getCurrency(),
                 entity.getPayoutChannel(),
@@ -141,6 +151,36 @@ class JpaSettlementRepository implements SettlementRepository {
                 entity.getLegNumber(),
                 entity.getTotalLegs()
         );
+    }
+
+    private long selectionMask(CanonicalSelectionRef selectionRef, int position) {
+        if (selectionRef == null) {
+            return 0L;
+        }
+        return switch (position) {
+            case 1 -> selectionRef.selectionMask1();
+            case 2 -> selectionRef.selectionMask2();
+            case 3 -> selectionRef.selectionMask3();
+            case 4 -> selectionRef.selectionMask4();
+            default -> 0L;
+        };
+    }
+
+    private CanonicalSelectionRef selectionRef(long selectionMask1,
+                                               long selectionMask2,
+                                               long selectionMask3,
+                                               long selectionMask4,
+                                               String selectionKey) {
+        if (selectionMask1 != 0L || selectionMask2 != 0L || selectionMask3 != 0L || selectionMask4 != 0L) {
+            return new CanonicalSelectionRef(
+                    selectionMask1,
+                    selectionMask2,
+                    selectionMask3,
+                    selectionMask4,
+                    selectionMask2 != 0L || selectionMask3 != 0L || selectionMask4 != 0L
+            );
+        }
+        return CanonicalSelectionRef.fromSelectionKey(selectionKey).orElse(null);
     }
 
     private SettledBetBasis toSettledBasis(BetSettlementEntity entity) {

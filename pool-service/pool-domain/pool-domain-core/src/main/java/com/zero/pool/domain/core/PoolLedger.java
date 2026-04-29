@@ -67,6 +67,7 @@ public class PoolLedger {
                                      String poolType,
                                      BigDecimal totalStake,
                                      Map<String, BigDecimal> selectionTotals,
+                                     Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals,
                                      long totalBets,
                                      PoolStatus status,
                                      String raceId,
@@ -74,7 +75,7 @@ public class PoolLedger {
                                      BigDecimal commissionRate,
                                      Instant updatedAt,
                                      Instant lockedAt) {
-        return new PoolLedger(poolId, poolType, status, totalStake, selectionTotals, totalBets,
+        return new PoolLedger(poolId, poolType, status, totalStake, effectiveSelectionTotals(poolType, selectionTotals, selectionRefTotals), totalBets,
                 raceId, currency, commissionRate, updatedAt, lockedAt);
     }
 
@@ -282,6 +283,24 @@ public class PoolLedger {
         selectionTotals.forEach((selectionKey, total) -> parseSelectionRef(poolType, selectionKey)
                 .ifPresent(selectionRef -> refTotals.merge(selectionRef, total, BigDecimal::add)));
         return refTotals;
+    }
+
+    private static Map<String, BigDecimal> effectiveSelectionTotals(String poolType,
+                                                                    Map<String, BigDecimal> selectionTotals,
+                                                                    Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals) {
+        if (selectionRefTotals == null || selectionRefTotals.isEmpty()) {
+            return selectionTotals;
+        }
+        Map<String, BigDecimal> totals = new LinkedHashMap<>();
+        selectionRefTotals.forEach((selectionRef, total) -> {
+            if (selectionRef != null && total != null) {
+                totals.put(normalizeSelectionKey(poolType + ":" + selectionRef.display()), total);
+            }
+        });
+        if (selectionTotals != null) {
+            selectionTotals.forEach((key, total) -> totals.putIfAbsent(normalizeSelectionKey(key), total));
+        }
+        return totals;
     }
 
     private static java.util.Optional<CanonicalSelectionRef> parseSelectionRef(String poolType, String selectionKey) {

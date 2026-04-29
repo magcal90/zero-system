@@ -32,6 +32,18 @@ class BetEntity {
     @Column(name = "selection_key")
     private String selectionKey;
 
+    @Column(name = "selection_mask_1", nullable = false)
+    private long selectionMask1;
+
+    @Column(name = "selection_mask_2", nullable = false)
+    private long selectionMask2;
+
+    @Column(name = "selection_mask_3", nullable = false)
+    private long selectionMask3;
+
+    @Column(name = "selection_mask_4", nullable = false)
+    private long selectionMask4;
+
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal stake;
 
@@ -53,6 +65,10 @@ class BetEntity {
               String poolId,
               int selectionIndex,
               String selectionKey,
+              long selectionMask1,
+              long selectionMask2,
+              long selectionMask3,
+              long selectionMask4,
               BigDecimal stake,
               String currency) {
         this.betId = betId;
@@ -67,6 +83,10 @@ class BetEntity {
         this.poolId = poolId;
         this.selectionIndex = selectionIndex;
         this.selectionKey = selectionKey;
+        this.selectionMask1 = selectionMask1;
+        this.selectionMask2 = selectionMask2;
+        this.selectionMask3 = selectionMask3;
+        this.selectionMask4 = selectionMask4;
         this.stake = stake;
         this.currency = currency;
     }
@@ -117,6 +137,22 @@ class BetEntity {
 
     String getSelectionKey() {
         return selectionKey;
+    }
+
+    long getSelectionMask1() {
+        return selectionMask1;
+    }
+
+    long getSelectionMask2() {
+        return selectionMask2;
+    }
+
+    long getSelectionMask3() {
+        return selectionMask3;
+    }
+
+    long getSelectionMask4() {
+        return selectionMask4;
     }
 
     BigDecimal getStake() {

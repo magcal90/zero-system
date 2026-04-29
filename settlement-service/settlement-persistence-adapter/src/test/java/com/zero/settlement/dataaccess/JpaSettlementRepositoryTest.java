@@ -2,6 +2,7 @@ package com.zero.settlement.dataaccess;
 
 import com.zero.settlement.domain.core.BetSettlementOutcome;
 import com.zero.settlement.domain.core.SettlementBet;
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.events.bets.BetSettlementStatus;
 import com.zero.settlement.domain.application.service.SettlementRepository;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,8 @@ class JpaSettlementRepositoryTest {
         List<SettlementBet> loaded = repository.findBetsByPoolId("pool-1");
         assertThat(loaded).hasSize(1);
         assertThat(loaded.getFirst().selectionKey()).isEqualTo("WIN:1");
+        assertThat(loaded.getFirst().selectionRef())
+                .isEqualTo(new CanonicalSelectionRef(1L, 0L, 0L, 0L, false));
 
         BetSettlementOutcome outcome = new BetSettlementOutcome(
                 "bet-1",
@@ -108,6 +111,8 @@ class JpaSettlementRepositoryTest {
         assertThat(first.getRaceId()).isEqualTo("race-1");
         assertThat(first.getSelectionIndex()).isEqualTo(1);
         assertThat(first.getSelectionKey()).isEqualTo("WIN:1");
+        assertThat(first.getSelectionMask1()).isEqualTo(1L);
+        assertThat(first.getSelectionMask2()).isZero();
         assertThat(first.getStake()).isEqualByComparingTo("10.00");
         assertThat(first.getResultVersion()).isEqualTo(1);
         assertThat(first.getDividendVersion()).isEqualTo(1);
