@@ -306,8 +306,14 @@ public class SettlementProcessingService {
         Instant settledAt = Instant.now(clock);
         String settlementId = UUID.randomUUID().toString();
         String currency = resolveCurrency(dividend, bets);
+        Map<CanonicalSelectionRef, BigDecimal> selectionRefDividends = selectionRefDividends(dividend);
 
-        SettlementComputation computation = calculator.settle(bets, dividend.dividends(), settledAt);
+        SettlementComputation computation = calculator.settle(
+                bets,
+                dividend.dividends(),
+                selectionRefDividends,
+                settledAt
+        );
 
         repository.recordSettlement(
                 settlementId,
@@ -356,7 +362,13 @@ public class SettlementProcessingService {
         List<SettlementBet> bets = priorBasis.stream()
                 .map(this::toSettlementBet)
                 .toList();
-        SettlementComputation corrected = calculator.settle(bets, dividend.dividends(), settledAt);
+        Map<CanonicalSelectionRef, BigDecimal> selectionRefDividends = selectionRefDividends(dividend);
+        SettlementComputation corrected = calculator.settle(
+                bets,
+                dividend.dividends(),
+                selectionRefDividends,
+                settledAt
+        );
         Map<String, BetSettlementOutcome> correctedOutcomesByBetId = corrected.outcomes().stream()
                 .collect(java.util.stream.Collectors.toMap(BetSettlementOutcome::betId, outcome -> outcome));
 
@@ -400,6 +412,41 @@ public class SettlementProcessingService {
                 dividend.resultVersion(),
                 toDividendVersion,
                 fromDividendVersion
+        );
+    }
+
+    private Map<CanonicalSelectionRef, BigDecimal> selectionRefDividends(DividendDeclaredData dividend) {
+        if (dividend == null || dividend.selectionDividends() == null || dividend.selectionDividends().isEmpty()) {
+            return Map.of();
+        }
+        java.util.LinkedHashMap<CanonicalSelectionRef, BigDecimal> resolved = new java.util.LinkedHashMap<>();
+        for (DividendDeclaredData.SelectionDividend entry : dividend.selectionDividends()) {
+            if (entry == null || entry.dividend() == null) {
+                continue;
+            }
+            CanonicalSelectionRef selectionRef = toSelectionRef(entry);
+            if (selectionRef == null) {
+                continue;
+            }
+            resolved.put(selectionRef, entry.dividend());
+        }
+        return Map.copyOf(resolved);
+    }
+
+    private CanonicalSelectionRef toSelectionRef(DividendDeclaredData.SelectionDividend entry) {
+        if (entry.selectionMask1() == 0L
+                && entry.selectionMask2() == 0L
+                && entry.selectionMask3() == 0L
+                && entry.selectionMask4() == 0L) {
+            return null;
+        }
+        boolean ordered = entry.selectionMask2() != 0L || entry.selectionMask3() != 0L || entry.selectionMask4() != 0L;
+        return new CanonicalSelectionRef(
+                entry.selectionMask1(),
+                entry.selectionMask2(),
+                entry.selectionMask3(),
+                entry.selectionMask4(),
+                ordered
         );
     }
 

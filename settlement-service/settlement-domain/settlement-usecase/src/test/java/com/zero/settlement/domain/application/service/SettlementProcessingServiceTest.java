@@ -315,6 +315,46 @@ class SettlementProcessingServiceTest {
     }
 
     @Test
+    void settlesUsingSelectionMaskDividendsWhenLegacyIndexMapIsEmpty() {
+        BetPlacedData betPlaced = new BetPlacedData(
+                "ticket-tce-mask-1",
+                "bet-tce-mask-1",
+                "acct-tce-mask-1",
+                "pool-tce-mask-1",
+                new BetSelection(BetPoolType.TIERCE, SelectionFormat.SIMPLE, List.of(1L, 2L, 4L), null, Map.of()),
+                new BigDecimal("10.00"),
+                "HKD",
+                "ONLINE",
+                "ACCEPTED",
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+        service.recordBet(betPlaced, "corr-tce-mask-1");
+
+        CanonicalSelectionRef winnerRef = new CanonicalSelectionRef(1L, 2L, 4L, 0L, true);
+        service.settle(new DividendDeclaredData(
+                "pool-tce-mask-1",
+                "race-tce-mask-1",
+                Instant.parse("2025-01-01T00:05:00Z"),
+                Map.of(),
+                List.of(DividendDeclaredData.SelectionDividend.fromSelectionRef("TIERCE:1-2-3", winnerRef, new BigDecimal("20.00"))),
+                "rules-v1",
+                "WHOLE_DOLLAR_DOWN",
+                "HKD",
+                BigDecimal.ZERO,
+                false,
+                1,
+                1,
+                0
+        ));
+
+        assertThat(repository.recordedOutcomes)
+                .filteredOn(outcome -> outcome.betId().equals("bet-tce-mask-1"))
+                .singleElement()
+                .satisfies(outcome -> assertThat(outcome.payout()).isEqualByComparingTo("200.00"));
+        assertThat(repository.lastSummary.totalPayout()).isEqualByComparingTo("200.00");
+    }
+
+    @Test
     void settlementWalletInstructionPreservesRegisteredCorrelationId() {
         BetRegisteredData registered = new BetRegisteredData(
                 "bet-corr-1",
