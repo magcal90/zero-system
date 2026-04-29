@@ -51,6 +51,7 @@ class BetRegisteredConsumerTest {
                 "acct-1",
                 BigDecimal.TEN,
                 2,
+                "WIN:2",
                 new BigDecimal("100.00"),
                 new BigDecimal("40.00"),
                 "HKD",
@@ -75,7 +76,8 @@ class BetRegisteredConsumerTest {
                         && actual.poolId().equals(payload.poolId())
                         && actual.accountId().equals(payload.accountId())
                         && actual.stake().compareTo(payload.stake()) == 0
-                        && actual.selectionIndex() == payload.selectionIndex()
+                        && "WIN:2".equals(actual.selectionKey())
+                        && actual.selectionMask1() == 2L
                         && actual.poolTotal().compareTo(payload.poolTotal()) == 0
                         && actual.selectionTotal().compareTo(payload.selectionTotal()) == 0
                         && actual.currency().equals(payload.currency())
