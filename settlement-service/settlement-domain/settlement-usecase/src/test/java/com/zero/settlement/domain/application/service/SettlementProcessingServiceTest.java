@@ -102,13 +102,16 @@ class SettlementProcessingServiceTest {
 
     @Test
     void recordsBetFromPoolRegistration() {
-        BetRegisteredData registered = new BetRegisteredData(
+        CanonicalSelectionRef selectionRef = new CanonicalSelectionRef(1L, 2L, 4L, 0L, true);
+        BetRegisteredData registered = BetRegisteredData.withSelectionRef(
                 "bet-42",
                 "ticket-42",
                 "pool-42",
                 "acct-42",
                 new BigDecimal("12.50"),
                 1,
+                "TIERCE:1-2-3",
+                selectionRef,
                 new BigDecimal("125.00"),
                 new BigDecimal("115.00"),
                 "HKD",
@@ -122,6 +125,8 @@ class SettlementProcessingServiceTest {
                 .contains("bet-42");
         SettlementBet stored = repository.savedBets.getFirst();
         assertThat(stored.selectionIndex()).isEqualTo(1);
+        assertThat(stored.selectionKey()).isEqualTo("TIERCE:1-2-3");
+        assertThat(stored.selectionRef()).isEqualTo(selectionRef);
         assertThat(stored.stake()).isEqualByComparingTo("12.50");
         assertThat(stored.correlationId()).isEqualTo("corr-registered-42");
     }

@@ -103,6 +103,12 @@ public class SettlementProcessingService {
 
     public void recordRegisteredBet(BetRegisteredData betRegistered, String correlationId) {
         BigDecimal stake = betRegistered.stake() != null ? betRegistered.stake() : BigDecimal.ZERO;
+        CanonicalSelectionRef selectionRef = selectionRef(
+                betRegistered.selectionMask1(),
+                betRegistered.selectionMask2(),
+                betRegistered.selectionMask3(),
+                betRegistered.selectionMask4()
+        );
         SettlementBet bet = new SettlementBet(
                 betRegistered.betId(),
                 betRegistered.ticketId(),
@@ -111,6 +117,7 @@ public class SettlementProcessingService {
                 betRegistered.poolId(),
                 betRegistered.selectionIndex(),
                 betRegistered.selectionKey(),
+                selectionRef,
                 stake,
                 betRegistered.currency(),
                 resolvePayoutChannel(null, betRegistered.accountId()),
@@ -434,20 +441,18 @@ public class SettlementProcessingService {
     }
 
     private CanonicalSelectionRef toSelectionRef(DividendDeclaredData.SelectionDividend entry) {
-        if (entry.selectionMask1() == 0L
-                && entry.selectionMask2() == 0L
-                && entry.selectionMask3() == 0L
-                && entry.selectionMask4() == 0L) {
+        return selectionRef(entry.selectionMask1(), entry.selectionMask2(), entry.selectionMask3(), entry.selectionMask4());
+    }
+
+    private CanonicalSelectionRef selectionRef(long selectionMask1,
+                                               long selectionMask2,
+                                               long selectionMask3,
+                                               long selectionMask4) {
+        if (selectionMask1 == 0L && selectionMask2 == 0L && selectionMask3 == 0L && selectionMask4 == 0L) {
             return null;
         }
-        boolean ordered = entry.selectionMask2() != 0L || entry.selectionMask3() != 0L || entry.selectionMask4() != 0L;
-        return new CanonicalSelectionRef(
-                entry.selectionMask1(),
-                entry.selectionMask2(),
-                entry.selectionMask3(),
-                entry.selectionMask4(),
-                ordered
-        );
+        boolean ordered = selectionMask2 != 0L || selectionMask3 != 0L || selectionMask4 != 0L;
+        return new CanonicalSelectionRef(selectionMask1, selectionMask2, selectionMask3, selectionMask4, ordered);
     }
 
     private void emitBetSettledEvents(String settlementId,
