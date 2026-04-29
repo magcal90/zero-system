@@ -254,7 +254,11 @@ public class SettlementProcessingService {
                 return Integer.parseInt(suffix);
             }
         }
-        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
+        try {
+            return Integer.parseInt(selectionKey);
+        } catch (NumberFormatException ignored) {
+            return -1;
+        }
     }
 
     private void ensureRollLegMetadataIntegrity(boolean rollBet,

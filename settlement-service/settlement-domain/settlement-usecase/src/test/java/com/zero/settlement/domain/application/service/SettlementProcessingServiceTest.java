@@ -149,8 +149,7 @@ class SettlementProcessingServiceTest {
         service.recordBet(betPlaced, "corr-tce-1");
 
         SettlementBet stored = repository.savedBets.getFirst();
-        assertThat(stored.selectionIndex())
-                .isEqualTo(SelectionIndexResolver.resolveSelectionKey("TIERCE:1-2-3").orElseThrow());
+        assertThat(stored.selectionIndex()).isEqualTo(-1);
         assertThat(stored.selectionKey()).isEqualTo("TIERCE:1-2-3");
         assertThat(stored.correlationId()).isEqualTo("corr-tce-1");
     }
@@ -241,7 +240,8 @@ class SettlementProcessingServiceTest {
                 "pool-fct-box-1",
                 "race-fct-box-1",
                 Instant.parse("2025-01-01T00:05:00Z"),
-                Map.of(SelectionIndexResolver.resolveSelectionKey("FORECAST:1,2").orElseThrow(), new BigDecimal("15.00")),
+                Map.of(),
+                List.of(new DividendDeclaredData.SelectionDividend("FORECAST:1,2", new BigDecimal("15.00"))),
                 "rules-v1",
                 "WHOLE_DOLLAR_DOWN",
                 "HKD",
@@ -301,7 +301,8 @@ class SettlementProcessingServiceTest {
                 "pool-tce-box-1",
                 "race-tce-box-1",
                 Instant.parse("2025-01-01T00:05:00Z"),
-                Map.of(SelectionIndexResolver.resolveSelectionKey("TIERCE:1-2-3").orElseThrow(), new BigDecimal("20.00")),
+                Map.of(),
+                List.of(new DividendDeclaredData.SelectionDividend("TIERCE:1-2-3", new BigDecimal("20.00"))),
                 "rules-v1",
                 "WHOLE_DOLLAR_DOWN",
                 "HKD",
