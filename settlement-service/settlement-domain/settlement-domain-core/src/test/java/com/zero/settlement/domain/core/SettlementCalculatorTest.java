@@ -158,6 +158,39 @@ class SettlementCalculatorTest {
     }
 
     @Test
+    void doesNotUseIndexDividendWhenSelectionKeyExistsButSelectionRefIsAbsent() {
+        SettlementBet bet = new SettlementBet(
+                "bet-modern-key-1",
+                "ticket-modern-key-1",
+                "acct-modern-key-1",
+                null,
+                "pool-modern-key-1",
+                5,
+                "UNRESOLVABLE:1-2",
+                null,
+                new BigDecimal("10.00"),
+                "HKD",
+                "WALLET_ACCOUNT",
+                "RECTIFIABLE",
+                false,
+                null,
+                null
+        );
+
+        SettlementComputation computation = calculator.settle(
+                List.of(bet),
+                Map.of(5, new BigDecimal("4.00")),
+                Map.of(),
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        BetSettlementOutcome outcome = computation.outcomes().getFirst();
+        assertThat(outcome.status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.LOST);
+        assertThat(outcome.payout()).isEqualByComparingTo("0.00");
+        assertThat(outcome.refund()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
     void refundsWhenSelectionIndexUnavailable() {
         SettlementBet ambiguousBet = new SettlementBet(
                 "bet-3",
