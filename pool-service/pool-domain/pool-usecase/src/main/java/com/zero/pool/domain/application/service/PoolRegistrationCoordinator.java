@@ -1,5 +1,6 @@
 package com.zero.pool.domain.application.service;
 
+import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
@@ -282,21 +283,7 @@ public class PoolRegistrationCoordinator {
     }
 
     private int compatibilitySelectionIndex(String selectionKey) {
-        if (selectionKey == null || selectionKey.isBlank()) {
-            return -1;
-        }
-        int separator = selectionKey.indexOf(':');
-        if (separator >= 0 && separator < selectionKey.length() - 1) {
-            String suffix = selectionKey.substring(separator + 1);
-            if (suffix.chars().allMatch(Character::isDigit)) {
-                return Integer.parseInt(suffix);
-            }
-        }
-        try {
-            return Integer.parseInt(selectionKey);
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
+        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
     }
 
     private BetPlacedData withStatus(BetPlacedData source, String status) {

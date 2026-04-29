@@ -1,5 +1,6 @@
 package com.zero.pool.domain.core;
 
+import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 
@@ -317,21 +318,7 @@ public class PoolLedger {
     }
 
     private static int compatibilitySelectionIndex(String selectionKey) {
-        if (selectionKey == null || selectionKey.isBlank()) {
-            return -1;
-        }
-        int separator = selectionKey.indexOf(':');
-        if (separator >= 0 && separator < selectionKey.length() - 1) {
-            String suffix = selectionKey.substring(separator + 1);
-            if (suffix.chars().allMatch(Character::isDigit)) {
-                return Integer.parseInt(suffix);
-            }
-        }
-        try {
-            return Integer.parseInt(selectionKey);
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
+        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
     }
 
     public void setCommissionRate(BigDecimal commissionRate) {

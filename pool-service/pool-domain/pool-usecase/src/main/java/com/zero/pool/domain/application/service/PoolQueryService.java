@@ -1,5 +1,6 @@
 package com.zero.pool.domain.application.service;
 
+import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.pool.domain.core.PoolDefinition;
 import com.zero.pool.domain.core.PoolSnapshot;
 
@@ -54,21 +55,7 @@ public class PoolQueryService {
     }
 
     private int compatibilitySelectionIndex(String selectionKey) {
-        if (selectionKey == null || selectionKey.isBlank()) {
-            return -1;
-        }
-        int separator = selectionKey.indexOf(':');
-        if (separator >= 0 && separator < selectionKey.length() - 1) {
-            String suffix = selectionKey.substring(separator + 1);
-            if (suffix.chars().allMatch(Character::isDigit)) {
-                return Integer.parseInt(suffix);
-            }
-        }
-        try {
-            return Integer.parseInt(selectionKey);
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
+        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
     }
 
     public record PoolDetails(PoolDefinition definition, PoolOddsView odds) {
