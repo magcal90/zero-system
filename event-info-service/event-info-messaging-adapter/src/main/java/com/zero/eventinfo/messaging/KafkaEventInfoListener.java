@@ -232,7 +232,7 @@ public class KafkaEventInfoListener {
                 || payload.selectionMask3() != 0L || payload.selectionMask4() != 0L) {
             return null;
         }
-        return String.valueOf(payload.selectionIndex());
+        return payload.selectionIndex() >= 0 ? String.valueOf(payload.selectionIndex()) : null;
     }
 
     private DividendDeclaredProjectionCommand mapDividendDeclared(EventEnvelope<?> envelope) {
