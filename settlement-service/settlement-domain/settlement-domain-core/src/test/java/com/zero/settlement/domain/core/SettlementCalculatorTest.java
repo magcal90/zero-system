@@ -64,6 +64,40 @@ class SettlementCalculatorTest {
     }
 
     @Test
+    void doesNotFallbackToIndexDividendWhenSelectionRefExistsWithoutSelectionRefDividend() {
+        CanonicalSelectionRef selectionRef = new CanonicalSelectionRef(1L, 4L, 2L, 0L, true);
+        SettlementBet bet = new SettlementBet(
+                "bet-tce-2",
+                "ticket-tce-2",
+                "acct-tce-2",
+                null,
+                "pool-tce-2",
+                7,
+                "TIERCE:1-3-2",
+                selectionRef,
+                new BigDecimal("10.00"),
+                "HKD",
+                "WALLET_ACCOUNT",
+                "RECTIFIABLE",
+                false,
+                null,
+                null
+        );
+
+        SettlementComputation computation = calculator.settle(
+                List.of(bet),
+                Map.of(7, new BigDecimal("9.00")),
+                Map.of(),
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        BetSettlementOutcome outcome = computation.outcomes().getFirst();
+        assertThat(outcome.status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.LOST);
+        assertThat(outcome.payout()).isEqualByComparingTo("0.00");
+        assertThat(outcome.refund()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
     void derivesSelectionRefFromSelectionKey() {
         SettlementBet bet = new SettlementBet(
                 "bet-fct-1",
@@ -91,6 +125,36 @@ class SettlementCalculatorTest {
 
         assertThat(bet.selectionRef()).isEqualTo(new CanonicalSelectionRef(5L, 0L, 0L, 0L, false));
         assertThat(computation.outcomes().getFirst().payout()).isEqualByComparingTo("30.00");
+    }
+
+    @Test
+    void usesLegacyIndexDividendWhenSelectionRefAbsent() {
+        SettlementBet bet = new SettlementBet(
+                "bet-legacy-1",
+                "ticket-legacy-1",
+                "acct-legacy-1",
+                null,
+                "pool-legacy-1",
+                5,
+                (String) null,
+                null,
+                new BigDecimal("10.00"),
+                "HKD",
+                "WALLET_ACCOUNT",
+                "RECTIFIABLE",
+                false,
+                null,
+                null
+        );
+
+        SettlementComputation computation = calculator.settle(
+                List.of(bet),
+                Map.of(5, new BigDecimal("4.00")),
+                Map.of(),
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
+
+        assertThat(computation.outcomes().getFirst().payout()).isEqualByComparingTo("40.00");
     }
 
     @Test

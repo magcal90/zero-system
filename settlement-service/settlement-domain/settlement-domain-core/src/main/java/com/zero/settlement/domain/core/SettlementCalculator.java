@@ -92,12 +92,12 @@ public final class SettlementCalculator {
                                        Map<Integer, BigDecimal> dividends,
                                        Map<CanonicalSelectionRef, BigDecimal> selectionRefDividends) {
         if (bet.selectionRef() != null) {
-            BigDecimal dividend = selectionRefDividends.get(bet.selectionRef());
-            if (dividend != null) {
-                return dividend;
-            }
+            return selectionRefDividends.get(bet.selectionRef());
         }
-        return dividends.get(bet.selectionIndex());
+        if (bet.selectionIndex() >= 0) {
+            return dividends.get(bet.selectionIndex());
+        }
+        return null;
     }
 
     private BigDecimal normalizeDividend(BigDecimal dividend) {
