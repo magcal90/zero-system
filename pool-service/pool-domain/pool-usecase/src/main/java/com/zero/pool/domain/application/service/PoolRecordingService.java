@@ -145,11 +145,10 @@ public class PoolRecordingService {
                 return Integer.parseInt(suffix);
             }
         }
-        int hashed = selectionKey.hashCode();
-        if (hashed == Integer.MIN_VALUE) {
-            return 1;
+        try {
+            return Integer.parseInt(selectionKey);
+        } catch (NumberFormatException ignored) {
+            return -1;
         }
-        int positive = Math.abs(hashed);
-        return positive == 0 ? 1 : positive;
     }
 }
