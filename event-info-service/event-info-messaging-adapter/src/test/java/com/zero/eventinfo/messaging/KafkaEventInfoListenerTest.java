@@ -306,6 +306,80 @@ class KafkaEventInfoListenerTest {
     }
 
     @Test
+    void consumesDividendDeclaredFromSelectionDividendsWhenLegacyDividendMapIsEmpty() {
+        UUID raceId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        UUID poolId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+        String raceOpened = """
+                {
+                  "eventId":"11111111-1111-1111-1111-111111111111",
+                  "eventType":"race.opened.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T09:55:00Z",
+                  "source":"event-service",
+                  "correlationId":"corr-1",
+                  "payload":{
+                    "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "meetingId":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                    "raceNumber":5,
+                    "scheduledStart":"2025-01-15T10:00:00Z",
+                    "openedAt":"2025-01-15T09:55:00Z"
+                  }
+                }
+                """;
+        String poolActivated = """
+                {
+                  "eventId":"11111111-1111-1111-1111-111111111113",
+                  "eventType":"pool.activated.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T09:56:00Z",
+                  "source":"pool-service",
+                  "correlationId":"corr-1",
+                  "payload":{
+                    "poolId":"cccccccc-cccc-cccc-cccc-cccccccccccc",
+                    "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "poolCode":"TIERCE",
+                    "activatedAt":"2025-01-15T09:56:00Z"
+                  }
+                }
+                """;
+        String dividendDeclared = """
+                {
+                  "eventId":"66666666-6666-6666-6666-666666666666",
+                  "eventType":"betting.dividend.declared.v1",
+                  "eventVersion":"v1",
+                  "occurredAt":"2025-01-15T10:20:00Z",
+                  "source":"settlement-service",
+                  "correlationId":"corr-6",
+                  "payload":{
+                    "poolId":"cccccccc-cccc-cccc-cccc-cccccccccccc",
+                    "raceId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "declaredAt":"2025-01-15T10:20:00Z",
+                    "dividends":{},
+                    "selectionDividends":[
+                      {"selectionKey":"TIERCE:1-2-3","selectionMask1":1,"selectionMask2":2,"selectionMask3":4,"selectionMask4":0,"dividend":15.50}
+                    ],
+                    "ruleVersion":"rules-v1",
+                    "roundingMode":"WHOLE_DOLLAR_DOWN",
+                    "currency":"HKD",
+                    "carryForwardAmount":0,
+                    "carryForward":false,
+                    "resultVersion":1,
+                    "dividendVersion":1,
+                    "previousDividendVersion":0
+                  }
+                }
+                """;
+
+        listener.consume(raceOpened, new ConsumerRecord<>("zero.event.evt.v1", 0, 0L, "k", raceOpened));
+        listener.consume(poolActivated, new ConsumerRecord<>("zero.pool.evt.v1", 0, 0L, "k", poolActivated));
+        listener.consume(dividendDeclared, new ConsumerRecord<>("zero.settlement.evt.v1", 0, 0L, "k", dividendDeclared));
+
+        RaceView view = repository.findById(raceId).orElseThrow();
+        assertThat(view.pool(poolId).declaredDividendCents()).isEqualTo(1550L);
+    }
+
+    @Test
     void consumesRaceResultCorrectedAndIgnoresOutOfOrderOlderResult() {
         UUID raceId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 

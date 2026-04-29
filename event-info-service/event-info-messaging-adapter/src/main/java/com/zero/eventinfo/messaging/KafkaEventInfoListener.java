@@ -40,6 +40,7 @@ import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 @Component
@@ -236,7 +237,11 @@ public class KafkaEventInfoListener {
 
     private DividendDeclaredProjectionCommand mapDividendDeclared(EventEnvelope<?> envelope) {
         DividendDeclaredData payload = payload(envelope, DividendDeclaredData.class);
-        long declaredDividendCents = payload.dividends().values().stream()
+        long declaredDividendCents = java.util.stream.Stream.concat(
+                        payload.dividends().values().stream(),
+                        payload.selectionDividends().stream().map(DividendDeclaredData.SelectionDividend::dividend)
+                )
+                .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
                 .map(this::toMinorUnits)
                 .orElse(0L);
