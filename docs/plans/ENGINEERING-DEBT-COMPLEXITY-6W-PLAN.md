@@ -100,6 +100,7 @@ permanent target architecture.
 - Documentation hygiene: PASS using `git ls-files '*.md' | xargs scripts/trim_md_trailing_ws.sh --check` and `python3 scripts/lint_docs.py`.
 - Targeted regression: PASS for `OutboxPublishingOnlineSaleEventPublisherTest` after replacing Mockito inline mocking with a recorder.
 - Fixed follow-up: readiness now propagates Event-Info Projection Freshness retry failure, and artifact consistency rejects PASS phases whose JSON evidence reports `pass=false`.
+- Added operational cleanup script: `scripts/purge_legacy_selection_rows.sh` to purge index-only settlement test rows (no `selection_key`, zero selection masks) once bridging fallback is removed; default dry-run, use `--apply` to execute.
 
 ## Tracking Template Per Slice
 Use this for each executed slice in PR/plan updates:
