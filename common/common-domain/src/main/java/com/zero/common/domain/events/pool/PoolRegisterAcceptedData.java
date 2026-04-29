@@ -38,8 +38,8 @@ public record PoolRegisterAcceptedData(String betId,
         Objects.requireNonNull(netPool, "netPool");
         Objects.requireNonNull(registeredAt, "registeredAt");
         topSelections = topSelections == null ? List.of() : List.copyOf(topSelections);
-        if (selectionIndex < 0) {
-            throw new IllegalArgumentException("selectionIndex must be non-negative");
+        if (selectionIndex < -1) {
+            throw new IllegalArgumentException("selectionIndex must be >= -1");
         }
         selectionKey = selectionKey == null || selectionKey.isBlank() ? null : selectionKey.trim().toUpperCase(java.util.Locale.ROOT);
         if (currency != null && currency.length() != 3) {

@@ -171,7 +171,7 @@ public class PoolRegistrationCoordinator {
                                            PoolSnapshot snapshot) {
         BigDecimal gross = snapshot.totalStake().setScale(2, RoundingMode.HALF_UP);
         BigDecimal net = computeNet(gross, snapshot.commissionRate());
-        int selectionIndex = Math.max(0, result.selectionIndex());
+        int selectionIndex = result.selectionIndex();
 
         PoolRegisterAcceptedData accepted = PoolRegisterAcceptedData.withSelectionRef(
                 betPlaced.betId(),

@@ -31,8 +31,8 @@ public record BetRegisteredData(String betId,
         Objects.requireNonNull(poolTotal, "poolTotal");
         Objects.requireNonNull(selectionTotal, "selectionTotal");
         Objects.requireNonNull(registeredAt, "registeredAt");
-        if (selectionIndex < 0) {
-            throw new IllegalArgumentException("selectionIndex must be non-negative");
+        if (selectionIndex < -1) {
+            throw new IllegalArgumentException("selectionIndex must be >= -1");
         }
         selectionKey = selectionKey == null || selectionKey.isBlank() ? null : selectionKey.trim().toUpperCase(java.util.Locale.ROOT);
     }
