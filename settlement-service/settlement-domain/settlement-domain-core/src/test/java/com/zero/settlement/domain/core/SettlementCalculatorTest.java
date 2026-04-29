@@ -17,14 +17,19 @@ class SettlementCalculatorTest {
     @Test
     void paysWinningBetsUsingDividends() {
         List<SettlementBet> bets = List.of(
-                new SettlementBet("bet-1", "ticket-1", "acct-1", null, "pool-1", 1, new BigDecimal("10.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null),
-                new SettlementBet("bet-2", "ticket-2", "acct-2", null, "pool-1", 3, new BigDecimal("5.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null)
+                new SettlementBet("bet-1", "ticket-1", "acct-1", null, "pool-1", 1, "WIN:1", new BigDecimal("10.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null),
+                new SettlementBet("bet-2", "ticket-2", "acct-2", null, "pool-1", 3, "WIN:3", new BigDecimal("5.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null)
         );
-        Map<Integer, BigDecimal> dividends = Map.of(
-                1, new BigDecimal("12.30")
+        Map<CanonicalSelectionRef, BigDecimal> selectionRefDividends = Map.of(
+                bets.get(0).selectionRef(), new BigDecimal("12.30")
         );
 
-        SettlementComputation computation = calculator.settle(bets, dividends, Instant.parse("2025-01-01T00:00:00Z"));
+        SettlementComputation computation = calculator.settle(
+                bets,
+                Map.of(),
+                selectionRefDividends,
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
 
         assertThat(computation.totalPayout()).isEqualByComparingTo("123.00");
         assertThat(computation.outcomes()).hasSize(2);
@@ -128,7 +133,7 @@ class SettlementCalculatorTest {
     }
 
     @Test
-    void usesLegacyIndexDividendWhenSelectionRefAbsent() {
+    void doesNotUseIndexDividendWhenSelectionRefAbsent() {
         SettlementBet bet = new SettlementBet(
                 "bet-legacy-1",
                 "ticket-legacy-1",
@@ -154,7 +159,10 @@ class SettlementCalculatorTest {
                 Instant.parse("2025-01-01T00:00:00Z")
         );
 
-        assertThat(computation.outcomes().getFirst().payout()).isEqualByComparingTo("40.00");
+        BetSettlementOutcome outcome = computation.outcomes().getFirst();
+        assertThat(outcome.status()).isEqualTo(com.zero.common.domain.events.bets.BetSettlementStatus.LOST);
+        assertThat(outcome.payout()).isEqualByComparingTo("0.00");
+        assertThat(outcome.refund()).isEqualByComparingTo("0.00");
     }
 
     @Test
@@ -230,6 +238,7 @@ class SettlementCalculatorTest {
                 null,
                 "pool-1",
                 8,
+                "WIN:8",
                 new BigDecimal("7.00"),
                 "HKD",
                 "WALLET_ACCOUNT",
@@ -241,7 +250,8 @@ class SettlementCalculatorTest {
 
         SettlementComputation computation = calculator.settle(
                 List.of(bet),
-                Map.of(8, BigDecimal.ZERO),
+                Map.of(),
+                Map.of(bet.selectionRef(), BigDecimal.ZERO),
                 Instant.parse("2025-01-01T00:00:00Z")
         );
 
@@ -255,11 +265,14 @@ class SettlementCalculatorTest {
     @Test
     void roundsPayoutToMinorUnitsUsingHalfUp() {
         List<SettlementBet> bets = List.of(
-                new SettlementBet("bet-5", "ticket-5", "acct-5", null, "pool-2", 1, new BigDecimal("1.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null)
+                new SettlementBet("bet-5", "ticket-5", "acct-5", null, "pool-2", 1, "WIN:1", new BigDecimal("1.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null)
         );
-        Map<Integer, BigDecimal> dividends = Map.of(1, new BigDecimal("1.005"));
-
-        SettlementComputation computation = calculator.settle(bets, dividends, Instant.parse("2025-01-01T00:00:00Z"));
+        SettlementComputation computation = calculator.settle(
+                bets,
+                Map.of(),
+                Map.of(bets.getFirst().selectionRef(), new BigDecimal("1.005")),
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
 
         assertThat(computation.totalPayout()).isEqualByComparingTo("1.01");
         assertThat(computation.outcomes().getFirst().payout()).isEqualByComparingTo("1.01");
@@ -269,11 +282,14 @@ class SettlementCalculatorTest {
     void appliesConfiguredMinimumDividendWhenDeclaredDividendIsBelowFloor() {
         SettlementCalculator calculatorWithMinimum = new SettlementCalculator(new BigDecimal("1.00"));
         List<SettlementBet> bets = List.of(
-                new SettlementBet("bet-6", "ticket-6", "acct-6", null, "pool-3", 1, new BigDecimal("3.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null)
+                new SettlementBet("bet-6", "ticket-6", "acct-6", null, "pool-3", 1, "WIN:1", new BigDecimal("3.00"), "HKD", "WALLET_ACCOUNT", "RECTIFIABLE", false, null, null)
         );
-        Map<Integer, BigDecimal> dividends = Map.of(1, new BigDecimal("0.40"));
-
-        SettlementComputation computation = calculatorWithMinimum.settle(bets, dividends, Instant.parse("2025-01-01T00:00:00Z"));
+        SettlementComputation computation = calculatorWithMinimum.settle(
+                bets,
+                Map.of(),
+                Map.of(bets.getFirst().selectionRef(), new BigDecimal("0.40")),
+                Instant.parse("2025-01-01T00:00:00Z")
+        );
 
         assertThat(computation.totalPayout()).isEqualByComparingTo("3.00");
         assertThat(computation.outcomes().getFirst().payout()).isEqualByComparingTo("3.00");

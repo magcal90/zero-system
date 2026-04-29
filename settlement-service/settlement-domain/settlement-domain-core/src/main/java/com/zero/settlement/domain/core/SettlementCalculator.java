@@ -94,14 +94,7 @@ public final class SettlementCalculator {
         if (bet.selectionRef() != null) {
             return selectionRefDividends.get(bet.selectionRef());
         }
-        if (bet.selectionIndex() >= 0 && isLegacyIndexOnlyBet(bet)) {
-            return dividends.get(bet.selectionIndex());
-        }
         return null;
-    }
-
-    private boolean isLegacyIndexOnlyBet(SettlementBet bet) {
-        return bet.selectionKey() == null || bet.selectionKey().isBlank();
     }
 
     private BigDecimal normalizeDividend(BigDecimal dividend) {

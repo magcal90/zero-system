@@ -228,11 +228,7 @@ public class KafkaEventInfoListener {
         if (payload.selectionKey() != null && !payload.selectionKey().isBlank()) {
             return payload.selectionKey();
         }
-        if (payload.selectionMask1() != 0L || payload.selectionMask2() != 0L
-                || payload.selectionMask3() != 0L || payload.selectionMask4() != 0L) {
-            return null;
-        }
-        return payload.selectionIndex() >= 0 ? String.valueOf(payload.selectionIndex()) : null;
+        return null;
     }
 
     private DividendDeclaredProjectionCommand mapDividendDeclared(EventEnvelope<?> envelope) {
