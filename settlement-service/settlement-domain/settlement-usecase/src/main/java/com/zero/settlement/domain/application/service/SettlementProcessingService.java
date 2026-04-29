@@ -149,7 +149,7 @@ public class SettlementProcessingService {
                         betPlaced,
                         correlationId,
                         derivedSettlementBetId(betPlaced.betId(), expandedSelection.selectionKey()),
-                        compatibilitySelectionIndex(expandedSelection.selectionKey()),
+                        SelectionIndexResolver.resolveSelectionKey(expandedSelection.selectionKey()).orElse(-1),
                         expandedSelection.selectionKey(),
                         expandedSelection.selectionRef(),
                         stakeShare,
@@ -230,7 +230,7 @@ public class SettlementProcessingService {
         }
         List<ExpandedSelection> expandedSelections = BetSelectionExpander.expand(betPlaced.selection());
         if (expandedSelections.size() == 1) {
-            return compatibilitySelectionIndex(expandedSelections.getFirst().selectionKey());
+            return SelectionIndexResolver.resolveSelectionKey(expandedSelections.getFirst().selectionKey()).orElse(-1);
         }
         return SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
     }
@@ -241,24 +241,6 @@ public class SettlementProcessingService {
         }
         List<ExpandedSelection> expandedSelections = BetSelectionExpander.expand(betPlaced.selection());
         return expandedSelections.size() == 1 ? expandedSelections.getFirst().selectionKey() : null;
-    }
-
-    private int compatibilitySelectionIndex(String selectionKey) {
-        if (selectionKey == null || selectionKey.isBlank()) {
-            return -1;
-        }
-        int separator = selectionKey.indexOf(':');
-        if (separator >= 0 && separator < selectionKey.length() - 1) {
-            String suffix = selectionKey.substring(separator + 1);
-            if (suffix.chars().allMatch(Character::isDigit)) {
-                return Integer.parseInt(suffix);
-            }
-        }
-        try {
-            return Integer.parseInt(selectionKey);
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
     }
 
     private void ensureRollLegMetadataIntegrity(boolean rollBet,

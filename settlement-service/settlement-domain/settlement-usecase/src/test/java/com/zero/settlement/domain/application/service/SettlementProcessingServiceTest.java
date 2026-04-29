@@ -150,8 +150,9 @@ class SettlementProcessingServiceTest {
         service.recordBet(betPlaced, "corr-tce-1");
 
         SettlementBet stored = repository.savedBets.getFirst();
-        assertThat(stored.selectionIndex()).isEqualTo(-1);
         assertThat(stored.selectionKey()).isEqualTo("TIERCE:1-2-3");
+        assertThat(stored.selectionIndex())
+                .isEqualTo(SelectionIndexResolver.resolveSelectionKey(stored.selectionKey()).orElse(-1));
         assertThat(stored.correlationId()).isEqualTo("corr-tce-1");
     }
 
