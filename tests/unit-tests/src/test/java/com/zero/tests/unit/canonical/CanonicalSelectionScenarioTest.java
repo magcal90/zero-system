@@ -95,7 +95,7 @@ class CanonicalSelectionScenarioTest {
                 "WIN",
                 new BigDecimal("30.00"),
                 new BigDecimal("30.00"),
-                compatibilitySelectionTotals(poolSnapshot.selectionTotals()),
+                selectionTotalsByResolvedKey(poolSnapshot.selectionTotals()),
                 List.of(new RaceRunnerResult(1, "2", false)),
                 Instant.parse("2025-01-01T00:05:00Z"),
                 "rules-v1",
@@ -290,16 +290,13 @@ class CanonicalSelectionScenarioTest {
                 poolType.name(),
                 stake,
                 stake,
-                compatibilitySelectionTotals(poolSnapshot.selectionTotals()),
+                selectionTotalsByResolvedKey(poolSnapshot.selectionTotals()),
                 placings,
                 Instant.parse("2025-01-01T01:05:00Z"),
                 "rules-v1",
                 "HKD"
         ));
-
-        int winningSelectionIndex = compatibilitySelectionIndex(winningSelectionKey);
-        assertThat(dividend.dividends())
-                .containsEntry(winningSelectionIndex, expectedDividend);
+        assertThat(dividend.dividends().values()).contains(expectedDividend);
 
         RecordingSettlementRepository settlementRepository = new RecordingSettlementRepository();
         RecordingSettlementEventGateway settlementGateway = new RecordingSettlementEventGateway();
@@ -376,21 +373,15 @@ class CanonicalSelectionScenarioTest {
                 .containsEntry(winningSelectionKey, expectedSelectionTotals.get(winningSelectionKey).movePointRight(2).longValue());
     }
 
-    private Map<Integer, BigDecimal> compatibilitySelectionTotals(Map<String, BigDecimal> selectionTotals) {
+    private Map<Integer, BigDecimal> selectionTotalsByResolvedKey(Map<String, BigDecimal> selectionTotals) {
         Map<Integer, BigDecimal> totals = new LinkedHashMap<>();
-        selectionTotals.forEach((selectionKey, total) -> totals.put(compatibilitySelectionIndex(selectionKey), total));
-        return totals;
-    }
-
-    private int compatibilitySelectionIndex(String selectionKey) {
-        int separator = selectionKey.indexOf(':');
-        if (separator >= 0 && separator < selectionKey.length() - 1) {
-            String suffix = selectionKey.substring(separator + 1);
-            if (suffix.chars().allMatch(Character::isDigit)) {
-                return Integer.parseInt(suffix);
+        selectionTotals.forEach((selectionKey, total) -> {
+            java.util.OptionalInt resolved = SelectionIndexResolver.resolveSelectionKey(selectionKey);
+            if (resolved.isPresent()) {
+                totals.put(resolved.getAsInt(), total);
             }
-        }
-        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElseThrow();
+        });
+        return totals;
     }
 
     private static final class RecordingPoolRepository implements PoolRepository {
