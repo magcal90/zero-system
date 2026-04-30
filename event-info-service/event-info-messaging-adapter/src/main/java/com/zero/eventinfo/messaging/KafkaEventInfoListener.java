@@ -211,6 +211,12 @@ public class KafkaEventInfoListener {
 
     private BetRegisteredProjectionCommand mapBetRegistered(EventEnvelope<?> envelope) {
         BetRegisteredData payload = payload(envelope, BetRegisteredData.class);
+        if (!hasCanonicalSelection(payload)) {
+            throw new IllegalArgumentException(
+                    "BetRegisteredData missing canonical selection identity: betId=%s eventId=%s"
+                            .formatted(payload.betId(), envelope.eventId())
+            );
+        }
         return new BetRegisteredProjectionCommand(
                 IdentifierCompat.parse("poolId", payload.poolId()),
                 toMinorUnits(payload.poolTotal()),
@@ -222,6 +228,19 @@ public class KafkaEventInfoListener {
                 toMinorUnits(payload.selectionTotal()),
                 payload.registeredAt() == null ? envelope.occurredAt() : payload.registeredAt()
         );
+    }
+
+    private boolean hasCanonicalSelection(BetRegisteredData payload) {
+        if (payload == null) {
+            return false;
+        }
+        if (payload.selectionKey() != null && !payload.selectionKey().isBlank()) {
+            return true;
+        }
+        return payload.selectionMask1() != 0L
+                || payload.selectionMask2() != 0L
+                || payload.selectionMask3() != 0L
+                || payload.selectionMask4() != 0L;
     }
 
     private String selectionKey(BetRegisteredData payload) {

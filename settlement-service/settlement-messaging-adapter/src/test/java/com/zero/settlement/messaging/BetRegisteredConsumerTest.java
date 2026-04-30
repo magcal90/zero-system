@@ -113,4 +113,38 @@ class BetRegisteredConsumerTest {
 
         verifyNoInteractions(processingService);
     }
+
+    @Test
+    void ignoresBetRegisteredWithoutCanonicalSelectionIdentity() throws Exception {
+        BetRegisteredData payload = new BetRegisteredData(
+                "bet-invalid-1",
+                "ticket-invalid-1",
+                "pool-1",
+                "acct-1",
+                BigDecimal.TEN,
+                -1,
+                null,
+                0L,
+                0L,
+                0L,
+                0L,
+                new BigDecimal("100.00"),
+                new BigDecimal("40.00"),
+                "HKD",
+                Instant.parse("2025-01-02T00:00:00Z")
+        );
+        EventEnvelope<BetRegisteredData> envelope = new EventEnvelope<>(
+                "event-invalid-1",
+                "betting.bet.registered.v1",
+                "v1",
+                payload.registeredAt(),
+                "corr-invalid-1",
+                "pool-service",
+                payload
+        );
+
+        consumer.onMessage(objectMapper.writeValueAsString(envelope));
+
+        verifyNoInteractions(processingService);
+    }
 }
