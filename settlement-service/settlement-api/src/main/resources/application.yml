@@ -39,6 +39,8 @@ logging:
 
 zero:
   settlement:
+    schema:
+      enforce-selection-columns: ${SETTLEMENT_ENFORCE_SELECTION_SCHEMA:true}
     minimum-dividend:
       enabled: ${SETTLEMENT_MINIMUM_DIVIDEND_ENABLED:true}
       amount: ${SETTLEMENT_MINIMUM_DIVIDEND_AMOUNT:1.00}
