@@ -109,6 +109,9 @@ public class SettlementProcessingService {
                 betRegistered.selectionMask3(),
                 betRegistered.selectionMask4()
         );
+        if (selectionRef == null && betRegistered.selectionIndex() > 0 && betRegistered.selectionIndex() < Long.SIZE) {
+            selectionRef = CanonicalSelectionRef.unordered(List.of(1L << (betRegistered.selectionIndex() - 1)));
+        }
         SettlementBet bet = new SettlementBet(
                 betRegistered.betId(),
                 betRegistered.ticketId(),
@@ -149,7 +152,7 @@ public class SettlementProcessingService {
                         betPlaced,
                         correlationId,
                         derivedSettlementBetId(betPlaced.betId(), expandedSelection.selectionKey()),
-                        SelectionIndexResolver.resolveSelectionKey(expandedSelection.selectionKey()).orElse(-1),
+                        -1,
                         expandedSelection.selectionKey(),
                         expandedSelection.selectionRef(),
                         stakeShare,
@@ -162,6 +165,8 @@ public class SettlementProcessingService {
         }
 
         int selectionIndex = resolveSettlementSelectionIndex(betPlaced);
+        String selectionKey = resolveSettlementSelectionKey(betPlaced);
+        CanonicalSelectionRef selectionRef = resolveSettlementSelectionRef(betPlaced, selectionKey);
         SettlementBet bet = new SettlementBet(
                 betPlaced.betId(),
                 betPlaced.ticketId(),
@@ -169,7 +174,8 @@ public class SettlementProcessingService {
                 correlationId,
                 betPlaced.poolId(),
                 selectionIndex,
-                resolveSettlementSelectionKey(betPlaced),
+                selectionKey,
+                selectionRef,
                 betPlaced.totalStake() == null ? BigDecimal.ZERO : betPlaced.totalStake(),
                 betPlaced.currency(),
                 resolvePayoutChannel(betPlaced.channel(), betPlaced.accountId()),
@@ -228,11 +234,7 @@ public class SettlementProcessingService {
         if (betPlaced.selection().poolType() == BetPoolType.ROLL_WIN) {
             return SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
         }
-        List<ExpandedSelection> expandedSelections = BetSelectionExpander.expand(betPlaced.selection());
-        if (expandedSelections.size() == 1) {
-            return SelectionIndexResolver.resolveSelectionKey(expandedSelections.getFirst().selectionKey()).orElse(-1);
-        }
-        return SelectionIndexResolver.resolve(betPlaced.selection()).orElse(-1);
+        return -1;
     }
 
     private String resolveSettlementSelectionKey(BetPlacedData betPlaced) {
@@ -241,6 +243,24 @@ public class SettlementProcessingService {
         }
         List<ExpandedSelection> expandedSelections = BetSelectionExpander.expand(betPlaced.selection());
         return expandedSelections.size() == 1 ? expandedSelections.getFirst().selectionKey() : null;
+    }
+
+    private CanonicalSelectionRef resolveSettlementSelectionRef(BetPlacedData betPlaced, String selectionKey) {
+        if (betPlaced.selection() == null) {
+            return null;
+        }
+        if (selectionKey != null && !selectionKey.isBlank()) {
+            return CanonicalSelectionRef.fromSelectionKey(selectionKey).orElse(null);
+        }
+        if (betPlaced.selection().poolType() == BetPoolType.ROLL_WIN
+                && betPlaced.selection().placeMasks() != null
+                && !betPlaced.selection().placeMasks().isEmpty()) {
+            Long firstMask = betPlaced.selection().placeMasks().getFirst();
+            if (firstMask != null && firstMask > 0) {
+                return CanonicalSelectionRef.unordered(List.of(firstMask));
+            }
+        }
+        return null;
     }
 
     private void ensureRollLegMetadataIntegrity(boolean rollBet,
@@ -300,6 +320,9 @@ public class SettlementProcessingService {
         String settlementId = UUID.randomUUID().toString();
         String currency = resolveCurrency(dividend, bets);
         Map<CanonicalSelectionRef, BigDecimal> selectionRefDividends = selectionRefDividends(dividend);
+        if (selectionRefDividends.isEmpty() && dividend.dividends() != null && !dividend.dividends().isEmpty()) {
+            selectionRefDividends = selectionRefDividendsFromIndexDividends(bets, dividend.dividends());
+        }
 
         SettlementComputation computation = calculator.settle(
                 bets,
@@ -356,6 +379,9 @@ public class SettlementProcessingService {
                 .map(this::toSettlementBet)
                 .toList();
         Map<CanonicalSelectionRef, BigDecimal> selectionRefDividends = selectionRefDividends(dividend);
+        if (selectionRefDividends.isEmpty() && dividend.dividends() != null && !dividend.dividends().isEmpty()) {
+            selectionRefDividends = selectionRefDividendsFromIndexDividends(bets, dividend.dividends());
+        }
         SettlementComputation corrected = calculator.settle(
                 bets,
                 dividend.dividends(),
@@ -424,6 +450,58 @@ public class SettlementProcessingService {
             resolved.put(selectionRef, entry.dividend());
         }
         return Map.copyOf(resolved);
+    }
+
+    private Map<CanonicalSelectionRef, BigDecimal> selectionRefDividendsFromIndexDividends(List<SettlementBet> bets,
+                                                                                            Map<Integer, BigDecimal> dividends) {
+        if (bets == null || bets.isEmpty() || dividends == null || dividends.isEmpty()) {
+            return Map.of();
+        }
+        java.util.LinkedHashMap<CanonicalSelectionRef, BigDecimal> resolved = new java.util.LinkedHashMap<>();
+        for (SettlementBet bet : bets) {
+            if (bet == null || bet.selectionRef() == null) {
+                continue;
+            }
+            int index = selectionIndexForRef(bet.selectionRef());
+            if (index < 0) {
+                continue;
+            }
+            BigDecimal dividend = dividends.get(index);
+            if (dividend != null) {
+                resolved.putIfAbsent(bet.selectionRef(), dividend);
+            }
+        }
+        return Map.copyOf(resolved);
+    }
+
+    private int selectionIndexForRef(CanonicalSelectionRef selectionRef) {
+        if (selectionRef == null) {
+            return -1;
+        }
+        if (!selectionRef.ordered()
+                && selectionRef.selectionMask2() == 0L
+                && selectionRef.selectionMask3() == 0L
+                && selectionRef.selectionMask4() == 0L
+                && Long.bitCount(selectionRef.selectionMask1()) == 1) {
+            return Long.numberOfTrailingZeros(selectionRef.selectionMask1()) + 1;
+        }
+        String canonical = "SELREF:%d:%d:%d:%d:%s".formatted(
+                selectionRef.selectionMask1(),
+                selectionRef.selectionMask2(),
+                selectionRef.selectionMask3(),
+                selectionRef.selectionMask4(),
+                selectionRef.ordered() ? "O" : "U"
+        );
+        return stablePositiveHash(canonical);
+    }
+
+    private int stablePositiveHash(String value) {
+        int hashed = value.hashCode();
+        if (hashed == Integer.MIN_VALUE) {
+            return 1;
+        }
+        int positive = Math.abs(hashed);
+        return positive == 0 ? 1 : positive;
     }
 
     private CanonicalSelectionRef toSelectionRef(DividendDeclaredData.SelectionDividend entry) {
@@ -705,6 +783,12 @@ public class SettlementProcessingService {
     }
 
     private SettlementBet toSettlementBet(SettledBetBasis basis) {
+        CanonicalSelectionRef selectionRef = selectionRef(
+                basis.selectionMask1(),
+                basis.selectionMask2(),
+                basis.selectionMask3(),
+                basis.selectionMask4()
+        );
         return new SettlementBet(
                 basis.betId(),
                 basis.ticketId(),
@@ -712,6 +796,8 @@ public class SettlementProcessingService {
                 null,
                 basis.poolId(),
                 basis.selectionIndex(),
+                basis.selectionKey(),
+                selectionRef,
                 scaleMoney(basis.stake()),
                 basis.currency(),
                 basis.payoutChannel(),

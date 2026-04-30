@@ -133,7 +133,7 @@ class SettlementProcessingServiceTest {
     }
 
     @Test
-    void recordsSingleCombinationExoticBetUsingCanonicalSelectionIndex() {
+    void recordsSingleCombinationExoticBetWithoutPersistingSelectionIndex() {
         BetPlacedData betPlaced = new BetPlacedData(
                 "ticket-tce-1",
                 "bet-tce-1",
@@ -151,8 +151,7 @@ class SettlementProcessingServiceTest {
 
         SettlementBet stored = repository.savedBets.getFirst();
         assertThat(stored.selectionKey()).isEqualTo("TIERCE:1-2-3");
-        assertThat(stored.selectionIndex())
-                .isEqualTo(SelectionIndexResolver.resolveSelectionKey(stored.selectionKey()).orElse(-1));
+        assertThat(stored.selectionIndex()).isEqualTo(-1);
         assertThat(stored.correlationId()).isEqualTo("corr-tce-1");
     }
 
@@ -920,6 +919,11 @@ class SettlementProcessingServiceTest {
                                 poolId,
                                 raceId,
                                 bet != null ? bet.selectionIndex() : -1,
+                                bet != null ? bet.selectionKey() : null,
+                                bet != null && bet.selectionRef() != null ? bet.selectionRef().selectionMask1() : 0L,
+                                bet != null && bet.selectionRef() != null ? bet.selectionRef().selectionMask2() : 0L,
+                                bet != null && bet.selectionRef() != null ? bet.selectionRef().selectionMask3() : 0L,
+                                bet != null && bet.selectionRef() != null ? bet.selectionRef().selectionMask4() : 0L,
                                 bet != null ? bet.stake() : BigDecimal.ZERO,
                                 outcome.payout(),
                                 outcome.refund(),
