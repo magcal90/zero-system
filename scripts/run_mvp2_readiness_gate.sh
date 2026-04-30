@@ -460,6 +460,10 @@ phase_openapi_consumer_smoke_pack() {
   fi
 }
 
+phase_bettype_semantics_smoke() {
+  ./scripts/check_bettype_semantics_smoke.sh --report /tmp/bettype-semantics-smoke.json
+}
+
 phase_online_sale_trace_smoke() {
   local require_downstream="${ONLINE_SALE_TRACE_REQUIRE_DOWNSTREAM:-false}"
   if [[ "$POLICY_MODE" == "strict" && "${ONLINE_SALE_TRACE_REQUIRE_DOWNSTREAM_IN_STRICT:-false}" == "true" ]]; then
@@ -547,6 +551,8 @@ run_phase "DLQ Replay Certification" ./scripts/run_dlq_replay_certification.sh
 run_phase "Stale Saga Reconciliation" ./scripts/reconcile_pool_requested_sagas.sh --int001
 
 PHASE_ARTIFACTS="/tmp/openapi-smoke-summary.json;/tmp/openapi-smoke-runtime.log;/tmp/openapi-smoke-contract-tests.log;/tmp/openapi-smoke-openapi-lint.log" run_phase "OpenAPI Consumer Smoke Pack" phase_openapi_consumer_smoke_pack
+
+PHASE_ARTIFACTS="/tmp/bettype-semantics-smoke.json" run_phase "Bet-Type Semantics Smoke" phase_bettype_semantics_smoke
 
 PHASE_ARTIFACTS="/tmp/lgtm-runtime-readiness.json;/tmp/lgtm-runtime-readiness.log" run_phase "LGTM Runtime Readiness" phase_lgtm_runtime_ready
 
