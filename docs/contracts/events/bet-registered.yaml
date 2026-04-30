@@ -15,9 +15,9 @@ fields:
   poolId:          { type: string, required: true }
   accountId:       { type: string, required: false }
   stake:           { type: decimal, required: false }
-  selectionIndex:  { type: integer, required: true }
-  selectionKey:    { type: string, required: false, deprecated: true, note: "Compatibility display/key. Prefer selectionMask1..4 for internal matching." }
-  selectionMask1:  { type: integer, required: false, default: 0 }
+  selectionIndex:  { type: integer, required: true, deprecated: true, note: "Legacy compatibility only. Producers should set -1." }
+  selectionKey:    { type: string, required: false, note: "Canonical display key; required when masks are all zero." }
+  selectionMask1:  { type: integer, required: false, default: 0, note: "Canonical identity mask; at least one of selectionKey or masks is required." }
   selectionMask2:  { type: integer, required: false, default: 0 }
   selectionMask3:  { type: integer, required: false, default: 0 }
   selectionMask4:  { type: integer, required: false, default: 0 }

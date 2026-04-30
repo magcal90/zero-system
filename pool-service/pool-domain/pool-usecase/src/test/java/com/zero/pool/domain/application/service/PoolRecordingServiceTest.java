@@ -64,7 +64,7 @@ class PoolRecordingServiceTest {
         assertThat(eventGateway.lastEnvelope).isNotNull();
         assertThat(eventGateway.lastEnvelope.payload().poolId()).isEqualTo("pool-1");
         assertThat(eventGateway.lastEnvelope.payload().selectionTotals()).containsEntry("WIN:1", new BigDecimal("10.000000"));
-        assertThat(result.selectionIndex()).isEqualTo(1);
+        assertThat(result.selectionIndex()).isEqualTo(-1);
         assertThat(result.selectionTotal()).isEqualByComparingTo(BigDecimal.TEN);
     }
 

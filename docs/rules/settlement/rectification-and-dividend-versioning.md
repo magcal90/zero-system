@@ -74,7 +74,8 @@ Consumers must de-duplicate by these keys.
 To enable deterministic RECT-003 delta computation without executing wallet recovery yet:
 - `DividendDeclared` must carry `resultVersion`, `dividendVersion`, and `previousDividendVersion`.
 - Settlement persistence must retain per-bet settlement basis per dividend version:
-  `betId`, `poolId`, `raceId`, `selectionIndex`, `stake`, `resultVersion`, `dividendVersion`, `previousDividendVersion`,
+  `betId`, `poolId`, `raceId`, canonical selection identity (`selectionKey` + `selectionMask1..4`), legacy `selectionIndex` (compatibility-only),
+  `stake`, `resultVersion`, `dividendVersion`, `previousDividendVersion`,
   plus settled payout/refund outcome.
 - Future `BetAdjustmentComputed` emission identity remains:
   `(betId, poolId, fromDividendVersion, toDividendVersion)`.

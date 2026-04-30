@@ -283,7 +283,7 @@ class KafkaEventInfoListenerTest {
                     "poolId":"cccccccc-cccc-cccc-cccc-cccccccccccc",
                     "accountId":"acct-1",
                     "stake":30.00,
-                    "selectionIndex":123,
+                    "selectionIndex":-1,
                     "selectionMask1":3,
                     "selectionMask2":0,
                     "selectionMask3":0,

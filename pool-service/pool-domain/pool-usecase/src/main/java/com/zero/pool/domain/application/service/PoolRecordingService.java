@@ -1,7 +1,6 @@
 package com.zero.pool.domain.application.service;
 
 import com.zero.common.domain.BetSelection;
-import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.bets.BetSelectionExpander;
 import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.bets.ExpandedSelection;
@@ -74,11 +73,10 @@ public class PoolRecordingService {
         CanonicalSelectionRef primarySelectionRef = expandedSelections.isEmpty()
                 ? null
                 : expandedSelections.getFirst().selectionRef();
-        int selectionIndex = SelectionIndexResolver.resolveSelectionKey(primarySelectionKey).orElse(-1);
         BigDecimal selectionTotal = !UNKNOWN_SELECTION.equals(primarySelectionKey)
                 ? snapshot.selectionTotals().getOrDefault(primarySelectionKey, BigDecimal.ZERO)
                 : BigDecimal.ZERO;
-        return new PoolRecordResult(snapshot, selectionIndex, primarySelectionKey, primarySelectionRef, selectionTotal);
+        return new PoolRecordResult(snapshot, -1, primarySelectionKey, primarySelectionRef, selectionTotal);
     }
 
     private List<ExpandedSelection> expand(BetSelection selection) {
