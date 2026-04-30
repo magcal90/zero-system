@@ -109,8 +109,14 @@ public class SettlementProcessingService {
                 betRegistered.selectionMask3(),
                 betRegistered.selectionMask4()
         );
-        if (selectionRef == null && betRegistered.selectionIndex() > 0 && betRegistered.selectionIndex() < Long.SIZE) {
-            selectionRef = CanonicalSelectionRef.unordered(List.of(1L << (betRegistered.selectionIndex() - 1)));
+        if (selectionRef == null && betRegistered.selectionKey() != null && !betRegistered.selectionKey().isBlank()) {
+            selectionRef = CanonicalSelectionRef.fromSelectionKey(betRegistered.selectionKey()).orElse(null);
+        }
+        if (selectionRef == null) {
+            throw new IllegalArgumentException(
+                    "BetRegisteredData for betId=%s must include canonical selectionKey or selection masks"
+                            .formatted(betRegistered.betId())
+            );
         }
         SettlementBet bet = new SettlementBet(
                 betRegistered.betId(),
@@ -118,7 +124,7 @@ public class SettlementProcessingService {
                 betRegistered.accountId(),
                 correlationId,
                 betRegistered.poolId(),
-                betRegistered.selectionIndex(),
+                -1,
                 betRegistered.selectionKey(),
                 selectionRef,
                 stake,

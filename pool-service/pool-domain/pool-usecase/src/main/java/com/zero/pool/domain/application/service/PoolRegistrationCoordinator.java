@@ -96,7 +96,7 @@ public class PoolRegistrationCoordinator {
                 trackedBet.poolId(),
                 trackedBet.accountId(),
                 trackedBet.totalStake(),
-                result.selectionIndex(),
+                -1,
                 result.selectionKey(),
                 result.selectionRef(),
                 snapshot.totalStake(),
@@ -172,8 +172,6 @@ public class PoolRegistrationCoordinator {
                                            PoolSnapshot snapshot) {
         BigDecimal gross = snapshot.totalStake().setScale(2, RoundingMode.HALF_UP);
         BigDecimal net = computeNet(gross, snapshot.commissionRate());
-        int selectionIndex = result.selectionIndex();
-
         PoolRegisterAcceptedData accepted = PoolRegisterAcceptedData.withSelectionRef(
                 betPlaced.betId(),
                 betPlaced.ticketId(),
@@ -181,7 +179,7 @@ public class PoolRegistrationCoordinator {
                 definition.poolType().name(),
                 betPlaced.accountId(),
                 betPlaced.currency(),
-                selectionIndex,
+                -1,
                 result.selectionKey(),
                 result.selectionRef(),
                 betPlaced.totalStake(),

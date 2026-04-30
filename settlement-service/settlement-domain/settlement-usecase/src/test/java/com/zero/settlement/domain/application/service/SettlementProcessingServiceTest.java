@@ -125,7 +125,7 @@ class SettlementProcessingServiceTest {
                 .extracting(SettlementBet::betId)
                 .contains("bet-42");
         SettlementBet stored = repository.savedBets.getFirst();
-        assertThat(stored.selectionIndex()).isEqualTo(1);
+        assertThat(stored.selectionIndex()).isEqualTo(-1);
         assertThat(stored.selectionKey()).isEqualTo("TIERCE:1-2-3");
         assertThat(stored.selectionRef()).isEqualTo(selectionRef);
         assertThat(stored.stake()).isEqualByComparingTo("12.50");
@@ -371,6 +371,7 @@ class SettlementProcessingServiceTest {
                 "acct-corr-1",
                 new BigDecimal("10.00"),
                 1,
+                "WIN:1",
                 new BigDecimal("100.00"),
                 new BigDecimal("50.00"),
                 "HKD",
@@ -408,6 +409,7 @@ class SettlementProcessingServiceTest {
                 "acct-roll-42",
                 new BigDecimal("10.00"),
                 1,
+                "WIN:1",
                 new BigDecimal("100.00"),
                 new BigDecimal("90.00"),
                 "HKD",
@@ -628,6 +630,7 @@ class SettlementProcessingServiceTest {
                 "acct-dup-1",
                 new BigDecimal("10.00"),
                 1,
+                "WIN:1",
                 new BigDecimal("100.00"),
                 new BigDecimal("50.00"),
                 "HKD",
@@ -667,6 +670,7 @@ class SettlementProcessingServiceTest {
                 "acct-rect",
                 new BigDecimal("10.00"),
                 1,
+                "WIN:1",
                 new BigDecimal("100.00"),
                 new BigDecimal("50.00"),
                 "HKD",
@@ -700,7 +704,7 @@ class SettlementProcessingServiceTest {
     void emitsNegativeAdjustmentForWalletBet() {
         BetRegisteredData registered = new BetRegisteredData(
                 "bet-rect-neg", "ticket-rect-neg", "pool-rect-neg", "acct-rect-neg",
-                new BigDecimal("10.00"), 1, new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
+                new BigDecimal("10.00"), 1, "WIN:1", new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
                 Instant.parse("2025-01-01T02:00:00Z")
         );
         service.recordRegisteredBet(registered);
@@ -725,7 +729,7 @@ class SettlementProcessingServiceTest {
     void zeroDeltaRectificationIsNoop() {
         BetRegisteredData registered = new BetRegisteredData(
                 "bet-rect-zero", "ticket-rect-zero", "pool-rect-zero", "acct-rect-zero",
-                new BigDecimal("10.00"), 1, new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
+                new BigDecimal("10.00"), 1, "WIN:1", new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
                 Instant.parse("2025-01-01T02:00:00Z")
         );
         service.recordRegisteredBet(registered);
@@ -815,7 +819,7 @@ class SettlementProcessingServiceTest {
     void duplicateCorrectedDividendReplayIsIgnored() {
         BetRegisteredData registered = new BetRegisteredData(
                 "bet-rect-dup", "ticket-rect-dup", "pool-rect-dup", "acct-rect-dup",
-                new BigDecimal("10.00"), 1, new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
+                new BigDecimal("10.00"), 1, "WIN:1", new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
                 Instant.parse("2025-01-01T02:00:00Z")
         );
         service.recordRegisteredBet(registered);
@@ -841,7 +845,7 @@ class SettlementProcessingServiceTest {
     void adjustmentEventIdentityIsDeterministic() {
         BetRegisteredData registered = new BetRegisteredData(
                 "bet-rect-id", "ticket-rect-id", "pool-rect-id", "acct-rect-id",
-                new BigDecimal("10.00"), 1, new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
+                new BigDecimal("10.00"), 1, "WIN:1", new BigDecimal("100.00"), new BigDecimal("50.00"), "HKD",
                 Instant.parse("2025-01-01T02:00:00Z")
         );
         service.recordRegisteredBet(registered);
