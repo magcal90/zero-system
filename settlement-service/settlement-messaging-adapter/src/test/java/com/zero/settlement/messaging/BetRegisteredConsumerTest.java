@@ -55,6 +55,7 @@ class BetRegisteredConsumerTest {
                 "acct-1",
                 BigDecimal.TEN,
                 3,
+                "WIN:3",
                 new BigDecimal("100.00"),
                 new BigDecimal("40.00"),
                 "HKD",
@@ -79,7 +80,8 @@ class BetRegisteredConsumerTest {
                         && actual.poolId().equals(payload.poolId())
                         && actual.accountId().equals(payload.accountId())
                         && actual.stake().compareTo(payload.stake()) == 0
-                        && actual.selectionIndex() == payload.selectionIndex()
+                        && "WIN:3".equals(actual.selectionKey())
+                        && actual.selectionMask1() == 4L
                         && actual.poolTotal().compareTo(payload.poolTotal()) == 0
                         && actual.selectionTotal().compareTo(payload.selectionTotal()) == 0
                         && actual.currency().equals(payload.currency())
@@ -103,6 +105,40 @@ class BetRegisteredConsumerTest {
                 "v1",
                 payload.updatedAt(),
                 "corr-pool-1",
+                "pool-service",
+                payload
+        );
+
+        consumer.onMessage(objectMapper.writeValueAsString(envelope));
+
+        verifyNoInteractions(processingService);
+    }
+
+    @Test
+    void ignoresBetRegisteredWithoutCanonicalSelectionIdentity() throws Exception {
+        BetRegisteredData payload = new BetRegisteredData(
+                "bet-invalid-1",
+                "ticket-invalid-1",
+                "pool-1",
+                "acct-1",
+                BigDecimal.TEN,
+                -1,
+                null,
+                0L,
+                0L,
+                0L,
+                0L,
+                new BigDecimal("100.00"),
+                new BigDecimal("40.00"),
+                "HKD",
+                Instant.parse("2025-01-02T00:00:00Z")
+        );
+        EventEnvelope<BetRegisteredData> envelope = new EventEnvelope<>(
+                "event-invalid-1",
+                "betting.bet.registered.v1",
+                "v1",
+                payload.registeredAt(),
+                "corr-invalid-1",
                 "pool-service",
                 payload
         );

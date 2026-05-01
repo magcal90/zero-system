@@ -22,6 +22,7 @@ public record TicketViewDto(
             String poolId,
             String selectionType,
             List<Long> placeMasks,
+            String selectionDisplay,
             BigDecimal betUnit,
             BigDecimal totalStake
     ) { }

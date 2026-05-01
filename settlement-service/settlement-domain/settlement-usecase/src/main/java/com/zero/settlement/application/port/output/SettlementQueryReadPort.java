@@ -11,4 +11,6 @@ public interface SettlementQueryReadPort {
     SettlementView findByBetId(String betId);
 
     SettlementView findByTicketId(String ticketId);
+
+    SettlementView findByCorrelationId(String correlationId);
 }

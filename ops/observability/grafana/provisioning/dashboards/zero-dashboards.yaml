@@ -1,0 +1,14 @@
+apiVersion: 1
+
+providers:
+  - name: Zero MVP2 Dashboards
+    orgId: 1
+    folder: Zero
+    folderUid: zero
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    options:
+      path: /otel-lgtm/zero-dashboards/log-008-mvp2-ops-portal-dashboard.json
+      foldersFromFilesStructure: false

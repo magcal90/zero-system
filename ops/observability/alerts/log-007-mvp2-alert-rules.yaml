@@ -19,15 +19,15 @@ groups:
         expr: |
           histogram_quantile(
             0.95,
-            sum by (le) (rate(zero_kafka_record_processed_latency_seconds_bucket[5m]))
-          ) > 2
+            sum by (le) (rate(zero_kafka_record_processed_latency_milliseconds_bucket[5m]))
+          ) > 2000
         for: 10m
         labels:
           severity: warning
           team: platform
         annotations:
           summary: "Kafka processing p95 latency is high"
-          description: "p95 kafka record processing latency is above 2 seconds for 10 minutes."
+          description: "p95 kafka record processing latency is above 2000 ms for 10 minutes."
 
       - alert: ZeroOrchestratorCommandFailureRateHigh
         expr: |

@@ -66,6 +66,13 @@ final class ArchitecturePackages {
     static final String NOTIFICATION_MESSAGING_ADAPTER = "com.zero.notification.messaging..";
     static final String NOTIFICATION_BOOT = "com.zero.notification.boot..";
 
+    static final String ONLINE_SALE_DOMAIN_CORE = "com.zero.onlinesale.domain.core..";
+    static final String ONLINE_SALE_USECASE = "com.zero.onlinesale.application.service..";
+    static final String ONLINE_SALE_API = "com.zero.onlinesale.application..";
+    static final String ONLINE_SALE_PERSISTENCE_ADAPTER = "com.zero.onlinesale.dataaccess..";
+    static final String ONLINE_SALE_MESSAGING_ADAPTER = "com.zero.onlinesale.messaging..";
+    static final String ONLINE_SALE_BOOT = "com.zero.onlinesale.boot..";
+
     static final String[] DOMAIN_CORE_PACKAGES = {
             POOL_DOMAIN_CORE,
             WAGERING_DOMAIN_CORE,
@@ -75,7 +82,8 @@ final class ArchitecturePackages {
             SETTLEMENT_DOMAIN_CORE,
             DIVIDEND_DOMAIN_CORE,
             ORCHESTRATOR_DOMAIN_CORE,
-            NOTIFICATION_DOMAIN_CORE
+            NOTIFICATION_DOMAIN_CORE,
+            ONLINE_SALE_DOMAIN_CORE
     };
 
     static final String[] USECASE_PACKAGES = {
@@ -88,7 +96,8 @@ final class ArchitecturePackages {
             SETTLEMENT_QUERY_USECASE,
             DIVIDEND_USECASE,
             ORCHESTRATOR_USECASE,
-            NOTIFICATION_USECASE
+            NOTIFICATION_USECASE,
+            ONLINE_SALE_USECASE
     };
 
     static final String[] API_PACKAGES = {
@@ -100,7 +109,8 @@ final class ArchitecturePackages {
             SETTLEMENT_API,
             DIVIDEND_API,
             ORCHESTRATOR_API,
-            NOTIFICATION_API
+            NOTIFICATION_API,
+            ONLINE_SALE_API
     };
 
     static final String[] PERSISTENCE_ADAPTER_PACKAGES = {
@@ -112,7 +122,8 @@ final class ArchitecturePackages {
             SETTLEMENT_PERSISTENCE_ADAPTER,
             DIVIDEND_PERSISTENCE_ADAPTER,
             ORCHESTRATOR_PERSISTENCE_ADAPTER,
-            NOTIFICATION_PERSISTENCE_ADAPTER
+            NOTIFICATION_PERSISTENCE_ADAPTER,
+            ONLINE_SALE_PERSISTENCE_ADAPTER
     };
 
     static final String[] MESSAGING_ADAPTER_PACKAGES = {
@@ -124,7 +135,8 @@ final class ArchitecturePackages {
             SETTLEMENT_MESSAGING_ADAPTER,
             DIVIDEND_MESSAGING_ADAPTER,
             ORCHESTRATOR_MESSAGING_ADAPTER,
-            NOTIFICATION_MESSAGING_ADAPTER
+            NOTIFICATION_MESSAGING_ADAPTER,
+            ONLINE_SALE_MESSAGING_ADAPTER
     };
 
     static final String[] BOOT_PACKAGES = {
@@ -136,7 +148,8 @@ final class ArchitecturePackages {
             SETTLEMENT_BOOT,
             DIVIDEND_BOOT,
             ORCHESTRATOR_BOOT,
-            NOTIFICATION_BOOT
+            NOTIFICATION_BOOT,
+            ONLINE_SALE_BOOT
     };
 
     static final String[] NO_FIELD_INJECTION_PACKAGES = {
@@ -158,7 +171,8 @@ final class ArchitecturePackages {
             SETTLEMENT_QUERY_USECASE,
             DIVIDEND_USECASE,
             ORCHESTRATOR_USECASE,
-            NOTIFICATION_USECASE
+            NOTIFICATION_USECASE,
+            ONLINE_SALE_USECASE
     };
 
     private ArchitecturePackages() {

@@ -1,5 +1,7 @@
 package com.zero.pool.domain.core;
 
+import com.zero.common.domain.SelectionIndexResolver;
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 
 import java.math.BigDecimal;
@@ -17,13 +19,14 @@ import java.util.stream.Collectors;
 public class PoolLedger {
 
     private static final BigDecimal DEFAULT_COMMISSION_RATE = new BigDecimal("0.18");
-    private static final int UNKNOWN_SELECTION = -1;
+    private static final String UNKNOWN_SELECTION = "UNKNOWN";
 
     private final String poolId;
     private final String poolType;
     private PoolStatus status;
     private BigDecimal totalStake;
-    private final Map<Integer, BigDecimal> selectionTotals;
+    private final Map<String, BigDecimal> selectionTotals;
+    private final Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals;
     private Instant updatedAt;
     private long totalBets;
     private String raceId;
@@ -35,7 +38,7 @@ public class PoolLedger {
                        String poolType,
                        PoolStatus status,
                        BigDecimal totalStake,
-                       Map<Integer, BigDecimal> selectionTotals,
+                       Map<String, BigDecimal> selectionTotals,
                        long totalBets,
                        String raceId,
                        String currency,
@@ -47,6 +50,7 @@ public class PoolLedger {
         this.status = status == null ? PoolStatus.ACTIVE : status;
         this.totalStake = totalStake == null ? BigDecimal.ZERO : totalStake;
         this.selectionTotals = new LinkedHashMap<>(selectionTotals == null ? Map.of() : selectionTotals);
+        this.selectionRefTotals = new LinkedHashMap<>(selectionRefTotals(poolType, this.selectionTotals));
         this.totalBets = Math.max(0L, totalBets);
         this.raceId = raceId;
         this.currency = normalizeCurrency(currency);
@@ -63,7 +67,8 @@ public class PoolLedger {
     public static PoolLedger restore(String poolId,
                                      String poolType,
                                      BigDecimal totalStake,
-                                     Map<Integer, BigDecimal> selectionTotals,
+                                     Map<String, BigDecimal> selectionTotals,
+                                     Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals,
                                      long totalBets,
                                      PoolStatus status,
                                      String raceId,
@@ -71,7 +76,7 @@ public class PoolLedger {
                                      BigDecimal commissionRate,
                                      Instant updatedAt,
                                      Instant lockedAt) {
-        return new PoolLedger(poolId, poolType, status, totalStake, selectionTotals, totalBets,
+        return new PoolLedger(poolId, poolType, status, totalStake, effectiveSelectionTotals(poolType, selectionTotals, selectionRefTotals), totalBets,
                 raceId, currency, commissionRate, updatedAt, lockedAt);
     }
 
@@ -80,15 +85,63 @@ public class PoolLedger {
                                     String currency,
                                     Instant recordedAt) {
         Objects.requireNonNull(stake, "stake");
-        if (stake.signum() <= 0) {
+        String key = selectionIndex > 0 ? String.valueOf(selectionIndex) : UNKNOWN_SELECTION;
+        return recordExpandedStakes(Map.of(key, stake), stake, currency, recordedAt);
+    }
+
+    public PoolSnapshot recordExpandedStakes(Map<String, BigDecimal> selectionStakes,
+                                             BigDecimal totalStake,
+                                             String currency,
+                                             Instant recordedAt) {
+        Objects.requireNonNull(totalStake, "totalStake");
+        if (totalStake.signum() <= 0) {
             throw new IllegalArgumentException("stake must be positive");
         }
         if (status != PoolStatus.ACTIVE) {
             throw new IllegalStateException("Pool %s is not active (status=%s)".formatted(poolId, status));
         }
-        int key = selectionIndex > 0 ? selectionIndex : UNKNOWN_SELECTION;
-        selectionTotals.merge(key, stake, BigDecimal::add);
-        totalStake = totalStake.add(stake);
+        Map<String, BigDecimal> effectiveStakes = selectionStakes == null || selectionStakes.isEmpty()
+                ? Map.of(UNKNOWN_SELECTION, totalStake)
+                : selectionStakes;
+        effectiveStakes.forEach((selectionKey, selectionStake) -> {
+            if (selectionStake != null && selectionStake.signum() > 0) {
+                selectionTotals.merge(normalizeSelectionKey(selectionKey), selectionStake, BigDecimal::add);
+            }
+        });
+        this.totalStake = this.totalStake.add(totalStake);
+        totalBets += 1;
+        if (currency != null && !currency.isBlank()) {
+            this.currency = normalizeCurrency(currency);
+        }
+        updatedAt = recordedAt == null ? Instant.now() : recordedAt;
+        return snapshot();
+    }
+
+    public PoolSnapshot recordExpandedSelectionStakes(Map<CanonicalSelectionRef, BigDecimal> selectionStakes,
+                                                      BigDecimal totalStake,
+                                                      String currency,
+                                                      Instant recordedAt) {
+        Objects.requireNonNull(totalStake, "totalStake");
+        if (totalStake.signum() <= 0) {
+            throw new IllegalArgumentException("stake must be positive");
+        }
+        if (status != PoolStatus.ACTIVE) {
+            throw new IllegalStateException("Pool %s is not active (status=%s)".formatted(poolId, status));
+        }
+        Map<CanonicalSelectionRef, BigDecimal> effectiveStakes = selectionStakes == null || selectionStakes.isEmpty()
+                ? Map.of()
+                : selectionStakes;
+        if (effectiveStakes.isEmpty()) {
+            selectionTotals.merge(UNKNOWN_SELECTION, totalStake, BigDecimal::add);
+        } else {
+            effectiveStakes.forEach((selectionRef, selectionStake) -> {
+                if (selectionRef != null && selectionStake != null && selectionStake.signum() > 0) {
+                    selectionRefTotals.merge(selectionRef, selectionStake, BigDecimal::add);
+                    selectionTotals.merge(selectionKey(selectionRef), selectionStake, BigDecimal::add);
+                }
+            });
+        }
+        this.totalStake = this.totalStake.add(totalStake);
         totalBets += 1;
         if (currency != null && !currency.isBlank()) {
             this.currency = normalizeCurrency(currency);
@@ -104,6 +157,7 @@ public class PoolLedger {
                 status,
                 totalStake,
                 Map.copyOf(selectionTotals),
+                Map.copyOf(selectionRefTotals),
                 totalBets,
                 currency,
                 commissionRate,
@@ -133,11 +187,11 @@ public class PoolLedger {
         BigDecimal rate = commissionRate == null ? BigDecimal.ZERO : commissionRate;
         BigDecimal net = gross.subtract(gross.multiply(rate)).setScale(2, RoundingMode.HALF_UP);
         Map<Integer, BigDecimal> publishedTotals = selectionTotals.entrySet().stream()
-                .filter(entry -> entry.getKey() != UNKNOWN_SELECTION)
+                .filter(entry -> !UNKNOWN_SELECTION.equals(entry.getKey()))
                 .collect(Collectors.toMap(
-                        Map.Entry::getKey,
+                        entry -> compatibilitySelectionIndex(entry.getKey()),
                         entry -> entry.getValue().setScale(2, RoundingMode.HALF_UP),
-                        (left, right) -> left,
+                        BigDecimal::add,
                         LinkedHashMap::new
                 ));
         return new PoolSnapshotData(
@@ -163,8 +217,12 @@ public class PoolLedger {
         return totalBets;
     }
 
-    public Map<Integer, BigDecimal> selectionTotals() {
+    public Map<String, BigDecimal> selectionTotals() {
         return Map.copyOf(selectionTotals);
+    }
+
+    public Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals() {
+        return Map.copyOf(selectionRefTotals);
     }
 
     public BigDecimal totalStake() {
@@ -204,6 +262,63 @@ public class PoolLedger {
             return null;
         }
         return value.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static String normalizeSelectionKey(String value) {
+        if (value == null || value.isBlank()) {
+            return UNKNOWN_SELECTION;
+        }
+        return value.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String selectionKey(CanonicalSelectionRef selectionRef) {
+        return poolType + ":" + selectionRef.display();
+    }
+
+    private static Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals(String poolType,
+                                                                            Map<String, BigDecimal> selectionTotals) {
+        Map<CanonicalSelectionRef, BigDecimal> refTotals = new LinkedHashMap<>();
+        if (selectionTotals == null || selectionTotals.isEmpty()) {
+            return refTotals;
+        }
+        selectionTotals.forEach((selectionKey, total) -> parseSelectionRef(poolType, selectionKey)
+                .ifPresent(selectionRef -> refTotals.merge(selectionRef, total, BigDecimal::add)));
+        return refTotals;
+    }
+
+    private static Map<String, BigDecimal> effectiveSelectionTotals(String poolType,
+                                                                    Map<String, BigDecimal> selectionTotals,
+                                                                    Map<CanonicalSelectionRef, BigDecimal> selectionRefTotals) {
+        if (selectionRefTotals == null || selectionRefTotals.isEmpty()) {
+            return selectionTotals;
+        }
+        Map<String, BigDecimal> totals = new LinkedHashMap<>();
+        selectionRefTotals.forEach((selectionRef, total) -> {
+            if (selectionRef != null && total != null) {
+                totals.put(normalizeSelectionKey(poolType + ":" + selectionRef.display()), total);
+            }
+        });
+        if (selectionTotals != null) {
+            selectionTotals.forEach((key, total) -> totals.putIfAbsent(normalizeSelectionKey(key), total));
+        }
+        return totals;
+    }
+
+    private static java.util.Optional<CanonicalSelectionRef> parseSelectionRef(String poolType, String selectionKey) {
+        if (selectionKey == null || selectionKey.isBlank() || UNKNOWN_SELECTION.equals(selectionKey)) {
+            return java.util.Optional.empty();
+        }
+        String normalizedPoolType = poolType == null ? "" : poolType.trim().toUpperCase(Locale.ROOT);
+        String normalizedSelection = selectionKey.trim().toUpperCase(Locale.ROOT);
+        int separator = normalizedSelection.indexOf(':');
+        String canonicalSelectionKey = separator > 0
+                ? normalizedSelection
+                : normalizedPoolType + ":" + normalizedSelection;
+        return CanonicalSelectionRef.fromSelectionKey(canonicalSelectionKey);
+    }
+
+    private static int compatibilitySelectionIndex(String selectionKey) {
+        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
     }
 
     public void setCommissionRate(BigDecimal commissionRate) {

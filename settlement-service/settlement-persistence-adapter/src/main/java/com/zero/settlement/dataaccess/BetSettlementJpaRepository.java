@@ -16,4 +16,6 @@ public interface BetSettlementJpaRepository extends JpaRepository<BetSettlementE
     Optional<BetSettlementEntity> findTopByBetIdOrderBySettledAtDesc(String betId);
 
     Optional<BetSettlementEntity> findTopByTicketIdOrderBySettledAtDesc(String ticketId);
+
+    Optional<BetSettlementEntity> findTopByCorrelationIdOrderBySettledAtDesc(String correlationId);
 }

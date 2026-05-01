@@ -7,6 +7,7 @@ import com.zero.eventinfo.domain.model.RaceView;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public record RaceViewResponse(UUID raceId,
@@ -55,14 +56,16 @@ public record RaceViewResponse(UUID raceId,
                                    String poolCode,
                                    long totalStakeCents,
                                    Instant totalsUpdatedAt,
-                                   long declaredDividendCents) {
+                                   long declaredDividendCents,
+                                   Map<String, Long> selectionTotalsCents) {
         static PoolViewResponse from(PoolView poolView) {
             return new PoolViewResponse(
                     poolView.poolId(),
                     poolView.poolCode(),
                     poolView.totalStakeCents(),
                     poolView.totalsUpdatedAt(),
-                    poolView.declaredDividendCents()
+                    poolView.declaredDividendCents(),
+                    poolView.selectionTotalsCents()
             );
         }
     }

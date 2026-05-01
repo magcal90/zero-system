@@ -11,11 +11,11 @@ sum by (topic, eventType, errorType) (
   rate(zero_kafka_record_processed_count_total{outcome="failure"}[5m])
 )
 
-# 3) Kafka record p95 latency (seconds)
+# 3) Kafka record p95 latency (milliseconds)
 histogram_quantile(
   0.95,
   sum by (le, topic, eventType) (
-    rate(zero_kafka_record_processed_latency_seconds_bucket[5m])
+    rate(zero_kafka_record_processed_latency_milliseconds_bucket[5m])
   )
 )
 
@@ -24,11 +24,11 @@ sum by (command, outcome, reason) (
   rate(orchestrator_workflow_command_count_total[5m])
 )
 
-# 5) Orchestrator command p95 latency (seconds)
+# 5) Orchestrator command p95 latency (milliseconds)
 histogram_quantile(
   0.95,
   sum by (le, command, outcome) (
-    rate(orchestrator_workflow_command_latency_seconds_bucket[5m])
+    rate(orchestrator_workflow_command_latency_milliseconds_bucket[5m])
   )
 )
 

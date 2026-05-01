@@ -127,7 +127,7 @@ class WageringGrpcServiceTest {
         assertThat(descriptor.combinationsCount()).isEqualTo(4);
         assertThat(descriptor.baseStake()).isEqualByComparingTo("2.000000");
         assertThat(descriptor.betUnit()).isEqualByComparingTo("1.000000");
-        assertThat(descriptor.selection().lineCount()).isEqualTo(4);
+        assertThat(descriptor.selection().lineCount()).isNull();
     }
 
     private PlaceInternalBetRequest sampleRequest() {

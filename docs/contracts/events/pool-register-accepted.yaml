@@ -16,7 +16,12 @@ fields:
   poolType:        { type: string, required: true }
   accountId:       { type: string, required: false }
   currency:        { type: string, required: false }
-  selectionIndex:  { type: integer, required: true }
+  selectionIndex:  { type: integer, required: true, deprecated: true, note: "Legacy compatibility only. Producers should set -1." }
+  selectionKey:    { type: string, required: false, note: "Canonical display key; required when masks are all zero." }
+  selectionMask1:  { type: integer, required: false, default: 0, note: "Canonical identity mask; at least one of selectionKey or masks is required." }
+  selectionMask2:  { type: integer, required: false, default: 0 }
+  selectionMask3:  { type: integer, required: false, default: 0 }
+  selectionMask4:  { type: integer, required: false, default: 0 }
   totalStake:      { type: decimal, required: true }
   grossPool:       { type: decimal, required: true }
   netPool:         { type: decimal, required: true }

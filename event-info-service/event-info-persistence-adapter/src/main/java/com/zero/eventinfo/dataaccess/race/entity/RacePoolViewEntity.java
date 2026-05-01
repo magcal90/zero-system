@@ -1,6 +1,7 @@
 package com.zero.eventinfo.dataaccess.race.entity;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
@@ -9,6 +10,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -43,6 +46,10 @@ public class RacePoolViewEntity {
 
     @Column(name = "SETTLEMENT_UPDATED_AT")
     private Instant settlementUpdatedAt;
+
+    @Convert(converter = SelectionTotalsCentsConverter.class)
+    @Column(name = "SELECTION_TOTALS_CENTS", columnDefinition = "TEXT")
+    private Map<String, Long> selectionTotalsCents = new LinkedHashMap<>();
 
     public UUID getPoolId() {
         return poolId;
@@ -114,5 +121,13 @@ public class RacePoolViewEntity {
 
     public void setSettlementUpdatedAt(Instant settlementUpdatedAt) {
         this.settlementUpdatedAt = settlementUpdatedAt;
+    }
+
+    public Map<String, Long> getSelectionTotalsCents() {
+        return selectionTotalsCents == null ? Map.of() : selectionTotalsCents;
+    }
+
+    public void setSelectionTotalsCents(Map<String, Long> selectionTotalsCents) {
+        this.selectionTotalsCents = selectionTotalsCents == null ? new LinkedHashMap<>() : new LinkedHashMap<>(selectionTotalsCents);
     }
 }

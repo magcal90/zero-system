@@ -61,9 +61,20 @@ Two recommended concurrency models (design note §89):
 2) **Queue + Worker** (partition by `poolId`) — serialized updates for very high TPS.
 
 **Aggregation Keys**
-- WIN/PLACE: **single BIGINT mask** → direct bucket index.
-- Exotics: hash of normalized masks array per combination class.
+- Pool must expand each accepted bet into canonical simple selection keys before
+  updating investment totals.
+- WIN/PLACE: one key per selected runner, e.g. `WIN:1`, `PLACE:7`.
+- FORECAST and PLACE_FORECAST: unordered 2-runner keys, e.g. `FORECAST:1,2`.
+- TRIO and QUADRO: unordered sorted set keys, e.g. `TRIO:1,2,3`.
+- TIERCE and QUARTET: ordered exact sequence keys, e.g. `TIERCE:1-2-3` and
+  `QUARTET:1-2-3-4`.
+- TRIPLE_TRIO: per-leg unordered trio keys joined by leg, e.g.
+  `TRIPLE_TRIO:1,2,3/4,5,6/7,8,9`.
+- ROLL_WIN: ordered leg sequence keys, e.g. `ROLL_WIN:L1:1/L2:3`.
+- Do not use a hash of the aggregate masks as the authoritative pool total key.
 - Store totals in **minor units** (Money long).
+- Add `totalStake / numCombinations` to each expanded selection key. Add the
+  original total stake to the gross pool once.
 
 ## 7) Persistence
 - `pool` (poolId, raceId, product, status, commissionRate, carryOver, createdAt, updatedAt)
@@ -81,8 +92,11 @@ Flyway migrations under `pool-service/pool-persistence`.
 - Configuration per jurisdiction/product with effective dates (versioned rules).
 
 ## 9) Estimated Dividends
-- WIN/PLACE: derived from stake proportions per runner (and place rules).
-- Exotics: approximated based on stake distribution; may be expensive—use periodic batch compute or sampling.
+- WIN/PLACE: derived from expanded per-runner investment totals.
+- Forecast-family, Trio/Quadro, Tierce/Quartet, Triple Trio, and Roll products:
+  derived from canonical expanded selection-key investment totals. Unordered
+  products use sorted comma keys; ordered products preserve position order with
+  dash keys.
 
 `pool-snapshot` payload excerpt:
 ```json
@@ -91,7 +105,7 @@ Flyway migrations under `pool-service/pool-persistence`.
   "grossPool": 250000,
   "netPool": 232500,
   "updatedAt":"2025-10-31T09:12:58Z",
-  "topSelections":[{"key":"0x0000000000000010","stake":56000}, {"key":"0x8|0x10|0x20","stake":12000}]
+  "topSelections":[{"key":"WIN:5","stake":56000}, {"key":"TRIO:4,5,6","stake":12000}]
 }
 ```
 

@@ -20,7 +20,18 @@ fields:
   poolId:      { type: string, required: true }
   raceId:      { type: string, required: true }
   declaredAt:  { type: datetime, required: true }
-  dividends:   { type: map<int,money>, required: true }
+  dividends:   { type: map<int,money>, required: true, deprecated: true, note: "Compatibility map keyed by legacy selectionIndex." }
+  selectionDividends:
+    type: array<object>
+    required: false
+    note: "Preferred machine-readable dividend entries keyed by selectionMask1..4."
+    fields:
+      selectionKey:   { type: string, required: false, deprecated: true }
+      selectionMask1: { type: integer, required: true }
+      selectionMask2: { type: integer, required: false, default: 0 }
+      selectionMask3: { type: integer, required: false, default: 0 }
+      selectionMask4: { type: integer, required: false, default: 0 }
+      dividend:       { type: decimal, required: true }
   ruleVersion: { type: string, required: true }
   roundingMode: { type: string, required: true }
   currency:    { type: string, required: false }

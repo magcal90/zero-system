@@ -51,6 +51,14 @@ STRICT_SKIP_ALLOWLIST_RAW="${MVP2_STRICT_SKIP_ALLOWLIST:-}"
 SUMMARY_WRITTEN=0
 CURRENT_PHASE=""
 SKIP_COMPOSE_BUILD="${SKIP_COMPOSE_BUILD:-false}"
+MVP2_READINESS_LGTM_OVERLAY="${MVP2_READINESS_LGTM_OVERLAY:-false}"
+
+if [[ "${MVP2_READINESS_LGTM_OVERLAY,,}" == "true" ]]; then
+  if [[ -z "${COMPOSE_FILE:-}" ]]; then
+    export COMPOSE_FILE="docker-compose.yml:docker-compose.lgtm.yml"
+  fi
+  echo "[MVP2-READINESS] LGTM compose overlay enabled: COMPOSE_FILE=${COMPOSE_FILE}"
+fi
 
 usage() {
   cat <<'EOF'
@@ -68,6 +76,11 @@ Build behavior:
   - Set SKIP_COMPOSE_BUILD=true to run against prebuilt compose images.
   - In SKIP_COMPOSE_BUILD mode, this gate fails fast if required
     zero-system-* service images are missing.
+
+Observability behavior:
+  - docker-compose.yml includes the local LGTM/Grafana service by default.
+  - Set MVP2_READINESS_LGTM_OVERLAY=true only to also apply
+    docker-compose.lgtm.yml during readiness.
 EOF
 }
 
@@ -133,6 +146,7 @@ check_prebuilt_compose_images() {
     zero-system-settlement-service:latest
     zero-system-notification-service:latest
     zero-system-event-info-service:latest
+    zero-system-online-sale-service:latest
     zero-system-orchestrator-service:latest
   )
 
@@ -222,6 +236,9 @@ if os.path.exists(artifact_path):
                                     "reason": payload.get("reason"),
                                 }
                             )
+                    artifact_pass = payload.get("pass")
+                    if isinstance(artifact_pass, bool):
+                        entry["pass"] = artifact_pass
             artifacts_by_phase[phase_name].append(entry)
 
 if os.path.exists(phase_path):
@@ -299,6 +316,12 @@ PY
 on_readiness_error() {
   local exit_code="$?"
   local failed_phase="${CURRENT_PHASE:-unknown}"
+  if [[ "$failed_phase" == "unknown" && -f "$PHASE_TIMINGS_FILE" ]]; then
+    failed_phase="$(
+      awk -F '\t' '$2 == "FAIL" { failed = $1 } END { if (failed != "") print failed }' "$PHASE_TIMINGS_FILE"
+    )"
+    failed_phase="${failed_phase:-unknown}"
+  fi
   write_readiness_summary "FAIL" "$failed_phase"
   ./scripts/check_mvp2_readiness_summary_schema.sh "$READINESS_SUMMARY_PATH" || true
   ./scripts/check_mvp2_readiness_artifact_consistency.sh "$READINESS_SUMMARY_PATH" || true
@@ -398,8 +421,9 @@ phase_eventinfo_projection_freshness() {
     while (( attempt <= attempts )); do
       if ./scripts/check_eventinfo_projection_freshness.sh --threshold-seconds "${EVENTINFO_FRESHNESS_THRESHOLD_STRICT}"; then
         return 0
+      else
+        rc=$?
       fi
-      rc=$?
       if (( attempt == attempts )); then
         return "$rc"
       fi
@@ -434,6 +458,36 @@ phase_openapi_consumer_smoke_pack() {
   else
     ./scripts/run_openapi_consumer_smoke_pack.sh --warn-only
   fi
+}
+
+phase_bettype_semantics_smoke() {
+  ./scripts/check_bettype_semantics_smoke.sh --report /tmp/bettype-semantics-smoke.json
+}
+
+phase_online_sale_trace_smoke() {
+  local require_downstream="${ONLINE_SALE_TRACE_REQUIRE_DOWNSTREAM:-false}"
+  if [[ "$POLICY_MODE" == "strict" && "${ONLINE_SALE_TRACE_REQUIRE_DOWNSTREAM_IN_STRICT:-false}" == "true" ]]; then
+    require_downstream="true"
+  fi
+  ONLINE_SALE_TRACE_REQUIRE_DOWNSTREAM="${require_downstream}" ./scripts/run_online_sale_trace_smoke.sh
+}
+
+phase_lgtm_runtime_ready() {
+  ./scripts/ensure_lgtm_runtime_ready.sh
+}
+
+phase_otlp_correlation_proof() {
+  if [[ "$POLICY_MODE" == "strict" ]]; then
+    ./scripts/check_otlp_correlation_proof.sh --strict
+  else
+    ./scripts/check_otlp_correlation_proof.sh --warn-only
+  fi
+}
+
+phase_demo_observability_stack() {
+  ./scripts/run_demo_observability_stack.sh \
+    --int001 \
+    --out-dir "${OBSERVABILITY_OUT_DIR}"
 }
 
 phase_orchestrator_runtime_ready() {
@@ -498,7 +552,15 @@ run_phase "Stale Saga Reconciliation" ./scripts/reconcile_pool_requested_sagas.s
 
 PHASE_ARTIFACTS="/tmp/openapi-smoke-summary.json;/tmp/openapi-smoke-runtime.log;/tmp/openapi-smoke-contract-tests.log;/tmp/openapi-smoke-openapi-lint.log" run_phase "OpenAPI Consumer Smoke Pack" phase_openapi_consumer_smoke_pack
 
-PHASE_ARTIFACTS="${OBSERVABILITY_OUT_DIR}" run_phase "Demo Observability Stack (Bounded)" ./scripts/run_demo_observability_stack.sh --int001 --out-dir "${OBSERVABILITY_OUT_DIR}"
+PHASE_ARTIFACTS="/tmp/bettype-semantics-smoke.json" run_phase "Bet-Type Semantics Smoke" phase_bettype_semantics_smoke
+
+PHASE_ARTIFACTS="/tmp/lgtm-runtime-readiness.json;/tmp/lgtm-runtime-readiness.log" run_phase "LGTM Runtime Readiness" phase_lgtm_runtime_ready
+
+PHASE_ARTIFACTS="/tmp/online-sale-trace-smoke.json" run_phase "Online-Sale Trace Smoke" phase_online_sale_trace_smoke
+
+PHASE_ARTIFACTS="/tmp/otlp-correlation-proof.json" run_phase "OTLP Correlation Proof" phase_otlp_correlation_proof
+
+PHASE_ARTIFACTS="${OBSERVABILITY_OUT_DIR}" run_phase "Demo Observability Stack (Bounded)" phase_demo_observability_stack
 
 PHASE_ARTIFACTS="/tmp/mvp2-evidence-latest.json" run_phase "Evidence Bundle" env EVIDENCE_SINCE_EPOCH="${GATE_STARTED_EPOCH}" OBSERVABILITY_OUTPUT_DIR="${OBSERVABILITY_OUT_DIR}" ./scripts/build_mvp2_evidence_bundle.sh
 

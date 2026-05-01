@@ -270,7 +270,7 @@ done
 
 echo "[INT-001] Building minimum services..."
 if [[ "${SKIP_COMPOSE_BUILD,,}" != "true" ]]; then
-  for service in event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service event-info-service; do
+  for service in event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service event-info-service online-sale-service; do
     compose build "$service"
   done
 else
@@ -278,7 +278,7 @@ else
 fi
 
 echo "[INT-001] Starting minimum services..."
-compose up -d event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service event-info-service
+compose up -d event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service event-info-service online-sale-service
 
 echo "[INT-001] Waiting for service health endpoints..."
 wait_health() {
@@ -317,6 +317,7 @@ wait_health "dividend-service" "http://dividend-service:8080/actuator/health"
 wait_health "settlement-service" "http://settlement-service:8080/actuator/health"
 wait_health "notification-service" "http://notification-service:8080/actuator/health"
 wait_health "event-info-service" "http://event-info-service:8080/actuator/health"
+wait_health "online-sale-service" "http://online-sale-service:8080/actuator/health"
 
 wait_pre_connector_capacity
 

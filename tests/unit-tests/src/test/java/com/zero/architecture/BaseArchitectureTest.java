@@ -17,6 +17,7 @@ abstract class BaseArchitectureTest {
                     "com.zero.settlement",
                     "com.zero.dividend",
                     "com.zero.orchestrator",
-                    "com.zero.notification"
+                    "com.zero.notification",
+                    "com.zero.onlinesale"
             );
 }

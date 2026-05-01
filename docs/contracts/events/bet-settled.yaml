@@ -15,6 +15,11 @@ fields:
   accountId:     { type: string, required: false }
   poolId:        { type: string, required: true }
   settlementId:  { type: string, required: false }
+  selectionKey:  { type: string, required: false, deprecated: true, note: "Compatibility display/key. Prefer selectionMask1..4 for internal matching." }
+  selectionMask1: { type: integer, required: false, default: 0 }
+  selectionMask2: { type: integer, required: false, default: 0 }
+  selectionMask3: { type: integer, required: false, default: 0 }
+  selectionMask4: { type: integer, required: false, default: 0 }
   status:        { type: string, required: true }
   payoutAmount:  { type: decimal, required: false }
   refundAmount:  { type: decimal, required: false }

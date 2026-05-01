@@ -54,6 +54,26 @@ class BetRegisteredConsumer extends KafkaEventConsumer<BetRegisteredData> {
 
     @Override
     protected void handle(EventEnvelope<BetRegisteredData> envelope) {
-        processingService.recordRegisteredBet(envelope.payload(), envelope.correlationId());
+        BetRegisteredData payload = envelope.payload();
+        if (!hasCanonicalSelection(payload)) {
+            LOGGER.error("Ignoring bet registered event with missing canonical selection identity betId={} eventId={}",
+                    payload != null ? payload.betId() : null,
+                    envelope.eventId());
+            return;
+        }
+        processingService.recordRegisteredBet(payload, envelope.correlationId());
+    }
+
+    private boolean hasCanonicalSelection(BetRegisteredData payload) {
+        if (payload == null) {
+            return false;
+        }
+        if (payload.selectionKey() != null && !payload.selectionKey().isBlank()) {
+            return true;
+        }
+        return payload.selectionMask1() != 0L
+                || payload.selectionMask2() != 0L
+                || payload.selectionMask3() != 0L
+                || payload.selectionMask4() != 0L;
     }
 }

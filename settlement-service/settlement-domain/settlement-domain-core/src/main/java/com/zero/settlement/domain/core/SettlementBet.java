@@ -1,5 +1,7 @@
 package com.zero.settlement.domain.core;
 
+import com.zero.common.domain.bets.CanonicalSelectionRef;
+
 import java.math.BigDecimal;
 import java.util.Objects;
 
@@ -12,6 +14,8 @@ public record SettlementBet(String betId,
                             String correlationId,
                             String poolId,
                             int selectionIndex,
+                            String selectionKey,
+                            CanonicalSelectionRef selectionRef,
                             BigDecimal stake,
                             String currency,
                             String payoutChannel,
@@ -39,5 +43,44 @@ public record SettlementBet(String betId,
         if (legNumber != null && totalLegs != null && legNumber > totalLegs) {
             throw new IllegalArgumentException("legNumber must be <= totalLegs when both are provided");
         }
+        selectionKey = selectionKey == null || selectionKey.isBlank() ? null : selectionKey.trim().toUpperCase(java.util.Locale.ROOT);
+        selectionRef = selectionRef != null
+                ? selectionRef
+                : CanonicalSelectionRef.fromSelectionKey(selectionKey).orElse(null);
+    }
+
+    public SettlementBet(String betId,
+                         String ticketId,
+                         String accountId,
+                         String correlationId,
+                         String poolId,
+                         int selectionIndex,
+                         String selectionKey,
+                         BigDecimal stake,
+                         String currency,
+                         String payoutChannel,
+                         String bettorFinality,
+                         boolean rollBet,
+                         Integer legNumber,
+                         Integer totalLegs) {
+        this(betId, ticketId, accountId, correlationId, poolId, selectionIndex, selectionKey, null, stake, currency,
+                payoutChannel, bettorFinality, rollBet, legNumber, totalLegs);
+    }
+
+    public SettlementBet(String betId,
+                         String ticketId,
+                         String accountId,
+                         String correlationId,
+                         String poolId,
+                         int selectionIndex,
+                         BigDecimal stake,
+                         String currency,
+                         String payoutChannel,
+                         String bettorFinality,
+                         boolean rollBet,
+                         Integer legNumber,
+                         Integer totalLegs) {
+        this(betId, ticketId, accountId, correlationId, poolId, selectionIndex, null, stake, currency,
+                payoutChannel, bettorFinality, rollBet, legNumber, totalLegs);
     }
 }

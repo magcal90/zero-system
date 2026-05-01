@@ -1,5 +1,6 @@
 package com.zero.common.domain;
 
+import com.zero.common.domain.bets.CanonicalSelectionRef;
 import com.zero.common.domain.bets.SelectionFormat;
 
 import java.util.List;
@@ -34,7 +35,43 @@ public final class SelectionIndexResolver {
         if (selectionKey == null || selectionKey.isBlank()) {
             return OptionalInt.empty();
         }
-        return OptionalInt.of(stablePositiveHash(selectionKey));
+        String normalized = selectionKey.trim().toUpperCase(java.util.Locale.ROOT);
+        int separator = normalized.indexOf(':');
+        if (separator >= 0 && separator < normalized.length() - 1) {
+            String suffix = normalized.substring(separator + 1);
+            if (suffix.chars().allMatch(Character::isDigit)) {
+                return OptionalInt.of(Integer.parseInt(suffix));
+            }
+        }
+        try {
+            return OptionalInt.of(Integer.parseInt(normalized));
+        } catch (NumberFormatException ignored) {
+            // Fall through to canonical mask encoding.
+        }
+        return CanonicalSelectionRef.fromSelectionKey(normalized)
+                .map(SelectionIndexResolver::resolveCanonicalSelectionRef)
+                .orElse(OptionalInt.empty());
+    }
+
+    private static OptionalInt resolveCanonicalSelectionRef(CanonicalSelectionRef selectionRef) {
+        if (selectionRef == null) {
+            return OptionalInt.empty();
+        }
+        if (!selectionRef.ordered()
+                && selectionRef.selectionMask2() == 0L
+                && selectionRef.selectionMask3() == 0L
+                && selectionRef.selectionMask4() == 0L
+                && Long.bitCount(selectionRef.selectionMask1()) == 1) {
+            return OptionalInt.of(Long.numberOfTrailingZeros(selectionRef.selectionMask1()) + 1);
+        }
+        String canonical = "SELREF:%d:%d:%d:%d:%s".formatted(
+                selectionRef.selectionMask1(),
+                selectionRef.selectionMask2(),
+                selectionRef.selectionMask3(),
+                selectionRef.selectionMask4(),
+                selectionRef.ordered() ? "O" : "U"
+        );
+        return OptionalInt.of(stablePositiveHash(canonical));
     }
 
     public static OptionalInt resolveFromMasks(List<Long> masks, SelectionFormat format) {

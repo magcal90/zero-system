@@ -1,0 +1,121 @@
+openapi: 3.1.0
+info:
+  title: Zero System Online Sale API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/v1/online-sales/bets:
+    post:
+      tags: [OnlineSale]
+      operationId: placeOnlineBet
+      parameters:
+        - in: header
+          name: X-Request-Id
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOnlineBetRequest'
+      responses:
+        '201':
+          description: Online bet placed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineSaleReceiptResponse'
+  /api/v1/online-sales/bets/{saleId}:
+    get:
+      tags: [OnlineSale]
+      operationId: getOnlineBet
+      parameters:
+        - in: path
+          name: saleId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Online bet details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineSaleReceiptResponse'
+  /api/v1/online-sales/traces/{correlationId}:
+    get:
+      tags: [OnlineSale]
+      operationId: traceOnlineBet
+      parameters:
+        - in: path
+          name: correlationId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Online bet details by correlation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineSaleReceiptResponse'
+components:
+  schemas:
+    PlaceOnlineBetRequest:
+      type: object
+      required: [customerId, meetingId, raceNo, betType, amount, currency, selections]
+      properties:
+        requestId:
+          type: string
+        correlationId:
+          type: string
+        customerId:
+          type: string
+        meetingId:
+          type: string
+        raceNo:
+          type: integer
+          minimum: 1
+        betType:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        selections:
+          type: array
+          items:
+            type: integer
+    OnlineSaleReceiptResponse:
+      type: object
+      properties:
+        saleId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+        customerId:
+          type: string
+        meetingId:
+          type: string
+        raceNo:
+          type: integer
+        betType:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        selections:
+          type: array
+          items:
+            type: integer
+        status:
+          type: string
+        acceptedAt:
+          type: string
+          format: date-time

@@ -38,12 +38,16 @@ artifact_required_phases = {
     "Roll-Bet Recovery Proof",
     "Duplicate Replay Proof",
     "OpenAPI Consumer Smoke Pack",
+    "Online-Sale Trace Smoke",
+    "LGTM Runtime Readiness",
+    "OTLP Correlation Proof",
     "Demo Observability Stack (Bounded)",
     "Evidence Bundle",
 }
 
 for phase in phases:
     name = phase.get("name", "<unknown>")
+    phase_status = str(phase.get("status", "")).upper()
     artifacts = phase.get("artifacts", [])
     for artifact in artifacts:
         artifact_path = artifact.get("path")
@@ -55,6 +59,19 @@ for phase in phases:
             )
         if actual_exists and os.path.isfile(artifact_path) and os.path.getsize(artifact_path) == 0:
             issues.append(f"phase '{name}' artifact is empty: {artifact_path}")
+        if phase_status == "PASS" and actual_exists and artifact_path and artifact_path.endswith(".json"):
+            try:
+                payload = json.loads(Path(artifact_path).read_text(encoding="utf-8"))
+            except Exception:
+                payload = None
+            if isinstance(payload, dict):
+                if payload.get("pass") is False:
+                    issues.append(f"phase '{name}' is PASS but artifact reports pass=false: {artifact_path}")
+                artifact_status = payload.get("status")
+                if isinstance(artifact_status, str) and artifact_status.upper() in {"FAIL", "FAILED", "ERROR"}:
+                    issues.append(
+                        f"phase '{name}' is PASS but artifact reports status={artifact_status}: {artifact_path}"
+                    )
 
 if status == "FAIL":
     if not failed_phase:

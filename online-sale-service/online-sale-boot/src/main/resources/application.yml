@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: online-sale-service
+  datasource:
+    url: ${ONLINE_SALE_DB_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/online_sale_service}}
+    username: ${ONLINE_SALE_DB_USERNAME:${SPRING_DATASOURCE_USERNAME:online_sale_service}}
+    password: ${ONLINE_SALE_DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:online_sale_service}}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

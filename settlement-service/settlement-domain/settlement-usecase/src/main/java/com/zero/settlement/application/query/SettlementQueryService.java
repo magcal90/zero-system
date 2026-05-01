@@ -27,4 +27,12 @@ public class SettlementQueryService {
     public SettlementView getByTicketId(String ticketId) {
         return settlementQueryReadPort.findByTicketId(ticketId);
     }
+
+    public SettlementView getByCorrelationId(String correlationId) {
+        return settlementQueryReadPort.findByCorrelationId(correlationId);
+    }
+
+    public SettlementView getByRequestId(String requestId) {
+        return settlementQueryReadPort.findByCorrelationId(requestId);
+    }
 }

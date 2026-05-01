@@ -99,7 +99,8 @@ ensure_runtime_services() {
     && wait_for_http "http://localhost:8082/actuator/health" 1 \
     && wait_for_http "http://localhost:8084/actuator/health" 1 \
     && wait_for_http "http://localhost:8087/actuator/health" 1 \
-    && wait_for_http "http://localhost:8089/actuator/health" 1; then
+    && wait_for_http "http://localhost:8089/actuator/health" 1 \
+    && wait_for_http "http://localhost:8091/actuator/health" 1; then
     return 0
   fi
 
@@ -111,13 +112,13 @@ ensure_runtime_services() {
   if [[ "${SKIP_COMPOSE_BUILD,,}" == "true" ]]; then
     if ! compose up -d \
       postgres kafka connect \
-      wagering-service wallet-service event-service pool-service settlement-service orchestrator-service notification-service >>"$RUNTIME_BOOTSTRAP_LOG" 2>&1; then
+      wagering-service wallet-service event-service pool-service settlement-service orchestrator-service notification-service online-sale-service >>"$RUNTIME_BOOTSTRAP_LOG" 2>&1; then
       return 1
     fi
   else
     if ! compose up -d --build \
       postgres kafka connect \
-      wagering-service wallet-service event-service pool-service settlement-service orchestrator-service notification-service >>"$RUNTIME_BOOTSTRAP_LOG" 2>&1; then
+      wagering-service wallet-service event-service pool-service settlement-service orchestrator-service notification-service online-sale-service >>"$RUNTIME_BOOTSTRAP_LOG" 2>&1; then
       return 1
     fi
   fi
@@ -128,7 +129,8 @@ ensure_runtime_services() {
     && wait_for_http "http://localhost:8082/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
     && wait_for_http "http://localhost:8084/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
     && wait_for_http "http://localhost:8087/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
-    && wait_for_http "http://localhost:8089/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}"
+    && wait_for_http "http://localhost:8089/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}" \
+    && wait_for_http "http://localhost:8091/actuator/health" "${OPENAPI_RUNTIME_WAIT_SEC}"
 }
 
 curl_http_code_with_retry() {
@@ -171,6 +173,8 @@ if [[ "$RUNTIME" == "1" ]]; then
       "settlement-by-bet|http://localhost:8084/api/v1/settlements/bets/bet-smoke-not-found|200,404"
       "orchestrator-health|http://localhost:8087/actuator/health|200"
       "notification-health|http://localhost:8089/actuator/health|200"
+      "online-sale-health|http://localhost:8091/actuator/health|200"
+      "online-sale-get-bet-invalid-id|http://localhost:8091/api/v1/online-sales/bets/not-a-uuid|400"
     )
     for item in "${checks[@]}"; do
       IFS='|' read -r name url allowed <<<"$item"

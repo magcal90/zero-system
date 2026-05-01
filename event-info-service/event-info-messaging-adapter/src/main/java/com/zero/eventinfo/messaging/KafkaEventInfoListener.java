@@ -40,6 +40,7 @@ import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 @Component
@@ -210,16 +211,52 @@ public class KafkaEventInfoListener {
 
     private BetRegisteredProjectionCommand mapBetRegistered(EventEnvelope<?> envelope) {
         BetRegisteredData payload = payload(envelope, BetRegisteredData.class);
+        if (!hasCanonicalSelection(payload)) {
+            throw new IllegalArgumentException(
+                    "BetRegisteredData missing canonical selection identity: betId=%s eventId=%s"
+                            .formatted(payload.betId(), envelope.eventId())
+            );
+        }
         return new BetRegisteredProjectionCommand(
                 IdentifierCompat.parse("poolId", payload.poolId()),
                 toMinorUnits(payload.poolTotal()),
+                selectionKey(payload),
+                payload.selectionMask1(),
+                payload.selectionMask2(),
+                payload.selectionMask3(),
+                payload.selectionMask4(),
+                toMinorUnits(payload.selectionTotal()),
                 payload.registeredAt() == null ? envelope.occurredAt() : payload.registeredAt()
         );
     }
 
+    private boolean hasCanonicalSelection(BetRegisteredData payload) {
+        if (payload == null) {
+            return false;
+        }
+        if (payload.selectionKey() != null && !payload.selectionKey().isBlank()) {
+            return true;
+        }
+        return payload.selectionMask1() != 0L
+                || payload.selectionMask2() != 0L
+                || payload.selectionMask3() != 0L
+                || payload.selectionMask4() != 0L;
+    }
+
+    private String selectionKey(BetRegisteredData payload) {
+        if (payload.selectionKey() != null && !payload.selectionKey().isBlank()) {
+            return payload.selectionKey();
+        }
+        return null;
+    }
+
     private DividendDeclaredProjectionCommand mapDividendDeclared(EventEnvelope<?> envelope) {
         DividendDeclaredData payload = payload(envelope, DividendDeclaredData.class);
-        long declaredDividendCents = payload.dividends().values().stream()
+        long declaredDividendCents = java.util.stream.Stream.concat(
+                        payload.dividends().values().stream(),
+                        payload.selectionDividends().stream().map(DividendDeclaredData.SelectionDividend::dividend)
+                )
+                .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
                 .map(this::toMinorUnits)
                 .orElse(0L);

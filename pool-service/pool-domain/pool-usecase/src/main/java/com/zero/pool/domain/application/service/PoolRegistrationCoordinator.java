@@ -1,5 +1,6 @@
 package com.zero.pool.domain.application.service;
 
+import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
@@ -89,13 +90,15 @@ public class PoolRegistrationCoordinator {
         }
         PoolSnapshot snapshot = result.snapshot();
 
-        BetRegisteredData betRegistered = new BetRegisteredData(
+        BetRegisteredData betRegistered = BetRegisteredData.withSelectionRef(
                 trackedBet.betId(),
                 trackedBet.ticketId(),
                 trackedBet.poolId(),
                 trackedBet.accountId(),
                 trackedBet.totalStake(),
-                result.selectionIndex(),
+                -1,
+                result.selectionKey(),
+                result.selectionRef(),
                 snapshot.totalStake(),
                 result.selectionTotal().setScale(2, RoundingMode.HALF_UP),
                 trackedBet.currency(),
@@ -169,16 +172,16 @@ public class PoolRegistrationCoordinator {
                                            PoolSnapshot snapshot) {
         BigDecimal gross = snapshot.totalStake().setScale(2, RoundingMode.HALF_UP);
         BigDecimal net = computeNet(gross, snapshot.commissionRate());
-        int selectionIndex = Math.max(0, result.selectionIndex());
-
-        PoolRegisterAcceptedData accepted = new PoolRegisterAcceptedData(
+        PoolRegisterAcceptedData accepted = PoolRegisterAcceptedData.withSelectionRef(
                 betPlaced.betId(),
                 betPlaced.ticketId(),
                 betPlaced.poolId(),
                 definition.poolType().name(),
                 betPlaced.accountId(),
                 betPlaced.currency(),
-                selectionIndex,
+                -1,
+                result.selectionKey(),
+                result.selectionRef(),
                 betPlaced.totalStake(),
                 gross,
                 net,
@@ -198,7 +201,7 @@ public class PoolRegistrationCoordinator {
 
         Map<String, BigDecimal> totals = snapshot.selectionTotals().entrySet().stream()
                 .collect(LinkedHashMap::new,
-                        (map, entry) -> map.put(String.valueOf(entry.getKey()),
+                        (map, entry) -> map.put(entry.getKey(),
                                 entry.getValue().setScale(2, RoundingMode.HALF_UP)),
                         LinkedHashMap::putAll);
         PoolTotalsUpdatedData totalsUpdated = new PoolTotalsUpdatedData(
@@ -231,10 +234,10 @@ public class PoolRegistrationCoordinator {
 
     private java.util.List<PoolRegisterAcceptedData.SelectionStake> topSelections(PoolSnapshot snapshot) {
         return snapshot.selectionTotals().entrySet().stream()
-                .sorted(Map.Entry.<Integer, BigDecimal>comparingByValue().reversed())
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
                 .limit(5)
                 .map(entry -> new PoolRegisterAcceptedData.SelectionStake(
-                        String.valueOf(entry.getKey()),
+                        entry.getKey(),
                         entry.getValue().setScale(2, RoundingMode.HALF_UP)))
                 .toList();
     }
@@ -249,7 +252,10 @@ public class PoolRegistrationCoordinator {
         snapshot.selectionTotals().forEach((selection, total) -> {
             if (total != null && total.signum() > 0) {
                 BigDecimal dividend = net.divide(total, 4, RoundingMode.HALF_UP);
-                dividends.put(selection, dividend);
+                int selectionIndex = SelectionIndexResolver.resolveSelectionKey(selection).orElse(-1);
+                if (selectionIndex >= 0) {
+                    dividends.put(selectionIndex, dividend);
+                }
             }
         });
         String raceId = snapshot.raceId() != null && !snapshot.raceId().isBlank()
@@ -273,7 +279,6 @@ public class PoolRegistrationCoordinator {
         }
         return "REGISTERED".equalsIgnoreCase(status) || "REJECTED".equalsIgnoreCase(status);
     }
-
     private BetPlacedData withStatus(BetPlacedData source, String status) {
         return new BetPlacedData(
                 source.ticketId(),

@@ -10,34 +10,17 @@
     </parent>
 
     <artifactId>online-sale-service</artifactId>
-    <packaging>jar</packaging>
-    <name>Online Sale Service</name>
+    <packaging>pom</packaging>
 
     <properties>
-        <!-- Placeholder flat service: no boot composition root in SB4-010. -->
-        <spring-boot.repackage.skip>true</spring-boot.repackage.skip>
+        <zero.arch.enforcer.slice.skip>false</zero.arch.enforcer.slice.skip>
     </properties>
 
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-enforcer-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <id>zero-ban-boot-dependencies-outside-boot</id>
-                        <goals>
-                            <goal>enforce</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <id>zero-dependency-convergence</id>
-                        <goals>
-                            <goal>enforce</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
-    </build>
+    <modules>
+        <module>online-sale-api</module>
+        <module>online-sale-boot</module>
+        <module>online-sale-domain</module>
+        <module>online-sale-persistence-adapter</module>
+        <module>online-sale-messaging-adapter</module>
+    </modules>
 </project>

@@ -37,4 +37,14 @@ public class SettlementQueryController {
     public ResponseEntity<SettlementView> getByTicketId(@PathVariable String ticketId) {
         return ResponseEntity.ok(queryService.getByTicketId(ticketId));
     }
+
+    @GetMapping("/correlations/{correlationId}")
+    public ResponseEntity<SettlementView> getByCorrelationId(@PathVariable String correlationId) {
+        return ResponseEntity.ok(queryService.getByCorrelationId(correlationId));
+    }
+
+    @GetMapping("/requests/{requestId}")
+    public ResponseEntity<SettlementView> getByRequestId(@PathVariable String requestId) {
+        return ResponseEntity.ok(queryService.getByRequestId(requestId));
+    }
 }

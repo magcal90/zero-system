@@ -1,7 +1,10 @@
 package com.zero.eventinfo.domain.model;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,6 +21,8 @@ public final class PoolView {
     private Instant declaredDividendAt;
     private long settledPayoutCents;
     private Instant settlementUpdatedAt;
+    private final Map<String, Long> selectionTotalsCents = new LinkedHashMap<>();
+    private final Map<SelectionRef, Long> selectionRefTotalsCents = new LinkedHashMap<>();
 
     private PoolView(UUID poolId, String poolCode) {
         this.poolId = Objects.requireNonNull(poolId, "poolId must not be null");
@@ -60,6 +65,14 @@ public final class PoolView {
         return settlementUpdatedAt;
     }
 
+    public Map<String, Long> selectionTotalsCents() {
+        return Collections.unmodifiableMap(selectionTotalsCents);
+    }
+
+    public Map<SelectionRef, Long> selectionRefTotalsCents() {
+        return Collections.unmodifiableMap(selectionRefTotalsCents);
+    }
+
     public void updateTotals(long stakeCents, Instant updatedAt) {
         if (stakeCents < 0) {
             throw new IllegalArgumentException("stakeCents must be non-negative");
@@ -69,6 +82,32 @@ public final class PoolView {
             return;
         }
         this.totalStakeCents = stakeCents;
+        this.totalsUpdatedAt = updatedAt;
+    }
+
+    public void updateSelectionTotal(String selectionKey, long selectionTotalCents, Instant updatedAt) {
+        updateSelectionTotal(selectionKey, null, selectionTotalCents, updatedAt);
+    }
+
+    public void updateSelectionTotal(String selectionKey,
+                                     SelectionRef selectionRef,
+                                     long selectionTotalCents,
+                                     Instant updatedAt) {
+        if (selectionTotalCents < 0) {
+            throw new IllegalArgumentException("selectionTotalCents must be non-negative");
+        }
+        Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+        SelectionRef effectiveSelectionRef = selectionRef != null
+                ? selectionRef
+                : SelectionRef.fromSelectionKey(selectionKey).orElse(null);
+        String normalizedKey = effectiveSelectionRef != null ? selectionKey(effectiveSelectionRef) : validateSelectionKey(selectionKey);
+        if (totalsUpdatedAt != null && updatedAt.isBefore(totalsUpdatedAt)) {
+            return;
+        }
+        if (effectiveSelectionRef != null) {
+            selectionRefTotalsCents.put(effectiveSelectionRef, selectionTotalCents);
+        }
+        selectionTotalsCents.put(normalizedKey, selectionTotalCents);
         this.totalsUpdatedAt = updatedAt;
     }
 
@@ -103,5 +142,18 @@ public final class PoolView {
             throw new IllegalArgumentException("poolCode must not be blank");
         }
         return trimmed.toUpperCase(Locale.ROOT);
+    }
+
+    private static String validateSelectionKey(String selectionKey) {
+        Objects.requireNonNull(selectionKey, "selectionKey must not be null");
+        String trimmed = selectionKey.trim();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("selectionKey must not be blank");
+        }
+        return trimmed.toUpperCase(Locale.ROOT);
+    }
+
+    private String selectionKey(SelectionRef selectionRef) {
+        return poolCode + ":" + selectionRef.display();
     }
 }

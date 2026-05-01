@@ -34,6 +34,9 @@ public class BetSettlementEntity {
     @Column(name = "account_id")
     private String accountId;
 
+    @Column(name = "correlation_id")
+    private String correlationId;
+
     @Column(name = "payout_channel")
     private String payoutChannel;
 
@@ -48,6 +51,21 @@ public class BetSettlementEntity {
 
     @Column(name = "selection_index", nullable = false)
     private int selectionIndex;
+
+    @Column(name = "selection_key")
+    private String selectionKey;
+
+    @Column(name = "selection_mask_1", nullable = false)
+    private long selectionMask1;
+
+    @Column(name = "selection_mask_2", nullable = false)
+    private long selectionMask2;
+
+    @Column(name = "selection_mask_3", nullable = false)
+    private long selectionMask3;
+
+    @Column(name = "selection_mask_4", nullable = false)
+    private long selectionMask4;
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal stake;
@@ -83,11 +101,17 @@ public class BetSettlementEntity {
                         String betId,
                         String ticketId,
                         String accountId,
+                        String correlationId,
                         String payoutChannel,
                         String bettorFinality,
                         String poolId,
                         String raceId,
                         int selectionIndex,
+                        String selectionKey,
+                        long selectionMask1,
+                        long selectionMask2,
+                        long selectionMask3,
+                        long selectionMask4,
                         BigDecimal stake,
                         int resultVersion,
                         int dividendVersion,
@@ -101,11 +125,17 @@ public class BetSettlementEntity {
         this.betId = betId;
         this.ticketId = ticketId;
         this.accountId = accountId;
+        this.correlationId = correlationId;
         this.payoutChannel = payoutChannel;
         this.bettorFinality = bettorFinality;
         this.poolId = poolId;
         this.raceId = raceId;
         this.selectionIndex = selectionIndex;
+        this.selectionKey = selectionKey;
+        this.selectionMask1 = selectionMask1;
+        this.selectionMask2 = selectionMask2;
+        this.selectionMask3 = selectionMask3;
+        this.selectionMask4 = selectionMask4;
         this.stake = stake;
         this.resultVersion = resultVersion;
         this.dividendVersion = dividendVersion;
@@ -137,6 +167,10 @@ public class BetSettlementEntity {
         return accountId;
     }
 
+    public String getCorrelationId() {
+        return correlationId;
+    }
+
     public String getPayoutChannel() {
         return payoutChannel;
     }
@@ -155,6 +189,26 @@ public class BetSettlementEntity {
 
     public int getSelectionIndex() {
         return selectionIndex;
+    }
+
+    public String getSelectionKey() {
+        return selectionKey;
+    }
+
+    public long getSelectionMask1() {
+        return selectionMask1;
+    }
+
+    public long getSelectionMask2() {
+        return selectionMask2;
+    }
+
+    public long getSelectionMask3() {
+        return selectionMask3;
+    }
+
+    public long getSelectionMask4() {
+        return selectionMask4;
     }
 
     public BigDecimal getStake() {

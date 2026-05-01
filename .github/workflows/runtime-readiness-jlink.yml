@@ -6,11 +6,11 @@ on:
       mode:
         description: "Readiness gate mode"
         required: true
-        default: "warn-only"
+        default: "strict"
         type: choice
         options:
-          - warn-only
           - strict
+          - warn-only
 
 jobs:
   readiness-report-jlink:
@@ -39,6 +39,7 @@ jobs:
             settlement-service/settlement-boot
             event-service/event-boot
             event-info-service/event-info-boot
+            online-sale-service/online-sale-boot
             orchestrator-service/orchestrator-boot
             notification-service/notification-boot
             dividend-service/dividend-boot
@@ -71,6 +72,11 @@ jobs:
             /tmp/mvp2-evidence-latest.json
             /tmp/mvp2-evidence-*.tar.gz
             /tmp/openapi-smoke-summary.json
+            /tmp/openapi-smoke-runtime.log
+            /tmp/openapi-smoke-contract-tests.log
+            /tmp/openapi-smoke-openapi-lint.log
+            /tmp/openapi-smoke-runtime-bootstrap.log
+            /tmp/online-sale-trace-smoke.json
             /tmp/orchestrator-runtime-readiness.json
             /tmp/orchestrator-runtime-readiness.log
           if-no-files-found: warn
@@ -136,6 +142,13 @@ jobs:
               ev = json.loads(evidence_path.read_text(encoding="utf-8"))
               print(f"- evidence pointer: `{evidence_path}`")
               print(f"- evidence bundle: `{ev.get('bundlePath', 'unknown')}`")
+              os_trace = ev.get("onlineSaleTrace") or {}
+              if os_trace:
+                  print("- onlineSaleTrace:")
+                  print(f"  - status: `{os_trace.get('status', 'unknown')}`")
+                  print(f"  - downstreamRequirement: `{os_trace.get('downstreamRequirement', 'unknown')}`")
+                  print(f"  - wageringTraceConverged: `{os_trace.get('wageringTraceConverged', 'unknown')}`")
+                  print(f"  - settlementRequestTraceConverged: `{os_trace.get('settlementRequestTraceConverged', 'unknown')}`")
           else:
               print(f"- evidence pointer: missing (`{evidence_path}`)")
           PY

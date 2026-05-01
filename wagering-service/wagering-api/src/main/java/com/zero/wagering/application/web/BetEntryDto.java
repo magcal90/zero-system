@@ -19,11 +19,11 @@ public record BetEntryDto(
         @NotBlank String poolId,
         /** Fraction of the stake for this bet (must be positive) */
         @Positive BigDecimal betUnit,
-        /** Base stake amount (must be positive) */
+        /** Optional legacy field; wagering derives base stake from bet-type rules */
         @Positive BigDecimal baseStake,
-        /** Number of combinations in this bet (minimum 1) */
-        @Min(1) int combinationsCount,
-        /** Total stake amount for this bet (must be positive) */
+        /** Optional legacy field; wagering derives combinations from selection masks */
+        @Min(1) Integer combinationsCount,
+        /** Optional legacy field; wagering derives total stake from base stake, bet unit, and combinations */
         @Positive BigDecimal totalStake,
         /** Selection details for this bet (required) */
         @Valid @NotNull BetSelectionDto selection) {

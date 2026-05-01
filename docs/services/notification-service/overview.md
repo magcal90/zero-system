@@ -5,6 +5,26 @@
 - Maintain compatibility with canonical contracts and schemas.
 - Current implementation scope is intentionally narrow: race lifecycle notifications and roll-bet workflow notifications routed to configured Email, SMS, and Webhook recipients.
 
+## Local Delivery Connectors
+
+The local Docker Compose stack runs a mock `notification-connectors` service so
+Email, SMS, and Webhook dispatches return HTTP 2xx during readiness and demo
+runs. This prevents false runtime errors when no real provider is configured.
+
+For real delivery, override these environment variables before starting Compose:
+
+```bash
+export NOTIFICATION_EMAIL_ENDPOINT=https://your-email-provider.example/send
+export NOTIFICATION_EMAIL_FROM=no-reply@example.com
+export NOTIFICATION_EMAIL_RECIPIENT=you@example.com
+export NOTIFICATION_SMS_ENDPOINT=https://your-sms-provider.example/send
+export NOTIFICATION_SMS_RECIPIENT=+15551234567
+export NOTIFICATION_WEBHOOK_ENDPOINT=https://your-webhook.example/notifications
+```
+
+Provider credentials should be supplied by the chosen provider integration and
+must not be committed to the repository.
+
 ## APIs
 - Canonical API catalog: [OpenAPI specs](../../specs/openapi/README.md)
 - [NOTIFICATION-SERVICE.md](../NOTIFICATION-SERVICE.md)

@@ -100,6 +100,152 @@ sequenceDiagram
 
 ## AI GUARDRAILS
 
+
+## Four Principles Engineering Discipline
+
+Apply these principles before and during all coding, debugging, refactoring, documentation, test, and architecture tasks.
+
+Detailed reusable skill:
+
+- `.agents/skills/four-principles-001/SKILL.md`
+
+### 1. Think Before Coding
+
+Do not silently guess.
+
+- State important assumptions explicitly.
+- Present multiple possible interpretations when the request is unclear.
+- Push back when a simpler or safer approach exists.
+- Stop when confused instead of inventing missing context.
+- Ask for clarification when ambiguity affects correctness or scope.
+
+### 2. Simplicity First
+
+Use the minimum code that solves the problem.
+
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No speculative flexibility or configurability.
+- No unnecessary framework, factory, interface, or utility class.
+- If the solution can be simpler, simplify it.
+
+Simplicity test:
+
+> Would a senior engineer say this is overcomplicated?
+
+If yes, simplify.
+
+### 3. Surgical Changes
+
+Touch only what is necessary.
+
+- Every changed line must trace directly to the task.
+- Do not refactor unrelated code.
+- Do not reformat unrelated files.
+- Do not delete pre-existing dead code unless explicitly asked.
+- Match existing style, even if a different style seems preferable.
+- Remove only imports, variables, methods, or classes made unused by your own changes.
+- If unrelated issues are noticed, mention them separately instead of fixing them silently.
+
+### 4. Goal-Driven Execution
+
+Convert tasks into verifiable goals.
+
+For every non-trivial task:
+
+1. Identify the concrete goal.
+2. Define success criteria.
+3. Prefer tests-first when fixing bugs or adding behaviour.
+4. Implement the smallest correct change.
+5. Verify with targeted tests, module builds, contract checks, or repo scripts.
+6. Report changes, verification, assumptions, and risks honestly.
+
+Task transformation examples:
+
+| User request | Goal-driven version |
+|---|---|
+| Add validation | Write tests for invalid inputs, then make them pass |
+| Fix the bug | Write or identify a test that reproduces the bug, then fix it |
+| Refactor X | Confirm tests pass before and after |
+| Add API field | Update contract, implementation, and tests proving the field works |
+| Improve error handling | Define the exact failure case and expected response |
+
+### Final Response Templates
+
+When the task is completed successfully:
+
+```text
+Done.
+
+Changed:
+- ...
+
+Verified:
+- ...
+
+Assumptions:
+- None, or list assumptions made.
+
+Notes:
+- None, or list relevant follow-up observations.
+```
+
+When the task is only partially completed:
+
+```text
+Partially done.
+
+Completed:
+- ...
+
+Not completed:
+- ...
+
+Verification:
+- ...
+
+Reason:
+- ...
+
+Recommended next step:
+- ...
+```
+
+When verification was not run:
+
+```text
+Done.
+
+Changed:
+- ...
+
+Verification not run:
+- Reason: ...
+- Recommended command: ...
+
+Assumptions:
+- None, or list assumptions made.
+
+Notes:
+- None, or list relevant follow-up observations.
+```
+
+When no code change was made:
+
+```text
+No code changes made.
+
+Reason:
+- ...
+
+Findings:
+- ...
+
+Recommended next step:
+- ...
+```
+
+
 This repository follows:
 
 - Clean Architecture
@@ -134,8 +280,8 @@ Before claiming completion:
 - Run contract/event governance checks.
 - Use repo scripts when available.
 - For Markdown hygiene regressions, run:
-  - `git ls-files '*.md' | xargs scripts/trim_md_trailing_ws.sh --check`
-  - `python3 scripts/lint_docs.py`
+    - `git ls-files '*.md' | xargs scripts/trim_md_trailing_ws.sh --check`
+    - `python3 scripts/lint_docs.py`
 
 ### Subagent Usage Guidance
 
@@ -173,7 +319,7 @@ Skills under `.agents/skills/` provide repeatable workflows and checklists that 
 Canonical reference:
 - `docs/architecture/platform/ZERO-SPRING-BOOT-4-BLUEPRINT.md`
 - Transitional taxonomy reference:
-  - `docs/architecture/platform/COMMON-TAXONOMY-ALIGNMENT.md`
+    - `docs/architecture/platform/COMMON-TAXONOMY-ALIGNMENT.md`
 
 For any task involving Spring Boot 4 migration, platform modules, starter modules, service boot modules, dependency alignment, observability, configuration conventions, HTTP client standardization, or runtime wiring:
 

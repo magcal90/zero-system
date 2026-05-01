@@ -316,6 +316,17 @@ contracts:
       key: correlationId
     status: active
 
+  - eventName: online-sale-bet-placement-requested
+    contractFile: online-sale-bet-placement-requested.yaml
+    eventType: online-sale.bet-placement-requested.v1
+    schemaVersion: 1
+    topic: zero.wagering.cmd.v1
+    producer: online-sale-service
+    consumers: [wagering-service]
+    idempotency:
+      key: requestId
+    status: active
+
   - eventName: wallet-refunded
     contractFile: wallet-refunded.yaml
     schemaVersion: 1

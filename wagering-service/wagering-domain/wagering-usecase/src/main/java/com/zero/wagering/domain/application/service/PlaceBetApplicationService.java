@@ -1,6 +1,9 @@
 package com.zero.wagering.domain.application.service;
 
 import com.zero.common.application.identity.IdentifierCompat;
+import com.zero.common.domain.BetTypeRegistry;
+import com.zero.common.domain.BetTypeRules;
+import com.zero.common.domain.YamlBetTypeRegistry;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetPlacedData;
 import com.zero.common.domain.events.bets.BetRegisteredData;
@@ -20,14 +23,17 @@ import com.zero.wagering.domain.core.BetPlacementService;
 import com.zero.wagering.domain.core.BetSelectionDescriptor;
 import com.zero.wagering.domain.core.DefaultBetPlacementService;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -56,6 +62,9 @@ public class PlaceBetApplicationService {
     private final Clock clock;
     private final Duration idempotencyTtl;
     private final Supplier<String> idGenerator;
+    private final BetTypeRegistry betTypeRegistry;
+    private final BetCombinationCalculator betCombinationCalculator;
+    private static final Map<BetPoolType, String> RULE_CODE_LOOKUP = createRuleCodeLookup();
 
     public PlaceBetApplicationService(BetPlacementService placementService,
                                       TicketRepository ticketRepository,
@@ -85,6 +94,30 @@ public class PlaceBetApplicationService {
                                       IdempotencyRecordRepository idempotencyRepository,
                                       Duration idempotencyTtl,
                                       Supplier<String> idGenerator) {
+        this(placementService,
+                ticketRepository,
+                sagaRepository,
+                eventGateway,
+                poolAvailabilityService,
+                clock,
+                idempotencyRepository,
+                idempotencyTtl,
+                idGenerator,
+                createDefaultRegistry(),
+                new BetCombinationCalculator());
+    }
+
+    public PlaceBetApplicationService(BetPlacementService placementService,
+                                      TicketRepository ticketRepository,
+                                      BetPlacementSagaRepository sagaRepository,
+                                      WageringEventGateway eventGateway,
+                                      PoolAvailabilityService poolAvailabilityService,
+                                      Clock clock,
+                                      IdempotencyRecordRepository idempotencyRepository,
+                                      Duration idempotencyTtl,
+                                      Supplier<String> idGenerator,
+                                      BetTypeRegistry betTypeRegistry,
+                                      BetCombinationCalculator betCombinationCalculator) {
         this.placementService = placementService;
         this.ticketRepository = ticketRepository;
         this.sagaRepository = sagaRepository;
@@ -94,6 +127,8 @@ public class PlaceBetApplicationService {
         this.clock = clock;
         this.idempotencyTtl = idempotencyTtl;
         this.idGenerator = idGenerator == null ? OpaqueIdGenerator.uuid() : idGenerator;
+        this.betTypeRegistry = Objects.requireNonNull(betTypeRegistry, "betTypeRegistry");
+        this.betCombinationCalculator = Objects.requireNonNull(betCombinationCalculator, "betCombinationCalculator");
     }
 
     public PlaceBetApplicationService(BetPlacementService placementService,
@@ -453,11 +488,19 @@ public class PlaceBetApplicationService {
         String betId = command.betId() != null && !command.betId().isBlank()
                 ? command.betId()
                 : idGenerator.get();
+        int combinationsCount = betCombinationCalculator.calculate(selection);
+        if (combinationsCount < 1) {
+            combinationsCount = 1;
+        }
+        BigDecimal baseStake = resolveBaseStake(selection.poolType());
+        BigDecimal totalStake = baseStake
+                .multiply(command.betUnit())
+                .multiply(BigDecimal.valueOf(combinationsCount));
         BetSelectionDescriptor selectionDescriptor = new BetSelectionDescriptor(
                 selection.poolType(),
                 selection.selectionFormat(),
                 selection.placeMasks(),
-                selection.lineCount(),
+                null,
                 selection.metadata()
         );
 
@@ -465,11 +508,22 @@ public class PlaceBetApplicationService {
                 betId,
                 command.poolId(),
                 command.betUnit(),
-                command.baseStake(),
-                command.combinationsCount(),
-                command.totalStake(),
+                baseStake,
+                combinationsCount,
+                totalStake,
                 selectionDescriptor
         );
+    }
+
+    private BigDecimal resolveBaseStake(BetPoolType poolType) {
+        return betTypeRegistry.findRulesByCode(resolveRuleCode(poolType))
+                .flatMap(BetTypeRules::unitPrice)
+                .filter(unitPrice -> unitPrice.signum() > 0)
+                .orElseThrow(() -> new IllegalArgumentException("unitPrice missing for poolType " + poolType));
+    }
+
+    private static String resolveRuleCode(BetPoolType poolType) {
+        return RULE_CODE_LOOKUP.getOrDefault(poolType, poolType.name());
     }
 
     private PlaceBetResult toResult(WageringTicket ticket) {
@@ -957,6 +1011,22 @@ public class PlaceBetApplicationService {
                 .flatMap(record -> record.ticketId() == null
                         ? Optional.empty()
                         : ticketRepository.findByTicketId(record.ticketId()).map(this::toResult));
+    }
+
+    private static Map<BetPoolType, String> createRuleCodeLookup() {
+        Map<BetPoolType, String> lookup = new EnumMap<>(BetPoolType.class);
+        lookup.put(BetPoolType.ROLL_WIN, "ROLL");
+        return lookup;
+    }
+
+    private static BetTypeRegistry createDefaultRegistry() {
+        YamlBetTypeRegistry registry = new YamlBetTypeRegistry();
+        try {
+            registry.load("/bet-rules.yaml");
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to load bet rules from classpath", e);
+        }
+        return registry;
     }
 
     private static final class NoopIdempotencyRecordRepository implements IdempotencyRecordRepository {

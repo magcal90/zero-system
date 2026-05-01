@@ -24,9 +24,9 @@ done
 extract_metrics() {
   local file="$1"
   if command -v rg >/dev/null 2>&1; then
-    rg -o '((zero|orchestrator|wallet)_[a-z0-9_]+(_total|_bucket|_seconds|_max)?)' "$file" | sort -u
+    rg -o '((zero|orchestrator|wallet)_[a-z0-9_]+(_total|_bucket|_seconds|_milliseconds|_max)?)' "$file" | sort -u
   else
-    grep -oE '((zero|orchestrator|wallet)_[a-z0-9_]+(_total|_bucket|_seconds|_max)?)' "$file" | sort -u
+    grep -oE '((zero|orchestrator|wallet)_[a-z0-9_]+(_total|_bucket|_seconds|_milliseconds|_max)?)' "$file" | sort -u
   fi
 }
 
@@ -53,7 +53,7 @@ fi
 
 families=(
   "zero_kafka_record_processed_count_total"
-  "zero_kafka_record_processed_latency_seconds"
+  "zero_kafka_record_processed_latency_milliseconds"
   "orchestrator_workflow_command_count_total"
   "wallet_debit_count_total"
   "wallet_refund_count_total"

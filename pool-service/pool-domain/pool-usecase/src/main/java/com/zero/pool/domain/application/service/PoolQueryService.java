@@ -1,5 +1,6 @@
 package com.zero.pool.domain.application.service;
 
+import com.zero.common.domain.SelectionIndexResolver;
 import com.zero.pool.domain.core.PoolDefinition;
 import com.zero.pool.domain.core.PoolSnapshot;
 
@@ -44,7 +45,10 @@ public class PoolQueryService {
         Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
         snapshot.selectionTotals().forEach((selection, total) -> {
             if (total != null && total.signum() > 0) {
-                dividends.put(selection, net.divide(total, 4, RoundingMode.HALF_UP));
+                int selectionIndex = SelectionIndexResolver.resolveSelectionKey(selection).orElse(-1);
+                if (selectionIndex >= 0) {
+                    dividends.put(selectionIndex, net.divide(total, 4, RoundingMode.HALF_UP));
+                }
             }
         });
         return new PoolOddsView(snapshot.poolId(), snapshot.raceId(), snapshot.poolType(), gross, net, snapshot.currency(), dividends, snapshot.updatedAt());
