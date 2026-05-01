@@ -203,6 +203,29 @@ class CanonicalSelectionScenarioTest {
     }
 
     @Test
+    void placeForecastSimpleUsesUnorderedCanonicalSelectionKeyAcrossServices() {
+        assertCanonicalExoticScenario(
+                BetPoolType.PLACE_FORECAST,
+                SelectionFormat.BOX,
+                List.of(0b111L, 0b111L),
+                new BigDecimal("30.00"),
+                List.of(
+                        new RaceRunnerResult(1, "2", false),
+                        new RaceRunnerResult(2, "1", false),
+                        new RaceRunnerResult(3, "3", false)
+                ),
+                Map.of(
+                        "PLACE_FORECAST:1,2", new BigDecimal("10.000000"),
+                        "PLACE_FORECAST:1,3", new BigDecimal("10.000000"),
+                        "PLACE_FORECAST:2,3", new BigDecimal("10.000000")
+                ),
+                "PLACE_FORECAST:1,2",
+                new BigDecimal("1.00"),
+                new BigDecimal("10.00")
+        );
+    }
+
+    @Test
     void tierceBoxUsesOrderedExactCanonicalSelectionKeyAcrossServices() {
         assertCanonicalExoticScenario(
                 BetPoolType.TIERCE,
@@ -225,6 +248,31 @@ class CanonicalSelectionScenarioTest {
                 "TIERCE:1-3-2",
                 new BigDecimal("6.00"),
                 new BigDecimal("60.00")
+        );
+    }
+
+    @Test
+    void trioBoxUsesUnorderedCanonicalSelectionKeyAcrossServices() {
+        assertCanonicalExoticScenario(
+                BetPoolType.TRIO,
+                SelectionFormat.BOX,
+                List.of(0b1111L, 0b1111L, 0b1111L),
+                new BigDecimal("40.00"),
+                List.of(
+                        new RaceRunnerResult(1, "2", false),
+                        new RaceRunnerResult(2, "1", false),
+                        new RaceRunnerResult(3, "3", false),
+                        new RaceRunnerResult(4, "4", false)
+                ),
+                Map.of(
+                        "TRIO:1,2,3", new BigDecimal("10.000000"),
+                        "TRIO:1,2,4", new BigDecimal("10.000000"),
+                        "TRIO:1,3,4", new BigDecimal("10.000000"),
+                        "TRIO:2,3,4", new BigDecimal("10.000000")
+                ),
+                "TRIO:1,2,3",
+                new BigDecimal("4.00"),
+                new BigDecimal("40.00")
         );
     }
 

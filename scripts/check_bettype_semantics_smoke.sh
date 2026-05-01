@@ -62,6 +62,8 @@ doc = {
     "covers": [
         "WIN/PLACE multi-selection split semantics",
         "FORECAST unordered combinations",
+        "PLACE_FORECAST (PFT) unordered combinations",
+        "TRIO (TRO/TRIO) unordered combinations",
         "TIERCE ordered exact combinations",
         "QUARTET ordered exact combinations",
         "canonical key/mask propagation across pool/dividend/settlement/event-info",
