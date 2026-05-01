@@ -3,7 +3,7 @@
 Generated from `*.java` sources (excluding `target/`).
 
 - Unique annotations: **116**
-- Total annotation occurrences: **2686**
+- Total annotation occurrences: **2688**
 
 | Annotation | Count | Likely FQN | Example File |
 |---|---:|---|---|
@@ -13,10 +13,10 @@ Generated from `*.java` sources (excluding `target/`).
 | `@Transactional` | 79 | `org.springframework.transaction.annotation.Transactional` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxMessageCleanupScheduler.java` |
 | `@Bean` | 70 | `org.springframework.context.annotation.Bean` | `common/common-api/src/main/java/com/zero/common/application/kafka/KafkaProducerConfiguration.java` |
 | `@Component` | 68 | `org.springframework.stereotype.Component` | `dividend-service/dividend-messaging-adapter/src/main/java/com/zero/dividend/messaging/OutboxPublishingDividendEventGateway.java` |
-| `@BeforeEach` | 58 | `org.junit.jupiter.api.BeforeEach` | `common/common-api/src/test/java/com/zero/common/application/schema/PayloadValidatorTest.java` |
+| `@BeforeEach` | 59 | `org.junit.jupiter.api.BeforeEach` | `common/common-api/src/test/java/com/zero/common/application/schema/PayloadValidatorTest.java` |
 | `@JsonProperty` | 42 | `com.fasterxml.jackson.annotation.JsonProperty` | `common/common-domain/src/main/java/com/zero/common/domain/events/EventEnvelope.java` |
 | `@SuppressWarnings` | 42 | `java.lang.SuppressWarnings` | `common/common-api/src/main/java/com/zero/common/application/schema/PayloadValidator.java` |
-| `@Autowired` | 37 | `org.springframework.beans.factory.annotation.Autowired` | `dividend-service/dividend-persistence-adapter/src/test/java/com/zero/dividend/dataaccess/JpaDividendRepositoryTest.java` |
+| `@Autowired` | 38 | `org.springframework.beans.factory.annotation.Autowired` | `dividend-service/dividend-persistence-adapter/src/test/java/com/zero/dividend/dataaccess/JpaDividendRepositoryTest.java` |
 | `@PathVariable` | 37 | `org.springframework.web.bind.annotation.PathVariable` | `dividend-service/dividend-api/src/main/java/com/zero/dividend/application/DividendQueryController.java` |
 | `@GetMapping` | 34 | `org.springframework.web.bind.annotation.GetMapping` | `dividend-service/dividend-api/src/main/java/com/zero/dividend/application/DividendQueryController.java` |
 | `@KafkaListener` | 32 | `org.springframework.kafka.annotation.KafkaListener` | `dividend-service/dividend-messaging-adapter/src/main/java/com/zero/dividend/messaging/PoolSnapshotConsumer.java` |
