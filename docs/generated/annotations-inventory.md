@@ -3,16 +3,16 @@
 Generated from `*.java` sources (excluding `target/`).
 
 - Unique annotations: **116**
-- Total annotation occurrences: **2602**
+- Total annotation occurrences: **2686**
 
 | Annotation | Count | Likely FQN | Example File |
 |---|---:|---|---|
-| `@Override` | 692 | `java.lang.Override` | `common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java` |
-| `@Test` | 477 | `org.junit.jupiter.api.Test` | `common/common-api/src/test/java/com/zero/common/application/kafka/KafkaTopicsTest.java` |
-| `@Column` | 231 | `jakarta.persistence.Column` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxEventEntity.java` |
+| `@Override` | 720 | `java.lang.Override` | `common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java` |
+| `@Test` | 514 | `org.junit.jupiter.api.Test` | `common/common-api/src/test/java/com/zero/common/application/kafka/KafkaTopicsTest.java` |
+| `@Column` | 243 | `jakarta.persistence.Column` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxEventEntity.java` |
 | `@Transactional` | 79 | `org.springframework.transaction.annotation.Transactional` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxMessageCleanupScheduler.java` |
 | `@Bean` | 70 | `org.springframework.context.annotation.Bean` | `common/common-api/src/main/java/com/zero/common/application/kafka/KafkaProducerConfiguration.java` |
-| `@Component` | 67 | `org.springframework.stereotype.Component` | `dividend-service/dividend-messaging-adapter/src/main/java/com/zero/dividend/messaging/OutboxPublishingDividendEventGateway.java` |
+| `@Component` | 68 | `org.springframework.stereotype.Component` | `dividend-service/dividend-messaging-adapter/src/main/java/com/zero/dividend/messaging/OutboxPublishingDividendEventGateway.java` |
 | `@BeforeEach` | 58 | `org.junit.jupiter.api.BeforeEach` | `common/common-api/src/test/java/com/zero/common/application/schema/PayloadValidatorTest.java` |
 | `@JsonProperty` | 42 | `com.fasterxml.jackson.annotation.JsonProperty` | `common/common-domain/src/main/java/com/zero/common/domain/events/EventEnvelope.java` |
 | `@SuppressWarnings` | 42 | `java.lang.SuppressWarnings` | `common/common-api/src/main/java/com/zero/common/application/schema/PayloadValidator.java` |
@@ -44,16 +44,16 @@ Generated from `*.java` sources (excluding `target/`).
 | `@Primary` | 13 | `org.springframework.context.annotation.Primary` | `dividend-service/dividend-messaging-adapter/src/main/java/com/zero/dividend/messaging/OutboxPublishingDividendEventGateway.java` |
 | `@ConditionalOnClass` | 11 | `org.springframework.boot.autoconfigure.condition.ConditionalOnClass` | `common/common-api/src/main/java/com/zero/common/application/observability/ObservabilityAutoConfiguration.java` |
 | `@ConfigurationProperties` | 10 | `org.springframework.boot.context.properties.ConfigurationProperties` | `common/common-api/src/main/java/com/zero/common/application/observability/ObservabilityProperties.java` |
+| `@Convert` | 10 | `jakarta.persistence.Convert` | `dividend-service/dividend-persistence-adapter/src/main/java/com/zero/dividend/dataaccess/DividendDeclarationEntity.java` |
 | `@EnableJpaRepositories` | 10 | `org.springframework.data.jpa.repository.config.EnableJpaRepositories` | `dividend-service/dividend-boot/src/main/java/com/zero/dividend/boot/DividendBootApplication.java` |
 | `@DataJpaTest` | 9 | `org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest` | `dividend-service/dividend-persistence-adapter/src/test/java/com/zero/dividend/dataaccess/JpaDividendRepositoryTest.java` |
 | `@ComponentScan` | 8 | `org.springframework.context.annotation.ComponentScan` | `dividend-service/dividend-boot/src/main/java/com/zero/dividend/boot/DividendBootApplication.java` |
-| `@Convert` | 8 | `jakarta.persistence.Convert` | `dividend-service/dividend-persistence-adapter/src/main/java/com/zero/dividend/dataaccess/DividendDeclarationEntity.java` |
+| `@Converter` | 8 | `jakarta.persistence.Converter` | `dividend-service/dividend-persistence-adapter/src/main/java/com/zero/dividend/dataaccess/IntegerBigDecimalMapConverter.java` |
 | `@RestControllerAdvice` | 8 | `org.springframework.web.bind.annotation.RestControllerAdvice` | `event-info-service/event-info-api/src/main/java/com/zero/eventinfo/application/api/exception/RaceViewExceptionHandler.java` |
 | `@Service` | 8 | `org.springframework.stereotype.Service` | `event-info-service/event-info-domain/event-info-usecase/src/main/java/com/zero/eventinfo/application/query/RaceQueryService.java` |
 | `@AutoConfiguration` | 7 | `org.springframework.boot.autoconfigure.AutoConfiguration` | `infrastructure/kafka/kafka-consumer/src/main/java/com/zero/infrastructure/kafka/consumer/KafkaConsumerAutoConfiguration.java` |
 | `@Enumerated` | 7 | `jakarta.persistence.Enumerated` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxMessageEntity.java` |
 | `@ActiveProfiles` | 6 | `org.springframework.test.context.ActiveProfiles` | `online-sale-service/online-sale-boot/src/test/java/com/zero/onlinesale/application/web/OnlineSaleBetIntegrationTest.java` |
-| `@Converter` | 6 | `jakarta.persistence.Converter` | `dividend-service/dividend-persistence-adapter/src/main/java/com/zero/dividend/dataaccess/IntegerBigDecimalMapConverter.java` |
 | `@Param` | 6 | `org.springframework.data.repository.query.Param` | `orchestrator-service/orchestrator-persistence-adapter/src/main/java/com/zero/orchestrator/dataaccess/workflow/repository/WorkflowJpaRepository.java` |
 | `@SpringBootTest` | 6 | `org.springframework.boot.test.context.SpringBootTest` | `online-sale-service/online-sale-boot/src/test/java/com/zero/onlinesale/application/web/OnlineSaleBetIntegrationTest.java` |
 | `@Observed` | 5 | `io.micrometer.observation.annotation.Observed` | `online-sale-service/online-sale-domain/online-sale-usecase/src/main/java/com/zero/onlinesale/application/service/OnlineSaleApplicationService.java` |
@@ -68,6 +68,7 @@ Generated from `*.java` sources (excluding `target/`).
 | `@UniqueConstraint` | 4 | `jakarta.persistence.UniqueConstraint` | `notification-service/notification-persistence-adapter/src/main/java/com/zero/notification/dataaccess/idempotency/entity/NotificationIdempotencyEntity.java` |
 | `@AutoConfigureTestDatabase` | 3 | `org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase` | `dividend-service/dividend-persistence-adapter/src/test/java/com/zero/dividend/dataaccess/JpaDividendRepositoryTest.java` |
 | `@ConditionalOnBean` | 3 | `org.springframework.boot.autoconfigure.condition.ConditionalOnBean` | `infrastructure/outbox-framework/src/main/java/com/zero/infrastructure/outbox/OutboxFrameworkAutoConfiguration.java` |
+| `@ConditionalOnProperty` | 3 | `org.springframework.boot.autoconfigure.condition.ConditionalOnProperty` | `infrastructure/kafka/kafka-consumer/src/main/java/com/zero/infrastructure/kafka/consumer/KafkaConsumerAutoConfiguration.java` |
 | `@Container` | 3 | `org.testcontainers.junit.jupiter.Container` | `dividend-service/dividend-persistence-adapter/src/test/java/com/zero/dividend/dataaccess/JpaDividendRepositoryTest.java` |
 | `@DecimalMin` | 3 | `jakarta.validation.constraints.DecimalMin` | `pool-service/pool-api/src/main/java/com/zero/pool/application/web/PoolAdminController.java` |
 | `@DynamicPropertySource` | 3 | `org.springframework.test.context.DynamicPropertySource` | `dividend-service/dividend-persistence-adapter/src/test/java/com/zero/dividend/dataaccess/JpaDividendRepositoryTest.java` |
@@ -83,7 +84,6 @@ Generated from `*.java` sources (excluding `target/`).
 | `@SpringBootConfiguration` | 3 | `org.springframework.boot.SpringBootConfiguration` | `wagering-service/wagering-persistence-adapter/src/test/java/com/zero/wagering/dataaccess/JpaPoolAvailabilitySnapshotRepositoryTest.java` |
 | `@Testcontainers` | 3 | `org.testcontainers.junit.jupiter.Testcontainers` | `dividend-service/dividend-persistence-adapter/src/test/java/com/zero/dividend/dataaccess/JpaDividendRepositoryTest.java` |
 | `@AutoConfigureMockMvc` | 2 | `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc` | `online-sale-service/online-sale-boot/src/test/java/com/zero/onlinesale/application/web/OnlineSaleBetIntegrationTest.java` |
-| `@ConditionalOnProperty` | 2 | `org.springframework.boot.autoconfigure.condition.ConditionalOnProperty` | `infrastructure/kafka/kafka-consumer/src/main/java/com/zero/infrastructure/kafka/consumer/KafkaConsumerAutoConfiguration.java` |
 | `@ConfigurationPropertiesSource` | 2 | `org.springframework.boot.context.properties.ConfigurationPropertiesSource` | `common/common-api/src/main/java/com/zero/common/application/observability/ObservabilityProperties.java` |
 | `@DateTimeFormat` | 2 | `org.springframework.format.annotation.DateTimeFormat` | `event-info-service/event-info-api/src/main/java/com/zero/eventinfo/application/api/RaceInfoController.java` |
 | `@FunctionalInterface` | 2 | `java.lang.FunctionalInterface` | `common/common-api/src/main/java/com/zero/common/application/schema/MessageValidator.java` |
@@ -94,6 +94,7 @@ Generated from `*.java` sources (excluding `target/`).
 | `@PostConstruct` | 2 | `jakarta.annotation.PostConstruct` | `orchestrator-service/orchestrator-api/src/main/java/com/zero/orchestrator/application/api/status/auth/StatusPortalAuthConfigurationGuard.java` |
 | `@Profile` | 2 | `org.springframework.context.annotation.Profile` | `wagering-service/wagering-boot/src/test/java/com/zero/wagering/application/web/WageringRestIntegrationTest.java` |
 | `@Query` | 2 | `org.springframework.data.jpa.repository.Query` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxMessageRepository.java` |
+| `@SafeVarargs` | 2 | `java.lang.SafeVarargs` | `common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java` |
 | `@Validated` | 2 | `org.springframework.validation.annotation.Validated` | `infrastructure/kafka/kafka-config-data/src/main/java/com/zero/infrastructure/kafka/config/KafkaConfigData.java` |
 | `@AutoConfigurationPackage` | 1 | `org.springframework.boot.autoconfigure.AutoConfigurationPackage` | `event-info-service/event-info-boot/src/main/java/com/zero/eventinfo/boot/EventInfoBootApplication.java` |
 | `@Benchmark` | 1 | `org.openjdk.jmh.annotations.Benchmark` | `tests/performance/pool-load/src/jmh/java/com/zero/pool/load/PoolRegistrationCoordinatorBenchmark.java` |
@@ -119,7 +120,6 @@ Generated from `*.java` sources (excluding `target/`).
 | `@PostExchange` | 1 | `org.springframework.web.service.annotation.PostExchange` | `notification-service/notification-api/src/main/java/com/zero/notification/application/service/dispatch/WebhookHttpClient.java` |
 | `@ResponseBody` | 1 | `org.springframework.web.bind.annotation.ResponseBody` | `orchestrator-service/orchestrator-api/src/test/java/com/zero/orchestrator/application/api/status/auth/StatusPortalBasicAuthFilterTest.java` |
 | `@Retryable` | 1 | `org.springframework.resilience.annotation.Retryable` | `notification-service/notification-api/src/main/java/com/zero/notification/application/service/dispatch/WebhookNotificationAdapter.java` |
-| `@SafeVarargs` | 1 | `java.lang.SafeVarargs` | `common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java` |
 | `@Setup` | 1 | `org.openjdk.jmh.annotations.Setup` | `tests/performance/pool-load/src/jmh/java/com/zero/pool/load/PoolRegistrationCoordinatorBenchmark.java` |
 | `@State` | 1 | `org.openjdk.jmh.annotations.State` | `tests/performance/pool-load/src/jmh/java/com/zero/pool/load/PoolRegistrationCoordinatorBenchmark.java` |
 | `@TearDown` | 1 | `org.openjdk.jmh.annotations.TearDown` | `tests/performance/pool-load/src/jmh/java/com/zero/pool/load/PoolRegistrationCoordinatorBenchmark.java` |
