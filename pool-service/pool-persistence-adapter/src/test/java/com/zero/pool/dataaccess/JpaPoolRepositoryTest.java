@@ -3,6 +3,7 @@ package com.zero.pool.dataaccess;
 import com.zero.pool.domain.core.PoolLedger;
 import com.zero.pool.domain.core.PoolSnapshot;
 import com.zero.common.domain.bets.CanonicalSelectionRef;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -43,8 +44,16 @@ class JpaPoolRepositoryTest {
     @Autowired
     private JpaPoolRepository repository;
 
+    @Autowired
+    private PoolLedgerJpaRepository jpaRepository;
+
     @SpringBootApplication
     static class JpaFixtureApplication {
+    }
+
+    @BeforeEach
+    void clearRepositoryState() {
+        jpaRepository.deleteAll();
     }
 
     @Test
