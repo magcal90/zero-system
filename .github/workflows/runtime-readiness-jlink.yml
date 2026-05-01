@@ -6,11 +6,11 @@ on:
       mode:
         description: "Readiness gate mode"
         required: true
-        default: "warn-only"
+        default: "strict"
         type: choice
         options:
-          - warn-only
           - strict
+          - warn-only
 
 jobs:
   readiness-report-jlink:
