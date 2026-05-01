@@ -88,18 +88,7 @@ Phases (step boundaries in one job):
 - Runtime smoke (`scripts/run_runtime_smoke.sh`)
 - Diagnostics (`scripts/collect_ci_diagnostics.sh` + artifact upload)
 
-### 4) Nightly System Proof (`.github/workflows/nightly-system-proof.yml`)
-Scheduled heavier confidence run.
-
-Trigger:
-- nightly schedule (`cron`)
-- `workflow_dispatch`
-
-Execution:
-- `scripts/run_nightly_system_proof.sh` (defaults strict)
-- always upload diagnostics artifacts
-
-### 5) Release Readiness (`.github/workflows/release-readiness.yml`)
+### 4) Release Readiness (`.github/workflows/release-readiness.yml`)
 Manual/tag pre-release proof.
 
 Trigger:
@@ -121,8 +110,6 @@ Execution:
   - bounded health/readiness wait loop for runtime workflows
 - `scripts/run_runtime_smoke.sh`
   - focused runtime smoke scenarios for `main` runtime proof
-- `scripts/run_nightly_system_proof.sh`
-  - nightly wrapper around strict/warn readiness gate
 - `scripts/run_release_readiness.sh`
   - release wrapper (docs + architecture + runtime readiness)
 - `scripts/collect_ci_diagnostics.sh`
@@ -140,7 +127,6 @@ Required PR checks:
 
 Recommended post-merge checks:
 - `Main Runtime Proof` (on push to `main`)
-- `Nightly System Proof`
 
 Release/demo gates:
 - `Release Readiness`
