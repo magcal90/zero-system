@@ -56,6 +56,15 @@ copy_if_exists /tmp/dlq-cert-summary.json
 copy_if_exists /tmp/dup-proof.log
 copy_if_exists /tmp/order-proof.log
 
+if [[ -f "${ROOT_DIR}/scripts/generate_finance_truth_report.py" ]]; then
+  python3 "${ROOT_DIR}/scripts/generate_finance_truth_report.py" \
+    --wallet /tmp/int001-wallet.json \
+    --settlement /tmp/int001-settlement.json \
+    --summary /tmp/mvp2-readiness-summary.json \
+    --out /tmp/finance-truth-report.json || true
+fi
+copy_if_exists /tmp/finance-truth-report.json
+
 tar -czf "${OUT_DIR}.tar.gz" -C /tmp "$(basename "${OUT_DIR}")"
 
 python3 - <<'PY' "${OUT_DIR}.tar.gz" /tmp/online-sale-trace-smoke.json /tmp/otlp-correlation-proof.json /tmp/mvp2-evidence-latest.json

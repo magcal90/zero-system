@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zero.local/schemas/e2e-bettype-canonical-fixtures.schema.json",
+  "title": "E2E Bet-Type Canonical Fixtures",
+  "type": "object",
+  "required": [
+    "version",
+    "sourceOfTruth",
+    "generatedAt",
+    "scenarios"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sourceOfTruth": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "scenarioId",
+          "betType",
+          "kind",
+          "wager",
+          "raceResult",
+          "expected"
+        ],
+        "properties": {
+          "scenarioId": {
+            "type": "string",
+            "pattern": "^[a-z0-9._-]+$"
+          },
+          "betType": {
+            "type": "string",
+            "enum": [
+              "WIN",
+              "PLACE",
+              "FORECAST",
+              "PLACE_FORECAST",
+              "TIERCE",
+              "TRIO",
+              "QUARTET"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "dead-heat",
+              "scratch",
+              "void-race"
+            ]
+          },
+          "wager": {
+            "type": "object",
+            "required": [
+              "selectionFormat",
+              "placeMasks",
+              "betUnit",
+              "baseStake",
+              "combinationsCount",
+              "totalStake"
+            ],
+            "properties": {
+              "selectionFormat": {
+                "type": "string",
+                "enum": [
+                  "SIMPLE",
+                  "BOX",
+                  "BANKER",
+                  "DOUBLE_BANKER",
+                  "SYSTEM"
+                ]
+              },
+              "placeMasks": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "betUnit": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "baseStake": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "combinationsCount": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "totalStake": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "default": "HKD"
+              }
+            },
+            "additionalProperties": false
+          },
+          "raceResult": {
+            "type": "object",
+            "required": [
+              "placings"
+            ],
+            "properties": {
+              "placings": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 48
+                }
+              },
+              "scratchedRunners": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 48
+                },
+                "default": []
+              },
+              "voidRace": {
+                "type": "boolean",
+                "default": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "expected": {
+            "type": "object",
+            "required": [
+              "winningSelectionKeys",
+              "payout",
+              "refund",
+              "walletDebit",
+              "walletCredit"
+            ],
+            "properties": {
+              "winningSelectionKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "payout": {
+                "type": "number",
+                "minimum": 0
+              },
+              "refund": {
+                "type": "number",
+                "minimum": 0
+              },
+              "walletDebit": {
+                "type": "number",
+                "minimum": 0
+              },
+              "walletCredit": {
+                "type": "number",
+                "minimum": 0
+              },
+              "settlementDeadlineSeconds": {
+                "type": "integer",
+                "default": 60
+              },
+              "projectionDeadlineSeconds": {
+                "type": "integer",
+                "default": 60
+              },
+              "sagaTimeoutSeconds": {
+                "type": "integer",
+                "default": 30
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

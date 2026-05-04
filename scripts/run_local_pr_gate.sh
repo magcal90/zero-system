@@ -149,6 +149,7 @@ run_phase "Structured logging contract" ./scripts/check_structured_logging_contr
 run_phase "Metrics label cardinality guard" ./scripts/check_metrics_label_cardinality.sh
 run_phase "Observability query pack consistency" ./scripts/check_observability_query_pack_consistency.sh
 run_phase "Runtime signal SLO baseline lock" ./scripts/check_runtime_signal_slo_baseline.sh
+run_phase "No synthetic settlement fixtures guard" ./scripts/check_no_synthetic_settlement_fixtures.sh
 run_phase "Contract tests" ./scripts/run_contract_tests.sh
 
 if [[ "$SKIP_MODULE_VERIFY" -eq 0 ]]; then

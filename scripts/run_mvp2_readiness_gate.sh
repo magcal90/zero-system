@@ -460,6 +460,10 @@ phase_openapi_consumer_smoke_pack() {
   fi
 }
 
+phase_no_synthetic_settlement_fixtures() {
+  ./scripts/check_no_synthetic_settlement_fixtures.sh
+}
+
 phase_bettype_semantics_smoke() {
   ./scripts/check_bettype_semantics_smoke.sh --report /tmp/bettype-semantics-smoke.json
 }
@@ -551,6 +555,8 @@ run_phase "DLQ Replay Certification" ./scripts/run_dlq_replay_certification.sh
 run_phase "Stale Saga Reconciliation" ./scripts/reconcile_pool_requested_sagas.sh --int001
 
 PHASE_ARTIFACTS="/tmp/openapi-smoke-summary.json;/tmp/openapi-smoke-runtime.log;/tmp/openapi-smoke-contract-tests.log;/tmp/openapi-smoke-openapi-lint.log" run_phase "OpenAPI Consumer Smoke Pack" phase_openapi_consumer_smoke_pack
+
+run_phase "No Synthetic Settlement Fixtures Guard" phase_no_synthetic_settlement_fixtures
 
 PHASE_ARTIFACTS="/tmp/bettype-semantics-smoke.json" run_phase "Bet-Type Semantics Smoke" phase_bettype_semantics_smoke
 
