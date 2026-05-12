@@ -54,7 +54,10 @@ The **Wagering Service** is the intake and orchestration layer for **bet placeme
 
 ## 5) Topics & Contracts (Kafka)
 
-> **Mutation is Kafka-first**; HTTP is read-only. Ensure Outbox for all published events.
+> **Durable cross-service facts remain Kafka + Outbox + Debezium.** Immediate
+> cross-service business decisions may move to gRPC where the modularization
+> plan calls for a synchronous answer, while public HTTP stays boundary-facing.
+> See `docs/plans/service-modularization-and-event-strategy-plan.md`.
 
 ### 5.1 Commands (consumed)
 - `wagering.place-bet.request.v1`

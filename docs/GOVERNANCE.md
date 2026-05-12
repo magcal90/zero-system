@@ -38,4 +38,6 @@ Define the executable SDD contract baseline for Zero Project documentation.
 - `docs/architecture/topic-naming.md` is legacy/descriptive and non-canonical.
 - `docs/design/shared/CONVENTIONS.md` is descriptive and non-canonical.
 - `docs/design/architecture/CONTEXT-MAP.md` is descriptive and non-canonical.
+- `docs/design/services/` contains supporting design notes; canonical service specs live at `docs/services/<service>/overview.md`.
+- Top-level service briefs under `docs/services/*.md` are supporting references unless a page explicitly states otherwise.
 - Canonical event governance is `docs/contracts/events/EVENT-GOVERNANCE.md` and `docs/contracts/events/event-catalog.yaml`.

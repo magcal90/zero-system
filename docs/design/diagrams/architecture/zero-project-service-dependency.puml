@@ -1,6 +1,6 @@
 @startuml
 @startuml component
-title Zero Project – Service-Level Dependency Graph (API + Event Flows)
+title Zero Project – Service-Level Dependency Graph (Current Topology + Target Notes)
 
 skinparam componentStyle rectangle
 skinparam shadowing false
@@ -21,15 +21,14 @@ package "Frontend / Channels" #White {
 package "Core Betting Services" #LightBlue {
   [Wagering Service]
   [Pool Service]
-  [Dividend Service]
+  [Dividend Service\n(current topology)]
   [Settlement Service]
 }
 
 package "Financial & Support Services" #LightGreen {
   [Wallet Service]
-  [Notification Service]
-  [Data Sync Service]
-  [Logging & Monitoring Service]
+  [Notification Service\n(current topology)]
+  [Data Sync Service\n(target integration concern)]
 }
 
 package "Event Management" #LightYellow {
@@ -82,9 +81,28 @@ Kafka ..> [Event Info Service] : subscribe Wallet events
 '========================================================
 [Outbox Framework] .. [Kafka] : ensures exactly-once delivery
 [Saga Framework] .. [Wagering Service] : orchestrates Wallet + Pool Sagas
-[Logging & Monitoring Service] ..down.. [Kafka] : subscribe all topics
 [Data Sync Service] ..right.. [Event Info Service] : ETL / BI sync
 [Notification Service] ..down.. [Kafka] : subscribe key user events\n(DividendDeclared, BetSettled)
+
+note bottom of [Dividend Service\n(current topology)]
+Target architecture:
+Resulting moves into
+Settlement Service
+as resulting-module.
+end note
+
+note bottom of [Notification Service\n(current topology)]
+Target architecture:
+Notification folds into
+integration-service as
+notification-module.
+end note
+
+note right of Kafka
+Observability is infrastructure
+and cross-cutting telemetry,
+not a normal business service.
+end note
 
 '========================================================
 ' LEGEND

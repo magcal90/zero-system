@@ -1,0 +1,52 @@
+# Zero LLM Wiki Log
+
+## [2026-05-12] bootstrap | LLM wiki foundation
+
+- Created the project synthesis layer under `docs/llm-wiki/`.
+- Added orientation, architecture, flow, proofing, operations, and planning pages.
+- Added a documentation reorganization recommendation page instead of moving
+  large doc trees immediately.
+
+## [2026-05-12] cleanup | Canonical service-doc path alignment
+
+- Added explicit readme files for `docs/services/` and `docs/design/services/`.
+- Clarified that canonical service specs live at
+  `docs/services/<service>/overview.md`.
+- Updated governance, agent ownership, docs navigation, and the wiki's service
+  map/reorganization guidance to match that rule.
+
+## [2026-05-12] cleanup | Service-doc content drift alignment
+
+- Clarified that current Kafka mutation paths and planned gRPC decision paths
+  can coexist under the modularization plan.
+- Updated Wallet, Pool, and Wagering supporting docs to avoid describing the
+  old async-only stance as the final target.
+- Marked standalone Dividend documentation as current-topology material while
+  pointing to the target `resulting-module` direction inside Settlement.
+
+## [2026-05-12] cleanup | Canonical overview hardening
+
+- Strengthened service overview pages so they read as real canonical entry
+  points instead of placeholders.
+- Added ownership boundaries, target-state notes, and stronger links back to
+  the modularization plan for Wagering, Wallet, Pool, Settlement, Event Info,
+  Notification, Orchestrator, Event, and Dividend documentation.
+- Refreshed documentation navigation to surface both the canonical service index
+  and the LLM wiki service map.
+
+## [2026-05-12] cleanup | Diagram and generated-doc alignment
+
+- Updated key architecture/service diagrams to state when they describe current
+  standalone Dividend topology versus the target resulting-module direction.
+- Removed the old implication that logging/monitoring is a business microservice
+  in the primary dependency diagram.
+- Added `docs/generated/README.md` so generated/evidence artifacts are clearly
+  marked as derived rather than canonical.
+- Tightened wiki cross-links to finance truth, generated-artifact semantics, and
+  evidence-oriented reading paths.
+
+## [2026-05-12] cleanup | Documentation navigation check
+
+- Added `scripts/check_docs_navigation_consistency.py`.
+- The check ensures canonical service overviews stay indexed, wiki pages remain
+  reachable from the wiki index, and `docs/generated/README.md` stays present.

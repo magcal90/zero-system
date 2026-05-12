@@ -3,8 +3,16 @@
 > Zero Project · **Resulting (Pool-Level Dividend Calculation)** · Clean/Hexagonal · DDD · Kafka · CQRS
 
 ## 1) Purpose & Scope
-The **Dividend Service** (aka **Resulting Service**) computes official **dividends per pool** from finalized pool totals and official race results, then publishes dividend declarations for downstream **Settlement** and **Event Info**.
-This spec captures the **standalone** split from Settlement (per ADR §85 future state).
+The **Dividend Service** (aka **Resulting Service**) computes official
+**dividends per pool** from finalized pool totals and official race results,
+then publishes dividend declarations for downstream **Settlement** and
+**Event Info**.
+
+This document describes the standalone service that exists in the current
+repository topology. The active modularization plan recommends moving this
+responsibility into `settlement-service` as `resulting-module`; use
+`docs/plans/service-modularization-and-event-strategy-plan.md` for the target
+architecture direction.
 
 ## 2) Architecture
 - **Hexagonal**: domain (DividendCalculator, RuleSet, NetPool, CarryOver), application (DeclareDividends, CorrectDividends), adapters (Kafka, persistence).

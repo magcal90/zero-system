@@ -1,15 +1,23 @@
 # settlement-service Overview
 
 ## Responsibilities
-- Own settlement-service business capabilities within Zero System.
+- Own post-result financial processing: dividend application, settlement,
+  refunds where applicable, and wallet credit request emission.
+- Target architecture also places resulting/dividend calculation inside this
+  service as `resulting-module`.
 - Maintain compatibility with canonical contracts and schemas.
 
 ## APIs
 - Canonical API catalog: [OpenAPI specs](../../specs/openapi/README.md)
 - [SETTLEMENT-SERVICE.md](../SETTLEMENT-SERVICE.md)
 
+## Data Ownership
+- Owns settlement batches, payout application state, and settlement evidence.
+- Does not mutate Pool aggregation truth directly.
+
 ## Events Produced
 - See [event-catalog.yaml](../../contracts/events/event-catalog.yaml).
+- Settlement facts and wallet credit requests are part of the finance-truth path.
 
 ## Events Consumed
 - See [event-catalog.yaml](../../contracts/events/event-catalog.yaml).
@@ -19,3 +27,4 @@
 
 ## Operational Notes
 - Follow [EVENT-GOVERNANCE.md](../../contracts/events/EVENT-GOVERNANCE.md) and [GOVERNANCE.md](../../GOVERNANCE.md).
+- Read [service modularization and event strategy plan](../../plans/service-modularization-and-event-strategy-plan.md) before changing the resulting/settlement split.

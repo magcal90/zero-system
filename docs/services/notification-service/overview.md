@@ -1,9 +1,11 @@
 # notification-service Overview
 
 ## Responsibilities
-- Own notification-service business capabilities within Zero System.
+- Own current notification dispatch capability in the repository topology.
 - Maintain compatibility with canonical contracts and schemas.
 - Current implementation scope is intentionally narrow: race lifecycle notifications and roll-bet workflow notifications routed to configured Email, SMS, and Webhook recipients.
+- Target architecture note: notification moves toward an
+  `integration-service` module under the modularization plan.
 
 ## Local Delivery Connectors
 
@@ -43,6 +45,10 @@ Current implementation detail:
 
 ## Data Stores
 - Refer to service implementation and [database design notes](../../design/data/database.md).
+
+## Data Ownership
+- Owns notification attempts and outcome state only.
+- Must not become a business workflow orchestrator or core truth owner.
 
 ## Operational Notes
 - Follow [EVENT-GOVERNANCE.md](../../contracts/events/EVENT-GOVERNANCE.md) and [GOVERNANCE.md](../../GOVERNANCE.md).

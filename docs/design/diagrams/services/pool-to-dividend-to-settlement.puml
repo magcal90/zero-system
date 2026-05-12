@@ -2,7 +2,7 @@
 ' Explicit sequence diagram declaration
 !pragma teoz true
 
-title Zero Project – Pool → Dividend → Settlement Handover Flow
+title Zero Project – Pool → Dividend → Settlement Handover Flow (Current Topology)
 
 ' Enable auto-numbering for audit trail
 autonumber
@@ -17,9 +17,17 @@ end box
 
 box "Core Betting Services" #LightBlue
   participant "Pool Service" as Pool
-  participant "Dividend Service" as Dividend
+  participant "Dividend Service\n(current topology)" as Dividend
   participant "Settlement Service" as Settlement
 end box
+
+note over Dividend, Settlement
+Target architecture note:
+The modularization plan moves Resulting/Dividend
+inside Settlement Service as `resulting-module`.
+This sequence remains useful for describing
+the current standalone-service handover.
+end note
 
 note right of Pool
   **CQRS Fusion**

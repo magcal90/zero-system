@@ -1,12 +1,19 @@
 # event-service Overview
 
 ## Responsibilities
-- Own event-service business capabilities within Zero System.
+- Own race meeting lifecycle, race status transitions, scratch handling, pool
+  lifecycle coordination, and race-result publication.
 - Maintain compatibility with canonical contracts and schemas.
 
 ## APIs
 - Canonical API catalog: [OpenAPI specs](../../specs/openapi/README.md)
 - [EVENT-SERVICE.md](../EVENT-SERVICE.md)
+
+## Data Ownership
+- Owns meeting, race, runner, pool-reference, and official result lifecycle
+  state.
+- Downstream services consume lifecycle facts instead of inventing their own
+  race truth.
 
 ## Events Produced
 - See [event-catalog.yaml](../../contracts/events/event-catalog.yaml).

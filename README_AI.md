@@ -40,6 +40,15 @@ If two sources conflict, stop and report the conflict instead of guessing.
 - Codex bootstrap: `.codex/bootstrap.md`
 - Prompt catalog: `docs/PROMPTS.md`
 - AI engineering guide: `docs/ai/ZERO_AI_ENGINEERING_GUIDE.md`
+- Project synthesis layer: `docs/llm-wiki/index.md`
+
+## LLM Wiki Rule
+- Use `docs/llm-wiki/` for orientation and cross-document synthesis.
+- Do not treat the wiki as normative when it conflicts with canonical contracts,
+  ADRs, rules, or schemas.
+- Update the relevant wiki page and `docs/llm-wiki/log.md` when a change alters
+  architecture understanding, business truth, flow semantics, test meaning, or
+  active project risks.
 
 ## Verification Commands
 ```bash
