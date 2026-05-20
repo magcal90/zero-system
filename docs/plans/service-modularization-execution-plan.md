@@ -279,6 +279,42 @@ Acceptance criteria:
   flag is disabled
 - `dividend-service` remains the active dividend publisher
 
+### Slice 3c: Settlement Resulting Isolated Cutover Proof
+
+Status: implemented as an opt-in runtime proof path.
+
+Runtime mode:
+
+- `dividend-service` is not started by the INT-001 proof script
+- `settlement-service` runs with
+  `ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=true`
+- Settlement resulting consumers persist pool snapshot and race result inputs
+- Settlement publishes `DividendDeclared` to the unchanged canonical
+  `zero.dividend.evt.v1` topic through the Settlement outbox
+- Settlement consumes the unchanged `DividendDeclared` contract and creates bet
+  settlement records
+
+Proof command:
+
+```bash
+INT001_DIVIDEND_SERVICE_ENABLED=false \
+ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=true \
+./scripts/run_int001_happy_path.sh
+
+./scripts/check_settlement_resulting_cutover_mode.sh
+```
+
+Acceptance criteria:
+
+- `dividend-service` is not running
+- `settlement_resulting_pool_snapshot` contains runtime-captured snapshots
+- `settlement_resulting_race_result` contains runtime-captured race results
+- `settlement_resulting_dividend_declaration` contains at least one marker
+- Settlement `outbox_event` contains `dividend.declared.v1` routed to
+  `zero.dividend.evt.v1`
+- `bet_settlement` contains records created from the Settlement-published
+  dividend event
+
 ## Next Code Migration Recommendation
 
 The first code migration has started with a compatibility-safe Settlement
@@ -286,8 +322,8 @@ resulting service. The next steps are:
 
 1. Run the passive proof after an end-to-end flow with
    `./scripts/check_settlement_resulting_passive_mode.sh`.
-2. Run an isolated proof with standalone Dividend disabled and
-   `zero.settlement.resulting.publisher-enabled=true`.
+2. Run the isolated cutover proof with
+   `./scripts/check_settlement_resulting_cutover_mode.sh`.
 3. Prove Event Info and Settlement consumers remain compatible with the
    unchanged `DividendDeclared` contract.
 4. Remove standalone Dividend boot/deployable only after runtime proof passes.
