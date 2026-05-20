@@ -59,3 +59,12 @@
 - Added ArchUnit guardrails for Pool/Settlement separation, Settlement access to
   standalone Dividend internals, Event Info read-side boundaries, Notification
   boundaries, and Orchestrator persistence isolation.
+
+## [2026-05-20] modularization | Settlement resulting foundation
+
+- Added Settlement-side `ResultingDeclarationService`.
+- Settlement can now calculate dividends from pool snapshots and race results,
+  then publish `DividendDeclared` through its own declaration/outbox path when
+  `zero.settlement.resulting.publisher-enabled=true`.
+- The compatibility flag defaults to false so standalone Dividend remains the
+  runtime publisher until cutover proof is ready.

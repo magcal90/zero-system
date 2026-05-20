@@ -22,9 +22,6 @@ public record DeclareDividendCommand(String poolId,
         Objects.requireNonNull(poolId, "poolId");
         Objects.requireNonNull(raceId, "raceId");
         dividends = dividends == null ? Map.of() : Map.copyOf(dividends);
-        if (dividends.isEmpty()) {
-            throw new IllegalArgumentException("dividends must contain at least one entry");
-        }
         Objects.requireNonNull(ruleVersion, "ruleVersion");
         Objects.requireNonNull(roundingMode, "roundingMode");
         Objects.requireNonNull(currency, "currency");
@@ -32,5 +29,8 @@ public record DeclareDividendCommand(String poolId,
             throw new IllegalArgumentException("currency must be 3-letter ISO code");
         }
         carryForwardAmount = carryForwardAmount == null ? BigDecimal.ZERO : carryForwardAmount;
+        if (dividends.isEmpty() && !carryForward && carryForwardAmount.signum() <= 0) {
+            throw new IllegalArgumentException("dividends must contain entries unless the pool is carried forward");
+        }
     }
 }

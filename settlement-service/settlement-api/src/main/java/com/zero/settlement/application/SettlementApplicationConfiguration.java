@@ -1,7 +1,10 @@
 package com.zero.settlement.application;
 
+import com.zero.common.domain.bets.BetPoolType;
+import com.zero.dividend.domain.core.DividendCalculator;
 import com.zero.settlement.domain.application.service.DividendDeclarationService;
 import com.zero.settlement.domain.application.service.DividendRepository;
+import com.zero.settlement.domain.application.service.ResultingDeclarationService;
 import com.zero.settlement.domain.application.service.SettlementEventGateway;
 import com.zero.settlement.domain.application.service.SettlementProcessingService;
 import com.zero.settlement.domain.application.service.SettlementRepository;
@@ -14,6 +17,9 @@ import org.springframework.context.annotation.Configuration;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Configuration
 public class SettlementApplicationConfiguration {
@@ -41,5 +47,33 @@ public class SettlementApplicationConfiguration {
     DividendDeclarationService dividendDeclarationService(DividendRepository repository,
                                                           SettlementEventGateway eventGateway) {
         return new DividendDeclarationService(repository, eventGateway, Clock.systemUTC());
+    }
+
+    @Bean
+    ResultingDeclarationService resultingDeclarationService(DividendDeclarationService dividendDeclarationService,
+                                                            @Value("${zero.settlement.resulting.publisher-enabled:false}") boolean publisherEnabled,
+                                                            @Value("${zero.settlement.minimum-dividend.enabled:true}") boolean minimumDividendEnabled,
+                                                            @Value("${zero.settlement.minimum-dividend.amount:1.00}") BigDecimal minimumDividendAmount,
+                                                            @Value("${zero.settlement.minimum-dividend.pool-types:WIN}") String minimumPoolTypes) {
+        DividendCalculator.MinimumDividendPolicy policy = minimumDividendEnabled
+                ? new DividendCalculator.MinimumDividendPolicy(minimumDividendAmount, parsePoolTypes(minimumPoolTypes))
+                : DividendCalculator.MinimumDividendPolicy.disabled();
+        return new ResultingDeclarationService(
+                new DividendCalculator(policy),
+                dividendDeclarationService,
+                Clock.systemUTC(),
+                publisherEnabled
+        );
+    }
+
+    private Set<BetPoolType> parsePoolTypes(String configuredTypes) {
+        if (configuredTypes == null || configuredTypes.isBlank()) {
+            return Set.of();
+        }
+        return Arrays.stream(configuredTypes.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .map(BetPoolType::valueOf)
+                .collect(Collectors.toUnmodifiableSet());
     }
 }

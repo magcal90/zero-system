@@ -77,25 +77,32 @@ Preserve:
 
 ### Slice 3: Dividend To Resulting Module Implementation
 
-Status: deferred.
+Status: partially implemented.
 
-Reason:
+Implemented in the first runtime-safe pass:
 
-- `dividend-service` is currently a full deployable service with API, domain,
-  persistence, messaging, and boot modules.
-- A physical move would affect runtime wiring, Debezium/outbox ownership,
-  Docker/Compose wiring, OpenAPI, and event consumers.
-- The safe immediate implementation is guardrails plus checklist, not a partial
-  code move.
+- Settlement now has `ResultingDeclarationService`.
+- The service calculates from `PoolSnapshotData` plus `RaceResultPublishedData`
+  and delegates to Settlement's existing `DividendDeclarationService`.
+- Settlement can publish `DividendDeclared` through its own event gateway/outbox
+  path when enabled.
+- The first compatibility guard is present:
+  `zero.settlement.resulting.publisher-enabled=false` by default, so standalone
+  Dividend remains the active runtime publisher until cutover proof is ready.
 
-Next implementation sequence:
+Still deferred:
 
-1. Extract resulting domain calculation into a Settlement-owned package/module.
-2. Add Settlement-side application service for dividend declaration.
-3. Add Settlement-side outbox publisher for `DividendDeclared`.
-4. Add migration compatibility so Event Info and Settlement tests pass with the
-   same contract.
-5. Retire standalone Dividend boot only after runtime proof passes.
+- physical removal of `dividend-service`
+- moving Dividend persistence tables into Settlement-owned migrations
+- Compose/runtime cutover
+- replacement runtime proof
+
+Implementation note:
+
+- This pass uses `dividend-domain-core` as a transitional calculation library.
+  It does not depend on Dividend API, messaging, persistence, or boot modules.
+  A later cleanup may move or rename the calculation package fully under the
+  Settlement module once runtime proof is complete.
 
 ### Slice 4: Event Info Web Publisher Planning
 
@@ -208,28 +215,30 @@ Implemented:
 
 ### Slice 12: Runtime Proof And Final Cleanup
 
-Status: documentation/guardrail proof completed; runtime move proof deferred.
+Status: targeted foundation proof completed; full runtime move proof deferred.
 
 Current verification for this pass:
 
 - documentation lint
 - docs navigation check
 - targeted architecture guardrail test
+- targeted Settlement resulting declaration tests
+- Settlement API compile
 
 Runtime proof should be run only after a behavior move, such as moving resulting
 into Settlement or notification into Integration.
 
 ## Next Code Migration Recommendation
 
-The first real code migration should be Dividend/Resulting into Settlement, but
-only as a controlled multi-step branch:
+The first code migration has started with a compatibility-safe Settlement
+resulting service. The next steps are:
 
-1. Settlement-owned resulting domain package.
-2. Settlement resulting application service.
-3. Settlement outbox publisher for `DividendDeclared`.
-4. Event Info and settlement consumers unchanged at contract level.
-5. Runtime proof replacing standalone Dividend.
-6. Remove standalone Dividend boot/deployable.
+1. Add Settlement-side consumers for pool snapshot and race result behind
+   `zero.settlement.resulting.publisher-enabled`.
+2. Prove Event Info and Settlement consumers remain compatible with the
+   unchanged `DividendDeclared` contract.
+3. Decide and implement Dividend persistence ownership migration.
+4. Run runtime proof replacing standalone Dividend.
+5. Remove standalone Dividend boot/deployable.
 
 Do not move Pool and Settlement together.
-

@@ -28,3 +28,7 @@
 ## Operational Notes
 - Follow [EVENT-GOVERNANCE.md](../../contracts/events/EVENT-GOVERNANCE.md) and [GOVERNANCE.md](../../GOVERNANCE.md).
 - Read [service modularization and event strategy plan](../../plans/service-modularization-and-event-strategy-plan.md) before changing the resulting/settlement split.
+- Settlement now contains the first compatibility-safe resulting foundation:
+  `ResultingDeclarationService` can publish `DividendDeclared` through
+  Settlement when `zero.settlement.resulting.publisher-enabled=true`; the
+  default remains false until standalone Dividend cutover proof is complete.
