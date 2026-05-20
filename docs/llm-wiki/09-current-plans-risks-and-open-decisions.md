@@ -6,6 +6,7 @@ Primary active planning references:
 
 - `docs/plans/ENGINEERING-DEBT-COMPLEXITY-6W-PLAN.md`
 - `docs/plans/service-modularization-and-event-strategy-plan.md`
+- `docs/plans/service-modularization-execution-plan.md`
 - `docs/plans/SPRING-BOOT-4-MIGRATION-PLAN.md`
 - `docs/plans/DOCS-HYGIENE-PLAN.md`
 
@@ -29,4 +30,3 @@ Primary active planning references:
 The biggest systemic risk is not missing documentation. It is fragmented
 documentation creating false confidence: a reader finds a plausible doc,
 builds from it, and accidentally reinforces stale or incomplete system truth.
-

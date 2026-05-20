@@ -19,6 +19,7 @@
 6. [architecture/SECURITY.md](architecture/SECURITY.md)
 7. [adr/README.md](adr/README.md)
 8. [adr/ADR-index.md](adr/ADR-index.md)
+9. [plans/service-modularization-execution-plan.md](plans/service-modularization-execution-plan.md)
 
 ## 3. Design Workspace
 1. [design/architecture/](design/architecture/)

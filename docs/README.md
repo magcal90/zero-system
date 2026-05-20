@@ -22,6 +22,7 @@ It contains architecture records, design docs, API specs, event contracts, and s
 - [docs/generated/README.md](generated/README.md) - Derived artifacts and evidence, not canonical product truth
 - [scripts/check_docs_navigation_consistency.py](../scripts/check_docs_navigation_consistency.py) - Navigation integrity check for the docs index layer
 - [Service modularization and event strategy plan](plans/service-modularization-and-event-strategy-plan.md) - Hybrid service/module direction
+- [Service modularization execution plan](plans/service-modularization-execution-plan.md) - Current-vs-target inventory, migration slices, and guardrails
 - [deployment/docker-demo.md](deployment/docker-demo.md) - Docker and cloud demo guide
 
 Recommended onboarding path:

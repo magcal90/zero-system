@@ -50,3 +50,12 @@
 - Added `scripts/check_docs_navigation_consistency.py`.
 - The check ensures canonical service overviews stay indexed, wiki pages remain
   reachable from the wiki index, and `docs/generated/README.md` stays present.
+
+## [2026-05-20] modularization | Execution plan and guardrails
+
+- Added `docs/plans/service-modularization-execution-plan.md` with current
+  topology inventory, migration slice status, deferred runtime moves, and next
+  code-migration gates.
+- Added ArchUnit guardrails for Pool/Settlement separation, Settlement access to
+  standalone Dividend internals, Event Info read-side boundaries, Notification
+  boundaries, and Orchestrator persistence isolation.
