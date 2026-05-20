@@ -250,13 +250,42 @@ Current verification for this pass:
 Runtime proof should be run only after a behavior move, such as moving resulting
 into Settlement or notification into Integration.
 
+### Slice 3b: Settlement Resulting Passive Runtime Proof
+
+Status: implemented as a post-run proof script.
+
+Runtime mode:
+
+- standalone `dividend-service` remains active
+- `settlement-service` explicitly runs with
+  `ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=false`
+- Settlement resulting consumers may persist `PoolSnapshot` and
+  `RaceResultPublished` inputs
+- Settlement must not create dividend declaration markers or publish
+  `DividendDeclared` in this passive mode
+
+Proof command:
+
+```bash
+./scripts/run_int001_happy_path.sh
+./scripts/check_settlement_resulting_passive_mode.sh
+```
+
+Acceptance criteria:
+
+- `settlement_resulting_pool_snapshot` contains runtime-captured snapshots
+- `settlement_resulting_race_result` contains runtime-captured race results
+- `settlement_resulting_dividend_declaration` remains empty while the publisher
+  flag is disabled
+- `dividend-service` remains the active dividend publisher
+
 ## Next Code Migration Recommendation
 
 The first code migration has started with a compatibility-safe Settlement
 resulting service. The next steps are:
 
-1. Run an end-to-end proof with `zero.settlement.resulting.publisher-enabled=false`
-   to confirm passive input persistence does not change runtime outcomes.
+1. Run the passive proof after an end-to-end flow with
+   `./scripts/check_settlement_resulting_passive_mode.sh`.
 2. Run an isolated proof with standalone Dividend disabled and
    `zero.settlement.resulting.publisher-enabled=true`.
 3. Prove Event Info and Settlement consumers remain compatible with the
