@@ -93,7 +93,6 @@ Implemented in the first runtime-safe pass:
 Still deferred:
 
 - physical removal of `dividend-service`
-- moving Dividend persistence tables into Settlement-owned migrations
 - Compose/runtime cutover
 - replacement runtime proof
 
@@ -103,6 +102,29 @@ Implementation note:
   It does not depend on Dividend API, messaging, persistence, or boot modules.
   A later cleanup may move or rename the calculation package fully under the
   Settlement module once runtime proof is complete.
+
+### Slice 3a: Settlement Resulting Input Persistence And Consumers
+
+Status: implemented behind compatibility guard.
+
+Implemented:
+
+- Settlement-owned persistence for pending pool snapshots.
+- Settlement-owned persistence for pending race results.
+- Settlement-owned declaration marker to avoid duplicate declarations per
+  pool/race.
+- Settlement `PoolSnapshotConsumer` for `pool.snapshot.v1`.
+- Settlement `RaceResultPublishedConsumer` for `race.result.published.v1` and
+  existing compatibility names.
+- `ResultingCoordinationService` stores whichever input arrives first and calls
+  `ResultingDeclarationService` once both inputs are available.
+
+Compatibility:
+
+- consumers may persist inputs while standalone Dividend remains active
+- `DividendDeclared` publishing remains disabled unless
+  `zero.settlement.resulting.publisher-enabled=true`
+- this prevents duplicate dividend declarations during the transition
 
 ### Slice 4: Event Info Web Publisher Planning
 
@@ -233,12 +255,12 @@ into Settlement or notification into Integration.
 The first code migration has started with a compatibility-safe Settlement
 resulting service. The next steps are:
 
-1. Add Settlement-side consumers for pool snapshot and race result behind
-   `zero.settlement.resulting.publisher-enabled`.
-2. Prove Event Info and Settlement consumers remain compatible with the
+1. Run an end-to-end proof with `zero.settlement.resulting.publisher-enabled=false`
+   to confirm passive input persistence does not change runtime outcomes.
+2. Run an isolated proof with standalone Dividend disabled and
+   `zero.settlement.resulting.publisher-enabled=true`.
+3. Prove Event Info and Settlement consumers remain compatible with the
    unchanged `DividendDeclared` contract.
-3. Decide and implement Dividend persistence ownership migration.
-4. Run runtime proof replacing standalone Dividend.
-5. Remove standalone Dividend boot/deployable.
+4. Remove standalone Dividend boot/deployable only after runtime proof passes.
 
 Do not move Pool and Settlement together.

@@ -32,3 +32,7 @@
   `ResultingDeclarationService` can publish `DividendDeclared` through
   Settlement when `zero.settlement.resulting.publisher-enabled=true`; the
   default remains false until standalone Dividend cutover proof is complete.
+- Settlement now also stores resulting inputs (`PoolSnapshot` and
+  `RaceResultPublished`) under its own persistence boundary and coordinates
+  declaration once both inputs are present. Publishing is still gated by
+  `zero.settlement.resulting.publisher-enabled`.

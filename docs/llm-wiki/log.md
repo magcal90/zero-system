@@ -68,3 +68,13 @@
   `zero.settlement.resulting.publisher-enabled=true`.
 - The compatibility flag defaults to false so standalone Dividend remains the
   runtime publisher until cutover proof is ready.
+
+## [2026-05-21] modularization | Settlement resulting inputs
+
+- Added Settlement-owned persistence for resulting inputs: pool snapshots, race
+  results, and declaration markers.
+- Added Settlement consumers for pool snapshots and published race results.
+- Added `ResultingCoordinationService` so Settlement can handle either input
+  arrival order and declare once both inputs are present.
+- `DividendDeclared` publication remains gated by
+  `zero.settlement.resulting.publisher-enabled`.

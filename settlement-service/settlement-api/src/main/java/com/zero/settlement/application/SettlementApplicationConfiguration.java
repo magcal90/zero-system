@@ -4,7 +4,9 @@ import com.zero.common.domain.bets.BetPoolType;
 import com.zero.dividend.domain.core.DividendCalculator;
 import com.zero.settlement.domain.application.service.DividendDeclarationService;
 import com.zero.settlement.domain.application.service.DividendRepository;
+import com.zero.settlement.domain.application.service.ResultingCoordinationService;
 import com.zero.settlement.domain.application.service.ResultingDeclarationService;
+import com.zero.settlement.domain.application.service.ResultingInputRepository;
 import com.zero.settlement.domain.application.service.SettlementEventGateway;
 import com.zero.settlement.domain.application.service.SettlementProcessingService;
 import com.zero.settlement.domain.application.service.SettlementRepository;
@@ -64,6 +66,12 @@ public class SettlementApplicationConfiguration {
                 Clock.systemUTC(),
                 publisherEnabled
         );
+    }
+
+    @Bean
+    ResultingCoordinationService resultingCoordinationService(ResultingInputRepository inputRepository,
+                                                              ResultingDeclarationService declarationService) {
+        return new ResultingCoordinationService(inputRepository, declarationService);
     }
 
     private Set<BetPoolType> parsePoolTypes(String configuredTypes) {
