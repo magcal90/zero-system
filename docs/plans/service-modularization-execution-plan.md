@@ -310,7 +310,7 @@ Acceptance criteria:
 - `settlement_resulting_pool_snapshot` contains runtime-captured snapshots
 - `settlement_resulting_race_result` contains runtime-captured race results
 - `settlement_resulting_dividend_declaration` contains at least one marker
-- Settlement `outbox_event` contains `dividend.declared.v1` routed to
+- Settlement `outbox_event` contains `betting.dividend.declared.v1` routed to
   `zero.dividend.evt.v1`
 - `bet_settlement` contains records created from the Settlement-published
   dividend event

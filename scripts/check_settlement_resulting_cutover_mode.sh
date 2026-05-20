@@ -80,7 +80,7 @@ done
 snapshot_count="$(query_settlement "select count(*) from settlement_resulting_pool_snapshot;")"
 race_result_count="$(query_settlement "select count(*) from settlement_resulting_race_result;")"
 declaration_marker_count="$(query_settlement "select count(*) from settlement_resulting_dividend_declaration;")"
-settlement_dividend_outbox_count="$(query_settlement "select count(*) from outbox_event where event_type = 'dividend.declared.v1' and topic = 'zero.dividend.evt.v1';")"
+settlement_dividend_outbox_count="$(query_settlement "select count(*) from outbox_event where event_type = 'betting.dividend.declared.v1' and topic = 'zero.dividend.evt.v1';")"
 bet_settlement_count="$(query_settlement "select count(*) from bet_settlement;")"
 
 if (( snapshot_count < 1 )); then
@@ -99,7 +99,7 @@ if (( declaration_marker_count < 1 )); then
 fi
 
 if (( settlement_dividend_outbox_count < 1 )); then
-  echo "[SETTLEMENT-RESULTING-CUTOVER][FAIL] Settlement did not outbox DividendDeclared to zero.dividend.evt.v1" >&2
+  echo "[SETTLEMENT-RESULTING-CUTOVER][FAIL] Settlement did not outbox betting.dividend.declared.v1 to zero.dividend.evt.v1" >&2
   exit 1
 fi
 
