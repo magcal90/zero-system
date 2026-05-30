@@ -5,6 +5,8 @@ import com.zero.settlement.domain.application.service.model.DividendRecord;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -20,5 +22,13 @@ class InMemoryDividendRepository implements DividendRepository {
     @Override
     public void save(DividendRecord record) {
         store.put(record.dividendId(), record);
+    }
+
+    @Override
+    public List<DividendRecord> findByRaceId(String raceId) {
+        return store.values().stream()
+                .filter(record -> record.raceId().equals(raceId))
+                .sorted(Comparator.comparing(DividendRecord::declaredAt))
+                .toList();
     }
 }

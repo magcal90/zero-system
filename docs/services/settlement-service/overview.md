@@ -10,6 +10,7 @@
 ## APIs
 - Canonical API catalog: [OpenAPI specs](../../specs/openapi/README.md)
 - [SETTLEMENT-SERVICE.md](../SETTLEMENT-SERVICE.md)
+- Official dividend read endpoint: `GET /api/v1/dividends/races/{raceId}`.
 
 ## Data Ownership
 - Owns settlement batches, payout application state, and settlement evidence.
@@ -36,3 +37,5 @@
   `RaceResultPublished`) under its own persistence boundary and coordinates
   declaration once both inputs are present. Publishing is still gated by
   `zero.settlement.resulting.publisher-enabled`.
+- The official-dividend read endpoint now exists under Settlement with the
+  previous response contract so Race Portal can move off standalone Dividend.

@@ -340,4 +340,22 @@ resulting service. The next steps are:
 4. Move or rename the transitional dividend calculation package under
    Settlement after deployable removal.
 
+### Slice 3d: Settlement Official Dividend Read API
+
+Status: runtime verified on 2026-05-31.
+
+- Added `GET /api/v1/dividends/races/{raceId}` under `settlement-service`.
+- Preserved the existing Race Portal response contract.
+- Switched the Compose Race Portal default official-dividend URL from
+  standalone Dividend to Settlement.
+- Kept the canonical `zero.dividend.evt.v1` topic unchanged.
+
+Verified evidence:
+
+- Cutover INT-001 passed with standalone Dividend disabled.
+- Settlement returned official dividends from
+  `GET /api/v1/dividends/races/{raceId}`.
+- Race Portal returned `officialDividends.win=1.00` and
+  `sourceStatus.dividend.available=true` through Orchestrator.
+
 Do not move Pool and Settlement together.

@@ -3,6 +3,7 @@ package com.zero.settlement.application;
 import com.zero.common.domain.bets.BetPoolType;
 import com.zero.dividend.domain.core.DividendCalculator;
 import com.zero.settlement.domain.application.service.DividendDeclarationService;
+import com.zero.settlement.domain.application.service.DividendQueryService;
 import com.zero.settlement.domain.application.service.DividendRepository;
 import com.zero.settlement.domain.application.service.ResultingCoordinationService;
 import com.zero.settlement.domain.application.service.ResultingDeclarationService;
@@ -49,6 +50,12 @@ public class SettlementApplicationConfiguration {
     DividendDeclarationService dividendDeclarationService(DividendRepository repository,
                                                           SettlementEventGateway eventGateway) {
         return new DividendDeclarationService(repository, eventGateway, Clock.systemUTC());
+    }
+
+    @Bean
+    DividendQueryService dividendQueryService(DividendRepository repository,
+                                              ResultingInputRepository resultingInputRepository) {
+        return new DividendQueryService(repository, resultingInputRepository);
     }
 
     @Bean

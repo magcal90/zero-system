@@ -90,3 +90,12 @@
 - Corrected Compose wiring so
   `ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED` is configured on
   `settlement-service`.
+
+## [2026-05-31] modularization | Settlement official dividend read API
+
+- Added the existing `GET /api/v1/dividends/races/{raceId}` response contract
+  under Settlement.
+- Switched Race Portal's official-dividend source from standalone Dividend to
+  Settlement.
+- Verified Race Portal returns official WIN dividend `1.00` with its dividend
+  source marked available while standalone Dividend is disabled.

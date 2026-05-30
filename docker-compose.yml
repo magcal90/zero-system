@@ -169,7 +169,6 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - ZERO_KAFKA_BOOTSTRAP_SERVERS_0=kafka:9092
-      - RACE_PORTAL_DIVIDEND_OFFICIAL_URL_TEMPLATE=${RACE_PORTAL_DIVIDEND_OFFICIAL_URL_TEMPLATE:-http://dividend-service:8080/api/v1/dividends/races/{raceId}}
       - MANAGEMENT_DATADOG_METRICS_EXPORT_ENABLED=false
       - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
       - STATUS_PORTAL_AUTH_ENABLED=${STATUS_PORTAL_AUTH_ENABLED:-false}
@@ -352,6 +351,7 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - ZERO_KAFKA_BOOTSTRAP_SERVERS_0=kafka:9092
+      - RACE_PORTAL_DIVIDEND_OFFICIAL_URL_TEMPLATE=${RACE_PORTAL_DIVIDEND_OFFICIAL_URL_TEMPLATE:-http://settlement-service:8080/api/v1/dividends/races/{raceId}}
       - MANAGEMENT_DATADOG_METRICS_EXPORT_ENABLED=false
       - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
       - SPRING_AUTOCONFIGURE_EXCLUDE=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration,org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration,org.springframework.boot.autoconfigure.ldap.LdapAutoConfiguration,org.springframework.boot.autoconfigure.data.ldap.LdapRepositoriesAutoConfiguration

@@ -1,0 +1,92 @@
+package com.zero.settlement.domain.application.service;
+
+import com.zero.common.domain.events.pool.PoolSnapshotData;
+import com.zero.common.domain.events.race.RaceResultPublishedData;
+import com.zero.settlement.domain.application.service.model.DividendRecord;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class DividendQueryServiceTest {
+
+    @Test
+    void returnsPortalCompatibleDividendsByRace() {
+        Instant declaredAt = Instant.parse("2026-05-31T00:00:00Z");
+        List<DividendRecord> dividendRecords = List.of(
+                new DividendRecord(
+                        "dividend-1", "pool-1", "race-1", declaredAt,
+                        Map.of(1, new BigDecimal("2.05")), "v1", "DOWN", "HKD",
+                        BigDecimal.ZERO, false
+                )
+        );
+        List<PoolSnapshotData> snapshots = List.of(
+                new PoolSnapshotData(
+                        "pool-1", "race-1", "WIN", BigDecimal.TEN, BigDecimal.TEN,
+                        Map.of(1, BigDecimal.TEN), "CLOSED", declaredAt, 1L, "HKD", BigDecimal.ZERO
+                )
+        );
+
+        DividendQueryService.RaceDividendSnapshot snapshot =
+                new DividendQueryService(
+                        new StubDividendRepository(dividendRecords),
+                        new StubResultingInputRepository(snapshots)
+                )
+                        .getRaceDividendSnapshot("race-1");
+
+        assertThat(snapshot.dividendsByType()).containsEntry("WIN", "2.05");
+        assertThat(snapshot.declarations()).singleElement()
+                .satisfies(declaration -> assertThat(declaration.poolType()).isEqualTo("WIN"));
+    }
+
+    private record StubDividendRepository(List<DividendRecord> records) implements DividendRepository {
+
+        @Override
+        public void save(DividendRecord record) {
+            throw new UnsupportedOperationException("not used");
+        }
+
+        @Override
+        public List<DividendRecord> findByRaceId(String raceId) {
+            return records;
+        }
+    }
+
+    private record StubResultingInputRepository(List<PoolSnapshotData> snapshots) implements ResultingInputRepository {
+
+        @Override
+        public void saveSnapshot(PoolSnapshotData snapshot) {
+            throw new UnsupportedOperationException("not used");
+        }
+
+        @Override
+        public void saveRaceResult(RaceResultPublishedData result) {
+            throw new UnsupportedOperationException("not used");
+        }
+
+        @Override
+        public Optional<RaceResultPublishedData> findRaceResult(String raceId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<PoolSnapshotData> findSnapshotsByRaceId(String raceId) {
+            return snapshots;
+        }
+
+        @Override
+        public boolean hasDeclaredDividend(String poolId, String raceId) {
+            return false;
+        }
+
+        @Override
+        public void markDividendDeclared(String poolId, String raceId) {
+            throw new UnsupportedOperationException("not used");
+        }
+    }
+}
