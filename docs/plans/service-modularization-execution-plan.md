@@ -252,7 +252,7 @@ into Settlement or notification into Integration.
 
 ### Slice 3b: Settlement Resulting Passive Runtime Proof
 
-Status: implemented as a post-run proof script.
+Status: runtime verified on 2026-05-31.
 
 Runtime mode:
 
@@ -279,9 +279,15 @@ Acceptance criteria:
   flag is disabled
 - `dividend-service` remains the active dividend publisher
 
+Verified evidence:
+
+- INT-001 end-to-end flow passed in passive mode.
+- `./scripts/check_settlement_resulting_passive_mode.sh` passed with
+  `snapshots=1 raceResults=1 declarations=0`.
+
 ### Slice 3c: Settlement Resulting Isolated Cutover Proof
 
-Status: implemented as an opt-in runtime proof path.
+Status: runtime verified on 2026-05-31.
 
 Runtime mode:
 
@@ -315,17 +321,23 @@ Acceptance criteria:
 - `bet_settlement` contains records created from the Settlement-published
   dividend event
 
+Verified evidence:
+
+- INT-001 end-to-end flow passed with standalone `dividend-service` disabled.
+- `./scripts/check_settlement_resulting_cutover_mode.sh` passed with
+  `snapshots=1 raceResults=1 declarations=1 dividendOutbox=1 betSettlements=2`.
+
 ## Next Code Migration Recommendation
 
 The first code migration has started with a compatibility-safe Settlement
 resulting service. The next steps are:
 
-1. Run the passive proof after an end-to-end flow with
-   `./scripts/check_settlement_resulting_passive_mode.sh`.
-2. Run the isolated cutover proof with
-   `./scripts/check_settlement_resulting_cutover_mode.sh`.
-3. Prove Event Info and Settlement consumers remain compatible with the
-   unchanged `DividendDeclared` contract.
-4. Remove standalone Dividend boot/deployable only after runtime proof passes.
+1. Preserve the passive and isolated cutover proofs as regression gates.
+2. Update runtime defaults and operational documentation so Settlement is the
+   resulting publisher.
+3. Remove standalone Dividend boot/deployable after repository references are
+   inventoried and migrated.
+4. Move or rename the transitional dividend calculation package under
+   Settlement after deployable removal.
 
 Do not move Pool and Settlement together.

@@ -235,7 +235,6 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - ZERO_KAFKA_BOOTSTRAP_SERVERS_0=kafka:9092
-      - ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=${ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED:-false}
       - MANAGEMENT_DATADOG_METRICS_EXPORT_ENABLED=false
       - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
       - SPRING_AUTOCONFIGURE_EXCLUDE=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration,org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration,org.springframework.boot.autoconfigure.ldap.LdapAutoConfiguration,org.springframework.boot.autoconfigure.data.ldap.LdapRepositoriesAutoConfiguration
@@ -265,6 +264,7 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - ZERO_KAFKA_BOOTSTRAP_SERVERS_0=kafka:9092
+      - ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=${ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED:-false}
       - MANAGEMENT_DATADOG_METRICS_EXPORT_ENABLED=false
       - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
       - SPRING_AUTOCONFIGURE_EXCLUDE=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration,org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration,org.springframework.boot.autoconfigure.ldap.LdapAutoConfiguration,org.springframework.boot.autoconfigure.data.ldap.LdapRepositoriesAutoConfiguration

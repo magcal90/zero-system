@@ -78,3 +78,15 @@
   arrival order and declare once both inputs are present.
 - `DividendDeclared` publication remains gated by
   `zero.settlement.resulting.publisher-enabled`.
+
+## [2026-05-31] modularization | Settlement resulting runtime proof
+
+- Verified passive mode end to end with standalone Dividend active and
+  Settlement resulting publication disabled.
+- Verified isolated cutover mode end to end with standalone Dividend disabled
+  and Settlement publishing `betting.dividend.declared.v1` through its outbox.
+- Confirmed the unchanged `zero.dividend.evt.v1` topic continues to drive
+  Settlement processing and creates two bet settlement records for INT-001.
+- Corrected Compose wiring so
+  `ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED` is configured on
+  `settlement-service`.
