@@ -15,7 +15,6 @@ PORTS=(
   8083 # event-service
   8084 # settlement-service
   8085 # wallet-service
-  8086 # dividend-service
   8087 # orchestrator-service
   8089 # notification-service
   8090 # event-info-service

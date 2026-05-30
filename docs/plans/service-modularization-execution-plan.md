@@ -267,6 +267,8 @@ Runtime mode:
 Proof command:
 
 ```bash
+INT001_DIVIDEND_SERVICE_ENABLED=true \
+ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=false \
 ./scripts/run_int001_happy_path.sh
 ./scripts/check_settlement_resulting_passive_mode.sh
 ```
@@ -359,3 +361,34 @@ Verified evidence:
   `sourceStatus.dividend.available=true` through Orchestrator.
 
 Do not move Pool and Settlement together.
+
+### Slice 3e: Settlement Resulting Runtime Default
+
+Status: runtime verified on 2026-05-31.
+
+- Changed Compose so Settlement resulting publication defaults to enabled.
+- Moved standalone `dividend-service` behind the explicit
+  `legacy-dividend` Compose profile.
+- Changed INT-001, product showcase, randomized scenario, readiness image
+  checks, LGTM readiness, and metrics smoke checks so the normal runtime does
+  not require standalone Dividend.
+- Preserved explicit passive regression proof through:
+
+```bash
+INT001_DIVIDEND_SERVICE_ENABLED=true \
+ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=false \
+./scripts/run_int001_happy_path.sh
+```
+
+The standalone source module remains transitional until Settlement dividend
+reads are durably persisted and repository references are inventoried.
+
+Verified evidence:
+
+- Default `SKIP_COMPOSE_BUILD=true ./scripts/run_int001_happy_path.sh` passed
+  with standalone Dividend absent.
+- `./scripts/check_settlement_resulting_cutover_mode.sh` passed with
+  `snapshots=1 raceResults=1 declarations=1 dividendOutbox=1 betSettlements=2`.
+- Explicit legacy-profile passive INT-001 passed.
+- `./scripts/check_settlement_resulting_passive_mode.sh` passed with
+  `snapshots=1 raceResults=1 declarations=0`.

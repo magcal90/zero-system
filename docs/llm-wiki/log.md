@@ -99,3 +99,15 @@
   Settlement.
 - Verified Race Portal returns official WIN dividend `1.00` with its dividend
   source marked available while standalone Dividend is disabled.
+
+## [2026-05-31] modularization | Settlement resulting runtime default
+
+- Enabled Settlement resulting publication by default in Compose.
+- Moved standalone Dividend behind the explicit `legacy-dividend` Compose
+  profile.
+- Removed standalone Dividend from normal INT-001, showcase, randomized,
+  readiness-image, LGTM-readiness, and metrics-smoke runtime requirements.
+- Kept the passive standalone-Dividend regression mode available through
+  explicit environment flags.
+- Verified both default cutover and explicit legacy passive INT-001 runtime
+  paths.

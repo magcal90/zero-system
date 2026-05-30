@@ -142,7 +142,6 @@ check_prebuilt_compose_images() {
     zero-system-wallet-service:latest
     zero-system-wagering-service:latest
     zero-system-pool-service:latest
-    zero-system-dividend-service:latest
     zero-system-settlement-service:latest
     zero-system-notification-service:latest
     zero-system-event-info-service:latest
