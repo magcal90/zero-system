@@ -44,3 +44,6 @@
 - Settlement persists declared dividends in its own
   `settlement_declared_dividend` table so official-dividend reads survive
   service restart.
+- Settlement owns the resulting/dividend calculation package under
+  `com.zero.settlement.domain.core.resulting`; it no longer depends on
+  `dividend-domain-core` for resulting.

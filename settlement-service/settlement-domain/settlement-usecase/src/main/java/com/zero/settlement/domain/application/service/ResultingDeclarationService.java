@@ -2,8 +2,8 @@ package com.zero.settlement.domain.application.service;
 
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
-import com.zero.dividend.domain.core.DividendCalculator;
-import com.zero.dividend.domain.core.DividendDeclaration;
+import com.zero.settlement.domain.core.resulting.DividendCalculator;
+import com.zero.settlement.domain.core.resulting.DividendDeclaration;
 import com.zero.settlement.domain.application.service.model.DeclareDividendCommand;
 import com.zero.settlement.domain.application.service.model.DividendRecord;
 

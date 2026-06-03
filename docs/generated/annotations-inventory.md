@@ -3,12 +3,12 @@
 Generated from `*.java` sources (excluding `target/`).
 
 - Unique annotations: **116**
-- Total annotation occurrences: **2808**
+- Total annotation occurrences: **2818**
 
 | Annotation | Count | Likely FQN | Example File |
 |---|---:|---|---|
 | `@Override` | 760 | `java.lang.Override` | `common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java` |
-| `@Test` | 535 | `org.junit.jupiter.api.Test` | `common/common-api/src/test/java/com/zero/common/application/kafka/KafkaTopicsTest.java` |
+| `@Test` | 544 | `org.junit.jupiter.api.Test` | `common/common-api/src/test/java/com/zero/common/application/kafka/KafkaTopicsTest.java` |
 | `@Column` | 259 | `jakarta.persistence.Column` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxEventEntity.java` |
 | `@Transactional` | 79 | `org.springframework.transaction.annotation.Transactional` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxMessageCleanupScheduler.java` |
 | `@Bean` | 73 | `org.springframework.context.annotation.Bean` | `common/common-api/src/main/java/com/zero/common/application/kafka/KafkaProducerConfiguration.java` |
@@ -81,6 +81,7 @@ Generated from `*.java` sources (excluding `target/`).
 | `@NotEmpty` | 3 | `jakarta.validation.constraints.NotEmpty` | `online-sale-service/online-sale-api/src/main/java/com/zero/onlinesale/application/api/dto/PlaceOnlineBetRequest.java` |
 | `@OneToMany` | 3 | `jakarta.persistence.OneToMany` | `event-info-service/event-info-persistence-adapter/src/main/java/com/zero/eventinfo/dataaccess/race/entity/RaceViewEntity.java` |
 | `@RequestHeader` | 3 | `org.springframework.web.bind.annotation.RequestHeader` | `online-sale-service/online-sale-api/src/main/java/com/zero/onlinesale/application/api/OnlineSaleController.java` |
+| `@SafeVarargs` | 3 | `java.lang.SafeVarargs` | `common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java` |
 | `@SpringBootConfiguration` | 3 | `org.springframework.boot.SpringBootConfiguration` | `wagering-service/wagering-persistence-adapter/src/test/java/com/zero/wagering/dataaccess/JpaPoolAvailabilitySnapshotRepositoryTest.java` |
 | `@Testcontainers` | 3 | `org.testcontainers.junit.jupiter.Testcontainers` | `dividend-service/dividend-persistence-adapter/src/test/java/com/zero/dividend/dataaccess/JpaDividendRepositoryTest.java` |
 | `@AutoConfigureMockMvc` | 2 | `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc` | `online-sale-service/online-sale-boot/src/test/java/com/zero/onlinesale/application/web/OnlineSaleBetIntegrationTest.java` |
@@ -94,7 +95,6 @@ Generated from `*.java` sources (excluding `target/`).
 | `@PostConstruct` | 2 | `jakarta.annotation.PostConstruct` | `orchestrator-service/orchestrator-api/src/main/java/com/zero/orchestrator/application/api/status/auth/StatusPortalAuthConfigurationGuard.java` |
 | `@Profile` | 2 | `org.springframework.context.annotation.Profile` | `wagering-service/wagering-boot/src/test/java/com/zero/wagering/application/web/WageringRestIntegrationTest.java` |
 | `@Query` | 2 | `org.springframework.data.jpa.repository.Query` | `common/common-persistence-adapter/src/main/java/com/zero/common/dataaccess/outbox/OutboxMessageRepository.java` |
-| `@SafeVarargs` | 2 | `java.lang.SafeVarargs` | `common/common-domain/src/main/java/com/zero/common/domain/YamlBetTypeRegistry.java` |
 | `@Validated` | 2 | `org.springframework.validation.annotation.Validated` | `infrastructure/kafka/kafka-config-data/src/main/java/com/zero/infrastructure/kafka/config/KafkaConfigData.java` |
 | `@AutoConfigurationPackage` | 1 | `org.springframework.boot.autoconfigure.AutoConfigurationPackage` | `event-info-service/event-info-boot/src/main/java/com/zero/eventinfo/boot/EventInfoBootApplication.java` |
 | `@Benchmark` | 1 | `org.openjdk.jmh.annotations.Benchmark` | `tests/performance/pool-load/src/jmh/java/com/zero/pool/load/PoolRegistrationCoordinatorBenchmark.java` |

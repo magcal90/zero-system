@@ -1,7 +1,7 @@
 package com.zero.settlement.application;
 
 import com.zero.common.domain.bets.BetPoolType;
-import com.zero.dividend.domain.core.DividendCalculator;
+import com.zero.settlement.domain.core.resulting.DividendCalculator;
 import com.zero.settlement.domain.application.service.DividendDeclarationService;
 import com.zero.settlement.domain.application.service.DividendQueryService;
 import com.zero.settlement.domain.application.service.DividendRepository;

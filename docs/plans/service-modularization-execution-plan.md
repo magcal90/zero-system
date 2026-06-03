@@ -432,10 +432,35 @@ Inventory result:
 - Race Portal had one stale Java fallback URL to standalone Dividend; this was
   corrected to Settlement.
 
-Next required cleanup before physical removal:
+Next required cleanup before physical removal after this inventory:
 
 1. Move or rename `dividend-domain-core` calculation code under Settlement.
 2. Remove or migrate standalone Dividend boot/api/messaging/persistence module
    tests and generated docs references.
 3. Remove the legacy Debezium connector and passive-mode runtime checks only
    after the replacement calculation package is verified.
+
+### Slice 3h: Settlement-Owned Dividend Calculation Core
+
+Status: implemented on 2026-06-04.
+
+- Copied the existing dividend calculation domain classes into
+  `settlement-domain-core` under
+  `com.zero.settlement.domain.core.resulting`.
+- Switched Settlement resulting use cases and canonical selection tests to the
+  Settlement-owned package.
+- Removed `settlement-usecase` dependency on `dividend-domain-core`.
+- Kept the old standalone Dividend source package in place for a later physical
+  removal slice.
+
+Verified evidence:
+
+- Settlement domain/usecase/API targeted resulting tests passed.
+- Canonical selection and modularization guardrail tests passed.
+
+Next cleanup:
+
+- Remove or migrate the old standalone Dividend boot/api/messaging/persistence
+  source modules.
+- Update or retire Dividend-specific OpenAPI and service docs once the module is
+  physically removed.

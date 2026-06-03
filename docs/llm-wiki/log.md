@@ -128,3 +128,11 @@
   used by Settlement and must move before physical source deletion.
 - Corrected the Race Portal Java fallback official-dividend URL from standalone
   Dividend to Settlement.
+
+## [2026-06-04] modularization | Settlement-owned dividend calculation core
+
+- Moved a behavior-preserving copy of the dividend calculation core into
+  Settlement domain core under `com.zero.settlement.domain.core.resulting`.
+- Switched Settlement resulting code to the Settlement-owned calculator package.
+- Removed Settlement use-case dependency on `dividend-domain-core`.
+- Kept the standalone Dividend source tree for a later physical removal slice.
