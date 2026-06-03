@@ -13,7 +13,6 @@ class CrossServiceAdapterIsolationTest extends BaseArchitectureTest {
             {ArchitecturePackages.EVENT_PERSISTENCE_ADAPTER, ArchitecturePackages.EVENT_MESSAGING_ADAPTER},
             {ArchitecturePackages.EVENT_INFO_PERSISTENCE_ADAPTER, ArchitecturePackages.EVENT_INFO_MESSAGING_ADAPTER},
             {ArchitecturePackages.SETTLEMENT_PERSISTENCE_ADAPTER, ArchitecturePackages.SETTLEMENT_MESSAGING_ADAPTER},
-            {ArchitecturePackages.DIVIDEND_PERSISTENCE_ADAPTER, ArchitecturePackages.DIVIDEND_MESSAGING_ADAPTER},
             {ArchitecturePackages.ORCHESTRATOR_PERSISTENCE_ADAPTER, ArchitecturePackages.ORCHESTRATOR_MESSAGING_ADAPTER},
             {ArchitecturePackages.NOTIFICATION_PERSISTENCE_ADAPTER, ArchitecturePackages.NOTIFICATION_MESSAGING_ADAPTER},
             {ArchitecturePackages.ONLINE_SALE_PERSISTENCE_ADAPTER, ArchitecturePackages.ONLINE_SALE_MESSAGING_ADAPTER}

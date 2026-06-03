@@ -160,12 +160,6 @@
         </dependency>
         <dependency>
             <groupId>com.zero</groupId>
-            <artifactId>dividend-domain-core</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.zero</groupId>
             <artifactId>settlement-domain-core</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
@@ -185,18 +179,6 @@
         <dependency>
             <groupId>com.zero</groupId>
             <artifactId>settlement-messaging-adapter</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.zero</groupId>
-            <artifactId>dividend-persistence-adapter</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.zero</groupId>
-            <artifactId>dividend-messaging-adapter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

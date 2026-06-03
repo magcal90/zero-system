@@ -34,13 +34,6 @@ connectors:
     activeInLocalRuntime: true
     activeInInt001: true
     status: active
-  - service: dividend-service
-    connectorFile: ./ops/debezium/connectors/dividend-outbox.json
-    emitsIntegrationEvents: true
-    cdcDebeziumRequired: true
-    activeInLocalRuntime: true
-    activeInInt001: true
-    status: active
   - service: notification-service
     connectorFile: ./ops/debezium/connectors/notification-outbox.json
     emitsIntegrationEvents: true

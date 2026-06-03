@@ -5,6 +5,23 @@ info:
 servers:
   - url: /
 paths:
+  /api/v1/dividends/races/{raceId}:
+    get:
+      tags: [Settlement]
+      operationId: getRaceDividends
+      parameters:
+        - in: path
+          name: raceId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Declared dividends for race
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceDividendResponse'
   /api/v1/settlements/pools/{poolId}:
     get:
       tags: [Settlement]
@@ -109,6 +126,48 @@ paths:
                 $ref: '#/components/schemas/SettlementView'
 components:
   schemas:
+    RaceDividendResponse:
+      type: object
+      required:
+        - raceId
+        - dividendsByType
+        - declarations
+      properties:
+        raceId:
+          type: string
+        dividendsByType:
+          type: object
+          additionalProperties:
+            type: string
+        declarations:
+          type: array
+          items:
+            $ref: '#/components/schemas/DividendDeclarationResponse'
+    DividendDeclarationResponse:
+      type: object
+      required:
+        - poolId
+        - raceId
+      properties:
+        poolId:
+          type: string
+        raceId:
+          type: string
+        poolType:
+          type: string
+        declaredAt:
+          type: string
+          format: date-time
+        dividends:
+          type: object
+          additionalProperties:
+            type: number
+        ruleVersion:
+          type: string
+        roundingMode:
+          type: string
+        currency:
+          type: string
     SettlementView:
       type: object
       additionalProperties: true

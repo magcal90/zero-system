@@ -15,7 +15,7 @@ class DividendApiPayloadContractTest {
     @SuppressWarnings("unchecked")
     @Test
     void dividendRaceEndpointAndSchemaRemainBackwardCompatible() throws Exception {
-        Path specPath = support.repoRoot().resolve("docs/specs/openapi/dividend-service.openapi.yaml");
+        Path specPath = support.repoRoot().resolve("docs/specs/openapi/zero-system.openapi.yaml");
         Map<String, Object> spec = support.loadYaml(specPath);
 
         Map<String, Object> paths = (Map<String, Object>) spec.get("paths");

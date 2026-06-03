@@ -18,7 +18,6 @@ canonical overview.
 
 ## Current Overview Index
 
-- [dividend-service/overview.md](dividend-service/overview.md)
 - [event-info-service/overview.md](event-info-service/overview.md)
 - [event-service/overview.md](event-service/overview.md)
 - [notification-service/overview.md](notification-service/overview.md)
@@ -29,4 +28,3 @@ canonical overview.
 - [settlement-service/overview.md](settlement-service/overview.md)
 - [wagering-service/overview.md](wagering-service/overview.md)
 - [wallet-service/overview.md](wallet-service/overview.md)
-

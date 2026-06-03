@@ -33,7 +33,6 @@ jobs:
         run: |
           set -euo pipefail
           modules=(
-            dividend-service/dividend-boot
             event-info-service/event-info-boot
             event-service/event-boot
             notification-service/notification-boot

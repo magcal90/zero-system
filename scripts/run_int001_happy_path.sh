@@ -32,7 +32,6 @@ PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SEC="${INT001_PRE_CONNECTOR_PREFLIGHT_TIMEOUT_SE
 POSTGRES_CONN_USAGE_MAX_PCT="${INT001_POSTGRES_CONN_USAGE_MAX_PCT:-85}"
 CONNECT_RUNNING_TASKS_MAX="${INT001_CONNECT_RUNNING_TASKS_MAX:-32}"
 SKIP_COMPOSE_BUILD="${SKIP_COMPOSE_BUILD:-false}"
-DIVIDEND_SERVICE_ENABLED="${INT001_DIVIDEND_SERVICE_ENABLED:-false}"
 SETTLEMENT_RESULTING_PUBLISHER_ENABLED="${ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED:-true}"
 
 required_cmds=(docker uuidgen grep curl python3)
@@ -52,15 +51,9 @@ else
   exit 1
 fi
 
-if [[ "${DIVIDEND_SERVICE_ENABLED,,}" == "true" && "${SETTLEMENT_RESULTING_PUBLISHER_ENABLED,,}" == "true" ]]; then
-  echo "[INT-001] Refusing to run with both dividend-service and Settlement resulting publisher enabled." >&2
-  echo "[INT-001] Use ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=false for passive mode, or INT001_DIVIDEND_SERVICE_ENABLED=false for cutover proof." >&2
-  exit 1
-fi
-
-if [[ "${DIVIDEND_SERVICE_ENABLED,,}" != "true" && "${SETTLEMENT_RESULTING_PUBLISHER_ENABLED,,}" != "true" ]]; then
+if [[ "${SETTLEMENT_RESULTING_PUBLISHER_ENABLED,,}" != "true" ]]; then
   echo "[INT-001] Refusing to run without an active dividend publisher." >&2
-  echo "[INT-001] Set ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=true when INT001_DIVIDEND_SERVICE_ENABLED=false." >&2
+  echo "[INT-001] Set ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=true for Settlement resulting." >&2
   exit 1
 fi
 
@@ -91,11 +84,7 @@ curl_in_stack_dns_retry() {
 }
 
 compose() {
-  if [[ "${DIVIDEND_SERVICE_ENABLED,,}" == "true" ]]; then
-    "${DOCKER_COMPOSE[@]}" --profile legacy-dividend "$@"
-  else
-    "${DOCKER_COMPOSE[@]}" "$@"
-  fi
+  "${DOCKER_COMPOSE[@]}" "$@"
 }
 
 start_minimum_infra() {
@@ -217,9 +206,6 @@ wait_pool_registration() {
 list_active_connector_files() {
   local mode="$1"
   local active_services="event-service,wallet-service,wagering-service,pool-service,settlement-service,notification-service,event-info-service,online-sale-service"
-  if [[ "${DIVIDEND_SERVICE_ENABLED,,}" == "true" ]]; then
-    active_services="${active_services},dividend-service"
-  fi
   MANIFEST_PATH="./ops/debezium/connectors/manifest.yaml" MANIFEST_MODE="$mode" ACTIVE_SERVICES="$active_services" python3 - <<'PY'
 import os
 from pathlib import Path
@@ -295,9 +281,6 @@ done
 
 echo "[INT-001] Building minimum services..."
 runtime_services=(event-service wallet-service wagering-service pool-service settlement-service notification-service event-info-service online-sale-service)
-if [[ "${DIVIDEND_SERVICE_ENABLED,,}" == "true" ]]; then
-  runtime_services=(event-service wallet-service wagering-service pool-service dividend-service settlement-service notification-service event-info-service online-sale-service)
-fi
 
 if [[ "${SKIP_COMPOSE_BUILD,,}" != "true" ]]; then
   for service in "${runtime_services[@]}"; do
@@ -343,11 +326,6 @@ wait_health "event-service" "http://event-service:8080/actuator/health"
 wait_health "wallet-service" "http://wallet-service:8080/actuator/health"
 wait_health "wagering-service" "http://wagering-service:8080/actuator/health"
 wait_health "pool-service" "http://pool-service:8080/actuator/health"
-if [[ "${DIVIDEND_SERVICE_ENABLED,,}" == "true" ]]; then
-  wait_health "dividend-service" "http://dividend-service:8080/actuator/health"
-else
-  echo "[INT-001] INT001_DIVIDEND_SERVICE_ENABLED=false, skipping dividend-service startup"
-fi
 wait_health "settlement-service" "http://settlement-service:8080/actuator/health"
 wait_health "notification-service" "http://notification-service:8080/actuator/health"
 wait_health "event-info-service" "http://event-info-service:8080/actuator/health"

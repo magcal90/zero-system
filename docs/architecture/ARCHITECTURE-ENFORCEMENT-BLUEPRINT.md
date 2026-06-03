@@ -41,7 +41,6 @@ Examples:
 - `wagering-domain-core`
 - `wallet-domain-core`
 - `pool-domain-core`
-- `dividend-domain-core`
 - `settlement-domain-core`
 - `event-domain-core`
 - `event-info-domain-core`
@@ -66,7 +65,6 @@ Examples:
 - `wagering-usecase`
 - `wallet-usecase`
 - `pool-usecase`
-- `dividend-usecase`
 - `settlement-usecase`
 - `event-usecase`
 - `event-info-usecase`
@@ -89,7 +87,6 @@ Examples:
 - `wagering-api`
 - `wallet-api`
 - `pool-api`
-- `dividend-api`
 - `settlement-api`
 - `event-api`
 - `event-info-api`
@@ -417,7 +414,6 @@ Location:
 - `wagering-domain-core`
 - `wallet-domain-core`
 - `pool-domain-core`
-- `dividend-domain-core`
 - `settlement-domain-core`
 - `event-domain-core`
 - `event-info-domain-core`
@@ -441,7 +437,6 @@ ArchUnit:
 - `wagering-usecase`
 - `wallet-usecase`
 - `pool-usecase`
-- `dividend-usecase`
 - `settlement-usecase`
 - `event-usecase`
 - `event-info-usecase`
@@ -464,7 +459,6 @@ ArchUnit:
 - `wagering-api`
 - `wallet-api`
 - `pool-api`
-- `dividend-api`
 - `settlement-api`
 - `event-api`
 - `event-info-api`
@@ -488,7 +482,6 @@ ArchUnit:
 - `wagering-persistence-adapter`
 - `wallet-persistence-adapter`
 - `pool-persistence-adapter`
-- `dividend-persistence-adapter`
 - `settlement-persistence-adapter`
 - `event-persistence-adapter`
 - `event-info-persistence-adapter`
@@ -511,7 +504,6 @@ ArchUnit:
 - `wagering-messaging-adapter`
 - `wallet-messaging-adapter`
 - `pool-messaging-adapter`
-- `dividend-messaging-adapter`
 - `settlement-messaging-adapter`
 - `event-messaging-adapter`
 - `event-info-messaging-adapter`
@@ -534,7 +526,6 @@ ArchUnit:
 - `wagering-boot`
 - `wallet-boot`
 - `pool-boot`
-- `dividend-boot`
 - `settlement-boot`
 - `event-boot`
 - `event-info-boot`

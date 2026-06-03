@@ -35,16 +35,10 @@ package "pool-service" {
   [pool-messaging-adapter]
 }
 
-package "dividend-service" {
-  [dividend-api]
-  [dividend-domain]
-  [dividend-persistence-adapter]
-  [dividend-messaging-adapter]
-}
-
 package "settlement-service" {
   [settlement-api]
   [settlement-domain]
+  [settlement-resulting]
   [settlement-persistence-adapter]
   [settlement-messaging-adapter]
 }
@@ -100,11 +94,8 @@ package "infrastructure" {
 [pool-api] --> [pool-persistence-adapter]
 [pool-api] --> [pool-messaging-adapter]
 
-[dividend-api] --> [dividend-domain]
-[dividend-api] --> [dividend-persistence-adapter]
-[dividend-api] --> [dividend-messaging-adapter]
-
 [settlement-api] --> [settlement-domain]
+[settlement-api] --> [settlement-resulting]
 [settlement-api] --> [settlement-persistence-adapter]
 [settlement-api] --> [settlement-messaging-adapter]
 
@@ -126,8 +117,7 @@ package "infrastructure" {
 
 [wagering-messaging-adapter] --> [pool-api]
 
-[pool-messaging-adapter] --> [dividend-api]
-[dividend-messaging-adapter] --> [settlement-api]
+[pool-messaging-adapter] --> [settlement-api]
 
 [settlement-messaging-adapter] --> [wallet-api]
 [event-messaging-adapter] --> [event-info-api]

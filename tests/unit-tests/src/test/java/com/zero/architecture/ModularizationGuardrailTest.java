@@ -7,12 +7,11 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 class ModularizationGuardrailTest extends BaseArchitectureTest {
 
     @Test
-    void poolDoesNotDependOnSettlementOrDividendInternals() {
+    void poolDoesNotDependOnSettlementInternals() {
         noClasses()
                 .that().resideInAnyPackage("com.zero.pool..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "com.zero.settlement..",
-                        "com.zero.dividend.."
+                        "com.zero.settlement.."
                 )
                 .check(CLASSES);
     }
@@ -28,19 +27,6 @@ class ModularizationGuardrailTest extends BaseArchitectureTest {
                         "com.zero.pool.domain.event..",
                         "com.zero.pool.messaging..",
                         "com.zero.pool.boot.."
-                )
-                .check(CLASSES);
-    }
-
-    @Test
-    void settlementDoesNotDependOnStandaloneDividendServiceInternals() {
-        noClasses()
-                .that().resideInAnyPackage("com.zero.settlement..")
-                .should().dependOnClassesThat().resideInAnyPackage(
-                        "com.zero.dividend.application..",
-                        "com.zero.dividend.dataaccess..",
-                        "com.zero.dividend.messaging..",
-                        "com.zero.dividend.boot.."
                 )
                 .check(CLASSES);
     }

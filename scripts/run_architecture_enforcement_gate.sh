@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_MODULES="pool-service,wagering-service,wallet-service,event-service,event-info-service,settlement-service,dividend-service,orchestrator-service,notification-service,online-sale-service"
+ROOT_MODULES="pool-service,wagering-service,wallet-service,event-service,event-info-service,settlement-service,orchestrator-service,notification-service,online-sale-service"
 MAVEN_REPO_LOCAL="${MAVEN_REPO_LOCAL:-/tmp/zero-system-m2-arch}"
 ARCH_GATE_WARN_TOTAL_SEC="${ARCH_GATE_WARN_TOTAL_SEC:-120}"
 ARCH_GATE_WARN_ARCHUNIT_SEC="${ARCH_GATE_WARN_ARCHUNIT_SEC:-60}"

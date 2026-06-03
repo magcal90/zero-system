@@ -59,12 +59,6 @@ if [[ "${publisher_enabled,,}" != "true" ]]; then
   exit 1
 fi
 
-dividend_status="$(compose ps --filter status=running --services | grep -x dividend-service || true)"
-if [[ -n "$dividend_status" ]]; then
-  echo "[SETTLEMENT-RESULTING-CUTOVER][FAIL] dividend-service must not run during cutover proof" >&2
-  exit 1
-fi
-
 for table_name in \
   settlement_resulting_pool_snapshot \
   settlement_resulting_race_result \

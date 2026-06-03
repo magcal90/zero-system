@@ -42,7 +42,6 @@ jobs:
               - 'pool-service/**'
             settlement:
               - 'settlement-service/**'
-              - 'dividend-service/**'
             event:
               - 'event-service/**'
               - 'notification-service/**'
@@ -178,7 +177,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -q -B -ntp -pl settlement-service,dividend-service -am verify -DskipITs
+      - run: mvn -q -B -ntp -pl settlement-service -am verify -DskipITs
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

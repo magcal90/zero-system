@@ -17,15 +17,11 @@ services:
     publishes:
       - pool.snapshot
 
-  dividend-service:
-    responsibility:
-      - dividend calculation
-    publishes:
-      - dividend.declared
-
   settlement-service:
     responsibility:
       - payout computation
+      - dividend calculation
       - wallet credit
     publishes:
+      - dividend.declared
       - bet.settled

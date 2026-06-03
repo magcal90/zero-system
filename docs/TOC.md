@@ -39,7 +39,6 @@
 5. [specs/openapi/pool-service.openapi.yaml](specs/openapi/pool-service.openapi.yaml)
 6. [specs/openapi/event-service.openapi.yaml](specs/openapi/event-service.openapi.yaml)
 7. [specs/openapi/event-info-service.openapi.yaml](specs/openapi/event-info-service.openapi.yaml)
-8. [specs/openapi/dividend-service.openapi.yaml](specs/openapi/dividend-service.openapi.yaml)
 9. [specs/openapi/notification-service.openapi.yaml](specs/openapi/notification-service.openapi.yaml)
 10. [specs/openapi/orchestrator-service.openapi.yaml](specs/openapi/orchestrator-service.openapi.yaml)
 11. [specs/openapi/settlement-service.openapi.yaml](specs/openapi/settlement-service.openapi.yaml)

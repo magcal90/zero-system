@@ -16,7 +16,6 @@ class DomainInfraBoundaryArchTest {
                 .that().resideInAnyPackage(
                         "com.zero.wagering.domain.core..",
                         "com.zero.pool.domain.core..",
-                        "com.zero.dividend.domain.core..",
                         "com.zero.settlement.domain.core..",
                         "com.zero.wallet.domain.core..",
 

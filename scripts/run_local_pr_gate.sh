@@ -80,7 +80,7 @@ collect_changed_modules() {
   if grep -qE '^wagering-service/' <<<"$changed"; then keys+=("wagering"); fi
   if grep -qE '^wallet-service/' <<<"$changed"; then keys+=("wallet"); fi
   if grep -qE '^pool-service/' <<<"$changed"; then keys+=("pool"); fi
-  if grep -qE '^(settlement-service|dividend-service)/' <<<"$changed"; then keys+=("settlement"); fi
+  if grep -qE '^settlement-service/' <<<"$changed"; then keys+=("settlement"); fi
   if grep -qE '^(event-service|notification-service)/' <<<"$changed"; then keys+=("event"); fi
   if grep -qE '^event-info-service/' <<<"$changed"; then keys+=("event-info"); fi
   if grep -qE '^orchestrator-service/' <<<"$changed"; then keys+=("orchestrator"); fi
@@ -117,7 +117,7 @@ run_module_verify_key() {
       mvn -q -B -ntp -pl pool-service -am verify -DskipITs
       ;;
     settlement)
-      mvn -q -B -ntp -pl settlement-service,dividend-service -am verify -DskipITs
+      mvn -q -B -ntp -pl settlement-service -am verify -DskipITs
       ;;
     event)
       mvn -q -B -ntp -pl event-service,notification-service -am verify -DskipITs

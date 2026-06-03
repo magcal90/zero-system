@@ -14,7 +14,7 @@
 ## Candidate Pilot Targets (Post-Cutover)
 1. `event-info-service` projection query acceleration.
 2. `pool-service` read-path aggregation cache for hot pools.
-3. `dividend-service` short-lived computation cache for repetitive derived reads.
+3. Settlement resulting short-lived computation cache for repetitive derived reads.
 
 ## Guardrails
 1. DB/Kafka remain authoritative; cache is read-through/read-behind optimization only.
