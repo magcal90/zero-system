@@ -111,3 +111,12 @@
   explicit environment flags.
 - Verified both default cutover and explicit legacy passive INT-001 runtime
   paths.
+
+## [2026-05-31] modularization | Settlement dividend read persistence
+
+- Replaced the temporary in-memory Settlement dividend repository with a
+  Settlement-owned JPA adapter and `settlement_declared_dividend` table.
+- Preserved the official-dividend HTTP response contract.
+- Verified default INT-001 without standalone Dividend.
+- Verified the same official dividend remains queryable after recreating the
+  Settlement container against the same Postgres volume.

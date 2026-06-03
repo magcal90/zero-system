@@ -392,3 +392,26 @@ Verified evidence:
 - Explicit legacy-profile passive INT-001 passed.
 - `./scripts/check_settlement_resulting_passive_mode.sh` passed with
   `snapshots=1 raceResults=1 declarations=0`.
+
+### Slice 3f: Settlement Dividend Read Persistence
+
+Status: runtime verified on 2026-05-31.
+
+- Replaced the temporary in-memory Settlement dividend repository with a
+  Settlement-owned JPA adapter.
+- Added the `settlement_declared_dividend` table and race/declaration-time
+  lookup index.
+- Kept the existing Settlement official-dividend HTTP response contract
+  unchanged.
+
+Verified evidence:
+
+- Focused `JpaDividendRepositoryTest` passed.
+- Settlement boot compile passed.
+- Default INT-001 passed with standalone Dividend absent.
+- The official-dividend query returned the same declaration before and after
+  recreating the `settlement-service` container against the same Postgres
+  volume.
+
+The remaining standalone Dividend removal work is now source-reference
+inventory and transitional package cleanup, not runtime read durability.

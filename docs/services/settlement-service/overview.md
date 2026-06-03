@@ -41,3 +41,6 @@
   `zero.settlement.resulting.publisher-enabled`.
 - The official-dividend read endpoint now exists under Settlement with the
   previous response contract so Race Portal can move off standalone Dividend.
+- Settlement persists declared dividends in its own
+  `settlement_declared_dividend` table so official-dividend reads survive
+  service restart.
