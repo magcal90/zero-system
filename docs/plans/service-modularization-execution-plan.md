@@ -415,3 +415,27 @@ Verified evidence:
 
 The remaining standalone Dividend removal work is now source-reference
 inventory and transitional package cleanup, not runtime read durability.
+
+### Slice 3g: Standalone Dividend Reference Inventory
+
+Status: implemented on 2026-06-04.
+
+Inventory result:
+
+- Runtime default references are mostly removed; standalone Dividend remains
+  available only for explicit passive regression via the `legacy-dividend`
+  Compose profile.
+- Settlement still depends on `dividend-domain-core` as a transitional
+  calculation library.
+- The root Maven build still includes `dividend-service`, so physical source
+  deletion is not safe until calculation code and tests are moved or renamed.
+- Race Portal had one stale Java fallback URL to standalone Dividend; this was
+  corrected to Settlement.
+
+Next required cleanup before physical removal:
+
+1. Move or rename `dividend-domain-core` calculation code under Settlement.
+2. Remove or migrate standalone Dividend boot/api/messaging/persistence module
+   tests and generated docs references.
+3. Remove the legacy Debezium connector and passive-mode runtime checks only
+   after the replacement calculation package is verified.

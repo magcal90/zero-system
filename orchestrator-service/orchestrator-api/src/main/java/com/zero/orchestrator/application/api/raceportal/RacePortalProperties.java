@@ -12,7 +12,7 @@ public class RacePortalProperties {
     private String eventInfoRaceUrlTemplate = "http://event-info-service:8080/api/v1/event-info/races/{raceId}";
     private String eventInfoMeetingRacesUrlTemplate = "http://event-info-service:8080/api/v1/event-info/races?meetingId={meetingId}";
     private String poolReconciliationUrlTemplate = "http://pool-service:8080/api/v1/pools/reconciliation/races/{raceId}";
-    private String dividendOfficialUrlTemplate = "http://dividend-service:8080/api/v1/dividends/races/{raceId}";
+    private String dividendOfficialUrlTemplate = "http://settlement-service:8080/api/v1/dividends/races/{raceId}";
     private String statusPortalIndexUrl = "/internal/status-portal/index.html";
     private String readinessSummaryPath = "/tmp/mvp2-readiness-summary.json";
     private String runtimeSmokeEvidencePath = "/tmp/race-portal-runtime-smoke.json";

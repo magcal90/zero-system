@@ -11,7 +11,7 @@ Read-only internal portal for race result and approximate payout/investment visi
 | RACE-PORTAL-002 | completed | Added source-status transparency in API/UI so event-info/pool/dividend source health and errors are visible directly in the portal page. |
 | RACE-PORTAL-003 | completed | Added optional official-dividend source integration (`race.portal.dividend-official-url-template`) with resilient fallback (`not-configured`) to avoid hard runtime coupling. |
 | RACE-PORTAL-004 | completed | Updated contract and focused tests to lock payload shape for official/approx dividend dual-view and source-status behavior. |
-| RACE-PORTAL-005 | completed | Added authoritative dividend read endpoint `GET /api/v1/dividends/races/{raceId}` and wired race portal official dividend source default to dividend-service. |
+| RACE-PORTAL-005 | completed | Added authoritative dividend read endpoint `GET /api/v1/dividends/races/{raceId}` and originally wired race portal official dividend source default to dividend-service. |
 | RACE-PORTAL-006 | completed | Added race deep-link UX support in portal UI (`?raceId=` auto-load, URL state update, copy-link action). |
 | RACE-PORTAL-007 | completed | Added docker/runtime smoke script (`check_race_portal_runtime_smoke.sh`) and strict readiness-gate phase with artifact capture (`/tmp/race-portal-runtime-smoke.json`). |
 | RACE-PORTAL-008 | completed | Added low-cardinality race portal source metrics (`zero.race.portal.source.fetch.total`, `zero.race.portal.source.fetch.latency`) tagged by `source` and `outcome` only. |
@@ -68,7 +68,7 @@ Read-only internal portal for race result and approximate payout/investment visi
 - Official dividends exposed when optional URL template is configured.
 - Top-3 invested selections exposed for `TCE`, `TRO`, `QTT`.
 - Top-invested values are inferred by inverse estimated dividend from pool reconciliation data.
-- Dividend service remains authoritative for settlement outcomes.
+- Settlement service remains authoritative for settlement outcomes and official dividend reads.
 
 ## RACE-PORTAL-002 Notes
 - Added `sourceStatus.dividend` in payload and rendered source rows in UI for all upstream dependencies.
@@ -86,7 +86,14 @@ Read-only internal portal for race result and approximate payout/investment visi
 ## RACE-PORTAL-005 Notes
 - Added `dividend-service` read endpoint: `GET /api/v1/dividends/races/{raceId}`.
 - Added dedicated service spec file: `docs/specs/openapi/dividend-service.openapi.yaml`.
-- Race portal official source default now points to dividend-service endpoint.
+- Race portal official source default originally pointed to dividend-service
+  endpoint; Settlement modularization later moved the default to Settlement.
+
+## RACE-PORTAL-005A Notes
+- During Settlement resulting modularization, the same read endpoint contract was
+  added under `settlement-service`.
+- Race portal official source defaults now point to Settlement:
+  `http://settlement-service:8080/api/v1/dividends/races/{raceId}`.
 
 ## RACE-PORTAL-007 Notes
 - Added runtime smoke script: `scripts/check_race_portal_runtime_smoke.sh`.

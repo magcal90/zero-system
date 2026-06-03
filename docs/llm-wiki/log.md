@@ -120,3 +120,11 @@
 - Verified default INT-001 without standalone Dividend.
 - Verified the same official dividend remains queryable after recreating the
   Settlement container against the same Postgres volume.
+
+## [2026-06-04] modularization | Standalone Dividend reference inventory
+
+- Inventoried remaining standalone Dividend references.
+- Confirmed `dividend-domain-core` is still a transitional calculation library
+  used by Settlement and must move before physical source deletion.
+- Corrected the Race Portal Java fallback official-dividend URL from standalone
+  Dividend to Settlement.
