@@ -1,6 +1,6 @@
 @startuml
 @startuml component
-title Zero Project – Service-Level Dependency Graph (Current Topology + Target Notes)
+title Zero Project – Service-Level Dependency Graph (Current Topology)
 
 skinparam componentStyle rectangle
 skinparam shadowing false
@@ -21,7 +21,6 @@ package "Frontend / Channels" #White {
 package "Core Betting Services" #LightBlue {
   [Wagering Service]
   [Pool Service]
-  [Dividend Service\n(current topology)]
   [Settlement Service]
 }
 
@@ -54,17 +53,17 @@ package "Infrastructure Layer" #LightGray {
 '========================================================
 [Event Service] ..> Kafka : publish RaceOpened,\nRaceClosed,\nRaceResultPublished
 Kafka ..> [Pool Service] : subscribe RaceOpened/RaceClosed
-Kafka ..> [Dividend Service] : subscribe RaceResultPublished
+Kafka ..> [Settlement Service] : subscribe RaceResultPublished
 
 [Wagering Service] ..> Kafka : publish BetPlaced / BetCancelled
 Kafka ..> [Pool Service] : subscribe BetPlaced / BetCancelled
 Kafka ..> [Wallet Service] : subscribe WalletDebitRequested / WalletRefundRequested
 
 [Pool Service] ..> Kafka : publish PoolLocked / PoolSnapshot / BetSettled
-Kafka ..> [Dividend Service] : subscribe PoolSnapshot
+Kafka ..> [Settlement Service] : subscribe PoolSnapshot
 Kafka ..> [Event Info Service] : subscribe PoolLocked, BetSettled
 
-[Dividend Service] ..> Kafka : publish DividendDeclared
+[Settlement Service] ..> Kafka : publish DividendDeclared
 Kafka ..> [Settlement Service] : subscribe DividendDeclared
 Kafka ..> [Event Info Service] : subscribe DividendDeclared
 
@@ -83,13 +82,6 @@ Kafka ..> [Event Info Service] : subscribe Wallet events
 [Saga Framework] .. [Wagering Service] : orchestrates Wallet + Pool Sagas
 [Data Sync Service] ..right.. [Event Info Service] : ETL / BI sync
 [Notification Service] ..down.. [Kafka] : subscribe key user events\n(DividendDeclared, BetSettled)
-
-note bottom of [Dividend Service\n(current topology)]
-Target architecture:
-Resulting moves into
-Settlement Service
-as resulting-module.
-end note
 
 note bottom of [Notification Service\n(current topology)]
 Target architecture:

@@ -9,7 +9,6 @@ Build command: `./scripts/build-boot-image.sh <module> zero/<module>:ms-v3-all`
 
 | Module | Image Tag | Size (bytes) | Size (MB, docker) |
 |---|---|---:|---:|
-| `dividend-service/dividend-boot` | `zero/dividend-boot:ms-v3-all` | 299780486 | 300 |
 | `event-info-service/event-info-boot` | `zero/event-info-boot:ms-v3-all` | 301506919 | 302 |
 | `event-service/event-boot` | `zero/event-boot:ms-v3-all` | 304443741 | 304 |
 | `notification-service/notification-boot` | `zero/notification-boot:ms-v3-all` | 325725996 | 326 |
@@ -25,7 +24,6 @@ Policy target: keep growth below approximately 8 percent from baseline while fol
 
 | Image Repository | Budget (bytes) |
 |---|---:|
-| `zero/dividend-boot` | 324000000 |
 | `zero/event-info-boot` | 326000000 |
 | `zero/event-boot` | 329000000 |
 | `zero/notification-boot` | 352000000 |
@@ -40,4 +38,3 @@ Policy target: keep growth below approximately 8 percent from baseline while fol
 ```bash
 ./scripts/check_image_size_budget.sh --mode warn --tag-suffix ms-v3-all
 ```
-

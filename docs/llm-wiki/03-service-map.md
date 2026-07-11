@@ -11,11 +11,14 @@
 | `event-service` | race and meeting lifecycle | owns close/result lifecycle |
 | `event-info-service` | projections and query/read side | does not own write-side business truth |
 
-## Supporting Capabilities Under Planned Consolidation
+## Supporting Capabilities And Consolidation State
 
-The modularization plan recommends:
+Completed:
 
-- resulting inside `settlement-service`
+- resulting/dividend calculation inside `settlement-service`
+
+Still planned:
+
 - web publishing inside `event-info-service`
 - file processing, data sync, and notification inside an `integration-service`
 

@@ -65,17 +65,12 @@ This checklist tracks hands-on implementation work needed to bring the Zero Proj
 * [ ] Harden Redis + JDBC projection writers with TTL/purge jobs and add reconciliation APIs/tests for `PoolReconciliationController`.
 * [ ] Document pool-service design (missing under `docs/design/services/`).
 
-### Dividend Service (`dividend-service/*`)
-* [x] Domain calculator + repository interfaces implemented.
-* [ ] Add Kafka listeners for `PoolSnapshotData` and `RaceResultPublishedData`, persisting snapshots/results through `dividend-persistence-adapter`.
-* [ ] Emit `DividendDeclaredData` via Kafka using canonical envelopes and schema refs; extend `ProtobufEventMapper` accordingly.
-* [ ] Supply Flyway migrations/tests for snapshot + declaration tables and document failure/backfill strategies.
-
 ### Settlement Service (`settlement-service/*`)
 * [x] Settlement orchestration (`SettlementProcessingService`) and wallet instruction gateway exist.
+* [x] Resulting/dividend calculation now lives under Settlement and publishes `DividendDeclared` through Settlement outbox.
 * [ ] Wire inbound Kafka consumers (BetPlaced, BetRegistered, DividendDeclared) to canonical topics with schema validation + DLQ.
 * [ ] Add schema migrations for bet + settlement tables and expose REST/GraphQL endpoints for settlement audits per `SETTLEMENT-DESIGN.md`.
-* [ ] Build end-to-end tests from dividend declaration through wallet payouts/refunds (Testcontainers + Kafka).
+* [ ] Build full product-matrix end-to-end tests from bet placement through resulting, settlement, and wallet payouts/refunds.
 
 ### Event Service (`event-service/*`)
 * [x] `RaceController`, DTOs, domain/application services, and JPA adapters exist.

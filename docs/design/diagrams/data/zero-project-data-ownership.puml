@@ -1,7 +1,7 @@
 @startuml
 ' Explicitly declare as component diagram
 @startuml component
-title Zero Project – Data Ownership and Component Map (Current Topology + Target Notes)
+title Zero Project – Data Ownership and Component Map (Current Topology)
 
 skinparam componentStyle rectangle
 skinparam shadowing false
@@ -21,7 +21,6 @@ package "Event Management" #LightYellow {
 
 package "Core Betting Services" #LightBlue {
   [Pool Service] as Pool
-  [Dividend Service\n(current topology)] as Dividend
   [Settlement Service] as Settlement
 }
 
@@ -36,7 +35,6 @@ package "Support Services" #LightGreen {
 database "event_db" as event_db #LightYellow
 database "eventinfo_db" as eventinfo_db #LightYellow
 database "pool_db" as pool_db #LightBlue
-database "dividend_db" as dividend_db #LightBlue
 database "settlement_db" as settlement_db #LightBlue
 database "wallet_db" as wallet_db #LightGreen
 
@@ -47,8 +45,7 @@ database "wallet_db" as wallet_db #LightGreen
 Event -[#DarkGray]-> event_db : owns race & pool definitions
 EventInfo -[#DarkGray]-> eventinfo_db : owns read-side views
 Pool -[#DarkGray]-> pool_db : owns bet records & pool snapshots
-Dividend -[#DarkGray]-> dividend_db : owns declared dividends
-Settlement -[#DarkGray]-> settlement_db : owns settlement results
+Settlement -[#DarkGray]-> settlement_db : owns resulting inputs,\ndeclared dividends,\nsettlement results
 Wallet -[#DarkGray]-> wallet_db : owns wallet & transaction ledger
 
 '==========================================
@@ -56,13 +53,13 @@ Wallet -[#DarkGray]-> wallet_db : owns wallet & transaction ledger
 '==========================================
 
 Event --> Pool : RaceClosed(poolId)\n→ locks pool totals
-Pool --> Dividend : PoolSnapshot(poolId, totals)\n(state=CLOSED)
-Event --> Dividend : RaceResultPublished(raceId, winners)
-Dividend --> Settlement : DividendDeclared(poolId, dividends)
+Pool --> Settlement : PoolSnapshot(poolId, totals)\n(state=CLOSED)
+Event --> Settlement : RaceResultPublished(raceId, winners)
+Settlement --> Settlement : Resulting calculates\nDividendDeclared
 Settlement --> Wallet : Credit(accountId, payout)
 Settlement --> Pool : BetSettled(betId, payout)
 Pool --> EventInfo : PoolClosed / BetSettled
-Dividend --> EventInfo : DividendDeclared
+Settlement --> EventInfo : DividendDeclared
 Settlement --> EventInfo : SettlementCompleted
 Event --> EventInfo : RaceLifecycleEvents
 
@@ -83,27 +80,17 @@ note right of Pool
 - SettlementCompleted
 end note
 
-note right of Dividend
+note right of Settlement
 **Owns:**
-- dividend_record
+- resulting inputs
+- declared dividends
+- settlement_record
 **Consumes:**
 - PoolSnapshot
 - RaceResultPublished
-**Publishes:**
-- DividendDeclared
-
-Target architecture:
-- resulting/dividend responsibility
-  moves under Settlement Service
-  as resulting-module
-end note
-
-note right of Settlement
-**Owns:**
-- settlement_record
-**Consumes:**
 - DividendDeclared
 **Publishes:**
+- DividendDeclared
 - BetSettled
 - SettlementCompleted
 end note

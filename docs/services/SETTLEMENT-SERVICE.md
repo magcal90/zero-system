@@ -20,6 +20,7 @@ The **Settlement Service** applies official **race results** and **dividends** t
 
 ## 4) Outputs
 - Active catalog outputs:
+  - `dividend-declared` (`com.zero.events.dividend.v1.DividendDeclared`) via `zero.dividend.evt.v1`
   - `settlement-completed` (`com.zero.events.settlement.v1.SettlementCompleted`) via `zero.settlement.evt.v1`
   - `wallet-credit-requested` (`com.zero.events.wallet.v1.WalletCreditRequested`) via `zero.wallet.cmd.v1`
 - Additional domain events in this document are design intents and are not active unless added to `event-catalog.yaml`.
@@ -80,6 +81,7 @@ The **Settlement Service** applies official **race results** and **dividends** t
 - `zero.dividend.evt.v1` (`DividendDeclared`)
 
 ### Produced
+- `zero.dividend.evt.v1` (`DividendDeclared`)
 - `zero.settlement.evt.v1` (`SettlementCompleted`)
 - `zero.wallet.cmd.v1` (`WalletCreditRequested`)
 - Any additional produced events must first be registered in `docs/contracts/events/event-catalog.yaml`.

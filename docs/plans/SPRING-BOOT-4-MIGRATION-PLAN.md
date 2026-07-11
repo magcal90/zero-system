@@ -19,11 +19,15 @@ This document is the active migration execution record and closeout source for t
 
 ### 2.2 Bounded-Context Services
 Current service aggregators and composition modules:
-- Layered services: `wagering-service`, `wallet-service`, `pool-service`, `settlement-service`, `event-service`, `event-info-service`, `orchestrator-service`, `notification-service`, `dividend-service`.
-- Flat single-module services: `sale-terminal-service`, `online-sale-service`.
+- Layered services: `wagering-service`, `wallet-service`, `pool-service`, `settlement-service`, `event-service`, `event-info-service`, `orchestrator-service`, `notification-service`, `online-sale-service`.
+- Flat single-module services: `sale-terminal-service`.
 
-Current Spring Boot application entrypoints are in `*-application` modules:
-- `wagering-api`, `wallet-api`, `pool-api`, `settlement-api`, `event-api`, `event-info-api`, `orchestrator-api`, `notification-api`, `dividend-api`.
+Current Spring Boot application entrypoints are in `*-boot` modules:
+- `wagering-boot`, `wallet-boot`, `pool-boot`, `settlement-boot`, `event-boot`, `event-info-boot`, `orchestrator-boot`, `notification-boot`, `online-sale-boot`.
+
+Retired service:
+- The standalone `dividend-service` was removed on 2026-06-04 after
+  resulting/dividend calculation moved into `settlement-service`.
 
 ### 2.3 Architecture Enforcement Baseline
 - ArchUnit and Spring Modulith checks exist in `tests/unit-tests`.
@@ -44,8 +48,9 @@ Current Spring Boot application entrypoints are in `*-application` modules:
 
 ### 3.2 Directly Affected (Service Runtime Composition)
 - Service aggregators for all bounded contexts listed above.
-- New `*-boot` modules for each service with an application runtime.
-- Existing `*-application` modules (to remove direct adapter/runtime wiring).
+- `*-boot` modules for each service with an application runtime.
+- Existing `*-api` modules remain delivery/API modules and should not regain
+  runtime composition responsibility.
 
 ### 3.3 Potentially Affected (Cross-Cutting)
 - `common/*` (possible split/re-alignment to `common-events`, `common-api`, `common-security`, `common-test-fixtures`).
@@ -60,7 +65,7 @@ Current Spring Boot application entrypoints are in `*-application` modules:
 | Platform module layout | `platform/*` BOM + starters | No `platform/` modules | Missing foundation modules |
 | Version ownership | `zero-platform-bom` is central version source | Root POM + explicit versions scattered; root inherits Boot parent `4.0.5` | Version governance partially centralized; follow-up cleanup still needed |
 | Dependency direction | `boot -> adapters -> application -> domain` | `*-application` modules currently depend on `*-dataaccess` and `*-messaging` | Composition root is in application, not dedicated boot module |
-| Boot module naming | Each service has `*-boot` | None today | Structural mismatch |
+| Boot module naming | Each service has `*-boot` | Active layered services have `*-boot`; `sale-terminal-service` remains deferred | Mostly aligned; keep new services on `*-boot` taxonomy |
 | Common module taxonomy | `common-domain`, `common-events`, `common-api`, `common-security`, `common-test-fixtures` | `common-domain`, `common-api`, `common-persistence-adapter`, plus `common-proto` | Taxonomy mismatch; requires staged alignment |
 | Service topology parity | All major services follow layered pattern | `sale-terminal-service` and `online-sale-service` are flat jars | Need explicit strategy (defer/reshape) |
 | Test starter | Shared `zero-test-starter` | Test utilities are spread across tests and modules | Consolidation not done |

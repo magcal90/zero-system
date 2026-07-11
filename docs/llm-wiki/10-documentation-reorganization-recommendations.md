@@ -106,7 +106,8 @@ Settled:
 Intentionally deferred:
 
 - deeper per-service duplication cleanup
-- diagram refreshes that still describe the current standalone Dividend topology
+- non-canonical historical diagrams/plans that mention retired standalone
+  Dividend as past context
 - redirect stubs for supporting docs that remain materially useful
 
 Navigation integrity now has a small repository check:

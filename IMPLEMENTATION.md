@@ -115,18 +115,14 @@ Deliver a detailed, developer‑ready **action plan** mapping design to code, id
 - [ ] **pool-service** (`pool-service/*`, ADR-009)
   * Finish event ingestion: `PoolRegistrationConsumer` handles `pool.register.requested.v1`, but `BetCancelledConsumer` still targets literal `bet.cancelled`. Move all consumers/producers to `KafkaTopics` and enforce schema refs per ADR-010.
   * Implement persistence + migrations for pool definitions, ledgers, pending bets, and odds projections handled by `pool-persistence-adapter`; today everything depends on JPA auto-DDL.
-  * Flesh out projection writers (Redis + JDBC) and export odds snapshots so dividend service can rely on the same structure described in `docs/design/services/WAGERING-SERVICE.md` and `docs/design/events/flows/wagering-event-flow.md`.
+  * Flesh out projection writers (Redis + JDBC) and export odds snapshots so Settlement resulting can rely on the same structure described in `docs/design/services/WAGERING-SERVICE.md` and `docs/design/events/flows/wagering-event-flow.md`.
   * Add API + messaging tests that cover `PoolAdminController`, `PoolReconciliationController`, and the outbox publisher in `pool-messaging-adapter`.
 
-- [ ] **dividend-service** (`dividend-service/*`, ADR-003)
-  * Wire `DividendCalculationService` to actual Kafka listeners so `PoolSnapshotData` and `RaceResultPublishedData` reach `dividend-persistence-adapter`, and ensure snapshots/results survive restarts instead of being memory-only.
-  * Expand `ProtobufEventMapper` to support dividend payloads end-to-end and emit `DividendDeclaredData` via Kafka (current gateway only wraps `KafkaEventPublisher`).
-  * Provide Flyway migrations + projections for snapshot, race-result, and declaration tables, along with integration tests that replay UC-004 from `docs/design/domain/usecases/UC-004-ComputeDividends.md`.
-
 - [ ] **settlement-service** (`settlement-service/*`, ADR-003, ADR-010)
+  * Settlement now owns resulting/dividend calculation under `com.zero.settlement.domain.core.resulting`; do not reintroduce standalone Dividend service modules.
   * `SettlementProcessingService` produces wallet instructions via `OutboxPublishingWalletSettlementGateway`, but inbound consumers are not wired to canonical schemas/topics yet. Implement Kafka configuration, schema validation, and DLQ handling.
   * Build Flyway migrations for bet storage/settlement tables under `settlement-persistence-adapter` and publish health/read APIs per `docs/design/services/SETTLEMENT-DESIGN.md`.
-  * Add integration tests that replay `DividendDeclaredData` → `BetSettledData` → wallet payout/refund, and hook settlement metrics/alerts into the Observability starter.
+  * Add product-matrix integration tests that replay bet placement → pool snapshot → race result → `DividendDeclaredData` → `BetSettledData` → wallet payout/refund, and hook settlement metrics/alerts into the Observability starter.
 
 - [ ] **event-service** (`event-service/*`, ADR-000, ADR-009)
   * `RaceController` + `RaceLifecycleService` are implemented, but the service design doc is missing. Create `docs/design/services/EVENT-SERVICE.md` to mirror ADR-009 responsibilities (race scheduling, lifecycle, pool orchestration).

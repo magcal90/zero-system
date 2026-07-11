@@ -21,7 +21,7 @@ Primary active planning references:
 ## Open Decisions Worth Tracking
 
 - Which service/module doc tree becomes definitively canonical after cleanup
-- How far the first modularization pass goes before architecture freeze
+- How far the remaining Notification/Integration modularization goes before architecture freeze
 - Which proof artifacts become merge-time versus release-time gates
 - Whether additional wiki linting should become a repository script
 

@@ -35,9 +35,12 @@ permanent target architecture.
 6. event-service
 7. event-info-service
 8. notification-service
-9. dividend-service
-10. online-sale-service
-11. sale-terminal-service (planned scope until implemented)
+9. online-sale-service
+10. sale-terminal-service (planned scope until implemented)
+
+Retired standalone service:
+- `dividend-service` was removed on 2026-06-04. Resulting/dividend
+  calculation is now tracked under `settlement-service`.
 
 ## Week-by-Week Slices
 

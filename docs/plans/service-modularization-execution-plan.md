@@ -7,9 +7,10 @@ Date: 2026-05-20
 
 This plan turns the service modularization strategy into executable slices.
 It does not authorize a broad runtime merge in one change. The repository still
-contains standalone deployable services for Dividend and Notification, so the
-first implementation phase must preserve runtime behavior while tightening
-target-state ownership and guardrails.
+contains a standalone deployable Notification service. The old standalone
+Dividend deployable has been removed after Settlement-owned resulting cutover
+proof, so future phases must preserve Settlement ownership of resulting while
+tightening the remaining target-state ownership and guardrails.
 
 Primary strategy:
 
@@ -30,7 +31,7 @@ Canonical strategy source:
 | Wallet | `wallet-service` | core service | keep separate |
 | Pool | `pool-service` | core service | keep separate |
 | Settlement | `settlement-service` | core service | keep separate |
-| Dividend/Resulting | `dividend-service` | supporting capability | move into Settlement as resulting responsibility |
+| Dividend/Resulting | `settlement-service` resulting package | supporting capability inside Settlement | keep inside Settlement; do not recreate standalone Dividend |
 | Event | `event-service` | core service | keep separate |
 | Event Info | `event-info-service` | core read-side service | keep separate with projection/query/web-publisher modules |
 | Web Publisher | `infrastructure/web-publisher` | supporting module | fold under Event Info target boundary where runtime feature requires it |
@@ -52,7 +53,9 @@ Outcome:
 
 - current services and infrastructure modules are classified above
 - target service/module role is explicit
-- standalone Dividend and Notification are marked as current topology, not final target
+- standalone Notification remains current topology but not final target
+- standalone Dividend has been retired; resulting/dividend calculation now
+  belongs to Settlement
 
 ### Slice 2: Dividend To Settlement Planning
 
@@ -77,7 +80,7 @@ Preserve:
 
 ### Slice 3: Dividend To Resulting Module Implementation
 
-Status: partially implemented.
+Status: completed by Slice 3i.
 
 Implemented in the first runtime-safe pass:
 
@@ -90,18 +93,12 @@ Implemented in the first runtime-safe pass:
   `zero.settlement.resulting.publisher-enabled=false` by default, so standalone
   Dividend remains the active runtime publisher until cutover proof is ready.
 
-Still deferred:
+Completed follow-up:
 
-- physical removal of `dividend-service`
-- Compose/runtime cutover
-- replacement runtime proof
-
-Implementation note:
-
-- This pass uses `dividend-domain-core` as a transitional calculation library.
-  It does not depend on Dividend API, messaging, persistence, or boot modules.
-  A later cleanup may move or rename the calculation package fully under the
-  Settlement module once runtime proof is complete.
+- physical removal of the standalone `dividend-service`
+- Compose/runtime cutover to Settlement resulting
+- replacement INT-001 and cutover runtime proof
+- movement of calculation code under Settlement-owned package
 
 ### Slice 3a: Settlement Resulting Input Persistence And Consumers
 
@@ -252,7 +249,12 @@ into Settlement or notification into Integration.
 
 ### Slice 3b: Settlement Resulting Passive Runtime Proof
 
-Status: runtime verified on 2026-05-31.
+Status: runtime verified on 2026-05-31; historical only after Slice 3i.
+
+The passive proof depended on the old standalone Dividend runtime and
+`./scripts/check_settlement_resulting_passive_mode.sh`. Both were removed when
+standalone Dividend was physically retired. Do not use this as a current
+verification command.
 
 Runtime mode:
 
@@ -270,7 +272,6 @@ Proof command:
 INT001_DIVIDEND_SERVICE_ENABLED=true \
 ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=false \
 ./scripts/run_int001_happy_path.sh
-./scripts/check_settlement_resulting_passive_mode.sh
 ```
 
 Acceptance criteria:
@@ -284,7 +285,7 @@ Acceptance criteria:
 Verified evidence:
 
 - INT-001 end-to-end flow passed in passive mode.
-- `./scripts/check_settlement_resulting_passive_mode.sh` passed with
+- The retired passive-mode checker passed with
   `snapshots=1 raceResults=1 declarations=0`.
 
 ### Slice 3c: Settlement Resulting Isolated Cutover Proof
@@ -331,16 +332,13 @@ Verified evidence:
 
 ## Next Code Migration Recommendation
 
-The first code migration has started with a compatibility-safe Settlement
-resulting service. The next steps are:
+The Dividend/Resulting migration is complete at deployable level. The next
+steps are:
 
-1. Preserve the passive and isolated cutover proofs as regression gates.
-2. Update runtime defaults and operational documentation so Settlement is the
-   resulting publisher.
-3. Remove standalone Dividend boot/deployable after repository references are
-   inventoried and migrated.
-4. Move or rename the transitional dividend calculation package under
-   Settlement after deployable removal.
+1. Expand runtime proof from INT-001 to the full MVP bet-type matrix.
+2. Keep Settlement as the only resulting/dividend calculation owner.
+3. Continue Notification/Integration modularization only after the core
+   correctness proof is stable.
 
 ### Slice 3d: Settlement Official Dividend Read API
 
@@ -367,12 +365,13 @@ Do not move Pool and Settlement together.
 Status: runtime verified on 2026-05-31.
 
 - Changed Compose so Settlement resulting publication defaults to enabled.
-- Moved standalone `dividend-service` behind the explicit
-  `legacy-dividend` Compose profile.
+- Originally moved standalone `dividend-service` behind the explicit
+  `legacy-dividend` Compose profile; Slice 3i later removed both the service
+  and the profile.
 - Changed INT-001, product showcase, randomized scenario, readiness image
   checks, LGTM readiness, and metrics smoke checks so the normal runtime does
   not require standalone Dividend.
-- Preserved explicit passive regression proof through:
+- Historical passive regression proof was available through:
 
 ```bash
 INT001_DIVIDEND_SERVICE_ENABLED=true \
@@ -380,8 +379,7 @@ ZERO_SETTLEMENT_RESULTING_PUBLISHER_ENABLED=false \
 ./scripts/run_int001_happy_path.sh
 ```
 
-The standalone source module remains transitional until Settlement dividend
-reads are durably persisted and repository references are inventoried.
+The standalone source module is no longer present after Slice 3i.
 
 Verified evidence:
 
@@ -390,7 +388,7 @@ Verified evidence:
 - `./scripts/check_settlement_resulting_cutover_mode.sh` passed with
   `snapshots=1 raceResults=1 declarations=1 dividendOutbox=1 betSettlements=2`.
 - Explicit legacy-profile passive INT-001 passed.
-- `./scripts/check_settlement_resulting_passive_mode.sh` passed with
+- The retired passive-mode checker passed with
   `snapshots=1 raceResults=1 declarations=0`.
 
 ### Slice 3f: Settlement Dividend Read Persistence
@@ -427,8 +425,9 @@ Inventory result:
   Compose profile.
 - Settlement still depends on `dividend-domain-core` as a transitional
   calculation library.
-- The root Maven build still includes `dividend-service`, so physical source
-  deletion is not safe until calculation code and tests are moved or renamed.
+- At inventory time, the root Maven build still included `dividend-service`,
+  so physical source deletion was deferred until calculation code and tests
+  were moved or renamed. Slice 3i completed that removal.
 - Race Portal had one stale Java fallback URL to standalone Dividend; this was
   corrected to Settlement.
 
@@ -460,7 +459,25 @@ Verified evidence:
 
 Next cleanup:
 
-- Remove or migrate the old standalone Dividend boot/api/messaging/persistence
-  source modules.
-- Update or retire Dividend-specific OpenAPI and service docs once the module is
-  physically removed.
+- Remove stale historical references from non-canonical docs as time allows.
+
+### Slice 3i: Standalone Dividend Physical Removal
+
+Status: implemented on 2026-06-04.
+
+- Removed the standalone `dividend-service` source tree, root Maven module,
+  boot/runtime Compose service, LGTM overlay, CI workflow, OpenAPI spec,
+  Debezium connector, and passive-mode proof scripts.
+- Updated architecture tests, contract tests, service docs, OpenAPI docs,
+  event topology docs, and runtime scripts so Settlement is the only active
+  resulting/dividend producer.
+- Preserved the canonical `zero.dividend.evt.v1` topic and
+  `DividendDeclared` contract.
+
+Verified evidence:
+
+- `mvn -q -pl tests/contract-tests -am test`
+- `mvn -q -pl tests/unit-tests -am test`
+- `mvn -q -pl settlement-service -am test`
+- `./scripts/run_int001_happy_path.sh`
+- `./scripts/check_settlement_resulting_cutover_mode.sh`

@@ -136,3 +136,15 @@
 - Switched Settlement resulting code to the Settlement-owned calculator package.
 - Removed Settlement use-case dependency on `dividend-domain-core`.
 - Kept the standalone Dividend source tree for a later physical removal slice.
+
+## [2026-06-04] modularization | Standalone Dividend removal
+
+- Removed the old standalone `dividend-service` deployable, source modules,
+  OpenAPI spec, Debezium connector, CI workflow, and passive-mode runtime
+  scripts.
+- Settlement is now the current owner of resulting/dividend calculation,
+  declared-dividend persistence, and the official dividend read endpoint.
+- The canonical `zero.dividend.evt.v1` topic and `DividendDeclared` contract
+  remain unchanged; the producer is now `settlement-service`.
+- Verified INT-001 and the Settlement resulting cutover proof without a running
+  `dividend-service` container.

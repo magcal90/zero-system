@@ -111,7 +111,8 @@ They are related, but they are not the same bounded context.
 
 The following capabilities can be folded into modules:
 
-- `dividend-service` should become `resulting-module` inside `settlement-service`.
+- Standalone `dividend-service` has been retired; resulting/dividend
+  responsibility now lives inside `settlement-service`.
 - `web-publisher-service` should become `web-publisher-module` inside `event-info-service`.
 - `notification-service` should become `notification-module` inside `integration-service`.
 - `file-processing-service` should become `file-processing-module` inside `integration-service`.
