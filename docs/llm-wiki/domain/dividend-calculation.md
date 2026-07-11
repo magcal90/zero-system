@@ -1,0 +1,208 @@
+# Dividend Calculation
+
+## Current Scope
+
+Zero MVP supports `LOCAL_CALCULATED` dividends only.
+
+The dividend engine derives dividends from local accepted bet records, local
+race results, local pool deductions, and the active rounding policy. It must not
+depend on Excel, Apache POI, host-declared dividends, STC dividends, imported
+official dividends, or commingling concepts.
+
+Canonical source:
+
+- `docs/design/domain/rules/settlement-formulas.md`
+- `docs/contracts/dividends/ROUNDING-POLICY.md`
+
+## Inputs
+
+- accepted bet records
+- bet type / pool type
+- race result
+- stake / unit / selection
+- refund / voided bet markers
+- commission / takeout rate
+- rounding policy
+- optional local minimum-dividend policy
+
+## Derived Values
+
+- `grossInvestment = sum of accepted stake for the pool`
+- `refundAmount = sum of refunded / voided stake`
+- `netInvestment = grossInvestment - refundAmount`
+- `takeoutAmount = netInvestment * takeoutRate`
+- `netPool = netInvestment - takeoutAmount`
+- `winningUnits = sum of units on the winning selection`
+- `allocatedNetPool = netPool * finalPayoutAllocationWeight`
+- `rawDividend = allocatedNetPool / winningUnits`
+- `declaredDividend = rawDividend after dividend rounding / truncation policy`
+- `dividendPayable = declaredDividend * winningUnits`
+- `fraction = allocatedNetPool - dividendPayable`, when allocation covers payable
+- `subsidyOrTopUp = dividendPayable - allocatedNetPool`, only when a local minimum-dividend rule makes payable exceed allocation
+
+In normal local-calculated cases, `subsidyOrTopUp` is zero.
+
+## Pool Aliases
+
+| Spreadsheet label | Domain pool type |
+|---|---|
+| `WIN` | `WIN` |
+| `SHW` / `PLA` | `PLACE` |
+| `QU` / `FCT` | `FORECAST` |
+| `OMN` / `PFT` | `PLACE_FORECAST` |
+| `TRI` / `TCE` | `TIERCE` |
+
+## Winning Selection Rules
+
+- `WIN`: runner at position 1.
+- `PLACE`: place-winning runners, normally first three placing positions for current MVP vectors.
+- `FORECAST`: unordered pair formed by first two finishers.
+- `PLACE_FORECAST`: unordered place-forecast pairs among place-winning runners.
+- `TIERCE`: exact ordered sequence of first three finishers.
+
+## Allocation Rules
+
+The dividend calculator consumes `finalPayoutAllocationWeight`, not raw
+dead-heat allocation.
+
+Terms:
+
+- `theoreticalWinningSelection`: selection derived from race result and product
+  rule; it remains a winning selection even if unbacked.
+- `backedWinningSelection`: theoretical winning selection with winning units
+  greater than zero.
+- `unbackedWinningSelection`: theoretical winning selection with zero winning
+  units; displayed in results but excluded from payout allocation.
+- `theoreticalAllocationWeight`: initial weight from race result and product
+  rule, including dead-heat rules.
+- `finalPayoutAllocationWeight`: weight after backed/unbacked resolution and
+  product-specific re-normalisation.
+
+Backed/unbacked status is evaluated at selection level. For `WIN` and `PLACE`,
+that selection is usually a horse / starter number. For `FORECAST`,
+`PLACE_FORECAST`, `TIERCE`, `TRIO`, `QUARTET`, and `QUADRO`, the selection is a
+combination.
+
+General process:
+
+1. Resolve theoretical winning selections from the race result.
+2. Resolve theoretical allocation weights from the product rule, including
+   dead-heat rules.
+3. Determine backed status for each winning selection or winning combination.
+4. Resolve unbacked selections according to the product-specific unbacked rule
+   for payout purposes.
+5. Re-normalise applicable allocation among remaining backed winners where the
+   product rule says backed winners share the pool.
+6. Calculate dividend from `finalPayoutAllocationWeight`.
+
+Do not remove unbacked winning selections from displayed results. Display all
+theoretical winning selections:
+
+| Selection | Theoretical allocation | Backed units | Final payout allocation | Declared dividend | Payable | Status |
+|---|---:|---:|---:|---:|---:|---|
+| Horse 1 | `1/2` | `10` | `1` | calculated | calculated | `PAYABLE` |
+| Horse 2 | `1/2` | `0` | `0` | `0` | `0` | `UNBACKED` |
+
+For `unbackedWinningSelection`, result output keeps the selection visible with
+`status = UNBACKED`, `winningUnits = 0`, `finalPayoutAllocationWeight = 0`,
+`declaredDividend = 0`, and `dividendPayable = 0`.
+
+- `WIN`: full net pool to the winning horse selection.
+- `PLACE`: net pool split across place-winning selections by the active place allocation rule; simple MVP vectors use equal allocation by place slot.
+- `FORECAST`: net pool to backed winning forecast selection(s).
+- `PLACE_FORECAST`: net pool across backed winning place-forecast combinations.
+- `TIERCE`: net pool to backed exact-order winning tierce selection(s).
+
+### PLACE / PLA Group Rule
+
+`PLACE` / `PLA` resolves dead-heat backed/unbacked allocation by payable placing
+group:
+
+1. Derive all theoretical place-winning selections.
+2. Group them by occupied placing group.
+3. A group is payable if at least one selection in that group is backed.
+4. Fully unbacked groups are excluded from payout allocation.
+5. Re-normalise final allocation across payable groups.
+6. Split each payable group's allocation across backed selections inside that
+   group.
+7. Display every theoretical place winner, including unbacked selections.
+
+For `[3-5]-[6-9-10]`:
+
+- Group A `[3,5]` covers 1st/2nd.
+- Group B `[6,9,10]` covers 3rd.
+- Theoretical allocations are `3=1/3`, `5=1/3`, `6=1/9`, `9=1/9`, `10=1/9`.
+
+If `3`, `6`, and `9` are backed while `5` and `10` are unbacked:
+
+- Group A and Group B are both payable, so each group gets `1/2`.
+- `3` receives Group A's full `1/2`.
+- `6` and `9` split Group B's `1/2`, receiving `1/4` each.
+- `5` and `10` display as `UNBACKED`.
+
+If `6`, `9`, and `10` are all unbacked while `3` and `5` are backed:
+
+- Group B is excluded.
+- Group A receives final allocation `1`.
+- `3` and `5` split Group A, receiving `1/2` each.
+- `6`, `9`, and `10` display as `UNBACKED`.
+
+Examples:
+
+- WIN dead heat: if Horse 1 and Horse 2 each have theoretical allocation `1/2`,
+  but Horse 2 is unbacked and Horse 1 is backed, Horse 1's final payout
+  allocation is `1` where the product rule says backed winners share the pool.
+  Horse 2 remains visible as `UNBACKED` with zero dividend and zero payable.
+- PFT: if nine theoretical combinations each have allocation `2/27`, but only
+  three are backed, display all nine combinations. The six unbacked combinations
+  show `UNBACKED` with zero final allocation, zero dividend, and zero payable.
+  Total applicable allocation is `18/27` and final allocation per backed
+  combination is `2/9`.
+
+Design guidance:
+
+- `WinningSelectionResolver` derives all theoretical winning selections.
+- `BackedSelectionResolver` or `UnbackedResolutionPolicy` determines backed and
+  unbacked status.
+- `AllocationNormalizer` calculates final payout allocation for backed
+  selections.
+- `DividendCalculator` calculates dividends only for payable backed selections.
+- Result reporting combines payable and unbacked winning selections for display.
+
+## Spreadsheet Reference
+
+`docs/dividend-calculation/div_calc_normal_result.xlsx` is a business reference
+workbook. It has `Test Scenario`, `HR_Race1` through `HR_Race7`, and `HRsummary`
+sheets, with pool areas for `WIN`, `SHW`, `QU`, `OMN`, and `TRI`.
+
+Use it as a future fixture source only. Do not parse it in production and do not
+judge current MVP behavior by rows that imply commingling, STC/host-derived
+dividends, imported declared dividends, or host top-up behavior.
+
+## Out Of MVP Scope
+
+- commingling
+- STC / host declared dividends
+- imported official dividend
+- commingling fee
+- host subsidy / host top-up
+- external totalisator settlement
+- cross-pool jackpot carry-forward unless explicitly implemented
+- bracketed starters unless explicitly implemented
+- complex dead-heat settlement unless explicitly implemented
+
+## Future Test Plan
+
+Create local-only fixtures under `src/test/resources/dividend/local/`:
+
+- `local-win-simple.json`
+- `local-place-simple.json`
+- `local-forecast-simple.json`
+- `local-place-forecast-simple.json`
+- `local-tierce-simple.json`
+- `local-fraction-rounding.json`
+- `local-minimum-dividend-topup.json`
+
+Each fixture should include bet data, race result, expected winning selections,
+winning units, raw dividend, declared dividend, dividend payable, fraction,
+subsidy/top-up, and settlement totals.

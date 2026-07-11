@@ -77,4 +77,5 @@ changing behavior, contracts, or architecture.
 - [09-current-plans-risks-and-open-decisions.md](09-current-plans-risks-and-open-decisions.md)
 - [10-documentation-reorganization-recommendations.md](10-documentation-reorganization-recommendations.md)
 - [glossary.md](glossary.md)
-
+- [domain/dividend-calculation.md](domain/dividend-calculation.md)
+- [domain/settlement.md](domain/settlement.md)
