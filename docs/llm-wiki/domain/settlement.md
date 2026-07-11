@@ -70,19 +70,23 @@ For the pool:
 Refunds are separate from dividend payable. Refunded stake is deducted before
 net-pool calculation and should not be counted as winning units.
 
-## Spreadsheet-Derived Validation
+## Extracted Validation Concepts
 
-The workbook `docs/dividend-calculation/div_calc_normal_result.xlsx` captures
-business examples with declared dividends, payable amounts, fractions,
-subsidy/top-up fields, and settlement totals across seven race sheets.
+The original business validation material demonstrated the settlement outputs
+that Zero must make explicit in domain fixtures:
+
+- winning selections and winning units
+- declared dividends
+- dividend payable
+- fraction / surplus
+- subsidy / top-up when a local minimum dividend requires it
+- pool, race, and meeting settlement totals
 
 For current MVP:
 
-- treat the workbook as reference material only
-- translate behavior into local domain rules before implementation
-- convert spreadsheet-derived local-only values into explicit test fixtures
+- encode validation inputs and expected outputs as explicit JSON fixtures
 - keep fixture loading in `src/test`
-- keep production settlement independent of Excel and workbook formulas
-
-Rows that depend on commingling, STC/host-derived dividends, host top-up, or
-external totalisator settlement are future / out of MVP scope.
+- keep production settlement independent of Excel, Apache POI, and spreadsheet
+  formulas
+- treat commingling, STC/host-derived dividends, host top-up, and external
+  totalisator settlement as future / out of MVP scope

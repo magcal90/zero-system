@@ -11,8 +11,8 @@ Zero MVP supports `LOCAL_CALCULATED` dividends only.
 
 `LOCAL_CALCULATED` means Settlement derives dividends from local accepted bet
 records, local race results, local pool deductions, and the active rounding
-policy. Production code must not parse Excel workbooks or depend on spreadsheet
-formulas.
+policy. Production code must not parse spreadsheet files or depend on
+spreadsheet formulas.
 
 Out of current MVP scope:
 
@@ -24,10 +24,11 @@ Out of current MVP scope:
 - external totalisator settlement
 - cross-pool jackpot carry-forward unless explicitly implemented elsewhere
 - bracketed starters unless explicitly implemented elsewhere
-- complex dead-heat settlement unless explicitly implemented elsewhere
+- dead-heat variants beyond the documented `LOCAL_CALCULATED` rules unless
+  explicitly implemented elsewhere
 
-If a business spreadsheet contains commingling-like behavior, treat those rows
-as future validation material, not as the current MVP oracle.
+If business reference material contains commingling-like behavior, treat those
+rows as future validation material, not as the current MVP oracle.
 
 ---
 
@@ -112,10 +113,9 @@ isolation.
 
 ## 4. Winning Selection Rules For MVP Pools
 
-The spreadsheet at `docs/dividend-calculation/div_calc_normal_result.xlsx` uses
-some pool labels that differ from the domain model. Current aliases:
+Some business labels differ from the domain model. Current aliases:
 
-| Spreadsheet label | Domain pool type | Meaning |
+| Business label | Domain pool type | Meaning |
 |---|---|---|
 | `WIN` | `WIN` | Win |
 | `SHW` or `PLA` | `PLACE` | Place |
@@ -200,8 +200,8 @@ Pool defaults:
 - `PLACE_FORECAST`: net pool allocated across backed winning place-forecast combinations.
 - `TIERCE`: net pool allocated to backed exact-order winning tierce selection(s).
 
-If a product-specific future rule redistributes an unbacked winner's allocation,
-that rule must be documented here before implementation.
+Unbacked redistribution is product-specific and must be documented here before
+implementation.
 
 Example, WIN dead heat:
 
@@ -328,61 +328,69 @@ treated as winning units.
 
 ---
 
-## 8. Spreadsheet-Derived Validation Approach
+## 8. Business-Reference Validation Approach
 
-The workbook `docs/dividend-calculation/div_calc_normal_result.xlsx` is a
-business reference / golden-master source. It contains:
+Business validation material has been distilled into domain rules and committed
+test fixtures. The useful `LOCAL_CALCULATED` concepts are:
 
-- scenario sheet `Test Scenario`
-- race sheets `HR_Race1` through `HR_Race7`
-- summary sheet `HRsummary`
-- pool areas for `WIN`, `SHW`, `QU`, `OMN`, and `TRI`
-- expected-like output columns for declared dividend, dividend payable,
-  fraction, subsidy/top-up, and settlement totals
+- race scenarios with pool areas for `WIN`, `SHW`/Place, `QU`/Forecast,
+  `OMN`/Place Forecast, and `TRI`/Tierce
+- winning selection derivation
+- winning units
+- declared dividend
+- dividend payable
+- fraction / surplus
+- subsidy/top-up when a local minimum-dividend policy applies
+- pool settlement, race settlement, and meeting summary totals
 
-Use it carefully:
+Validation rules:
 
-- Do not parse the spreadsheet in production code.
-- Do not copy Excel formulas into production wording or code.
-- Translate behavior into domain rules first.
-- Convert spreadsheet-derived values into explicit test fixtures later.
+- Do not parse spreadsheet files in production code.
+- Do not copy spreadsheet formulas into production wording or code.
+- Translate business examples into domain rules first.
+- Convert reference values into explicit committed test fixtures.
 - Fixture loading belongs under `src/test` only.
-- Production dividend logic must remain independent of Excel, Apache POI, and live workbook formulas.
+- Production dividend logic must remain independent of Excel, Apache POI, and
+  spreadsheet formula execution.
 
-The current MVP documentation treats spreadsheet rows that imply commingling,
-STC/host-derived dividends, host subsidy/top-up, imported declared dividends, or
-external totalisator settlement as future / out of MVP scope.
-
-Observed workbook coverage for future validation:
-
-- `HR_Race1` through `HR_Race7` cover normal and special race outputs.
-- Pools shown: `WIN`, `SHW`/Place, `QU`/Forecast, `OMN`/Place Forecast, `TRI`/Tierce.
-- Outputs shown include winning selections, declared dividends, dividend payable,
-  fraction, subsidy/top-up, pool settlement, race settlement, and meeting summary totals.
+Rows or examples that imply commingling, STC/host-derived dividends, host
+subsidy/top-up, imported declared dividends, or external totalisator settlement
+remain future / out of MVP scope.
 
 ---
 
-## 9. Special Cases / Future Validation Scenarios
+## 9. LOCAL_CALCULATED Dead-Heat Validation Scenarios
 
-### 9.1 Two-Way Dead Heat
-- Stake on tied selections is divided by 2.
-- Each half is treated as a winning unit at full dividend.
+Dead heat does not reduce the original bet stake in the current local dividend
+formula. Dead heat produces theoretical allocation weights. Dividend arithmetic
+then uses `finalPayoutAllocationWeight` after backed/unbacked resolution.
 
-### 9.2 Three-Way Dead Heat
-- Stake is divided by 3.
-- Each third is treated as a winning unit at full dividend.
+### 9.1 WIN Dead Heat
 
-### 9.3 Example
-- $6 Win bet on Horse #3.
-- Horse #3 ties with two others (3-way dead heat).
-- Stake reduced: $6 ÷ 3 = $2 effective winning stake.
-- Dividend applied on $2, remainder refunded.
+- Two horses dead heat for 1st: each theoretical allocation is `1/2`.
+- If both are backed, each final payout allocation remains `1/2`.
+- If one is unbacked and one is backed, the backed winner receives final payout
+  allocation `1`, and the unbacked winner remains visible with zero dividend and
+  zero payable.
 
-Dead-heat and bracketed-starter behavior should remain in this section until the
-specific MVP implementation and fixture coverage are explicitly agreed. When
-dead-heat allocation is implemented, its output must be treated as
-`theoreticalAllocationWeight`; backed/unbacked resolution still determines
-`finalPayoutAllocationWeight` before dividend calculation.
+### 9.2 PLACE Dead Heat
+
+- A two-horse dead heat for 1st consumes the 1st and 2nd place slots.
+- In a 3-place race with a normal 3rd placed horse, allocations are `1/3`,
+  `1/3`, and `1/3`.
+- If three horses dead heat for 3rd, the remaining 3rd-place allocation is split
+  across them, so each receives `1/9`.
+
+### 9.3 PLACE FORECAST Dead Heat
+
+- With two horses dead heating for 1st and one horse placed 3rd, combinations
+  `1-2`, `1-3`, and `2-3` each receive allocation `1/3`.
+- With two horses dead heating for 1st and three horses dead heating for 3rd:
+  - the `1st+1st` combination receives allocation `1/3`
+  - each `1st+3rd` combination receives allocation `2/27`
+  - each `3rd+3rd` combination receives allocation `2/27`
+- If only some combinations in an allocation group are backed, backed
+  combinations share that group's total applicable allocation.
 
 ---
 
@@ -524,4 +532,4 @@ Dividend:
 - `rounding-rules.md` — rounding strategy details.
 - ADR-003 — Settlement Formula Standardization.
 - `docs/contracts/dividends/ROUNDING-POLICY.md` — active rounding policy.
-- `docs/dividend-calculation/div_calc_normal_result.xlsx` — business reference workbook for future fixture extraction.
+- `src/test/resources/dividend/local/` — committed LOCAL_CALCULATED validation fixtures.

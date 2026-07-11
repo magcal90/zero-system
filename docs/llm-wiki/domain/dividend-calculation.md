@@ -44,7 +44,7 @@ In normal local-calculated cases, `subsidyOrTopUp` is zero.
 
 ## Pool Aliases
 
-| Spreadsheet label | Domain pool type |
+| Business label | Domain pool type |
 |---|---|
 | `WIN` | `WIN` |
 | `SHW` / `PLA` | `PLACE` |
@@ -169,15 +169,25 @@ Design guidance:
 - `DividendCalculator` calculates dividends only for payable backed selections.
 - Result reporting combines payable and unbacked winning selections for display.
 
-## Spreadsheet Reference
+## Business Reference Extraction
 
-`docs/dividend-calculation/div_calc_normal_result.xlsx` is a business reference
-workbook. It has `Test Scenario`, `HR_Race1` through `HR_Race7`, and `HRsummary`
-sheets, with pool areas for `WIN`, `SHW`, `QU`, `OMN`, and `TRI`.
+Historical business validation material used race scenarios and pool areas for
+`WIN`, `SHW`/Place, `QU`/Forecast, `OMN`/Place Forecast, and `TRI`/Tierce. The
+useful MVP concepts have been extracted into domain rules and explicit JSON
+fixtures:
 
-Use it as a future fixture source only. Do not parse it in production and do not
-judge current MVP behavior by rows that imply commingling, STC/host-derived
-dividends, imported declared dividends, or host top-up behavior.
+- winning selection derivation
+- winning units
+- net pool allocation
+- raw and declared dividends
+- dividend payable
+- fraction / surplus
+- local minimum-dividend subsidy/top-up
+- pool and settlement totals
+
+Do not parse spreadsheet files in production and do not make production code
+depend on Excel or Apache POI. Any future business reference data should be
+converted into committed test fixtures under `src/test`.
 
 ## Out Of MVP Scope
 
@@ -189,11 +199,13 @@ dividends, imported declared dividends, or host top-up behavior.
 - external totalisator settlement
 - cross-pool jackpot carry-forward unless explicitly implemented
 - bracketed starters unless explicitly implemented
-- complex dead-heat settlement unless explicitly implemented
+- dead-heat variants beyond the documented `LOCAL_CALCULATED` rules unless explicitly implemented
 
-## Future Test Plan
+## Fixture Coverage
 
-Create local-only fixtures under `src/test/resources/dividend/local/`:
+Local-only fixtures live under `src/test/resources/dividend/local/` and encode
+the extracted business reference values as explicit inputs and expected outputs.
+Current fixture groups cover:
 
 - `local-win-simple.json`
 - `local-place-simple.json`
@@ -201,8 +213,12 @@ Create local-only fixtures under `src/test/resources/dividend/local/`:
 - `local-place-forecast-simple.json`
 - `local-tierce-simple.json`
 - `local-fraction-rounding.json`
-- `local-minimum-dividend-topup.json`
+- unbacked WIN / PLACE / PLACE FORECAST fallback, redistribution, and
+  void/refund scenarios under `unbacked/`
+- backed and unbacked dead-heat allocation scenarios under `dead-heat/`
 
-Each fixture should include bet data, race result, expected winning selections,
-winning units, raw dividend, declared dividend, dividend payable, fraction,
-subsidy/top-up, and settlement totals.
+Each fixture includes bet data, race result, expected winning selections,
+winning units, allocation weights, raw dividend, declared dividend, dividend
+payable, fraction, subsidy/top-up, result status, and settlement totals. Future
+local minimum-dividend fixtures should be added here when that policy is
+configured for a concrete product rule.

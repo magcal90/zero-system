@@ -14,8 +14,8 @@
 | [09-current-plans-risks-and-open-decisions.md](09-current-plans-risks-and-open-decisions.md) | Active plans, major risks, and unresolved architecture questions | `docs/plans/`, `docs/reviews/` |
 | [10-documentation-reorganization-recommendations.md](10-documentation-reorganization-recommendations.md) | Documentation cleanup path exposed by this wiki effort | `docs/GOVERNANCE.md`, `docs/README.md`, `docs/TOC.md` |
 | [glossary.md](glossary.md) | Working terminology for domain, architecture, and proof | Cross-linked canonical docs |
-| [domain/dividend-calculation.md](domain/dividend-calculation.md) | LOCAL_CALCULATED dividend rules and spreadsheet validation boundary | `docs/design/domain/rules/settlement-formulas.md`, `docs/contracts/dividends/ROUNDING-POLICY.md` |
-| [domain/settlement.md](domain/settlement.md) | Local settlement totals, payout basis, and future spreadsheet boundary | `docs/design/domain/rules/settlement-formulas.md` |
+| [domain/dividend-calculation.md](domain/dividend-calculation.md) | LOCAL_CALCULATED dividend rules and fixture validation boundary | `docs/design/domain/rules/settlement-formulas.md`, `docs/contracts/dividends/ROUNDING-POLICY.md` |
+| [domain/settlement.md](domain/settlement.md) | Local settlement totals, payout basis, and fixture validation boundary | `docs/design/domain/rules/settlement-formulas.md` |
 
 ## Navigation By Question
 
