@@ -1,0 +1,61 @@
+{
+  "name": "local-win-deadheat-first-two-backed",
+  "raceId": "race-local-win-deadheat-first-two-backed",
+  "product": "WIN",
+  "poolId": "pool-local-win-deadheat-first-two-backed",
+  "poolType": "WIN",
+  "declaredStarterCount": 4,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1000",
+  "bets": [
+    { "betId": "win-dh1-1", "selectionKey": "WIN:1", "units": "50.00", "refunded": false },
+    { "betId": "win-dh1-2", "selectionKey": "WIN:2", "units": "45.00", "refunded": false },
+    { "betId": "win-dh1-3", "selectionKey": "WIN:3", "units": "405.00", "refunded": false },
+    { "betId": "win-dh1-4", "selectionKey": "WIN:4", "units": "500.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 1, "runnerNumber": "2" }
+  ],
+  "expected": {
+    "winningSelections": ["WIN:1", "WIN:2"],
+    "grossPool": "1000.00",
+    "refundAmount": "0.00",
+    "netInvestment": "1000.00",
+    "takeout": "100.00",
+    "netPool": "900.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "WIN:1",
+        "backedStatus": "BACKED",
+        "winningUnits": "50.00",
+        "theoreticalAllocationWeight": "0.50000000",
+        "finalPayoutAllocationWeight": "0.50000000",
+        "allocatedNetPool": "450.00",
+        "rawDividend": "9.00000000",
+        "declaredDividend": "9.00",
+        "dividendPayable": "450.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "WIN:2",
+        "backedStatus": "BACKED",
+        "winningUnits": "45.00",
+        "theoreticalAllocationWeight": "0.50000000",
+        "finalPayoutAllocationWeight": "0.50000000",
+        "allocatedNetPool": "450.00",
+        "rawDividend": "10.00000000",
+        "declaredDividend": "10.00",
+        "dividendPayable": "450.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      }
+    ],
+    "settlementTotal": "900.00",
+    "poolOutcome": "PAYABLE",
+    "voidRefundAmount": "0.00"
+  }
+}

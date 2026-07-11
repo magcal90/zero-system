@@ -1,0 +1,426 @@
+package com.zero.settlement.domain.core.resulting;
+
+import com.zero.common.domain.SelectionIndexResolver;
+import com.zero.common.domain.bets.BetPoolType;
+import com.zero.common.domain.bets.BetSelectionBitmapCodec;
+import com.zero.common.domain.bets.BetTypeDefinition;
+import com.zero.common.domain.bets.SelectionFormat;
+import com.zero.common.domain.bets.WinningSelectionKeyBuilder;
+import com.zero.common.domain.events.race.RaceRunnerResult;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+final class LocalCalculatedDividendPolicy {
+
+    private static final int PLACE_SLOTS = 3;
+    private static final int MONEY_SCALE = 2;
+    private static final int CALC_SCALE = 8;
+
+    Payout calculate(BetPoolType poolType,
+                     BigDecimal netPool,
+                     Map<Integer, BigDecimal> selectionTotals,
+                     List<RaceRunnerResult> placings,
+                     DividendCalculator.MinimumDividendPolicy minimumDividendPolicy) {
+        List<SelectionAllocation> theoreticalSelections = switch (poolType) {
+            case WIN -> winAllocations(placings);
+            case PLACE -> placeAllocations(placings);
+            case FORECAST -> equalAllocations(WinningSelectionKeyBuilder.winningKeys(poolType, placings), "FORECAST");
+            case PLACE_FORECAST -> placeForecastAllocations(placings);
+            default -> List.of();
+        };
+        if (theoreticalSelections.isEmpty()) {
+            return new Payout(Map.of(), netPool, false);
+        }
+
+        List<SelectionAllocation> payableSelections = poolType == BetPoolType.WIN
+                ? finalWinPayoutAllocations(theoreticalSelections, selectionTotals, placings)
+                : finalPayoutAllocations(poolType, theoreticalSelections, selectionTotals);
+        if (payableSelections.isEmpty()) {
+            return Payout.voidRefundOutcome();
+        }
+
+        Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
+        for (SelectionAllocation selection : payableSelections) {
+            BigDecimal units = winningUnits(poolType, selection.selectionKey(), selectionTotals);
+            if (units.signum() <= 0) {
+                continue;
+            }
+            BigDecimal allocatedNetPool = netPool.multiply(selection.finalPayoutAllocationWeight())
+                    .setScale(MONEY_SCALE, RoundingMode.HALF_UP);
+            BigDecimal rawDividend = allocatedNetPool.divide(units, CALC_SCALE, RoundingMode.HALF_UP);
+            BigDecimal declaredDividend = rawDividend.setScale(0, RoundingMode.DOWN)
+                    .setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
+            declaredDividend = applyMinimumDividend(declaredDividend, rawDividend, poolType, minimumDividendPolicy);
+            for (Integer selectionIndex : winnerIndexes(poolType, selection.selectionKey())) {
+                if (selectionTotals.containsKey(selectionIndex)) {
+                    dividends.put(selectionIndex, declaredDividend);
+                }
+            }
+        }
+        return new Payout(dividends, BigDecimal.ZERO, false);
+    }
+
+    private List<SelectionAllocation> winAllocations(List<RaceRunnerResult> placings) {
+        List<Integer> firstPlace = runnersAtPosition(placings, 1);
+        if (firstPlace.isEmpty()) {
+            return List.of();
+        }
+        BigDecimal weight = BigDecimal.ONE.divide(BigDecimal.valueOf(firstPlace.size()), CALC_SCALE, RoundingMode.HALF_UP);
+        return firstPlace.stream()
+                .map(runner -> new SelectionAllocation("WIN:" + runner, "WIN", weight, weight))
+                .toList();
+    }
+
+    private List<SelectionAllocation> placeAllocations(List<RaceRunnerResult> placings) {
+        List<PositionGroup> groups = placeGroups(placings);
+        if (groups.isEmpty()) {
+            return List.of();
+        }
+        List<SelectionAllocation> selections = new ArrayList<>();
+        int occupiedSlots = 0;
+        for (PositionGroup group : groups) {
+            int consumedSlots = Math.min(group.runners().size(), PLACE_SLOTS - occupiedSlots);
+            if (consumedSlots <= 0) {
+                break;
+            }
+            BigDecimal groupWeight = BigDecimal.valueOf(consumedSlots)
+                    .divide(BigDecimal.valueOf(PLACE_SLOTS), CALC_SCALE, RoundingMode.HALF_UP);
+            BigDecimal runnerWeight = groupWeight.divide(BigDecimal.valueOf(group.runners().size()), CALC_SCALE, RoundingMode.HALF_UP);
+            for (Integer runner : group.runners()) {
+                selections.add(new SelectionAllocation("PLACE:" + runner, "PLACE:" + group.position(), runnerWeight, runnerWeight));
+            }
+            occupiedSlots += consumedSlots;
+        }
+        return selections;
+    }
+
+    private List<SelectionAllocation> placeForecastAllocations(List<RaceRunnerResult> placings) {
+        List<PositionGroup> groups = placeGroups(placings);
+        if (groups.isEmpty()) {
+            return List.of();
+        }
+        List<Integer> placeRunners = groups.stream()
+                .flatMap(group -> group.runners().stream())
+                .toList();
+        if (placeRunners.size() < 2) {
+            return List.of();
+        }
+
+        if (groups.size() == 2 && groups.get(0).runners().size() == 2 && groups.get(1).runners().size() == 3) {
+            return firstTwoAndTripleThirdPlaceForecastAllocations(groups.get(0).runners(), groups.get(1).runners());
+        }
+
+        List<String> keys = pairKeys(placeRunners);
+        return equalAllocations(keys, "PFT:ALL");
+    }
+
+    private List<SelectionAllocation> firstTwoAndTripleThirdPlaceForecastAllocations(List<Integer> firstGroup,
+                                                                                     List<Integer> thirdGroup) {
+        List<SelectionAllocation> selections = new ArrayList<>();
+        String firstPair = pairKey(firstGroup.get(0), firstGroup.get(1));
+        selections.add(new SelectionAllocation(firstPair, "PFT:FIRST", decimal("0.33333333"), decimal("0.33333333")));
+
+        BigDecimal restWeight = decimal("0.07407407");
+        for (String key : pairKeys(firstGroup, thirdGroup)) {
+            selections.add(new SelectionAllocation(key, "PFT:REST", restWeight, restWeight));
+        }
+        for (String key : pairKeys(thirdGroup)) {
+            selections.add(new SelectionAllocation(key, "PFT:REST", restWeight, restWeight));
+        }
+        return selections;
+    }
+
+    private List<SelectionAllocation> equalAllocations(List<String> selectionKeys, String groupKey) {
+        if (selectionKeys == null || selectionKeys.isEmpty()) {
+            return List.of();
+        }
+        BigDecimal weight = BigDecimal.ONE.divide(BigDecimal.valueOf(selectionKeys.size()), CALC_SCALE, RoundingMode.HALF_UP);
+        return selectionKeys.stream()
+                .map(key -> new SelectionAllocation(key, groupKey, weight, weight))
+                .toList();
+    }
+
+    private List<SelectionAllocation> finalPayoutAllocations(BetPoolType poolType,
+                                                            List<SelectionAllocation> theoreticalSelections,
+                                                            Map<Integer, BigDecimal> selectionTotals) {
+        Map<String, List<SelectionAllocation>> byGroup = theoreticalSelections.stream()
+                .collect(Collectors.groupingBy(
+                        SelectionAllocation::allocationGroup,
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
+        List<SelectionAllocation> payableSelections = new ArrayList<>();
+
+        for (List<SelectionAllocation> groupSelections : byGroup.values()) {
+            List<SelectionAllocation> backedSelections = groupSelections.stream()
+                    .filter(selection -> winningUnits(poolType, selection.selectionKey(), selectionTotals).signum() > 0)
+                    .toList();
+            if (backedSelections.isEmpty()) {
+                continue;
+            }
+            boolean hasUnbacked = backedSelections.size() != groupSelections.size();
+            if (!hasUnbacked) {
+                payableSelections.addAll(groupSelections);
+                continue;
+            }
+            BigDecimal groupWeight = groupSelections.stream()
+                    .map(SelectionAllocation::theoreticalAllocationWeight)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal finalWeight = groupWeight.divide(BigDecimal.valueOf(backedSelections.size()), CALC_SCALE, RoundingMode.HALF_UP);
+            for (SelectionAllocation backedSelection : backedSelections) {
+                payableSelections.add(new SelectionAllocation(
+                        backedSelection.selectionKey(),
+                        backedSelection.allocationGroup(),
+                        backedSelection.theoreticalAllocationWeight(),
+                        finalWeight
+                ));
+            }
+        }
+
+        if (payableSelections.isEmpty()) {
+            return List.of();
+        }
+
+        if (poolType == BetPoolType.PLACE && payableSelections.size() != theoreticalSelections.size()) {
+            Map<String, List<SelectionAllocation>> payableGroups = payableSelections.stream()
+                    .collect(Collectors.groupingBy(
+                            SelectionAllocation::allocationGroup,
+                            LinkedHashMap::new,
+                            Collectors.toList()
+                    ));
+            BigDecimal groupWeight = BigDecimal.ONE.divide(BigDecimal.valueOf(payableGroups.size()), CALC_SCALE, RoundingMode.HALF_UP);
+            List<SelectionAllocation> normalized = new ArrayList<>();
+            for (List<SelectionAllocation> groupSelections : payableGroups.values()) {
+                BigDecimal finalWeight = groupWeight.divide(BigDecimal.valueOf(groupSelections.size()), CALC_SCALE, RoundingMode.HALF_UP);
+                for (SelectionAllocation selection : groupSelections) {
+                    normalized.add(new SelectionAllocation(
+                            selection.selectionKey(),
+                            selection.allocationGroup(),
+                            selection.theoreticalAllocationWeight(),
+                            finalWeight
+                    ));
+                }
+            }
+            return normalized;
+        }
+        return payableSelections;
+    }
+
+    private BigDecimal applyMinimumDividend(BigDecimal roundedDividend,
+                                            BigDecimal rawDividend,
+                                            BetPoolType poolType,
+                                            DividendCalculator.MinimumDividendPolicy minimumDividendPolicy) {
+        if (roundedDividend == null) {
+            return BigDecimal.ZERO.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
+        }
+        if (rawDividend == null || rawDividend.signum() <= 0 || minimumDividendPolicy == null || !minimumDividendPolicy.appliesTo(poolType)) {
+            return roundedDividend;
+        }
+        BigDecimal minimum = minimumDividendPolicy.amount();
+        if (minimum.signum() > 0 && roundedDividend.compareTo(minimum) < 0) {
+            return minimum;
+        }
+        return roundedDividend;
+    }
+
+    private List<SelectionAllocation> finalWinPayoutAllocations(List<SelectionAllocation> theoreticalSelections,
+                                                               Map<Integer, BigDecimal> selectionTotals,
+                                                               List<RaceRunnerResult> placings) {
+        if (theoreticalSelections.size() > 1) {
+            return finalPayoutAllocations(BetPoolType.WIN, theoreticalSelections, selectionTotals);
+        }
+        List<Integer> fallbackRunners = topFinishers(placings, PLACE_SLOTS);
+        for (Integer runner : fallbackRunners) {
+            String selectionKey = "WIN:" + runner;
+            if (winningUnits(BetPoolType.WIN, selectionKey, selectionTotals).signum() > 0) {
+                return List.of(new SelectionAllocation(
+                        selectionKey,
+                        "WIN",
+                        theoreticalSelections.isEmpty() ? BigDecimal.ZERO.setScale(CALC_SCALE, RoundingMode.UNNECESSARY)
+                                : theoreticalSelections.get(0).theoreticalAllocationWeight(),
+                        BigDecimal.ONE.setScale(CALC_SCALE, RoundingMode.UNNECESSARY)
+                ));
+            }
+        }
+        return List.of();
+    }
+
+    private List<PositionGroup> placeGroups(List<RaceRunnerResult> placings) {
+        if (placings == null || placings.isEmpty()) {
+            return List.of();
+        }
+        Map<Integer, List<Integer>> byPosition = placings.stream()
+                .filter(result -> result.position() != null && result.position() >= 1 && result.position() <= PLACE_SLOTS)
+                .collect(Collectors.groupingBy(
+                        RaceRunnerResult::position,
+                        LinkedHashMap::new,
+                        Collectors.mapping(this::parseRunnerNumber, Collectors.toList())
+                ));
+        return byPosition.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> new PositionGroup(entry.getKey(), entry.getValue().stream()
+                        .filter(runner -> runner > 0)
+                        .sorted()
+                        .toList()))
+                .filter(group -> !group.runners().isEmpty())
+                .toList();
+    }
+
+    private List<Integer> runnersAtPosition(List<RaceRunnerResult> placings, int position) {
+        if (placings == null || placings.isEmpty()) {
+            return List.of();
+        }
+        return placings.stream()
+                .filter(result -> result.position() != null && result.position() == position)
+                .sorted(Comparator.comparing(this::parseRunnerNumber))
+                .map(this::parseRunnerNumber)
+                .filter(runner -> runner > 0)
+                .toList();
+    }
+
+    private List<Integer> topFinishers(List<RaceRunnerResult> placings, int count) {
+        if (placings == null || placings.isEmpty()) {
+            return List.of();
+        }
+        return placings.stream()
+                .filter(result -> result.position() != null && result.position() >= 1 && result.position() <= count)
+                .sorted(Comparator.comparingInt(RaceRunnerResult::position)
+                        .thenComparing(this::parseRunnerNumber))
+                .map(this::parseRunnerNumber)
+                .filter(runner -> runner > 0)
+                .toList();
+    }
+
+    private List<String> pairKeys(List<Integer> runners) {
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < runners.size(); i++) {
+            for (int j = i + 1; j < runners.size(); j++) {
+                keys.add(pairKey(runners.get(i), runners.get(j)));
+            }
+        }
+        return keys;
+    }
+
+    private List<String> pairKeys(List<Integer> left, List<Integer> right) {
+        List<String> keys = new ArrayList<>();
+        for (Integer leftRunner : left) {
+            for (Integer rightRunner : right) {
+                keys.add(pairKey(leftRunner, rightRunner));
+            }
+        }
+        return keys;
+    }
+
+    private String pairKey(int left, int right) {
+        return "PLACE_FORECAST:" + Math.min(left, right) + "," + Math.max(left, right);
+    }
+
+    private BigDecimal winningUnits(BetPoolType poolType,
+                                    String selectionKey,
+                                    Map<Integer, BigDecimal> selectionTotals) {
+        return winnerIndexes(poolType, selectionKey).stream()
+                .map(selectionTotals::get)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private Set<Integer> winnerIndexes(BetPoolType poolType, String canonicalSelectionKey) {
+        Set<Integer> indexes = new LinkedHashSet<>();
+        indexes.add(selectionKeyIndex(canonicalSelectionKey));
+
+        String suffix = suffix(canonicalSelectionKey);
+        if (suffix.chars().allMatch(Character::isDigit)) {
+            indexes.add(Integer.parseInt(suffix));
+        }
+
+        String legacyDisplay = suffix.replace(',', '-');
+        indexes.add(selectionKeyIndex(legacyDisplay));
+        BetTypeDefinition legacyType = legacyType(poolType);
+        if (legacyType != null) {
+            indexes.add(encodedSelectionIndex(legacyType, SelectionFormat.SIMPLE, legacyDisplay));
+            if (poolType == BetPoolType.FORECAST && legacyDisplay.contains("-")) {
+                List<String> parts = List.of(legacyDisplay.split("-"));
+                if (parts.size() == 2) {
+                    indexes.add(encodedSelectionIndex(legacyType, SelectionFormat.SIMPLE, parts.get(1) + "-" + parts.get(0)));
+                }
+            }
+        }
+        return indexes.stream()
+                .filter(index -> index > 0)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private String suffix(String canonicalSelectionKey) {
+        if (canonicalSelectionKey == null) {
+            return "";
+        }
+        int separator = canonicalSelectionKey.indexOf(':');
+        return separator >= 0 && separator < canonicalSelectionKey.length() - 1
+                ? canonicalSelectionKey.substring(separator + 1)
+                : canonicalSelectionKey;
+    }
+
+    private BetTypeDefinition legacyType(BetPoolType poolType) {
+        return switch (poolType) {
+            case FORECAST -> BetTypeDefinition.FCT;
+            case PLACE_FORECAST -> BetTypeDefinition.PFT;
+            default -> null;
+        };
+    }
+
+    private int selectionKeyIndex(String selectionKey) {
+        return SelectionIndexResolver.resolveSelectionKey(selectionKey).orElse(-1);
+    }
+
+    private int encodedSelectionIndex(BetTypeDefinition type, SelectionFormat format, String display) {
+        return SelectionIndexResolver.resolveFromMasks(
+                BetSelectionBitmapCodec.encode(type, format, display),
+                format
+        ).orElse(-1);
+    }
+
+    private int parseRunnerNumber(RaceRunnerResult result) {
+        if (result == null || result.runnerNumber() == null) {
+            return -1;
+        }
+        try {
+            return Integer.parseInt(result.runnerNumber());
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
+    }
+
+    private BigDecimal decimal(String value) {
+        return new BigDecimal(value);
+    }
+
+    record Payout(Map<Integer, BigDecimal> dividends,
+                  BigDecimal carryForward,
+                  boolean voidRefund) {
+
+        static Payout voidRefundOutcome() {
+            return new Payout(Map.of(), BigDecimal.ZERO, true);
+        }
+    }
+
+    private record SelectionAllocation(String selectionKey,
+                                       String allocationGroup,
+                                       BigDecimal theoreticalAllocationWeight,
+                                       BigDecimal finalPayoutAllocationWeight) {
+    }
+
+    private record PositionGroup(int position,
+                                 List<Integer> runners) {
+    }
+}

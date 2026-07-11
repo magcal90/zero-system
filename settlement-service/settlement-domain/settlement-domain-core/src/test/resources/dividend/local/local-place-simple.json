@@ -1,0 +1,74 @@
+{
+  "name": "local-place-simple",
+  "raceId": "race-local-place-simple",
+  "product": "PLACE",
+  "poolId": "pool-local-place-simple",
+  "poolType": "PLACE",
+  "declaredStarterCount": 4,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1000",
+  "bets": [
+    { "betId": "pla-1", "selectionKey": "PLACE:1", "units": "30.00", "refunded": false },
+    { "betId": "pla-2", "selectionKey": "PLACE:2", "units": "45.00", "refunded": false },
+    { "betId": "pla-3", "selectionKey": "PLACE:3", "units": "75.00", "refunded": false },
+    { "betId": "pla-4", "selectionKey": "PLACE:4", "units": "100.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 2, "runnerNumber": "2" },
+    { "position": 3, "runnerNumber": "3" }
+  ],
+  "expected": {
+    "winningSelections": ["PLACE:1", "PLACE:2", "PLACE:3"],
+    "grossPool": "250.00",
+    "refundAmount": "0.00",
+    "netInvestment": "250.00",
+    "takeout": "25.00",
+    "netPool": "225.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "PLACE:1",
+        "backedStatus": "BACKED",
+        "winningUnits": "30.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.33333333",
+        "allocatedNetPool": "75.00",
+        "rawDividend": "2.50000000",
+        "declaredDividend": "2.00",
+        "dividendPayable": "60.00",
+        "fraction": "15.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "PLACE:2",
+        "backedStatus": "BACKED",
+        "winningUnits": "45.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.33333333",
+        "allocatedNetPool": "75.00",
+        "rawDividend": "1.66666667",
+        "declaredDividend": "1.00",
+        "dividendPayable": "45.00",
+        "fraction": "30.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "PLACE:3",
+        "backedStatus": "BACKED",
+        "winningUnits": "75.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.33333333",
+        "allocatedNetPool": "75.00",
+        "rawDividend": "1.00000000",
+        "declaredDividend": "1.00",
+        "dividendPayable": "75.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      }
+    ],
+    "settlementTotal": "180.00"
+  }
+}

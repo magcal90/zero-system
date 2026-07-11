@@ -1,0 +1,108 @@
+{
+  "name": "local-place-deadheat-first-two-and-triple-third-backed",
+  "raceId": "race-local-place-deadheat-first-two-and-triple-third-backed",
+  "product": "PLACE",
+  "poolId": "pool-local-place-deadheat-first-two-and-triple-third-backed",
+  "poolType": "PLACE",
+  "declaredStarterCount": 7,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1000",
+  "bets": [
+    { "betId": "pla-dh2-1", "selectionKey": "PLACE:1", "units": "30.00", "refunded": false },
+    { "betId": "pla-dh2-2", "selectionKey": "PLACE:2", "units": "60.00", "refunded": false },
+    { "betId": "pla-dh2-3", "selectionKey": "PLACE:3", "units": "50.00", "refunded": false },
+    { "betId": "pla-dh2-4", "selectionKey": "PLACE:4", "units": "25.00", "refunded": false },
+    { "betId": "pla-dh2-5", "selectionKey": "PLACE:5", "units": "100.00", "refunded": false },
+    { "betId": "pla-dh2-6", "selectionKey": "PLACE:6", "units": "735.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 1, "runnerNumber": "2" },
+    { "position": 3, "runnerNumber": "3" },
+    { "position": 3, "runnerNumber": "4" },
+    { "position": 3, "runnerNumber": "5" }
+  ],
+  "expected": {
+    "winningSelections": ["PLACE:1", "PLACE:2", "PLACE:3", "PLACE:4", "PLACE:5"],
+    "grossPool": "1000.00",
+    "refundAmount": "0.00",
+    "netInvestment": "1000.00",
+    "takeout": "100.00",
+    "netPool": "900.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "PLACE:1",
+        "backedStatus": "BACKED",
+        "winningUnits": "30.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.33333333",
+        "allocatedNetPool": "300.00",
+        "rawDividend": "10.00000000",
+        "declaredDividend": "10.00",
+        "dividendPayable": "300.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "PLACE:2",
+        "backedStatus": "BACKED",
+        "winningUnits": "60.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.33333333",
+        "allocatedNetPool": "300.00",
+        "rawDividend": "5.00000000",
+        "declaredDividend": "5.00",
+        "dividendPayable": "300.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "PLACE:3",
+        "backedStatus": "BACKED",
+        "winningUnits": "50.00",
+        "theoreticalAllocationWeight": "0.11111111",
+        "finalPayoutAllocationWeight": "0.11111111",
+        "allocatedNetPool": "100.00",
+        "rawDividend": "2.00000000",
+        "declaredDividend": "2.00",
+        "dividendPayable": "100.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "PLACE:4",
+        "backedStatus": "BACKED",
+        "winningUnits": "25.00",
+        "theoreticalAllocationWeight": "0.11111111",
+        "finalPayoutAllocationWeight": "0.11111111",
+        "allocatedNetPool": "100.00",
+        "rawDividend": "4.00000000",
+        "declaredDividend": "4.00",
+        "dividendPayable": "100.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "PLACE:5",
+        "backedStatus": "BACKED",
+        "winningUnits": "100.00",
+        "theoreticalAllocationWeight": "0.11111111",
+        "finalPayoutAllocationWeight": "0.11111111",
+        "allocatedNetPool": "100.00",
+        "rawDividend": "1.00000000",
+        "declaredDividend": "1.00",
+        "dividendPayable": "100.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      }
+    ],
+    "settlementTotal": "900.00",
+    "poolOutcome": "PAYABLE",
+    "voidRefundAmount": "0.00"
+  }
+}

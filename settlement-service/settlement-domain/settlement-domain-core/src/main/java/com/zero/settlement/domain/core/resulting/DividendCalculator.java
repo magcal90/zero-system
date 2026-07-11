@@ -30,6 +30,7 @@ public final class DividendCalculator {
     private static final String DEFAULT_ROUNDING = "WHOLE_DOLLAR_DOWN";
     private static final int DEFAULT_PLACE_SLOTS = 3;
     private final MinimumDividendPolicy minimumDividendPolicy;
+    private final LocalCalculatedDividendPolicy localCalculatedDividendPolicy = new LocalCalculatedDividendPolicy();
 
     public DividendCalculator() {
         this(MinimumDividendPolicy.disabled());
@@ -43,7 +44,9 @@ public final class DividendCalculator {
         Objects.requireNonNull(context, "context");
 
         BetPoolType poolType = parsePoolType(context.poolType());
-        DividendPayout payout = switch (poolType) {
+        DividendPayout payout = isLocalCalculated(context) && locallyCalculatedPool(poolType)
+                ? localCalculatedPayout(poolType, context)
+                : switch (poolType) {
             case PLACE -> computePlaceDividends(context, poolType);
             case WIN -> computeWinDividends(context, poolType);
             case FORECAST -> computeForecastDividends(context, poolType);
@@ -56,7 +59,7 @@ public final class DividendCalculator {
 
         BigDecimal carryForward = payout.carryForward();
         Map<Integer, BigDecimal> dividends = payout.dividends();
-        if (dividends.isEmpty() && carryForward.equals(BigDecimal.ZERO)) {
+        if (dividends.isEmpty() && carryForward.equals(BigDecimal.ZERO) && !payout.voidRefund()) {
             carryForward = context.netPool();
         }
 
@@ -71,6 +74,24 @@ public final class DividendCalculator {
                 carryForward,
                 carryForward.signum() > 0
         );
+    }
+
+    private DividendPayout localCalculatedPayout(BetPoolType poolType, DividendContext context) {
+        LocalCalculatedDividendPolicy.Payout payout = localCalculatedDividendPolicy.calculate(
+                poolType,
+                context.netPool(),
+                context.selectionTotals(),
+                context.placings(),
+                minimumDividendPolicy
+        );
+        return new DividendPayout(payout.dividends(), payout.carryForward(), payout.voidRefund());
+    }
+
+    private boolean locallyCalculatedPool(BetPoolType poolType) {
+        return poolType == BetPoolType.WIN
+                || poolType == BetPoolType.PLACE
+                || poolType == BetPoolType.FORECAST
+                || poolType == BetPoolType.PLACE_FORECAST;
     }
 
     private DividendPayout computeWinDividends(DividendContext context, BetPoolType poolType) {
@@ -315,6 +336,10 @@ public final class DividendCalculator {
         }
     }
 
+    private boolean isLocalCalculated(DividendContext context) {
+        return context.ruleVersion() != null && context.ruleVersion().startsWith("LOCAL_CALCULATED");
+    }
+
     private Map<Integer, List<RaceRunnerResult>> groupByPosition(List<RaceRunnerResult> placings) {
         return placings.stream()
                 .filter(result -> result.position() != null)
@@ -428,7 +453,17 @@ public final class DividendCalculator {
     }
 
     private record DividendPayout(Map<Integer, BigDecimal> dividends,
-                                  BigDecimal carryForward) {
+                                  BigDecimal carryForward,
+                                  boolean voidRefund) {
+
+        private DividendPayout(Map<Integer, BigDecimal> dividends,
+                               BigDecimal carryForward) {
+            this(dividends, carryForward, false);
+        }
+
+        private static DividendPayout voidRefundOutcome() {
+            return new DividendPayout(Map.of(), BigDecimal.ZERO, true);
+        }
     }
 
     public record MinimumDividendPolicy(BigDecimal amount,

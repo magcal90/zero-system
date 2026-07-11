@@ -1,0 +1,46 @@
+{
+  "name": "local-forecast-simple",
+  "raceId": "race-local-forecast-simple",
+  "product": "FORECAST",
+  "poolId": "pool-local-forecast-simple",
+  "poolType": "FORECAST",
+  "declaredStarterCount": 4,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1500",
+  "bets": [
+    { "betId": "fct-1", "selectionKey": "FORECAST:1,4", "units": "39.00", "refunded": false },
+    { "betId": "fct-2", "selectionKey": "FORECAST:1,3", "units": "210.00", "refunded": false },
+    { "betId": "fct-3", "selectionKey": "FORECAST:2,4", "units": "151.00", "refunded": false },
+    { "betId": "fct-4", "selectionKey": "FORECAST:1,4", "units": "40.00", "refunded": true },
+    { "betId": "fct-5", "selectionKey": "FORECAST:3,4", "units": "200.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 2, "runnerNumber": "4" }
+  ],
+  "expected": {
+    "winningSelections": ["FORECAST:1,4"],
+    "grossPool": "640.00",
+    "refundAmount": "40.00",
+    "netInvestment": "600.00",
+    "takeout": "90.00",
+    "netPool": "510.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "FORECAST:1,4",
+        "backedStatus": "BACKED",
+        "winningUnits": "39.00",
+        "theoreticalAllocationWeight": "1.00000000",
+        "finalPayoutAllocationWeight": "1.00000000",
+        "allocatedNetPool": "510.00",
+        "rawDividend": "13.07692308",
+        "declaredDividend": "13.00",
+        "dividendPayable": "507.00",
+        "fraction": "3.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      }
+    ],
+    "settlementTotal": "507.00"
+  }
+}

@@ -114,6 +114,29 @@ class DividendCalculatorTest {
     }
 
     @Test
+    void appliesMinimumDividendForLocalCalculatedPolicyPath() {
+        DividendCalculator calculatorWithMinimum = new DividendCalculator(
+                new DividendCalculator.MinimumDividendPolicy(new BigDecimal("1.00"), Set.of(BetPoolType.WIN))
+        );
+        DividendCalculator.DividendContext context = new DividendCalculator.DividendContext(
+                "pool-min-local-win",
+                "race-min-local-win",
+                "WIN",
+                new BigDecimal("83.00"),
+                new BigDecimal("83.00"),
+                Map.of(1, new BigDecimal("120.00")),
+                List.of(new RaceRunnerResult(1, "1", false)),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                "LOCAL_CALCULATED_MVP",
+                "HKD"
+        );
+
+        DividendDeclaration declaration = calculatorWithMinimum.declare(context);
+
+        assertThat(declaration.dividends().get(1)).isEqualByComparingTo("1.00");
+    }
+
+    @Test
     void doesNotApplyMinimumDividendWhenPoolTypeNotConfigured() {
         DividendCalculator calculatorWithMinimum = new DividendCalculator(
                 new DividendCalculator.MinimumDividendPolicy(new BigDecimal("1.00"), Set.of(BetPoolType.FORECAST))
