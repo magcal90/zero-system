@@ -122,12 +122,13 @@ wait_pre_connector_capacity() {
 
 list_active_connector_files() {
   local mode="$1"
-  MANIFEST_PATH="./ops/debezium/connectors/manifest.yaml" MANIFEST_MODE="$mode" python3 - <<'PY'
+  MANIFEST_PATH="./ops/debezium/connectors/manifest.yaml" MANIFEST_MODE="$mode" ACTIVE_SERVICES="event-service,wallet-service,wagering-service,pool-service,settlement-service" python3 - <<'PY'
 import os
 from pathlib import Path
 
 manifest_path = Path(os.environ["MANIFEST_PATH"])
 mode = os.environ["MANIFEST_MODE"]
+active_services = {item.strip() for item in os.environ["ACTIVE_SERVICES"].split(",") if item.strip()}
 
 services = []
 current = None
@@ -150,6 +151,8 @@ for raw_line in manifest_path.read_text(encoding="utf-8").splitlines():
 
 flag_name = "activeInInt001" if mode == "int001" else "activeInLocalRuntime"
 for item in services:
+    if item.get("service") not in active_services:
+        continue
     if item.get(flag_name, "false").lower() != "true":
         continue
     connector = item.get("connectorFile", "")
@@ -430,19 +433,18 @@ for topic in \
 done
 
 echo "[SHOWCASE] Building minimum services..."
-for service in event-service wallet-service wagering-service pool-service dividend-service settlement-service; do
+for service in event-service wallet-service wagering-service pool-service settlement-service; do
   compose build "$service"
 done
 
 echo "[SHOWCASE] Starting minimum services..."
-compose up -d event-service wallet-service wagering-service pool-service dividend-service settlement-service
+compose up -d event-service wallet-service wagering-service pool-service settlement-service
 
 echo "[SHOWCASE] Waiting for service health endpoints..."
 wait_health "event-service" "http://event-service:8080/actuator/health"
 wait_health "wallet-service" "http://wallet-service:8080/actuator/health"
 wait_health "wagering-service" "http://wagering-service:8080/actuator/health"
 wait_health "pool-service" "http://pool-service:8080/actuator/health"
-wait_health "dividend-service" "http://dividend-service:8080/actuator/health"
 wait_health "settlement-service" "http://settlement-service:8080/actuator/health"
 
 wait_pre_connector_capacity

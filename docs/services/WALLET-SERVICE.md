@@ -5,7 +5,11 @@
 ## Responsibilities
 - Maintain wallet balances via an **immutable transaction ledger**.
 - Process debits, credits, and refunds with **idempotency**.
-- Expose **sync APIs** for balance/read and **async commands** via Kafka for money movements.
+- Expose **sync APIs** for balance/read and support the current **async wallet-command**
+  path via Kafka for money movements.
+- Planned direction: allow gRPC for immediate internal debit decisions where the
+  place-bet flow requires a synchronous answer, while preserving durable wallet
+  facts through Outbox + Debezium + Kafka.
 - Publish **facts** (completed debits/credits) and **outcomes** (refund completed) for downstream consumers.
 
 ## Domain Model (Core)
@@ -41,7 +45,10 @@
 - **REST/GET** `/api/v1/wallets/{walletId}/transactions?page=&size=` → paged history (default page=0,size=20,max size=100)
 - **Admin**: `/internal/health`, `/internal/metrics`
 
-> Note: All mutations are **event-driven** (Kafka commands). REST is read-only to preserve separation of concerns and audit trail integrity.
+> Note: REST remains read-only for this document's public API surface. Durable
+> mutation facts stay event-driven; immediate internal mutation decisions may be
+> exposed through gRPC as described in
+> `docs/plans/service-modularization-and-event-strategy-plan.md`.
 
 ## Failure & Retry
 - Command consumer retry with **exponential backoff** (up to 6 attempts: 1s, 2s, 4s, 8s, 16s, 32s).

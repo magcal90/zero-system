@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zero.local/schemas/finance-truth-report.schema.json",
+  "title": "Finance Truth Report",
+  "type": "object",
+  "required": [
+    "version",
+    "generatedAt",
+    "runId",
+    "currency",
+    "totals",
+    "reconciliation",
+    "sources"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "totals": {
+      "type": "object",
+      "required": [
+        "totalStake",
+        "totalPayout",
+        "totalRefund",
+        "walletDebits",
+        "walletCredits"
+      ],
+      "properties": {
+        "totalStake": {
+          "type": "number"
+        },
+        "totalPayout": {
+          "type": "number"
+        },
+        "totalRefund": {
+          "type": "number"
+        },
+        "walletDebits": {
+          "type": "number"
+        },
+        "walletCredits": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reconciliation": {
+      "type": "object",
+      "required": [
+        "status",
+        "deltaDebitVsStake",
+        "deltaCreditVsPayoutPlusRefund"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "FAIL"
+          ]
+        },
+        "deltaDebitVsStake": {
+          "type": "number"
+        },
+        "deltaCreditVsPayoutPlusRefund": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sources": {
+      "type": "object",
+      "required": [
+        "walletArtifact",
+        "settlementArtifact",
+        "readinessSummary"
+      ],
+      "properties": {
+        "walletArtifact": {
+          "type": "string"
+        },
+        "settlementArtifact": {
+          "type": "string"
+        },
+        "readinessSummary": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "derivations": {
+      "type": "object",
+      "properties": {
+        "totalStakeDerivedFromWalletDebits": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

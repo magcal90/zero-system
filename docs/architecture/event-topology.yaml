@@ -12,10 +12,10 @@ events:
     producer: pool-service
     topic: zero.pool.evt.v1
     consumers:
-      - dividend-service
+      - settlement-service
 
   dividend.declared:
-    producer: dividend-service
+    producer: settlement-service
     topic: zero.dividend.evt.v1
     consumers:
       - settlement-service

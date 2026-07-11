@@ -165,7 +165,7 @@ wait_pre_connector_capacity() {
 }
 
 list_active_connector_files() {
-  MANIFEST_PATH="./ops/debezium/connectors/manifest.yaml" MANIFEST_MODE="int001" ACTIVE_SERVICES="event-service,wallet-service,wagering-service,pool-service,dividend-service,settlement-service" python3 - <<'PY'
+  MANIFEST_PATH="./ops/debezium/connectors/manifest.yaml" MANIFEST_MODE="int001" ACTIVE_SERVICES="event-service,wallet-service,wagering-service,pool-service,settlement-service" python3 - <<'PY'
 import os
 from pathlib import Path
 
@@ -277,20 +277,19 @@ ensure_topics
 
 if [[ "$RANDOM_BUILD_SERVICES" == "true" ]]; then
   echo "[MVP-RANDOM] Building services..."
-  for service in event-service wallet-service wagering-service pool-service dividend-service settlement-service; do
+  for service in event-service wallet-service wagering-service pool-service settlement-service; do
     compose build "$service"
   done
 fi
 
 echo "[MVP-RANDOM] Starting services..."
-compose up -d event-service wallet-service wagering-service pool-service dividend-service settlement-service
+compose up -d event-service wallet-service wagering-service pool-service settlement-service
 
 echo "[MVP-RANDOM] Waiting for service health..."
 wait_health "event-service" "http://event-service:8080/actuator/health"
 wait_health "wallet-service" "http://wallet-service:8080/actuator/health"
 wait_health "wagering-service" "http://wagering-service:8080/actuator/health"
 wait_health "pool-service" "http://pool-service:8080/actuator/health"
-wait_health "dividend-service" "http://dividend-service:8080/actuator/health"
 wait_health "settlement-service" "http://settlement-service:8080/actuator/health"
 
 wait_pre_connector_capacity

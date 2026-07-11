@@ -94,12 +94,12 @@ class OutboxPublishingSettlementEventGatewayTest {
                 1,
                 0);
         EventEnvelope<DividendDeclaredData> envelope = new EventEnvelope<>(
-                "div-1", "dividend.declared.v1", "v1",
+                "div-1", "betting.dividend.declared.v1", "v1",
                 payload.declaredAt(), payload.poolId(), "settlement-service", payload);
 
         gateway.publishDividendDeclared(envelope);
 
-        verifyPersist("pool-9", KafkaTopics.DIVIDEND_EVENTS, "dividend.declared.v1");
+        verifyPersist("pool-9", KafkaTopics.DIVIDEND_EVENTS, "betting.dividend.declared.v1");
     }
 
     private void verifyPersist(String aggregateId, String topic, String eventType) {

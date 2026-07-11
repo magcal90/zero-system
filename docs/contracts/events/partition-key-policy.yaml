@@ -6,8 +6,6 @@ policy:
     partitionKey: correlationId
   - producer: pool-service
     partitionKey: correlationId
-  - producer: dividend-service
-    partitionKey: correlationId
   - producer: settlement-service
     partitionKey: correlationId
   - producer: wallet-service

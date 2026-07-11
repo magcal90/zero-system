@@ -8,7 +8,11 @@ The **Pool Service** is the tote engine that **registers bets** into pools, main
 ## 2) Architecture
 - **Hexagonal**: domain core (Pool, PoolTotals, PoolRules), application (RegisterBet, ClosePool), adapters (Kafka consumers, outbox persistence, read/write persistence).
 - **DDD Aggregates**: `Pool`, `PoolTotals`, [`Meeting`/`Race` projections read-only].
-- **CQRS**: write via Kafka commands; read projections served by Event Info and internal ops endpoints.
+- **CQRS**: current registration flow is event-driven, with read projections
+  served by Event Info and internal ops endpoints.
+- Planned direction: add gRPC for immediate pool accept/register decisions in
+  the place-bet path where a synchronous answer is required, while retaining
+  durable pool facts through Outbox + Debezium + Kafka.
 - **Partitioning**: Kafka keyed by `poolId` to serialize pool updates.
 
 ## 3) Responsibilities

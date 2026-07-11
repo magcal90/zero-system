@@ -15,7 +15,6 @@ TELEMETRY_SERVICES=(
   wallet-service
   wagering-service
   pool-service
-  dividend-service
   settlement-service
   notification-service
   event-info-service

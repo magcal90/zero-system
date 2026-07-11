@@ -45,13 +45,6 @@ final class ArchitecturePackages {
     static final String SETTLEMENT_MESSAGING_ADAPTER = "com.zero.settlement.messaging..";
     static final String SETTLEMENT_BOOT = "com.zero.settlement.boot..";
 
-    static final String DIVIDEND_DOMAIN_CORE = "com.zero.dividend.domain.core..";
-    static final String DIVIDEND_USECASE = "com.zero.dividend.domain.application.service..";
-    static final String DIVIDEND_API = "com.zero.dividend.application..";
-    static final String DIVIDEND_PERSISTENCE_ADAPTER = "com.zero.dividend.dataaccess..";
-    static final String DIVIDEND_MESSAGING_ADAPTER = "com.zero.dividend.messaging..";
-    static final String DIVIDEND_BOOT = "com.zero.dividend.boot..";
-
     static final String ORCHESTRATOR_DOMAIN_CORE = "com.zero.orchestrator.domain.core..";
     static final String ORCHESTRATOR_USECASE = "com.zero.orchestrator.application.service..";
     static final String ORCHESTRATOR_API = "com.zero.orchestrator.application..";
@@ -80,7 +73,6 @@ final class ArchitecturePackages {
             EVENT_DOMAIN_CORE,
             EVENT_INFO_DOMAIN_CORE,
             SETTLEMENT_DOMAIN_CORE,
-            DIVIDEND_DOMAIN_CORE,
             ORCHESTRATOR_DOMAIN_CORE,
             NOTIFICATION_DOMAIN_CORE,
             ONLINE_SALE_DOMAIN_CORE
@@ -94,7 +86,6 @@ final class ArchitecturePackages {
             EVENT_INFO_USECASE,
             SETTLEMENT_USECASE,
             SETTLEMENT_QUERY_USECASE,
-            DIVIDEND_USECASE,
             ORCHESTRATOR_USECASE,
             NOTIFICATION_USECASE,
             ONLINE_SALE_USECASE
@@ -107,7 +98,6 @@ final class ArchitecturePackages {
             EVENT_API,
             EVENT_INFO_API,
             SETTLEMENT_API,
-            DIVIDEND_API,
             ORCHESTRATOR_API,
             NOTIFICATION_API,
             ONLINE_SALE_API
@@ -120,7 +110,6 @@ final class ArchitecturePackages {
             EVENT_PERSISTENCE_ADAPTER,
             EVENT_INFO_PERSISTENCE_ADAPTER,
             SETTLEMENT_PERSISTENCE_ADAPTER,
-            DIVIDEND_PERSISTENCE_ADAPTER,
             ORCHESTRATOR_PERSISTENCE_ADAPTER,
             NOTIFICATION_PERSISTENCE_ADAPTER,
             ONLINE_SALE_PERSISTENCE_ADAPTER
@@ -133,7 +122,6 @@ final class ArchitecturePackages {
             EVENT_MESSAGING_ADAPTER,
             EVENT_INFO_MESSAGING_ADAPTER,
             SETTLEMENT_MESSAGING_ADAPTER,
-            DIVIDEND_MESSAGING_ADAPTER,
             ORCHESTRATOR_MESSAGING_ADAPTER,
             NOTIFICATION_MESSAGING_ADAPTER,
             ONLINE_SALE_MESSAGING_ADAPTER
@@ -146,7 +134,6 @@ final class ArchitecturePackages {
             EVENT_BOOT,
             EVENT_INFO_BOOT,
             SETTLEMENT_BOOT,
-            DIVIDEND_BOOT,
             ORCHESTRATOR_BOOT,
             NOTIFICATION_BOOT,
             ONLINE_SALE_BOOT
@@ -159,7 +146,6 @@ final class ArchitecturePackages {
             EVENT_DOMAIN_CORE,
             EVENT_INFO_DOMAIN_CORE,
             SETTLEMENT_DOMAIN_CORE,
-            DIVIDEND_DOMAIN_CORE,
             ORCHESTRATOR_DOMAIN_CORE,
             NOTIFICATION_DOMAIN_CORE,
             POOL_USECASE,
@@ -169,7 +155,6 @@ final class ArchitecturePackages {
             EVENT_INFO_USECASE,
             SETTLEMENT_USECASE,
             SETTLEMENT_QUERY_USECASE,
-            DIVIDEND_USECASE,
             ORCHESTRATOR_USECASE,
             NOTIFICATION_USECASE,
             ONLINE_SALE_USECASE

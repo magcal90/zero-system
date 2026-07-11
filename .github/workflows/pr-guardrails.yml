@@ -51,7 +51,6 @@ jobs:
               - 'event-info-service/**'
               - 'orchestrator-service/**'
               - 'notification-service/**'
-              - 'dividend-service/**'
               - 'online-sale-service/**'
               - 'common/**'
               - 'platform/**'

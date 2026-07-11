@@ -13,13 +13,14 @@ Current local connector inventory:
 - `event-service` via [`event-outbox.json`](../ops/debezium/connectors/event-outbox.json)
 - `wagering-service` via [`wagering-outbox.json`](../ops/debezium/connectors/wagering-outbox.json)
 - `pool-service` via [`pool-outbox.json`](../ops/debezium/connectors/pool-outbox.json)
-- `dividend-service` via [`dividend-outbox.json`](../ops/debezium/connectors/dividend-outbox.json)
 - `wallet-service` via [`wallet-outbox.json`](../ops/debezium/connectors/wallet-outbox.json)
 - `settlement-service` via [`settlement-outbox.json`](../ops/debezium/connectors/settlement-outbox.json)
 
 Target rule:
 - Every service that emits integration events must eventually appear in [`ops/debezium/connectors/manifest.yaml`](../ops/debezium/connectors/manifest.yaml) with active Debezium connector wiring.
-- `event-service`, `wagering-service`, `pool-service`, `dividend-service`, `wallet-service`, and `settlement-service` are active in the current local runtime.
+- `event-service`, `wagering-service`, `pool-service`, `wallet-service`, and `settlement-service` are active in the current local runtime.
+- Settlement publishes `DividendDeclared` events through its own outbox to the
+  unchanged `zero.dividend.evt.v1` topic.
 
 ## Prerequisites
 - Docker + Docker Compose plugin
@@ -52,7 +53,6 @@ Kafka Connect is mandatory for a complete INT-001 run. Without it, CDC/outbox ve
 CONNECTOR_FILE=./ops/debezium/connectors/event-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
 CONNECTOR_FILE=./ops/debezium/connectors/wagering-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
 CONNECTOR_FILE=./ops/debezium/connectors/pool-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
-CONNECTOR_FILE=./ops/debezium/connectors/dividend-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
 ./ops/debezium/scripts/register-wallet-connector.sh
 CONNECTOR_FILE=./ops/debezium/connectors/settlement-outbox.json ./ops/debezium/scripts/register-wallet-connector.sh
 ```
@@ -66,7 +66,6 @@ Idempotent behavior:
 CONNECTOR_FILE=./ops/debezium/connectors/event-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
 CONNECTOR_FILE=./ops/debezium/connectors/wagering-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
 CONNECTOR_FILE=./ops/debezium/connectors/pool-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
-CONNECTOR_FILE=./ops/debezium/connectors/dividend-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
 ./ops/debezium/scripts/status-wallet-connector.sh
 CONNECTOR_FILE=./ops/debezium/connectors/settlement-outbox.json ./ops/debezium/scripts/status-wallet-connector.sh
 ```

@@ -32,7 +32,6 @@ The minimum runnable stack is:
 - `wallet-service`
 - `wagering-service`
 - `pool-service`
-- `dividend-service`
 - `settlement-service`
 - `notification-service`
 - `postgres`

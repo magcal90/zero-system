@@ -11,7 +11,6 @@ Use this checklist during the bounded MVP walkthrough so the demo produces compl
   - `wallet-service`
   - `wagering-service`
   - `pool-service`
-  - `dividend-service`
   - `settlement-service`
 - active outbox connectors `RUNNING`
 - no expected DLQ backlog for the demo request IDs

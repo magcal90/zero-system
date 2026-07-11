@@ -12,7 +12,6 @@ on:
       - 'event-service/**'
       - 'event-info-service/**'
       - 'settlement-service/**'
-      - 'dividend-service/**'
       - 'orchestrator-service/**'
       - 'notification-service/**'
       - 'online-sale-service/**'

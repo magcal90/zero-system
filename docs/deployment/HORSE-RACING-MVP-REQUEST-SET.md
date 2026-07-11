@@ -14,7 +14,7 @@ This request set is for operator-led demo walkthroughs and manual validation.
 
 ## Preconditions
 - Docker stack started
-- `event-service`, `wallet-service`, `wagering-service`, `pool-service`, `dividend-service`, `settlement-service` healthy
+- `event-service`, `wallet-service`, `wagering-service`, `pool-service`, `settlement-service` healthy
 - Kafka Connect reachable
 - active outbox connectors `RUNNING`
 - wallet rows seeded for the demo accounts
@@ -24,7 +24,6 @@ Example local URLs:
 - `event-service`: `http://localhost:8081`
 - `wagering-service`: `http://localhost:8082`
 - `pool-service`: `http://localhost:8083`
-- `dividend-service`: local mapped compose port
 - `settlement-service`: local mapped compose port
 - `wallet-service`: local mapped compose port
 

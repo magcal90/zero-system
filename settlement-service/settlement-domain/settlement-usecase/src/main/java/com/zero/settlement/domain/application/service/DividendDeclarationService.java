@@ -38,7 +38,7 @@ public class DividendDeclarationService {
     }
 
     @Transactional
-    public void declare(DeclareDividendCommand command) {
+    public DividendRecord declare(DeclareDividendCommand command) {
         Objects.requireNonNull(command, "command must not be null");
         Instant declaredAt = command.declaredAt() != null ? command.declaredAt() : clock.instant();
         String dividendId = UUID.randomUUID().toString();
@@ -82,5 +82,6 @@ public class DividendDeclarationService {
                 payload
         );
         eventGateway.publishDividendDeclared(envelope);
+        return record;
     }
 }

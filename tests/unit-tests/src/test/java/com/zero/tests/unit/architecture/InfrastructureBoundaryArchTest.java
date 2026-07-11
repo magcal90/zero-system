@@ -17,7 +17,6 @@ class InfrastructureBoundaryArchTest {
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "com.zero.wagering..",
                         "com.zero.pool..",
-                        "com.zero.dividend..",
                         "com.zero.settlement..",
                         "com.zero.wallet..",
                         "com.zero.event..",

@@ -7,7 +7,7 @@ This map documents `Module Verification` path routing and Maven scopes.
 | `wagering-service/**` | `verify-wagering` | `mvn -pl wagering-service -am verify -DskipITs` |
 | `wallet-service/**` | `verify-wallet` | `mvn -pl wallet-service -am verify -DskipITs` |
 | `pool-service/**` | `verify-pool` | `mvn -pl pool-service -am verify -DskipITs` |
-| `settlement-service/**`, `dividend-service/**` | `verify-settlement` | `mvn -pl settlement-service,dividend-service -am verify -DskipITs` |
+| `settlement-service/**` | `verify-settlement` | `mvn -pl settlement-service -am verify -DskipITs` |
 | `event-service/**`, `notification-service/**` | `verify-event` | `mvn -pl event-service,notification-service -am verify -DskipITs` |
 | `event-info-service/**` | `verify-event-info` | `mvn -pl event-info-service -am verify -DskipITs` |
 | `orchestrator-service/**` | `verify-orchestrator` | `mvn -pl orchestrator-service -am verify -DskipITs` |

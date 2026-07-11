@@ -1,7 +1,7 @@
 @startuml
 ' Explicitly declare as component diagram
 @startuml component
-title Zero Project – Data Ownership and Component Map
+title Zero Project – Data Ownership and Component Map (Current Topology + Target Notes)
 
 skinparam componentStyle rectangle
 skinparam shadowing false
@@ -21,7 +21,7 @@ package "Event Management" #LightYellow {
 
 package "Core Betting Services" #LightBlue {
   [Pool Service] as Pool
-  [Dividend Service] as Dividend
+  [Dividend Service\n(current topology)] as Dividend
   [Settlement Service] as Settlement
 }
 
@@ -91,6 +91,11 @@ note right of Dividend
 - RaceResultPublished
 **Publishes:**
 - DividendDeclared
+
+Target architecture:
+- resulting/dividend responsibility
+  moves under Settlement Service
+  as resulting-module
 end note
 
 note right of Settlement

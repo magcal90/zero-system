@@ -11,7 +11,7 @@ This pack captures:
 - identifier linkage for traceability
 
 ## Prerequisites
-- MVP runtime stack is healthy (`event-service`, `pool-service`, `wagering-service`, `dividend-service`, `settlement-service`, `event-info-service`, Kafka, Connect, Postgres).
+- MVP runtime stack is healthy (`event-service`, `pool-service`, `wagering-service`, `settlement-service`, `event-info-service`, Kafka, Connect, Postgres).
 - A scenario has already run (`INT001` or randomized scenario).
 
 ## Commands
@@ -61,4 +61,3 @@ Capture these identifiers in your evidence bundle:
 ## Notes
 - Event-info IDs are UUID-typed at API boundary today.
 - Upstream event payload IDs remain governed by event contracts as opaque strings unless explicitly constrained.
-

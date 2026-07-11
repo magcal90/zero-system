@@ -42,7 +42,6 @@ jobs:
             online-sale-service/online-sale-boot
             orchestrator-service/orchestrator-boot
             notification-service/notification-boot
-            dividend-service/dividend-boot
           )
           for m in "${modules[@]}"; do
             svc="$(dirname "$m")"

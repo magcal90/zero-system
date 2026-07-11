@@ -24,7 +24,6 @@ Baseline snapshot (2026-03-28):
   - `docs/schemas/SPEC-INDEX.md` (21)
   - `docs/TASKS.md` (21)
   - `docs/SPEC-INDEX.md` (21)
-  - `docs/services/DIVIDEND-SERVICE.md` (20)
 
 ### Category B: Heading-first-line conformance
 - Problem: file first line is not a Markdown heading.
@@ -98,12 +97,11 @@ Target files:
 2. `docs/services/EVENT-SERVICE.md`
 3. `docs/services/COMMON-DOMAIN.md`
 4. `docs/services/WORKFLOW-ORCHESTRATOR-SERVICE.md`
-5. `docs/services/DIVIDEND-SERVICE.md`
-6. `docs/services/EVENT-INFO-SERVICE.md`
-7. `docs/services/NOTIFICATION-SERVICE.md`
-8. `docs/services/POOL-SERVICE.md`
-9. `docs/services/WALLET-SERVICE.md`
-10. `docs/adr/ADR-010-Message-Delivery-Guarantees.md`
+5. `docs/services/EVENT-INFO-SERVICE.md`
+6. `docs/services/NOTIFICATION-SERVICE.md`
+7. `docs/services/POOL-SERVICE.md`
+8. `docs/services/WALLET-SERVICE.md`
+9. `docs/adr/ADR-010-Message-Delivery-Guarantees.md`
 11. `docs/architecture/Adr-relationship-diagram-mermaid.md`
 12. `docs/design/services/WAGERING-SERVICE.md`
 13. `docs/design/data/KAFKA-TOPICS-COMBINED.md`
@@ -165,7 +163,6 @@ Target files:
   - `docs/schemas/SPEC-INDEX.md`
   - `docs/TASKS.md`
   - `docs/SPEC-INDEX.md`
-  - `docs/services/DIVIDEND-SERVICE.md`
 - Keep Batch-04 mechanical and file-scoped (no prose/content changes).
 
 ## DOCS-HYGIENE-BATCH-04
@@ -176,10 +173,9 @@ Target files:
 2. `docs/schemas/SPEC-INDEX.md`
 3. `docs/TASKS.md`
 4. `docs/SPEC-INDEX.md`
-5. `docs/services/DIVIDEND-SERVICE.md`
 
 ### Batch-04 Execution Notes (2026-03-28)
-- Files cleaned: all 5 target files above.
+- Files cleaned: all target files above.
 - Mechanical fixes applied:
   - removed trailing whitespace only.
   - no wording/content rewrites, no section reordering, no heading changes.

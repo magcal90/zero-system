@@ -26,7 +26,6 @@ class RoundingPolicyContractTest {
     @Test
     void serviceAndRulesDocsMustDeclareWholeDollarTruncation() throws Exception {
         List<Path> docs = List.of(
-                support.repoRoot().resolve("docs/services/DIVIDEND-SERVICE.md"),
                 support.repoRoot().resolve("docs/services/SETTLEMENT-SERVICE.md"),
                 support.repoRoot().resolve("docs/services/COMMON-DOMAIN.md"),
                 support.repoRoot().resolve("docs/rules/settlement/dividend-calculation-truth-table.md")

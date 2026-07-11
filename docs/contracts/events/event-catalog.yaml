@@ -19,7 +19,7 @@ contracts:
     schemaVersion: 1
     topic: zero.event.evt.v1
     producer: event-service
-    consumers: [pool-service, dividend-service, event-info-service, notification-service]
+    consumers: [pool-service, event-info-service, notification-service]
     idempotency:
       key: correlationId
     status: active
@@ -51,7 +51,7 @@ contracts:
     schemaVersion: 1
     topic: zero.event.evt.v1
     producer: event-service
-    consumers: [dividend-service, settlement-service, event-info-service, notification-service]
+    consumers: [settlement-service, event-info-service, notification-service]
     idempotency:
       key: correlationId
     status: active
@@ -61,7 +61,7 @@ contracts:
     schemaVersion: 1
     topic: zero.event.evt.v1
     producer: event-service
-    consumers: [dividend-service, settlement-service, event-info-service, notification-service]
+    consumers: [settlement-service, event-info-service, notification-service]
     idempotency:
       key: correlationId
     status: active
@@ -197,7 +197,7 @@ contracts:
     schemaVersion: 1
     topic: zero.pool.evt.v1
     producer: pool-service
-    consumers: [dividend-service, settlement-service]
+    consumers: [settlement-service]
     idempotency:
       key: correlationId
     status: active
@@ -206,7 +206,7 @@ contracts:
     contractFile: dividend-declared.yaml
     schemaVersion: 1
     topic: zero.dividend.evt.v1
-    producer: dividend-service
+    producer: settlement-service
     consumers: [settlement-service, event-info-service]
     idempotency:
       key: correlationId

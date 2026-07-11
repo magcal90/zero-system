@@ -5,66 +5,388 @@ It ensures deterministic, auditable, and reproducible payout calculations across
 
 ---
 
-## 1. Dividend Formula
+## 1. Current Scope: LOCAL_CALCULATED
 
-The general formula for computing dividends:
+Zero MVP supports `LOCAL_CALCULATED` dividends only.
 
-- Dividend = (Pool – Commission – Refunds) / Total Winning Units
+`LOCAL_CALCULATED` means Settlement derives dividends from local accepted bet
+records, local race results, local pool deductions, and the active rounding
+policy. Production code must not parse Excel workbooks or depend on spreadsheet
+formulas.
 
-Where:
-- **Pool** = total stake collected for a bet type.
-- **Commission** = house deduction (configurable per jurisdiction).
-- **Refunds** = stakes returned for scratched horses or void bets.
-- **Total Winning Units** = total number of winning units for that bet type.
+Out of current MVP scope:
 
-All dividends are **expressed per base unit stake** (e.g., per $1).
+- commingling
+- STC or host-declared dividends
+- imported official dividends
+- commingling fee
+- host subsidy or host top-up
+- external totalisator settlement
+- cross-pool jackpot carry-forward unless explicitly implemented elsewhere
+- bracketed starters unless explicitly implemented elsewhere
+- complex dead-heat settlement unless explicitly implemented elsewhere
 
-### 1.1 Breakage
-
-`Breakage` is the residual amount left in the already-net pool after the declared dividend is rounded and multiplied back across all winning units.
-
-- **Commission** and other deductions are removed first to produce the **net pool**.
-- **Breakage** is calculated afterwards from the payout declaration step.
-
-Pool-level formula:
-
-- `Breakage = Net Pool - Declared Payout Total`
-
-Where:
-- **Declared Payout Total** = rounded dividend per unit × total winning units
-- **Breakage** is not commission; it is a separate operator-retained amount created by the declared dividend precision
-
-Example:
-- Net Pool = `820.00`
-- Winning Units = `19`
-- Raw Dividend = `820 / 19 = 43.1578947368...`
-- Declared dividend = `43` per unit after rounding down to the nearest whole dollar
-- Declared Payout Total = `43 × 19 = 817`
-- Breakage = `820 - 817 = 3`
-
-The important rule is that breakage is evaluated at the **pool total** level. It should not be described as “rounding the fractional tail of one unit” in isolation.
+If a business spreadsheet contains commingling-like behavior, treat those rows
+as future validation material, not as the current MVP oracle.
 
 ---
 
-## 2. Dead Heat Handling
+## 2. Local Dividend Inputs
 
-### 2.1 Two-Way Dead Heat
+The local dividend engine starts from domain facts already owned by Zero:
+
+- accepted bet records for the pool
+- bet type / pool type
+- race result
+- stake, unit, and selection for each accepted bet
+- refunded or voided bets, if any
+- commission / tax / takeout rate
+- dividend rounding policy
+- optional local minimum-dividend policy
+
+All money, units, fractions, dividends, and settlement amounts must be handled
+as decimal values. Do not use binary floating point for these calculations.
+
+---
+
+## 3. Local Formula Chain
+
+For each pool:
+
+- `grossInvestment = sum of accepted stake for the pool`
+- `refundAmount = sum of refunded / voided stake`
+- `netInvestment = grossInvestment - refundAmount`
+- `takeoutAmount = netInvestment * takeoutRate`
+- `netPool = netInvestment - takeoutAmount`
+
+For each winning selection or winning allocation:
+
+- `winningUnits = sum of units on the winning selection`
+- `allocatedNetPool = netPool * finalPayoutAllocationWeight`
+- `rawDividend = allocatedNetPool / winningUnits`
+- `declaredDividend = rawDividend after dividend rounding / truncation policy`
+- `dividendPayable = declaredDividend * winningUnits`
+- `fraction = allocatedNetPool - dividendPayable`, when `allocatedNetPool >= dividendPayable`
+- `subsidyOrTopUp = dividendPayable - allocatedNetPool`, only when payable exceeds allocation because of a local minimum-dividend rule
+
+In normal `LOCAL_CALCULATED` cases, `subsidyOrTopUp` is `0.00`. It appears only
+when an enabled local minimum-dividend policy floors the declared dividend above
+what the available local allocation can fund.
+
+All dividends are expressed per base unit stake.
+
+### 3.1 Fraction / Surplus
+
+`Fraction`, `surplus`, or `breakage` is the residual amount left in the already
+net pool allocation after the declared dividend is rounded and multiplied back
+across all winning units.
+
+- **Commission** and other deductions are removed first to produce the **net pool**.
+- **Fraction / surplus** is calculated afterwards from the payout declaration step.
+
+Allocation-level formula:
+
+- `fraction = allocatedNetPool - dividendPayable`
+
+Where:
+- `dividendPayable = declaredDividend * winningUnits`
+- `fraction` is not commission; it is a separate residual created by declared dividend precision
+
+If a local minimum dividend pushes `dividendPayable` above `allocatedNetPool`,
+record the excess as `subsidyOrTopUp` instead of treating it as ordinary
+fraction.
+
+Example:
+- Allocated Net Pool = `820.00`
+- Winning Units = `19`
+- Raw Dividend = `820 / 19 = 43.1578947368...`
+- Declared dividend = `43` per unit after rounding down to the nearest whole dollar
+- Dividend Payable = `43 * 19 = 817`
+- Fraction = `820 - 817 = 3`
+
+The important rule is that fraction is evaluated at the pool-allocation level.
+It should not be described as "rounding the fractional tail of one unit" in
+isolation.
+
+---
+
+## 4. Winning Selection Rules For MVP Pools
+
+The spreadsheet at `docs/dividend-calculation/div_calc_normal_result.xlsx` uses
+some pool labels that differ from the domain model. Current aliases:
+
+| Spreadsheet label | Domain pool type | Meaning |
+|---|---|---|
+| `WIN` | `WIN` | Win |
+| `SHW` or `PLA` | `PLACE` | Place |
+| `QU` or `FCT` | `FORECAST` | Forecast |
+| `OMN` or `PFT` | `PLACE_FORECAST` | Place Forecast |
+| `TRI` or `TCE` | `TIERCE` | Tierce |
+
+Current MVP winning-selection derivation:
+
+- `WIN`: runner at position 1 wins.
+- `PLACE`: place-winning runners are derived from the race result slots in scope for the product, normally the first three placing positions for current MVP vectors.
+- `FORECAST`: winning selection is the unordered pair formed by the first two finishers.
+- `PLACE_FORECAST`: winning selections are the unordered place-forecast pairs among the place-winning runners.
+- `TIERCE`: winning selection is the exact ordered sequence of the first three finishers.
+
+Only backed winning selections have winning units. If a winning selection is not
+backed, its units are zero and the pool may carry forward or be handled by a
+product-specific rule if that rule is explicitly implemented.
+
+---
+
+## 5. Allocation Behavior
+
+The net pool is allocated before raw dividend calculation. The dividend
+calculator must consume final payout allocations, not raw dead-heat allocations.
+
+Key terms:
+
+- `theoreticalWinningSelection`: a selection derived from the race result and
+  product rule. It remains a winning selection even when no accepted bet backed
+  it.
+- `backedWinningSelection`: a theoretical winning selection with winning units
+  greater than zero. It participates in final payout allocation and dividend
+  calculation.
+- `unbackedWinningSelection`: a theoretical winning selection with zero winning
+  units. It remains visible in result reporting, but its final payout allocation,
+  declared dividend, and dividend payable are zero.
+- `theoreticalAllocationWeight`: the initial allocation weight produced from the
+  race result and product rule, including dead-heat rules.
+- `finalPayoutAllocationWeight`: the allocation weight after backed/unbacked
+  resolution and any product-specific re-normalisation.
+
+Backed/unbacked status is evaluated at selection level:
+
+- For `WIN` and `PLACE`, the selection is usually a horse / starter number.
+- For `FORECAST`, `PLACE_FORECAST`, `TIERCE`, `TRIO`, `QUARTET`, and `QUADRO`,
+  the selection is a combination.
+
+General allocation process:
+
+1. Resolve theoretical winning selections from the race result.
+2. Resolve theoretical allocation weights from the product rule, including
+   dead-heat rules.
+3. Determine backed status for each winning selection or winning combination.
+4. Remove or resolve unbacked selections according to the product-specific
+   unbacked rule for payout purposes.
+5. Re-normalise the applicable allocation among the remaining backed winning
+   selections where the product rule says backed winners share the pool.
+6. Calculate dividends using `finalPayoutAllocationWeight`.
+
+Do not remove unbacked winning selections from result output. Result reporting
+must combine payable backed winners and unbacked theoretical winners:
+
+| Selection | Theoretical allocation | Backed units | Final payout allocation | Declared dividend | Payable | Status |
+|---|---:|---:|---:|---:|---:|---|
+| Horse 1 | `1/2` | `10` | `1` | calculated | calculated | `PAYABLE` |
+| Horse 2 | `1/2` | `0` | `0` | `0` | `0` | `UNBACKED` |
+
+An `unbackedWinningSelection` must be displayed with:
+
+- `status = UNBACKED`
+- `winningUnits = 0`
+- `finalPayoutAllocationWeight = 0`
+- `declaredDividend = 0`
+- `dividendPayable = 0`
+
+Pool defaults:
+
+- `WIN`: full net pool allocated to the winning horse selection.
+- `PLACE`: net pool split across place-winning selections according to the active place allocation rule; current simple MVP vectors use equal allocation by place slot.
+- `FORECAST`: net pool allocated to backed winning forecast selection(s).
+- `PLACE_FORECAST`: net pool allocated across backed winning place-forecast combinations.
+- `TIERCE`: net pool allocated to backed exact-order winning tierce selection(s).
+
+If a product-specific future rule redistributes an unbacked winner's allocation,
+that rule must be documented here before implementation.
+
+Example, WIN dead heat:
+
+- Horse 1 and Horse 2 dead heat for 1st.
+- Both Horse 1 and Horse 2 are `theoreticalWinningSelection` values.
+- The theoretical allocation is Horse 1 = `1/2`, Horse 2 = `1/2`.
+- Horse 2 is unbacked and Horse 1 is backed.
+- Horse 2 remains visible in the result as `UNBACKED`.
+- Horse 2 has `declaredDividend = 0`, `dividendPayable = 0`, and
+  `finalPayoutAllocationWeight = 0`.
+- If the product rule says backed winners share the applicable pool, Horse 1
+  receives the redistributed `finalPayoutAllocationWeight = 1`.
+- Dividend uses Horse 1's final allocation of `1`, not the original `1/2`.
+
+Example, Place Forecast:
+
+- Nine theoretical winning combinations each have allocation `2/27`.
+- Only three of those combinations are backed.
+- Display all nine theoretical winning combinations.
+- The six unbacked combinations appear with `status = UNBACKED`,
+  `winningUnits = 0`, `finalPayoutAllocationWeight = 0`,
+  `declaredDividend = 0`, and `dividendPayable = 0`.
+- Total applicable allocation is `9 * 2/27 = 18/27`.
+- Final allocation per backed combination is `(18/27) / 3 = 2/9`.
+
+Suggested design responsibilities:
+
+- `WinningSelectionResolver` derives all theoretical winning selections.
+- `BackedSelectionResolver` or `UnbackedResolutionPolicy` determines backed and
+  unbacked status.
+- `AllocationNormalizer` calculates final payout allocation for backed
+  selections.
+- `DividendCalculator` calculates dividends only for payable backed selections.
+- Result reporting combines payable and unbacked winning selections for display.
+
+### 5.1 PLACE / PLA Payable Placing Groups
+
+`PLACE` / `PLA` uses payable placing groups when resolving backed/unbacked
+dead-heat outcomes.
+
+Rules:
+
+1. Derive all theoretical place-winning selections from the race result.
+2. Group selections by occupied placing group.
+3. A placing group is payable if at least one selection in that group is backed.
+4. Fully unbacked placing groups are excluded from payout allocation.
+5. Re-normalise final payout allocation across payable placing groups.
+6. Within each payable placing group, split that group's final allocation across
+   backed selections only.
+7. Keep every theoretical place-winning selection in result output. Unbacked
+   selections display `UNBACKED` with zero final allocation, zero declared
+   dividend, and zero payable.
+
+Example result `[3-5]-[6-9-10]`:
+
+- Group A: `[3,5]`, dead heat for 1st/2nd.
+- Group B: `[6,9,10]`, dead heat for 3rd.
+- Theoretical selections remain `PLACE:3`, `PLACE:5`, `PLACE:6`, `PLACE:9`,
+  and `PLACE:10`.
+- Theoretical allocations are `1/3`, `1/3`, `1/9`, `1/9`, `1/9`.
+
+If `3`, `6`, and `9` are backed while `5` and `10` are unbacked:
+
+| Selection | Theoretical allocation | Final payout allocation | Status |
+|---|---:|---:|---|
+| `PLACE:3` | `1/3` | `1/2` | `PAYABLE` |
+| `PLACE:5` | `1/3` | `0` | `UNBACKED` |
+| `PLACE:6` | `1/9` | `1/4` | `PAYABLE` |
+| `PLACE:9` | `1/9` | `1/4` | `PAYABLE` |
+| `PLACE:10` | `1/9` | `0` | `UNBACKED` |
+
+Reason:
+
+- Group A is payable because `3` is backed.
+- Group B is payable because `6` and `9` are backed.
+- Two payable groups remain, so each group receives `1/2`.
+- Group A's `1/2` goes fully to backed selection `3`.
+- Group B's `1/2` is split by backed selections `6` and `9`, so each receives
+  `1/4`.
+
+If `6`, `9`, and `10` are all unbacked while `3` and `5` are backed:
+
+| Selection | Theoretical allocation | Final payout allocation | Status |
+|---|---:|---:|---|
+| `PLACE:3` | `1/3` | `1/2` | `PAYABLE` |
+| `PLACE:5` | `1/3` | `1/2` | `PAYABLE` |
+| `PLACE:6` | `1/9` | `0` | `UNBACKED` |
+| `PLACE:9` | `1/9` | `0` | `UNBACKED` |
+| `PLACE:10` | `1/9` | `0` | `UNBACKED` |
+
+Reason:
+
+- Group B is fully unbacked, so it is excluded from payout allocation.
+- Group A is the only payable group, so Group A receives `1`.
+- Group A's `1` is split between backed selections `3` and `5`.
+
+---
+
+## 6. Rounding Rules
+
+- Internal calculation precision must remain high-precision decimal until the declared rounding point.
+- Current active dividend policy is whole-dollar down.
+- Bet payout amounts are derived from declared dividends and winning units.
+- Refunds remain exact unless a product-specific rule states otherwise.
+- Minimum dividend policy is local-only in current MVP. It may floor a positive declared dividend for configured pool types, creating `subsidyOrTopUp` if payable exceeds the local allocation.
+
+---
+
+## 7. Settlement Totals
+
+Settlement uses declared dividends, not raw dividends.
+
+For each winning settled bet:
+
+- `betPayout = declaredDividend * betUnits`
+
+For the pool:
+
+- `settlementTotal = sum of betPayout for winning settled bets`
+
+Refund settlement is separate from dividend payable. Refunded or voided stake is
+included in `refundAmount` before net-pool calculation and should not also be
+treated as winning units.
+
+---
+
+## 8. Spreadsheet-Derived Validation Approach
+
+The workbook `docs/dividend-calculation/div_calc_normal_result.xlsx` is a
+business reference / golden-master source. It contains:
+
+- scenario sheet `Test Scenario`
+- race sheets `HR_Race1` through `HR_Race7`
+- summary sheet `HRsummary`
+- pool areas for `WIN`, `SHW`, `QU`, `OMN`, and `TRI`
+- expected-like output columns for declared dividend, dividend payable,
+  fraction, subsidy/top-up, and settlement totals
+
+Use it carefully:
+
+- Do not parse the spreadsheet in production code.
+- Do not copy Excel formulas into production wording or code.
+- Translate behavior into domain rules first.
+- Convert spreadsheet-derived values into explicit test fixtures later.
+- Fixture loading belongs under `src/test` only.
+- Production dividend logic must remain independent of Excel, Apache POI, and live workbook formulas.
+
+The current MVP documentation treats spreadsheet rows that imply commingling,
+STC/host-derived dividends, host subsidy/top-up, imported declared dividends, or
+external totalisator settlement as future / out of MVP scope.
+
+Observed workbook coverage for future validation:
+
+- `HR_Race1` through `HR_Race7` cover normal and special race outputs.
+- Pools shown: `WIN`, `SHW`/Place, `QU`/Forecast, `OMN`/Place Forecast, `TRI`/Tierce.
+- Outputs shown include winning selections, declared dividends, dividend payable,
+  fraction, subsidy/top-up, pool settlement, race settlement, and meeting summary totals.
+
+---
+
+## 9. Special Cases / Future Validation Scenarios
+
+### 9.1 Two-Way Dead Heat
 - Stake on tied selections is divided by 2.
 - Each half is treated as a winning unit at full dividend.
 
-### 2.2 Three-Way Dead Heat
+### 9.2 Three-Way Dead Heat
 - Stake is divided by 3.
 - Each third is treated as a winning unit at full dividend.
 
-### 2.3 Example
+### 9.3 Example
 - $6 Win bet on Horse #3.
 - Horse #3 ties with two others (3-way dead heat).
 - Stake reduced: $6 ÷ 3 = $2 effective winning stake.
 - Dividend applied on $2, remainder refunded.
 
+Dead-heat and bracketed-starter behavior should remain in this section until the
+specific MVP implementation and fixture coverage are explicitly agreed. When
+dead-heat allocation is implemented, its output must be treated as
+`theoreticalAllocationWeight`; backed/unbacked resolution still determines
+`finalPayoutAllocationWeight` before dividend calculation.
+
 ---
 
-## 3. Refund Rules
+## 10. Refund Rules
 
 - **Scratched Horse**:
   Stake fully refunded.
@@ -80,28 +402,54 @@ The important rule is that breakage is evaluated at the **pool total** level. It
 
 ---
 
-## 4. Jackpot Carry-Forwards
+## 11. Jackpot Carry-Forwards
 
-- **Tierce, Trio, Quartet, Quadro, Triple Trio** — when no winning combinations are backed, retain the net pool and carry it forward to the next pool of the same bet type (meeting- or zone-level carry as instructed by operations).
-- **Forecast** — if the 1st/2nd combination is unbacked, pay the pool to the published fallback combinations (1st with 3rd, then 2nd with 3rd). If no fallback selection is backed, void and refund.
-- **Place Forecast** — redistribute the pool across remaining backed combinations; void only when none are backed.
-- **Roll** — no carry forward; once a leg loses the sequence stops. Refund cascades are handled leg-by-leg.
+Cross-pool jackpot carry-forward is not part of the local dividend formula unless
+the relevant product rule is explicitly implemented and tested.
 
-## 5. Rounding Rules
-
-- All dividends are **rounded down to the nearest whole dollar**.
-- Payouts are then computed as:
-- Payout = Dividend × Stake Units
-- Any remainder left in the net pool after declared payouts is **breakage**.
-- Payout amounts also follow whole-dollar truncation where needed.
-
-- Refunds are exact (no rounding).
+Older draft notes mention examples such as retaining or redistributing unbacked
+net pools for Tierce, Forecast, Place Forecast, and related products. Treat
+those as product-specific future validation rules unless a current implementation
+and fixture says otherwise.
 
 ---
 
-## 6. Worked Examples
+## 12. Future Test Plan
 
-### 5.1 Win Pool Example
+The next implementation step after documentation is to create local-only
+fixture tests under:
+
+- `src/test/resources/dividend/local/local-win-simple.json`
+- `src/test/resources/dividend/local/local-place-simple.json`
+- `src/test/resources/dividend/local/local-forecast-simple.json`
+- `src/test/resources/dividend/local/local-place-forecast-simple.json`
+- `src/test/resources/dividend/local/local-tierce-simple.json`
+- `src/test/resources/dividend/local/local-fraction-rounding.json`
+- `src/test/resources/dividend/local/local-minimum-dividend-topup.json`
+
+Each fixture should include:
+
+- accepted bet data
+- race result
+- bet type / pool type
+- commission / takeout rate
+- rounding policy
+- optional local minimum-dividend policy
+- expected winning selections
+- expected winning units
+- expected gross investment, refund amount, net investment, and net pool
+- expected raw dividend
+- expected declared dividend
+- expected dividend payable
+- expected fraction
+- expected subsidy/top-up
+- expected settlement totals
+
+---
+
+## 13. Worked Examples
+
+### 13.1 Win Pool Example
 - Pool = $100,000
 - Commission = 15% = $15,000
 - Refunds = $0
@@ -116,7 +464,7 @@ Dividend:
 
 ---
 
-### 5.2 Place Pool Example
+### 13.2 Place Pool Example
 - Pool = $60,000
 - Commission = $9,000 (15%)
 - Net Pool = $51,000
@@ -133,7 +481,7 @@ Per-horse dividend:
 
 ---
 
-### 5.3 Dead Heat Example
+### 13.3 Dead Heat Example
 - Pool = $40,000
 - Commission = $6,000 (15%)
 - Net Pool = $34,000
@@ -148,7 +496,7 @@ Dividend:
 
 ---
 
-### 5.4 Exotic Bet (Trio)
+### 13.4 Exotic Bet (Trio)
 - Pool = $20,000
 - Commission = $3,000 (15%)
 - Net Pool = $17,000
@@ -160,7 +508,7 @@ Dividend:
 
 ---
 
-## 7. Versioning of Settlement Rules
+## 14. Versioning of Settlement Rules
 
 - Settlement formulas are **snapshotted** at settlement time.
 - Each bet settlement record stores:
@@ -171,7 +519,9 @@ Dividend:
 
 ---
 
-## 8. References
+## 15. References
 - `BET-RULES.md` — high-level bet types and validations.
 - `rounding-rules.md` — rounding strategy details.
 - ADR-003 — Settlement Formula Standardization.
+- `docs/contracts/dividends/ROUNDING-POLICY.md` — active rounding policy.
+- `docs/dividend-calculation/div_calc_normal_result.xlsx` — business reference workbook for future fixture extraction.

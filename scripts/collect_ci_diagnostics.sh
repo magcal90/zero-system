@@ -20,7 +20,7 @@ if [[ "${#COMPOSE[@]}" -gt 0 ]]; then
   "${COMPOSE[@]}" ps >"$OUT_DIR/docker/compose-ps.txt" 2>&1 || true
   "${COMPOSE[@]}" logs --no-color >"$OUT_DIR/docker/compose-logs.txt" 2>&1 || true
 
-  services=(postgres kafka connect event-service wallet-service wagering-service pool-service settlement-service orchestrator-service notification-service event-info-service online-sale-service dividend-service)
+  services=(postgres kafka connect event-service wallet-service wagering-service pool-service settlement-service orchestrator-service notification-service event-info-service online-sale-service)
   for svc in "${services[@]}"; do
     "${COMPOSE[@]}" logs --no-color --tail=300 "$svc" >"$OUT_DIR/services/${svc}.log" 2>&1 || true
   done

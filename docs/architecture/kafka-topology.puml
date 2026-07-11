@@ -10,7 +10,6 @@ legend top
 | event-topology.yaml | descriptive fallback only |
 endlegend
 
-component "dividend-service" as DIVIDEND_SERVICE
 component "event-info-service" as EVENT_INFO_SERVICE
 component "event-service" as EVENT_SERVICE
 component "notification-service" as NOTIFICATION_SERVICE
@@ -29,21 +28,18 @@ queue "zero.wallet.cmd.v1" as ZERO_WALLET_CMD_V1
 queue "zero.wallet.evt.v1" as ZERO_WALLET_EVT_V1
 
 EVENT_SERVICE --> ZERO_EVENT_EVT_V1 : race-opened
-ZERO_EVENT_EVT_V1 --> DIVIDEND_SERVICE : race-opened
 ZERO_EVENT_EVT_V1 --> EVENT_INFO_SERVICE : race-opened
 ZERO_EVENT_EVT_V1 --> NOTIFICATION_SERVICE : race-opened
 ZERO_EVENT_EVT_V1 --> POOL_SERVICE : race-opened
 ZERO_EVENT_EVT_V1 --> SETTLEMENT_SERVICE : race-opened
 ZERO_EVENT_EVT_V1 --> WAGERING_SERVICE : race-opened
 EVENT_SERVICE --> ZERO_EVENT_EVT_V1 : race-result-published
-ZERO_EVENT_EVT_V1 --> DIVIDEND_SERVICE : race-result-published
 ZERO_EVENT_EVT_V1 --> EVENT_INFO_SERVICE : race-result-published
 ZERO_EVENT_EVT_V1 --> NOTIFICATION_SERVICE : race-result-published
 ZERO_EVENT_EVT_V1 --> POOL_SERVICE : race-result-published
 ZERO_EVENT_EVT_V1 --> SETTLEMENT_SERVICE : race-result-published
 ZERO_EVENT_EVT_V1 --> WAGERING_SERVICE : race-result-published
 EVENT_SERVICE --> ZERO_EVENT_EVT_V1 : race-result-corrected
-ZERO_EVENT_EVT_V1 --> DIVIDEND_SERVICE : race-result-corrected
 ZERO_EVENT_EVT_V1 --> EVENT_INFO_SERVICE : race-result-corrected
 ZERO_EVENT_EVT_V1 --> NOTIFICATION_SERVICE : race-result-corrected
 ZERO_EVENT_EVT_V1 --> POOL_SERVICE : race-result-corrected
@@ -54,17 +50,15 @@ ZERO_WAGERING_EVT_V1 --> EVENT_INFO_SERVICE : bet-placed
 ZERO_WAGERING_EVT_V1 --> POOL_SERVICE : bet-placed
 ZERO_WAGERING_EVT_V1 --> SETTLEMENT_SERVICE : bet-placed
 POOL_SERVICE --> ZERO_POOL_EVT_V1 : bet-registered
-ZERO_POOL_EVT_V1 --> DIVIDEND_SERVICE : bet-registered
 ZERO_POOL_EVT_V1 --> EVENT_INFO_SERVICE : bet-registered
 ZERO_POOL_EVT_V1 --> SETTLEMENT_SERVICE : bet-registered
 ZERO_POOL_EVT_V1 --> WAGERING_SERVICE : bet-registered
 ZERO_POOL_EVT_V1 --> WALLET_SERVICE : bet-registered
 POOL_SERVICE --> ZERO_POOL_EVT_V1 : pool-snapshot
-ZERO_POOL_EVT_V1 --> DIVIDEND_SERVICE : pool-snapshot
 ZERO_POOL_EVT_V1 --> SETTLEMENT_SERVICE : pool-snapshot
 ZERO_POOL_EVT_V1 --> WAGERING_SERVICE : pool-snapshot
 ZERO_POOL_EVT_V1 --> WALLET_SERVICE : pool-snapshot
-DIVIDEND_SERVICE --> ZERO_DIVIDEND_EVT_V1 : dividend-declared
+SETTLEMENT_SERVICE --> ZERO_DIVIDEND_EVT_V1 : dividend-declared
 ZERO_DIVIDEND_EVT_V1 --> EVENT_INFO_SERVICE : dividend-declared
 ZERO_DIVIDEND_EVT_V1 --> SETTLEMENT_SERVICE : dividend-declared
 SETTLEMENT_SERVICE --> ZERO_SETTLEMENT_EVT_V1 : settlement-completed

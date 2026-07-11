@@ -1,0 +1,88 @@
+# Settlement
+
+## Current Dividend Basis
+
+Settlement uses declared local dividends produced from the `LOCAL_CALCULATED`
+flow. It does not currently model commingling, host-declared dividends, STC
+dividends, or imported official dividends as MVP behavior.
+
+## Settlement Calculation
+
+For each pool:
+
+1. Derive winning selections from race result and bet type.
+2. Derive winning units from accepted, non-refunded local bets.
+3. Calculate net investment and net pool after refund and takeout.
+4. Resolve theoretical allocation weights from product and dead-heat rules.
+5. Resolve backed/unbacked winning selections and re-normalise where the product
+   rule says backed winners share the pool.
+6. Allocate net pool using final payout allocation weights.
+7. Calculate raw dividend and declared dividend.
+8. Settle each winning bet from declared dividend.
+
+Settlement terminology:
+
+- `theoreticalWinningSelection`: selection derived from race result and product
+  rule; it remains a result winner even when unbacked.
+- `backedWinningSelection`: theoretical winner with winning units greater than
+  zero, eligible for payout allocation.
+- `unbackedWinningSelection`: theoretical winner with zero winning units,
+  displayed in results with zero final allocation, zero declared dividend, zero
+  payable, and `UNBACKED` status.
+- `theoreticalAllocationWeight`: allocation produced by race result and product
+  rule before backed/unbacked resolution.
+- `finalPayoutAllocationWeight`: allocation used for dividend calculation after
+  backed/unbacked resolution.
+
+Result reporting must display all theoretical winners. Payout and settlement use
+only payable backed winners after unbacked resolution.
+
+For `PLACE` / `PLA`, backed/unbacked payout resolution is by payable placing
+group:
+
+- A placing group is payable if at least one theoretical winner in that group is
+  backed.
+- Fully unbacked placing groups are excluded from payout allocation.
+- Final allocation is re-normalised across payable groups.
+- Each payable group's allocation is split across backed selections in that
+  group.
+- All theoretical winners still appear in result output.
+
+Example `[3-5]-[6-9-10]`:
+
+- `[3,5]` is the 1st/2nd group.
+- `[6,9,10]` is the 3rd group.
+- If `3`, `6`, and `9` are backed, final allocations are `3=1/2`, `6=1/4`,
+  `9=1/4`; `5` and `10` are `UNBACKED`.
+- If only `3` and `5` are backed, final allocations are `3=1/2`, `5=1/2`;
+  `6`, `9`, and `10` are `UNBACKED`.
+
+For each winning bet:
+
+- `betPayout = declaredDividend * betUnits`
+
+For the pool:
+
+- `settlementTotal = sum of betPayout`
+- `fraction = allocatedNetPool - dividendPayable` when allocation covers payable
+- `subsidyOrTopUp = dividendPayable - allocatedNetPool` only when local minimum-dividend policy creates an over-allocation
+
+Refunds are separate from dividend payable. Refunded stake is deducted before
+net-pool calculation and should not be counted as winning units.
+
+## Spreadsheet-Derived Validation
+
+The workbook `docs/dividend-calculation/div_calc_normal_result.xlsx` captures
+business examples with declared dividends, payable amounts, fractions,
+subsidy/top-up fields, and settlement totals across seven race sheets.
+
+For current MVP:
+
+- treat the workbook as reference material only
+- translate behavior into local domain rules before implementation
+- convert spreadsheet-derived local-only values into explicit test fixtures
+- keep fixture loading in `src/test`
+- keep production settlement independent of Excel and workbook formulas
+
+Rows that depend on commingling, STC/host-derived dividends, host top-up, or
+external totalisator settlement are future / out of MVP scope.

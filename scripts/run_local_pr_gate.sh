@@ -80,7 +80,7 @@ collect_changed_modules() {
   if grep -qE '^wagering-service/' <<<"$changed"; then keys+=("wagering"); fi
   if grep -qE '^wallet-service/' <<<"$changed"; then keys+=("wallet"); fi
   if grep -qE '^pool-service/' <<<"$changed"; then keys+=("pool"); fi
-  if grep -qE '^(settlement-service|dividend-service)/' <<<"$changed"; then keys+=("settlement"); fi
+  if grep -qE '^settlement-service/' <<<"$changed"; then keys+=("settlement"); fi
   if grep -qE '^(event-service|notification-service)/' <<<"$changed"; then keys+=("event"); fi
   if grep -qE '^event-info-service/' <<<"$changed"; then keys+=("event-info"); fi
   if grep -qE '^orchestrator-service/' <<<"$changed"; then keys+=("orchestrator"); fi
@@ -117,7 +117,7 @@ run_module_verify_key() {
       mvn -q -B -ntp -pl pool-service -am verify -DskipITs
       ;;
     settlement)
-      mvn -q -B -ntp -pl settlement-service,dividend-service -am verify -DskipITs
+      mvn -q -B -ntp -pl settlement-service -am verify -DskipITs
       ;;
     event)
       mvn -q -B -ntp -pl event-service,notification-service -am verify -DskipITs
@@ -149,6 +149,7 @@ run_phase "Structured logging contract" ./scripts/check_structured_logging_contr
 run_phase "Metrics label cardinality guard" ./scripts/check_metrics_label_cardinality.sh
 run_phase "Observability query pack consistency" ./scripts/check_observability_query_pack_consistency.sh
 run_phase "Runtime signal SLO baseline lock" ./scripts/check_runtime_signal_slo_baseline.sh
+run_phase "No synthetic settlement fixtures guard" ./scripts/check_no_synthetic_settlement_fixtures.sh
 run_phase "Contract tests" ./scripts/run_contract_tests.sh
 
 if [[ "$SKIP_MODULE_VERIFY" -eq 0 ]]; then

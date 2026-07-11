@@ -6,7 +6,6 @@ This bootstrap covers only the INT-001 minimum stack:
 - `wallet-service`
 - `wagering-service`
 - `pool-service`
-- `dividend-service`
 - `settlement-service`
 - `notification-service`
 - `event-info-service`
@@ -23,17 +22,16 @@ Out of scope for this slice:
 1. `postgres`
 2. `kafka`
 3. `connect`
-4. register and verify the active Debezium outbox connectors (`event-service`, `wagering-service`, `pool-service`, `dividend-service`, `wallet-service`, `settlement-service`)
+4. register and verify the active Debezium outbox connectors (`event-service`, `wagering-service`, `pool-service`, `wallet-service`, `settlement-service`)
 5. create canonical topics (idempotent)
 6. `event-service`
 7. `pool-service`
 8. `wallet-service`
 9. `wagering-service`
-10. `dividend-service`
-11. `settlement-service`
-12. `notification-service`
-13. `event-info-service`
-14. `online-sale-service`
+10. `settlement-service`
+11. `notification-service`
+12. `event-info-service`
+13. `online-sale-service`
 
 Kafka Connect is mandatory for a complete INT-001 run. Without it, CDC/outbox verification is incomplete and the run is partial only.
 
@@ -41,7 +39,6 @@ Current local INT-001 connector scope:
 - `event-service`
 - `wagering-service`
 - `pool-service`
-- `dividend-service`
 - `wallet-service`
 - `settlement-service`
 
@@ -103,6 +100,6 @@ Artifacts produced:
   - rerun `./scripts/run_int001_happy_path.sh` to recreate the bounded topic set
   - verify `docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list | grep '\.dlq$'`
 - If wallet debit/credit is missing:
-  - inspect `wallet-service`, `wagering-service`, `pool-service`, `dividend-service`, and `settlement-service` logs.
+  - inspect `wallet-service`, `wagering-service`, `pool-service`, and `settlement-service` logs.
 - If re-running with the same IDs causes conflicts:
   - remove containers + volumes (`docker compose down -v`) and rerun.

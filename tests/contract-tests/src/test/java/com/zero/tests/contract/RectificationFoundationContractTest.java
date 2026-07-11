@@ -32,8 +32,6 @@ class RectificationFoundationContractTest {
 
     @Test
     void correctionDocsDeclareBoundedActivationMode() throws Exception {
-        assertFileContains(support.repoRoot().resolve("docs/services/DIVIDEND-SERVICE.md"),
-                "RECT-002 mode: COMPENSATING_DELTA_OPTION_B");
         assertFileContains(support.repoRoot().resolve("docs/services/SETTLEMENT-SERVICE.md"),
                 "RECT-002 mode: `COMPENSATING_DELTA_OPTION_B`");
         assertFileContains(support.repoRoot().resolve("docs/rules/settlement/rectification-and-dividend-versioning.md"),

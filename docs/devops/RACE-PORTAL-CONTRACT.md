@@ -20,9 +20,9 @@ Provide a single portal payload for:
 ## Data Ownership
 
 - Race/result context: `event-info-service`
-- Official dividends: `dividend-service` read endpoint (`GET /api/v1/dividends/races/{raceId}`), configurable via `race.portal.dividend-official-url-template`
+- Official dividends: `settlement-service` read endpoint (`GET /api/v1/dividends/races/{raceId}`), configurable via `race.portal.dividend-official-url-template`
 - Approximate pool figures and inferred top-invested selections: `pool-service` reconciliation view
-- Dividend-service remains source of settlement outcomes; this endpoint is an operational aggregate view.
+- Settlement remains source of official dividend and settlement outcomes; this endpoint is an operational aggregate view.
 
 ## Important Note
 

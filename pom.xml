@@ -66,7 +66,6 @@
         <module>common</module>
         <module>wagering-service</module>
         <module>pool-service</module>
-        <module>dividend-service</module>
         <module>settlement-service</module>
         <module>wallet-service</module>
         <module>event-service</module>
@@ -241,7 +240,6 @@
                                             <exclude>com.zero:event-persistence-adapter</exclude>
                                             <exclude>com.zero:event-info-persistence-adapter</exclude>
                                             <exclude>com.zero:settlement-persistence-adapter</exclude>
-                                            <exclude>com.zero:dividend-persistence-adapter</exclude>
                                             <exclude>com.zero:orchestrator-persistence-adapter</exclude>
                                             <exclude>com.zero:notification-persistence-adapter</exclude>
                                             <exclude>com.zero:pool-messaging-adapter</exclude>
@@ -250,7 +248,6 @@
                                             <exclude>com.zero:event-messaging-adapter</exclude>
                                             <exclude>com.zero:event-info-messaging-adapter</exclude>
                                             <exclude>com.zero:settlement-messaging-adapter</exclude>
-                                            <exclude>com.zero:dividend-messaging-adapter</exclude>
                                             <exclude>com.zero:orchestrator-messaging-adapter</exclude>
                                             <exclude>com.zero:notification-messaging-adapter</exclude>
                                             <exclude>com.zero:*-boot</exclude>
@@ -291,7 +288,6 @@
                                             <exclude>com.zero:event-persistence-adapter</exclude>
                                             <exclude>com.zero:event-info-persistence-adapter</exclude>
                                             <exclude>com.zero:settlement-persistence-adapter</exclude>
-                                            <exclude>com.zero:dividend-persistence-adapter</exclude>
                                             <exclude>com.zero:orchestrator-persistence-adapter</exclude>
                                             <exclude>com.zero:notification-persistence-adapter</exclude>
                                             <exclude>com.zero:pool-messaging-adapter</exclude>
@@ -300,7 +296,6 @@
                                             <exclude>com.zero:event-messaging-adapter</exclude>
                                             <exclude>com.zero:event-info-messaging-adapter</exclude>
                                             <exclude>com.zero:settlement-messaging-adapter</exclude>
-                                            <exclude>com.zero:dividend-messaging-adapter</exclude>
                                             <exclude>com.zero:orchestrator-messaging-adapter</exclude>
                                             <exclude>com.zero:notification-messaging-adapter</exclude>
                                             <exclude>com.zero:*-boot</exclude>

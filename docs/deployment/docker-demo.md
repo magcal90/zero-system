@@ -60,7 +60,7 @@ Publishing the build artifacts lets you reproduce the demo in any environment wi
    ```
 3. Tag each image (example namespace `ghcr.io/your-org/zero`):
    ```sh
-   for svc in event-service wagering-service pool-service dividend-service settlement-service wallet-service orchestrator-service notification-service event-info-service online-sale-service; do
+   for svc in event-service wagering-service pool-service settlement-service wallet-service orchestrator-service notification-service event-info-service online-sale-service; do
      docker tag zero-system-${svc} ghcr.io/your-org/zero/${svc}:latest
      docker push ghcr.io/your-org/zero/${svc}:latest
    done
@@ -106,7 +106,7 @@ You can run the same Compose file on any VM (AWS EC2, Azure VM, GCP Compute Engi
 
 **Notes**
 - Remote Docker contexts let you run Compose without copying files manually; they are ideal for short-lived demo environments.
-- The current Compose stack covers `event-service`, `wagering-service`, `pool-service`, `dividend-service`, `settlement-service`, `wallet-service`, `orchestrator-service`, `notification-service`, `event-info-service`, and `online-sale-service`, plus Kafka, Kafka Connect, Postgres, and Kafka UI.
+- The current Compose stack covers `event-service`, `wagering-service`, `pool-service`, `settlement-service`, `wallet-service`, `orchestrator-service`, `notification-service`, `event-info-service`, and `online-sale-service`, plus Kafka, Kafka Connect, Postgres, and Kafka UI.
 - If you prefer a managed service, the published images from section 2 can be used directly with AWS ECS/Fargate, Azure Container Apps, Google Cloud Run jobs, or any orchestration layer that supports multi-container deployments. Map the service environment variables from `docker-compose.yml` when creating tasks.
 
 ---

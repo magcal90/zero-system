@@ -42,7 +42,6 @@ if [[ "$MODE" != "warn" && "$MODE" != "strict" ]]; then
 fi
 
 declare -A BUDGET_BYTES=(
-  [zero/dividend-boot]=324000000
   [zero/event-info-boot]=326000000
   [zero/event-boot]=329000000
   [zero/notification-boot]=352000000

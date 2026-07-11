@@ -32,13 +32,6 @@ services:
       lgtm:
         condition: service_healthy
 
-  dividend-service:
-    environment:
-      - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
-    depends_on:
-      lgtm:
-        condition: service_healthy
-
   settlement-service:
     environment:
       - ZERO_OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318

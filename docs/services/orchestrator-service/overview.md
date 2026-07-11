@@ -1,7 +1,7 @@
 # orchestrator-service Overview
 
 ## Responsibilities
-- Own orchestrator-service business capabilities within Zero System.
+- Own explicit roll-bet workflow orchestration in the current implementation.
 - Maintain compatibility with canonical contracts and schemas.
 - Current implementation scope is roll-bet workflow state management plus emission of roll-bet continuation/completion events.
 
@@ -26,6 +26,12 @@ Current implementation detail:
 
 ## Data Stores
 - Refer to service implementation and [database design notes](../../design/data/database.md).
+
+## Data Ownership
+- Owns workflow progression state for the orchestration use cases it explicitly
+  supports.
+- It should not grow into a generic event-processor service without a bounded
+  responsibility and a specific design decision.
 
 ## Operational Notes
 - Follow [EVENT-GOVERNANCE.md](../../contracts/events/EVENT-GOVERNANCE.md) and [GOVERNANCE.md](../../GOVERNANCE.md).

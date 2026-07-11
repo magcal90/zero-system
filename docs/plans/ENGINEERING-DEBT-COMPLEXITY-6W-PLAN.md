@@ -58,6 +58,13 @@ permanent target architecture.
 - W2-S1 (SDA/QTA): stabilize wagering/wallet/orchestrator runtime critical path
 - W2-S2 (EWA/DSA): contract drift cleanup for core event paths
 - W2-S3 (DOA): harden OTLP correlation proof + evidence integrity
+- W2-S4 (DOA/SAA): observability boundary alignment (Actuator lightweight + OTel/LGTM data plane)
+  - Scope: `platform/zero-observability-starter`, service `application*.yml`, readiness scripts relying on Actuator
+  - Outcome:
+    - keep only lightweight Actuator surface for health/readiness/liveness
+    - keep telemetry export on OTel -> LGTM as primary observability data plane
+    - remove non-essential Actuator exposure where not required by ops/runbooks
+  - Effort: baseline alignment 1-3 days; full hardening (scripts/docs/gates) 3-7 days
 
 ### Week 3: Settlement/Pool/Event Reliability
 - W3-S1 (SDA): resolve compile/runtime blockers in settlement/pool/event/event-info
@@ -101,6 +108,14 @@ permanent target architecture.
 - Targeted regression: PASS for `OutboxPublishingOnlineSaleEventPublisherTest` after replacing Mockito inline mocking with a recorder.
 - Fixed follow-up: readiness now propagates Event-Info Projection Freshness retry failure, and artifact consistency rejects PASS phases whose JSON evidence reports `pass=false`.
 - Added operational cleanup script: `scripts/purge_legacy_selection_rows.sh` to purge index-only settlement test rows (no `selection_key`, zero selection masks) once bridging fallback is removed; default dry-run, use `--apply` to execute.
+
+## Planned Follow-up: Observability Boundary Alignment
+- Keep lightweight Actuator endpoints for management health/readiness checks.
+- Treat OTel + LGTM as the observability data plane for traces/metrics/logs.
+- Update readiness and smoke scripts to avoid dependency on non-health Actuator surfaces unless explicitly required.
+- Verify with:
+  - `./scripts/run_mvp2_readiness_gate.sh --strict`
+  - `./scripts/check_observability_metrics_smoke.sh`
 
 ## Tracking Template Per Slice
 Use this for each executed slice in PR/plan updates:
