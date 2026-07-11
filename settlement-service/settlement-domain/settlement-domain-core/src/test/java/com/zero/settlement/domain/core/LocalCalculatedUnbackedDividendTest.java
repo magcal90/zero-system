@@ -9,6 +9,7 @@ import com.zero.settlement.domain.core.fixture.local.LocalDividendFixture;
 import com.zero.settlement.domain.core.fixture.local.LocalDividendFixtureLoader;
 import com.zero.settlement.domain.core.resulting.DividendCalculator;
 import com.zero.settlement.domain.core.resulting.DividendDeclaration;
+import com.zero.settlement.domain.core.resulting.DividendDeclarationLine;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -91,7 +92,42 @@ class LocalCalculatedUnbackedDividendTest {
                 "SGD"
         ));
 
+        softly.assertThat(declaration.resultRows().stream().map(DividendDeclarationLine::selectionKey).toList())
+                .as("race=%s pool=%s declaration result rows", fixture.raceId(), fixture.poolId())
+                .containsExactlyElementsOf(expectedDisplayedSelections);
+        softly.assertThat(declaration.poolOutcome())
+                .as("race=%s pool=%s declaration pool outcome", fixture.raceId(), fixture.poolId())
+                .isEqualTo(expected.poolOutcome());
+
         for (LocalDividendFixture.SelectionExpected selection : expected.theoreticalWinningSelections()) {
+            DividendDeclarationLine resultRow = declarationLine(declaration, selection.selectionKey());
+            softly.assertThat(resultRow)
+                    .as("race=%s pool=%s selection=%s declaration result row",
+                            fixture.raceId(), fixture.poolId(), selection.selectionKey())
+                    .isNotNull();
+            if (resultRow != null) {
+                softly.assertThat(resultRow.status())
+                        .as("race=%s pool=%s selection=%s declaration result status",
+                                fixture.raceId(), fixture.poolId(), selection.selectionKey())
+                        .isEqualTo(selection.resultStatus());
+                assertMoney(softly, fixture, selection.selectionKey(), "declaration theoretical allocation weight",
+                        selection.theoreticalAllocationWeight(), resultRow.theoreticalAllocationWeight());
+                assertMoney(softly, fixture, selection.selectionKey(), "declaration final payout allocation weight",
+                        selection.finalPayoutAllocationWeight(), resultRow.finalPayoutAllocationWeight());
+                assertMoney(softly, fixture, selection.selectionKey(), "declaration winning units",
+                        selection.winningUnits(), resultRow.winningUnits());
+                assertMoney(softly, fixture, selection.selectionKey(), "declaration raw dividend",
+                        selection.rawDividend(), resultRow.rawDividend());
+                assertMoney(softly, fixture, selection.selectionKey(), "declaration declared dividend",
+                        selection.declaredDividend(), resultRow.declaredDividend());
+                assertMoney(softly, fixture, selection.selectionKey(), "declaration dividend payable",
+                        selection.dividendPayable(), resultRow.dividendPayable());
+                assertMoney(softly, fixture, selection.selectionKey(), "declaration fraction/surplus",
+                        selection.fraction(), resultRow.fraction());
+                assertMoney(softly, fixture, selection.selectionKey(), "declaration subsidy/top-up",
+                        selection.subsidyTopUp(), resultRow.subsidyTopUp());
+            }
+
             BigDecimal actualWinningUnits = winningUnits(fixture, selection.selectionKey());
             assertMoney(softly, fixture, selection.selectionKey(), "winning units", selection.winningUnits(), actualWinningUnits);
 
@@ -137,6 +173,9 @@ class LocalCalculatedUnbackedDividendTest {
             softly.assertThat(declaration.carryForward())
                     .as("race=%s pool=%s local void/refund should not be represented as carry-forward", fixture.raceId(), fixture.poolId())
                     .isFalse();
+            softly.assertThat(declaration.poolOutcome())
+                    .as("race=%s pool=%s local void/refund pool outcome", fixture.raceId(), fixture.poolId())
+                    .isEqualTo("VOID_REFUND");
             assertMoney(softly, fixture, "ALL", "void/refund amount", expected.voidRefundAmount(), grossPool);
         }
 
@@ -221,6 +260,13 @@ class LocalCalculatedUnbackedDividendTest {
             }
         }
         return dividends;
+    }
+
+    private DividendDeclarationLine declarationLine(DividendDeclaration declaration, String selectionKey) {
+        return declaration.resultRows().stream()
+                .filter(row -> selectionKey.equals(row.selectionKey()))
+                .findFirst()
+                .orElse(null);
     }
 
     private int selectionIndex(String selectionKey) {

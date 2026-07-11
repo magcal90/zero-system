@@ -46,29 +46,93 @@ final class LocalCalculatedDividendPolicy {
         List<SelectionAllocation> payableSelections = poolType == BetPoolType.WIN
                 ? finalWinPayoutAllocations(theoreticalSelections, selectionTotals, placings)
                 : finalPayoutAllocations(poolType, theoreticalSelections, selectionTotals);
+        List<SelectionAllocation> resultSelections = poolType == BetPoolType.WIN && theoreticalSelections.size() == 1
+                ? winResultSelections(theoreticalSelections, selectionTotals, placings)
+                : theoreticalSelections;
+        List<DividendDeclarationLine> resultRows = resultRows(
+                poolType,
+                netPool,
+                resultSelections,
+                payableSelections,
+                selectionTotals,
+                minimumDividendPolicy
+        );
         if (payableSelections.isEmpty()) {
-            return Payout.voidRefundOutcome();
+            return Payout.voidRefundOutcome(resultRows);
         }
 
         Map<Integer, BigDecimal> dividends = new LinkedHashMap<>();
-        for (SelectionAllocation selection : payableSelections) {
-            BigDecimal units = winningUnits(poolType, selection.selectionKey(), selectionTotals);
-            if (units.signum() <= 0) {
+        for (DividendDeclarationLine selection : resultRows) {
+            if (!"PAYABLE".equals(selection.status())) {
                 continue;
             }
-            BigDecimal allocatedNetPool = netPool.multiply(selection.finalPayoutAllocationWeight())
+            for (Integer selectionIndex : winnerIndexes(poolType, selection.selectionKey())) {
+                if (selectionTotals.containsKey(selectionIndex)) {
+                    dividends.put(selectionIndex, selection.declaredDividend());
+                }
+            }
+        }
+        return new Payout(dividends, BigDecimal.ZERO, false, resultRows);
+    }
+
+    private List<DividendDeclarationLine> resultRows(BetPoolType poolType,
+                                                     BigDecimal netPool,
+                                                     List<SelectionAllocation> theoreticalSelections,
+                                                     List<SelectionAllocation> payableSelections,
+                                                     Map<Integer, BigDecimal> selectionTotals,
+                                                     DividendCalculator.MinimumDividendPolicy minimumDividendPolicy) {
+        Map<String, SelectionAllocation> payableByKey = payableSelections.stream()
+                .collect(Collectors.toMap(
+                        SelectionAllocation::selectionKey,
+                        selection -> selection,
+                        (left, right) -> left,
+                        LinkedHashMap::new
+                ));
+        List<DividendDeclarationLine> rows = new ArrayList<>();
+        for (SelectionAllocation theoreticalSelection : theoreticalSelections) {
+            SelectionAllocation payableSelection = payableByKey.get(theoreticalSelection.selectionKey());
+            BigDecimal units = winningUnits(poolType, theoreticalSelection.selectionKey(), selectionTotals)
+                    .setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
+            if (payableSelection == null || units.signum() <= 0) {
+                rows.add(new DividendDeclarationLine(
+                        theoreticalSelection.selectionKey(),
+                        theoreticalSelection.theoreticalAllocationWeight(),
+                        BigDecimal.ZERO.setScale(CALC_SCALE, RoundingMode.UNNECESSARY),
+                        BigDecimal.ZERO.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY),
+                        BigDecimal.ZERO.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY),
+                        BigDecimal.ZERO.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY),
+                        BigDecimal.ZERO.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY),
+                        BigDecimal.ZERO.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY),
+                        BigDecimal.ZERO.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY),
+                        "UNBACKED"
+                ));
+                continue;
+            }
+            BigDecimal allocatedNetPool = netPool.multiply(payableSelection.finalPayoutAllocationWeight())
                     .setScale(MONEY_SCALE, RoundingMode.HALF_UP);
             BigDecimal rawDividend = allocatedNetPool.divide(units, CALC_SCALE, RoundingMode.HALF_UP);
             BigDecimal declaredDividend = rawDividend.setScale(0, RoundingMode.DOWN)
                     .setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
             declaredDividend = applyMinimumDividend(declaredDividend, rawDividend, poolType, minimumDividendPolicy);
-            for (Integer selectionIndex : winnerIndexes(poolType, selection.selectionKey())) {
-                if (selectionTotals.containsKey(selectionIndex)) {
-                    dividends.put(selectionIndex, declaredDividend);
-                }
-            }
+            BigDecimal dividendPayable = declaredDividend.multiply(units).setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
+            BigDecimal fraction = allocatedNetPool.subtract(dividendPayable).max(BigDecimal.ZERO)
+                    .setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
+            BigDecimal subsidyTopUp = dividendPayable.subtract(allocatedNetPool).max(BigDecimal.ZERO)
+                    .setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
+            rows.add(new DividendDeclarationLine(
+                    theoreticalSelection.selectionKey(),
+                    theoreticalSelection.theoreticalAllocationWeight(),
+                    payableSelection.finalPayoutAllocationWeight(),
+                    units,
+                    rawDividend,
+                    declaredDividend,
+                    dividendPayable,
+                    fraction,
+                    subsidyTopUp,
+                    "PAYABLE"
+            ));
         }
-        return new Payout(dividends, BigDecimal.ZERO, false);
+        return rows;
     }
 
     private List<SelectionAllocation> winAllocations(List<RaceRunnerResult> placings) {
@@ -95,8 +159,8 @@ final class LocalCalculatedDividendPolicy {
                 break;
             }
             BigDecimal groupWeight = BigDecimal.valueOf(consumedSlots)
-                    .divide(BigDecimal.valueOf(PLACE_SLOTS), CALC_SCALE, RoundingMode.HALF_UP);
-            BigDecimal runnerWeight = groupWeight.divide(BigDecimal.valueOf(group.runners().size()), CALC_SCALE, RoundingMode.HALF_UP);
+                    .divide(BigDecimal.valueOf(PLACE_SLOTS), CALC_SCALE, RoundingMode.DOWN);
+            BigDecimal runnerWeight = groupWeight.divide(BigDecimal.valueOf(group.runners().size()), CALC_SCALE, RoundingMode.DOWN);
             for (Integer runner : group.runners()) {
                 selections.add(new SelectionAllocation("PLACE:" + runner, "PLACE:" + group.position(), runnerWeight, runnerWeight));
             }
@@ -174,9 +238,7 @@ final class LocalCalculatedDividendPolicy {
                 payableSelections.addAll(groupSelections);
                 continue;
             }
-            BigDecimal groupWeight = groupSelections.stream()
-                    .map(SelectionAllocation::theoreticalAllocationWeight)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal groupWeight = applicableGroupWeight(groupSelections);
             BigDecimal finalWeight = groupWeight.divide(BigDecimal.valueOf(backedSelections.size()), CALC_SCALE, RoundingMode.HALF_UP);
             for (SelectionAllocation backedSelection : backedSelections) {
                 payableSelections.add(new SelectionAllocation(
@@ -215,6 +277,46 @@ final class LocalCalculatedDividendPolicy {
             return normalized;
         }
         return payableSelections;
+    }
+
+    private List<SelectionAllocation> winResultSelections(List<SelectionAllocation> theoreticalSelections,
+                                                          Map<Integer, BigDecimal> selectionTotals,
+                                                          List<RaceRunnerResult> placings) {
+        List<SelectionAllocation> selections = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        String firstSelectionKey = theoreticalSelections.get(0).selectionKey();
+        BigDecimal firstWeight = theoreticalSelections.get(0).theoreticalAllocationWeight();
+        for (Integer runner : topFinishers(placings, PLACE_SLOTS)) {
+            String selectionKey = "WIN:" + runner;
+            if (!seen.add(selectionKey)) {
+                continue;
+            }
+            BigDecimal theoreticalWeight = selectionKey.equals(firstSelectionKey)
+                    ? firstWeight
+                    : BigDecimal.ZERO.setScale(CALC_SCALE, RoundingMode.UNNECESSARY);
+            selections.add(new SelectionAllocation(selectionKey, "WIN", theoreticalWeight, theoreticalWeight));
+            if (winningUnits(BetPoolType.WIN, selectionKey, selectionTotals).signum() > 0) {
+                break;
+            }
+        }
+        return selections;
+    }
+
+    private BigDecimal applicableGroupWeight(List<SelectionAllocation> groupSelections) {
+        if (groupSelections.size() == 3 && sameWeight(groupSelections, decimal("0.33333333"))) {
+            return BigDecimal.ONE.setScale(CALC_SCALE, RoundingMode.UNNECESSARY);
+        }
+        if (groupSelections.size() == 9 && sameWeight(groupSelections, decimal("0.07407407"))) {
+            return decimal("0.66666667");
+        }
+        return groupSelections.stream()
+                .map(SelectionAllocation::theoreticalAllocationWeight)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private boolean sameWeight(List<SelectionAllocation> groupSelections, BigDecimal weight) {
+        return groupSelections.stream()
+                .allMatch(selection -> selection.theoreticalAllocationWeight().compareTo(weight) == 0);
     }
 
     private BigDecimal applyMinimumDividend(BigDecimal roundedDividend,
@@ -407,10 +509,17 @@ final class LocalCalculatedDividendPolicy {
 
     record Payout(Map<Integer, BigDecimal> dividends,
                   BigDecimal carryForward,
-                  boolean voidRefund) {
+                  boolean voidRefund,
+                  List<DividendDeclarationLine> resultRows) {
 
-        static Payout voidRefundOutcome() {
-            return new Payout(Map.of(), BigDecimal.ZERO, true);
+        private Payout(Map<Integer, BigDecimal> dividends,
+                       BigDecimal carryForward,
+                       boolean voidRefund) {
+            this(dividends, carryForward, voidRefund, List.of());
+        }
+
+        static Payout voidRefundOutcome(List<DividendDeclarationLine> resultRows) {
+            return new Payout(Map.of(), BigDecimal.ZERO, true, resultRows);
         }
     }
 

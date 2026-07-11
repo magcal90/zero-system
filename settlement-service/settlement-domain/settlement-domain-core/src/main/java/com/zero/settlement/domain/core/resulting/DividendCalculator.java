@@ -72,7 +72,9 @@ public final class DividendCalculator {
                 DEFAULT_ROUNDING,
                 context.currency(),
                 carryForward,
-                carryForward.signum() > 0
+                carryForward.signum() > 0,
+                payout.resultRows(),
+                payout.poolOutcome(carryForward)
         );
     }
 
@@ -84,7 +86,7 @@ public final class DividendCalculator {
                 context.placings(),
                 minimumDividendPolicy
         );
-        return new DividendPayout(payout.dividends(), payout.carryForward(), payout.voidRefund());
+        return new DividendPayout(payout.dividends(), payout.carryForward(), payout.voidRefund(), payout.resultRows());
     }
 
     private boolean locallyCalculatedPool(BetPoolType poolType) {
@@ -454,15 +456,32 @@ public final class DividendCalculator {
 
     private record DividendPayout(Map<Integer, BigDecimal> dividends,
                                   BigDecimal carryForward,
-                                  boolean voidRefund) {
+                                  boolean voidRefund,
+                                  List<DividendDeclarationLine> resultRows) {
 
         private DividendPayout(Map<Integer, BigDecimal> dividends,
                                BigDecimal carryForward) {
-            this(dividends, carryForward, false);
+            this(dividends, carryForward, false, List.of());
+        }
+
+        private DividendPayout(Map<Integer, BigDecimal> dividends,
+                               BigDecimal carryForward,
+                               boolean voidRefund) {
+            this(dividends, carryForward, voidRefund, List.of());
         }
 
         private static DividendPayout voidRefundOutcome() {
-            return new DividendPayout(Map.of(), BigDecimal.ZERO, true);
+            return new DividendPayout(Map.of(), BigDecimal.ZERO, true, List.of());
+        }
+
+        private String poolOutcome(BigDecimal effectiveCarryForward) {
+            if (voidRefund) {
+                return "VOID_REFUND";
+            }
+            if (effectiveCarryForward != null && effectiveCarryForward.signum() > 0) {
+                return "CARRY_FORWARD";
+            }
+            return dividends.isEmpty() ? "NO_DIVIDEND" : "PAYABLE";
         }
     }
 
