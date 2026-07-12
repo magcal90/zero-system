@@ -37,6 +37,7 @@ final class LocalCalculatedDividendPolicy {
             case PLACE -> placeAllocations(placings);
             case FORECAST -> forecastAllocations(placings);
             case PLACE_FORECAST -> placeForecastAllocations(placings);
+            case TIERCE -> tierceAllocations(placings);
             default -> List.of();
         };
         if (theoreticalSelections.isEmpty()) {
@@ -63,6 +64,9 @@ final class LocalCalculatedDividendPolicy {
                 selectionTotals,
                 minimumDividendPolicy
         );
+        if (payableSelections.isEmpty() && poolType == BetPoolType.TIERCE) {
+            return new Payout(Map.of(), netPool, false, resultRows);
+        }
         if (payableSelections.isEmpty()) {
             return Payout.voidRefundOutcome(resultRows);
         }
@@ -236,6 +240,15 @@ final class LocalCalculatedDividendPolicy {
 
         List<String> keys = pairKeys(placeRunners);
         return equalAllocations(keys, "PFT:ALL");
+    }
+
+    private List<SelectionAllocation> tierceAllocations(List<RaceRunnerResult> placings) {
+        List<List<Integer>> slotOptions = tierceSlotOptions(placings);
+        if (slotOptions.size() < 3) {
+            return List.of();
+        }
+        List<String> keys = tierceKeys(slotOptions.get(0), slotOptions.get(1), slotOptions.get(2));
+        return equalAllocations(keys, "TIERCE");
     }
 
     private List<SelectionAllocation> firstTwoAndTripleThirdPlaceForecastAllocations(List<Integer> firstGroup,
@@ -534,6 +547,102 @@ final class LocalCalculatedDividendPolicy {
         return keys;
     }
 
+    private List<List<Integer>> tierceSlotOptions(List<RaceRunnerResult> placings) {
+        List<PositionGroup> groups = tierceGroups(placings);
+        List<List<Integer>> slotOptions = new ArrayList<>();
+        int occupiedSlots = 0;
+        for (PositionGroup group : groups) {
+            int consumedSlots = Math.min(group.runners().size(), PLACE_SLOTS - occupiedSlots);
+            if (consumedSlots <= 0) {
+                break;
+            }
+            for (int i = 0; i < consumedSlots; i++) {
+                slotOptions.add(group.runners());
+            }
+            occupiedSlots += consumedSlots;
+            if (occupiedSlots >= PLACE_SLOTS) {
+                break;
+            }
+        }
+        return slotOptions;
+    }
+
+    private List<PositionGroup> tierceGroups(List<RaceRunnerResult> placings) {
+        if (placings == null || placings.isEmpty()) {
+            return List.of();
+        }
+        Map<Integer, List<Integer>> byPosition = placings.stream()
+                .filter(result -> result.position() != null && result.position() >= 1)
+                .collect(Collectors.groupingBy(
+                        RaceRunnerResult::position,
+                        LinkedHashMap::new,
+                        Collectors.mapping(this::parseRunnerNumber, Collectors.toList())
+                ));
+        return byPosition.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> new PositionGroup(entry.getKey(), entry.getValue().stream()
+                        .filter(runner -> runner > 0)
+                        .sorted()
+                        .toList()))
+                .filter(group -> !group.runners().isEmpty())
+                .toList();
+    }
+
+    private List<String> tierceKeys(List<Integer> firstSlot, List<Integer> secondSlot, List<Integer> thirdSlot) {
+        if (firstSlot.equals(secondSlot)) {
+            return tierceKeysForFirstTwoDeadHeat(firstSlot, thirdSlot);
+        }
+        if (secondSlot.equals(thirdSlot)) {
+            return tierceKeysForSecondThirdDeadHeat(firstSlot, secondSlot);
+        }
+
+        List<String> keys = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (Integer first : firstSlot) {
+            for (Integer second : secondSlot) {
+                if (second.equals(first)) {
+                    continue;
+                }
+                for (Integer third : thirdSlot) {
+                    if (third.equals(first) || third.equals(second)) {
+                        continue;
+                    }
+                    String key = "TIERCE:" + first + "-" + second + "-" + third;
+                    if (seen.add(key)) {
+                        keys.add(key);
+                    }
+                }
+            }
+        }
+        return keys;
+    }
+
+    private List<String> tierceKeysForFirstTwoDeadHeat(List<Integer> deadHeatRunners, List<Integer> thirdSlot) {
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < deadHeatRunners.size(); i++) {
+            for (int j = i + 1; j < deadHeatRunners.size(); j++) {
+                for (Integer third : thirdSlot) {
+                    keys.add("TIERCE:" + deadHeatRunners.get(i) + "-" + deadHeatRunners.get(j) + "-" + third);
+                    keys.add("TIERCE:" + deadHeatRunners.get(j) + "-" + deadHeatRunners.get(i) + "-" + third);
+                }
+            }
+        }
+        return keys;
+    }
+
+    private List<String> tierceKeysForSecondThirdDeadHeat(List<Integer> firstSlot, List<Integer> deadHeatRunners) {
+        List<String> keys = new ArrayList<>();
+        for (Integer first : firstSlot) {
+            for (int i = 0; i < deadHeatRunners.size(); i++) {
+                for (int j = i + 1; j < deadHeatRunners.size(); j++) {
+                    keys.add("TIERCE:" + first + "-" + deadHeatRunners.get(i) + "-" + deadHeatRunners.get(j));
+                    keys.add("TIERCE:" + first + "-" + deadHeatRunners.get(j) + "-" + deadHeatRunners.get(i));
+                }
+            }
+        }
+        return keys;
+    }
+
     private String pairKey(int left, int right) {
         return "PLACE_FORECAST:" + Math.min(left, right) + "," + Math.max(left, right);
     }
@@ -591,6 +700,7 @@ final class LocalCalculatedDividendPolicy {
         return switch (poolType) {
             case FORECAST -> BetTypeDefinition.FCT;
             case PLACE_FORECAST -> BetTypeDefinition.PFT;
+            case TIERCE -> BetTypeDefinition.TCE;
             default -> null;
         };
     }

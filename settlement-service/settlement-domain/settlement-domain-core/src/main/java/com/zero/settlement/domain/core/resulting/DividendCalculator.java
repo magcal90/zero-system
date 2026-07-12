@@ -93,7 +93,8 @@ public final class DividendCalculator {
         return poolType == BetPoolType.WIN
                 || poolType == BetPoolType.PLACE
                 || poolType == BetPoolType.FORECAST
-                || poolType == BetPoolType.PLACE_FORECAST;
+                || poolType == BetPoolType.PLACE_FORECAST
+                || poolType == BetPoolType.TIERCE;
     }
 
     private DividendPayout computeWinDividends(DividendContext context, BetPoolType poolType) {
