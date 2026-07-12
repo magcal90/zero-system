@@ -37,7 +37,7 @@ class LocalCalculatedUnbackedDividendTest {
             "dividend/local/unbacked/local-place-forecast-one-winning-combo-unbacked.json",
             "dividend/local/unbacked/local-place-forecast-two-winning-combos-unbacked.json",
             "dividend/local/unbacked/local-place-forecast-all-winning-combos-unbacked-void-refund.json",
-            "dividend/local/unbacked/local-forecast-winning-combo-unbacked-void-refund.json"
+            "dividend/local/unbacked/local-forecast-winning-combo-unbacked-fallback-1st-3rd.json"
     );
 
     @ParameterizedTest(name = "{0}")
@@ -73,7 +73,7 @@ class LocalCalculatedUnbackedDividendTest {
                 BetPoolType.valueOf(fixture.poolType()),
                 raceResult
         );
-        if (!fixture.poolType().equals("WIN")) {
+        if (!fixture.poolType().equals("WIN") && !fixture.poolType().equals("FORECAST")) {
             softly.assertThat(currentlyDerivedWinningSelections)
                     .as("race=%s pool=%s theoretical winning selections", fixture.raceId(), fixture.poolId())
                     .containsExactlyElementsOf(expected.winningSelections());

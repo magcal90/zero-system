@@ -1,5 +1,5 @@
 {
-  "name": "local-forecast-winning-combo-unbacked-void-refund",
+  "name": "local-forecast-winning-combo-unbacked-fallback-1st-3rd",
   "raceId": "race-local-forecast-winning-combo-unbacked-void-refund",
   "product": "FORECAST",
   "poolId": "pool-local-forecast-winning-combo-unbacked-void-refund",
@@ -17,7 +17,7 @@
     { "position": 3, "runnerNumber": "3" }
   ],
   "expected": {
-    "winningSelections": ["FORECAST:1,2"],
+    "winningSelections": ["FORECAST:1,2", "FORECAST:1,3"],
     "grossPool": "1000.00",
     "refundAmount": "0.00",
     "netInvestment": "1000.00",
@@ -37,10 +37,24 @@
         "fraction": "0.00",
         "subsidyTopUp": "0.00",
         "resultStatus": "UNBACKED"
+      },
+      {
+        "selectionKey": "FORECAST:1,3",
+        "backedStatus": "BACKED",
+        "winningUnits": "400.00",
+        "theoreticalAllocationWeight": "0.00000000",
+        "finalPayoutAllocationWeight": "1.00000000",
+        "allocatedNetPool": "900.00",
+        "rawDividend": "2.25000000",
+        "declaredDividend": "2.00",
+        "dividendPayable": "800.00",
+        "fraction": "100.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
       }
     ],
-    "settlementTotal": "0.00",
-    "poolOutcome": "VOID_REFUND",
-    "voidRefundAmount": "1000.00"
+    "settlementTotal": "800.00",
+    "poolOutcome": "PAYABLE",
+    "voidRefundAmount": "0.00"
   }
 }

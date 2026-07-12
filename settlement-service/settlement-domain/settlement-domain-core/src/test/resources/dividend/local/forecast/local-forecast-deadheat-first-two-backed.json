@@ -1,0 +1,46 @@
+{
+  "name": "local-forecast-deadheat-first-two-backed",
+  "raceId": "race-local-forecast-deadheat-first-two-backed",
+  "product": "FORECAST",
+  "poolId": "pool-local-forecast-deadheat-first-two-backed",
+  "poolType": "FORECAST",
+  "declaredStarterCount": 5,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1000",
+  "bets": [
+    { "betId": "fct-edge-4-1", "selectionKey": "FORECAST:2,1", "units": "90.00", "refunded": false },
+    { "betId": "fct-edge-4-2", "selectionKey": "FORECAST:4,5", "units": "910.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 1, "runnerNumber": "2" },
+    { "position": 3, "runnerNumber": "3" }
+  ],
+  "expected": {
+    "winningSelections": ["FORECAST:1,2"],
+    "grossPool": "1000.00",
+    "refundAmount": "0.00",
+    "netInvestment": "1000.00",
+    "takeout": "100.00",
+    "netPool": "900.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "FORECAST:1,2",
+        "backedStatus": "BACKED",
+        "winningUnits": "90.00",
+        "theoreticalAllocationWeight": "1.00000000",
+        "finalPayoutAllocationWeight": "1.00000000",
+        "allocatedNetPool": "900.00",
+        "rawDividend": "10.00000000",
+        "declaredDividend": "10.00",
+        "dividendPayable": "900.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      }
+    ],
+    "settlementTotal": "900.00",
+    "poolOutcome": "PAYABLE",
+    "voidRefundAmount": "0.00"
+  }
+}

@@ -35,7 +35,7 @@ final class LocalCalculatedDividendPolicy {
         List<SelectionAllocation> theoreticalSelections = switch (poolType) {
             case WIN -> winAllocations(placings);
             case PLACE -> placeAllocations(placings);
-            case FORECAST -> equalAllocations(WinningSelectionKeyBuilder.winningKeys(poolType, placings), "FORECAST");
+            case FORECAST -> forecastAllocations(placings);
             case PLACE_FORECAST -> placeForecastAllocations(placings);
             default -> List.of();
         };
@@ -43,12 +43,18 @@ final class LocalCalculatedDividendPolicy {
             return new Payout(Map.of(), netPool, false);
         }
 
-        List<SelectionAllocation> payableSelections = poolType == BetPoolType.WIN
-                ? finalWinPayoutAllocations(theoreticalSelections, selectionTotals, placings)
-                : finalPayoutAllocations(poolType, theoreticalSelections, selectionTotals);
-        List<SelectionAllocation> resultSelections = poolType == BetPoolType.WIN && theoreticalSelections.size() == 1
-                ? winResultSelections(theoreticalSelections, selectionTotals, placings)
-                : theoreticalSelections;
+        List<SelectionAllocation> payableSelections = switch (poolType) {
+            case WIN -> finalWinPayoutAllocations(theoreticalSelections, selectionTotals, placings);
+            case FORECAST -> finalForecastPayoutAllocations(theoreticalSelections, selectionTotals);
+            default -> finalPayoutAllocations(poolType, theoreticalSelections, selectionTotals);
+        };
+        List<SelectionAllocation> resultSelections = switch (poolType) {
+            case WIN -> theoreticalSelections.size() == 1
+                    ? winResultSelections(theoreticalSelections, selectionTotals, placings)
+                    : theoreticalSelections;
+            case FORECAST -> forecastResultSelections(theoreticalSelections, selectionTotals);
+            default -> theoreticalSelections;
+        };
         List<DividendDeclarationLine> resultRows = resultRows(
                 poolType,
                 netPool,
@@ -169,6 +175,49 @@ final class LocalCalculatedDividendPolicy {
         return selections;
     }
 
+    private List<SelectionAllocation> forecastAllocations(List<RaceRunnerResult> placings) {
+        List<Integer> first = runnersAtPosition(placings, 1);
+        if (first.isEmpty()) {
+            return List.of();
+        }
+        if (first.size() > 1) {
+            return equalAllocations(forecastPairKeys(first), "FORECAST");
+        }
+
+        List<Integer> second = runnersAtPosition(placings, 2);
+        if (second.isEmpty()) {
+            return List.of();
+        }
+        if (second.size() > 1) {
+            return equalAllocations(forecastPairKeys(first, second), "FORECAST");
+        }
+
+        List<SelectionAllocation> selections = new ArrayList<>();
+        selections.add(new SelectionAllocation(
+                forecastPairKey(first.get(0), second.get(0)),
+                "FORECAST:FALLBACK",
+                BigDecimal.ONE.setScale(CALC_SCALE, RoundingMode.UNNECESSARY),
+                BigDecimal.ONE.setScale(CALC_SCALE, RoundingMode.UNNECESSARY)
+        ));
+
+        List<Integer> third = runnersAtPosition(placings, 3);
+        for (Integer thirdRunner : third) {
+            selections.add(new SelectionAllocation(
+                    forecastPairKey(first.get(0), thirdRunner),
+                    "FORECAST:FALLBACK",
+                    BigDecimal.ZERO.setScale(CALC_SCALE, RoundingMode.UNNECESSARY),
+                    BigDecimal.ZERO.setScale(CALC_SCALE, RoundingMode.UNNECESSARY)
+            ));
+            selections.add(new SelectionAllocation(
+                    forecastPairKey(second.get(0), thirdRunner),
+                    "FORECAST:FALLBACK",
+                    BigDecimal.ZERO.setScale(CALC_SCALE, RoundingMode.UNNECESSARY),
+                    BigDecimal.ZERO.setScale(CALC_SCALE, RoundingMode.UNNECESSARY)
+            ));
+        }
+        return selections;
+    }
+
     private List<SelectionAllocation> placeForecastAllocations(List<RaceRunnerResult> placings) {
         List<PositionGroup> groups = placeGroups(placings);
         if (groups.isEmpty()) {
@@ -277,6 +326,47 @@ final class LocalCalculatedDividendPolicy {
             return normalized;
         }
         return payableSelections;
+    }
+
+    private List<SelectionAllocation> finalForecastPayoutAllocations(List<SelectionAllocation> theoreticalSelections,
+                                                                     Map<Integer, BigDecimal> selectionTotals) {
+        if (!isForecastFallbackChain(theoreticalSelections)) {
+            return finalPayoutAllocations(BetPoolType.FORECAST, theoreticalSelections, selectionTotals);
+        }
+        for (SelectionAllocation selection : theoreticalSelections) {
+            if (winningUnits(BetPoolType.FORECAST, selection.selectionKey(), selectionTotals).signum() > 0) {
+                return List.of(new SelectionAllocation(
+                        selection.selectionKey(),
+                        selection.allocationGroup(),
+                        selection.theoreticalAllocationWeight(),
+                        BigDecimal.ONE.setScale(CALC_SCALE, RoundingMode.UNNECESSARY)
+                ));
+            }
+        }
+        return List.of();
+    }
+
+    private List<SelectionAllocation> forecastResultSelections(List<SelectionAllocation> theoreticalSelections,
+                                                               Map<Integer, BigDecimal> selectionTotals) {
+        if (!isForecastFallbackChain(theoreticalSelections)) {
+            return theoreticalSelections;
+        }
+        List<SelectionAllocation> selections = new ArrayList<>();
+        for (SelectionAllocation selection : theoreticalSelections) {
+            selections.add(selection);
+            if (winningUnits(BetPoolType.FORECAST, selection.selectionKey(), selectionTotals).signum() > 0) {
+                break;
+            }
+        }
+        return selections;
+    }
+
+    private boolean isForecastFallbackChain(List<SelectionAllocation> theoreticalSelections) {
+        return theoreticalSelections.size() > 1
+                && theoreticalSelections.get(0).theoreticalAllocationWeight().compareTo(BigDecimal.ONE) == 0
+                && theoreticalSelections.stream()
+                .skip(1)
+                .allMatch(selection -> selection.theoreticalAllocationWeight().signum() == 0);
     }
 
     private List<SelectionAllocation> winResultSelections(List<SelectionAllocation> theoreticalSelections,
@@ -424,8 +514,32 @@ final class LocalCalculatedDividendPolicy {
         return keys;
     }
 
+    private List<String> forecastPairKeys(List<Integer> runners) {
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < runners.size(); i++) {
+            for (int j = i + 1; j < runners.size(); j++) {
+                keys.add(forecastPairKey(runners.get(i), runners.get(j)));
+            }
+        }
+        return keys;
+    }
+
+    private List<String> forecastPairKeys(List<Integer> left, List<Integer> right) {
+        List<String> keys = new ArrayList<>();
+        for (Integer leftRunner : left) {
+            for (Integer rightRunner : right) {
+                keys.add(forecastPairKey(leftRunner, rightRunner));
+            }
+        }
+        return keys;
+    }
+
     private String pairKey(int left, int right) {
         return "PLACE_FORECAST:" + Math.min(left, right) + "," + Math.max(left, right);
+    }
+
+    private String forecastPairKey(int left, int right) {
+        return "FORECAST:" + Math.min(left, right) + "," + Math.max(left, right);
     }
 
     private BigDecimal winningUnits(BetPoolType poolType,
