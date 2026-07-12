@@ -35,6 +35,7 @@ class DividendQueryControllerTest {
                                 "v1",
                                 "DOWN",
                                 "HKD",
+                                BigDecimal.ZERO,
                                 List.of(
                                         new DividendDeclarationLine(
                                                 "WIN:1",
@@ -62,6 +63,18 @@ class DividendQueryControllerTest {
                                         )
                                 ),
                                 "PAYABLE"
+                        ), new DividendQueryService.DeclaredDividendView(
+                                "pool-tce",
+                                "race-123",
+                                "TCE",
+                                Instant.parse("2026-05-31T00:01:00Z"),
+                                Map.of(),
+                                "v1",
+                                "DOWN",
+                                "HKD",
+                                new BigDecimal("123.45"),
+                                List.of(),
+                                "CARRY_FORWARD"
                         ))
                 )
         );
@@ -73,11 +86,15 @@ class DividendQueryControllerTest {
                 .andExpect(jsonPath("$.dividendsByType.WIN").value("2.05"))
                 .andExpect(jsonPath("$.declarations[0].poolId").value("pool-win"))
                 .andExpect(jsonPath("$.declarations[0].dividends.1").value(2.05))
+                .andExpect(jsonPath("$.declarations[0].carryForwardAmount").value(0))
                 .andExpect(jsonPath("$.declarations[0].poolOutcome").value("PAYABLE"))
                 .andExpect(jsonPath("$.declarations[0].resultRows[0].selectionKey").value("WIN:1"))
                 .andExpect(jsonPath("$.declarations[0].resultRows[0].status").value("PAYABLE"))
                 .andExpect(jsonPath("$.declarations[0].resultRows[1].selectionKey").value("WIN:2"))
                 .andExpect(jsonPath("$.declarations[0].resultRows[1].status").value("UNBACKED"))
-                .andExpect(jsonPath("$.declarations[0].resultRows[1].declaredDividend").value(0));
+                .andExpect(jsonPath("$.declarations[0].resultRows[1].declaredDividend").value(0))
+                .andExpect(jsonPath("$.declarations[1].poolId").value("pool-tce"))
+                .andExpect(jsonPath("$.declarations[1].carryForwardAmount").value(123.45))
+                .andExpect(jsonPath("$.declarations[1].poolOutcome").value("CARRY_FORWARD"));
     }
 }

@@ -51,12 +51,23 @@ class DividendQueryServiceTest {
                                 )
                         ),
                         "PAYABLE"
+                ),
+                new DividendRecord(
+                        "dividend-2", "pool-2", "race-1", declaredAt.plusSeconds(60),
+                        Map.of(), "v1", "DOWN", "HKD",
+                        new BigDecimal("123.45"), true,
+                        List.of(),
+                        "CARRY_FORWARD"
                 )
         );
         List<PoolSnapshotData> snapshots = List.of(
                 new PoolSnapshotData(
                         "pool-1", "race-1", "WIN", BigDecimal.TEN, BigDecimal.TEN,
                         Map.of(1, BigDecimal.TEN), "CLOSED", declaredAt, 1L, "HKD", BigDecimal.ZERO
+                ),
+                new PoolSnapshotData(
+                        "pool-2", "race-1", "TCE", BigDecimal.TEN, BigDecimal.TEN,
+                        Map.of(), "CLOSED", declaredAt, 1L, "HKD", BigDecimal.ZERO
                 )
         );
 
@@ -68,13 +79,22 @@ class DividendQueryServiceTest {
                         .getRaceDividendSnapshot("race-1");
 
         assertThat(snapshot.dividendsByType()).containsEntry("WIN", "2.05");
-        assertThat(snapshot.declarations()).singleElement()
+        assertThat(snapshot.declarations()).hasSize(2);
+        assertThat(snapshot.declarations().getFirst())
                 .satisfies(declaration -> {
                     assertThat(declaration.poolType()).isEqualTo("WIN");
                     assertThat(declaration.dividends()).containsEntry(1, new BigDecimal("2.05"));
+                    assertThat(declaration.carryForwardAmount()).isEqualByComparingTo(BigDecimal.ZERO);
                     assertThat(declaration.poolOutcome()).isEqualTo("PAYABLE");
                     assertThat(declaration.resultRows()).extracting(DividendDeclarationLine::status)
                             .containsExactly("PAYABLE", "UNBACKED");
+                });
+        assertThat(snapshot.declarations().get(1))
+                .satisfies(declaration -> {
+                    assertThat(declaration.poolType()).isEqualTo("TCE");
+                    assertThat(declaration.dividends()).isEmpty();
+                    assertThat(declaration.carryForwardAmount()).isEqualByComparingTo("123.45");
+                    assertThat(declaration.poolOutcome()).isEqualTo("CARRY_FORWARD");
                 });
     }
 

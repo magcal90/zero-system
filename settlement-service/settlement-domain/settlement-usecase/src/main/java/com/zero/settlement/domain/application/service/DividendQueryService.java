@@ -56,6 +56,7 @@ public class DividendQueryService {
                 record.ruleVersion(),
                 record.roundingMode(),
                 record.currency(),
+                record.carryForwardAmount(),
                 record.resultRows(),
                 record.poolOutcome()
         );
@@ -102,6 +103,7 @@ public class DividendQueryService {
             String ruleVersion,
             String roundingMode,
             String currency,
+            BigDecimal carryForwardAmount,
             List<DividendDeclarationLine> resultRows,
             String poolOutcome
     ) {

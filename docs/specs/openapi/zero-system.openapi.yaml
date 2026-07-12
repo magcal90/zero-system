@@ -1151,6 +1151,8 @@ components:
           type: object
           additionalProperties:
             type: number
+        carryForwardAmount:
+          type: number
         poolOutcome:
           type: string
         resultRows:

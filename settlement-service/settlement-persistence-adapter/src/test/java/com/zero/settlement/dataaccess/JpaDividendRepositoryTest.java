@@ -29,8 +29,10 @@ class JpaDividendRepositoryTest {
 
     @Test
     void persistsAndLoadsDeclaredDividendsByRaceInDeclarationOrder() {
-        repository.save(record("dividend-2", "pool-2", "2025-01-01T00:02:00Z", Map.of(2, new BigDecimal("12.50"))));
-        repository.save(record("dividend-1", "pool-1", "2025-01-01T00:01:00Z", Map.of(1, new BigDecimal("8.00"))));
+        repository.save(record("dividend-2", "pool-2", "2025-01-01T00:02:00Z", Map.of(),
+                new BigDecimal("123.45"), true, "CARRY_FORWARD"));
+        repository.save(record("dividend-1", "pool-1", "2025-01-01T00:01:00Z", Map.of(1, new BigDecimal("8.00")),
+                BigDecimal.ZERO, false, "PAYABLE"));
 
         List<DividendRecord> records = repository.findByRaceId("race-1");
 
@@ -41,12 +43,17 @@ class JpaDividendRepositoryTest {
         assertThat(records.getFirst().poolOutcome()).isEqualTo("PAYABLE");
         assertThat(records.getFirst().resultRows()).extracting(DividendDeclarationLine::status)
                 .containsExactly("PAYABLE", "UNBACKED");
+        assertThat(records.get(1).carryForwardAmount()).isEqualByComparingTo("123.45");
+        assertThat(records.get(1).poolOutcome()).isEqualTo("CARRY_FORWARD");
     }
 
     private DividendRecord record(String dividendId,
                                   String poolId,
                                   String declaredAt,
-                                  Map<Integer, BigDecimal> dividends) {
+                                  Map<Integer, BigDecimal> dividends,
+                                  BigDecimal carryForwardAmount,
+                                  boolean carryForward,
+                                  String poolOutcome) {
         return new DividendRecord(
                 dividendId,
                 poolId,
@@ -56,35 +63,53 @@ class JpaDividendRepositoryTest {
                 "RULE-1",
                 "WHOLE_DOLLAR_DOWN",
                 "HKD",
-                BigDecimal.ZERO,
-                false,
-                List.of(
-                        new DividendDeclarationLine(
-                                "WIN:1",
-                                new BigDecimal("1.00000000"),
-                                new BigDecimal("1.00000000"),
-                                new BigDecimal("10.00"),
-                                new BigDecimal("8.00000000"),
-                                new BigDecimal("8.00"),
-                                new BigDecimal("80.00"),
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO,
-                                "PAYABLE"
-                        ),
-                        new DividendDeclarationLine(
-                                "WIN:2",
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO,
-                                "UNBACKED"
-                        )
+                carryForwardAmount,
+                carryForward,
+                resultRows(poolOutcome),
+                poolOutcome
+        );
+    }
+
+    private List<DividendDeclarationLine> resultRows(String poolOutcome) {
+        if ("CARRY_FORWARD".equals(poolOutcome)) {
+            return List.of(new DividendDeclarationLine(
+                    "TCE:1-2-3",
+                    BigDecimal.ONE,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    "UNBACKED"
+            ));
+        }
+        return List.of(
+                new DividendDeclarationLine(
+                        "WIN:1",
+                        new BigDecimal("1.00000000"),
+                        new BigDecimal("1.00000000"),
+                        new BigDecimal("10.00"),
+                        new BigDecimal("8.00000000"),
+                        new BigDecimal("8.00"),
+                        new BigDecimal("80.00"),
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        "PAYABLE"
                 ),
-                "PAYABLE"
+                new DividendDeclarationLine(
+                        "WIN:2",
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        "UNBACKED"
+                )
         );
     }
 }

@@ -42,6 +42,7 @@ class DividendApiPayloadContractTest {
                 "poolType",
                 "declaredAt",
                 "dividends",
+                "carryForwardAmount",
                 "poolOutcome",
                 "resultRows",
                 "ruleVersion",

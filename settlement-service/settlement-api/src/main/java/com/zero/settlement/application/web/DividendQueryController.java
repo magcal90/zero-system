@@ -40,6 +40,7 @@ public class DividendQueryController {
                 view.ruleVersion(),
                 view.roundingMode(),
                 view.currency(),
+                view.carryForwardAmount(),
                 view.resultRows().stream()
                         .map(this::toResponse)
                         .toList(),
@@ -76,6 +77,7 @@ public class DividendQueryController {
                 String ruleVersion,
                 String roundingMode,
                 String currency,
+                BigDecimal carryForwardAmount,
                 List<DividendResultRowResponse> resultRows,
                 String poolOutcome
         ) {
