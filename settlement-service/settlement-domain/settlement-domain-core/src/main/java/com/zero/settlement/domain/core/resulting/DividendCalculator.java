@@ -87,7 +87,7 @@ public final class DividendCalculator {
                 context.placings(),
                 minimumDividendPolicy
         );
-        if ((poolType == BetPoolType.TIERCE || poolType == BetPoolType.TRIO)
+        if ((poolType == BetPoolType.TIERCE || poolType == BetPoolType.TRIO || poolType == BetPoolType.QUARTET)
                 && payout.dividends().isEmpty()
                 && !payout.voidRefund()
                 && payout.carryForward().signum() > 0) {
@@ -107,7 +107,8 @@ public final class DividendCalculator {
                 || poolType == BetPoolType.FORECAST
                 || poolType == BetPoolType.PLACE_FORECAST
                 || poolType == BetPoolType.TIERCE
-                || poolType == BetPoolType.TRIO;
+                || poolType == BetPoolType.TRIO
+                || poolType == BetPoolType.QUARTET;
     }
 
     private DividendPayout computeWinDividends(DividendContext context, BetPoolType poolType) {
@@ -348,6 +349,9 @@ public final class DividendCalculator {
         String normalized = poolType == null ? "" : poolType.trim().toUpperCase(Locale.ROOT);
         if ("TRO".equals(normalized) || "TRI".equals(normalized)) {
             return BetPoolType.TRIO;
+        }
+        if ("QTT".equals(normalized)) {
+            return BetPoolType.QUARTET;
         }
         try {
             return BetPoolType.valueOf(normalized);

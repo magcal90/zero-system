@@ -157,6 +157,11 @@ when the winning combination is unbacked. Double Trio also carries forward as
 jackpot when all winning combinations are unbacked. Do not model all-unbacked
 TCE, TRO, QDO, QTT, TTR, or Double Trio outcomes as local void/refund.
 
+Current Zero LOCAL_CALCULATED implementation work is completing QTT coverage.
+QDO / Quadro, Double Trio / DTR, and Triple Trio / TTR are intentionally
+deferred. If encountered before implementation, they should be treated as
+unsupported or pending jackpot products, not silently settled as void/refund.
+
 Carry-forward target follows tote scheme Clause 3.14: same bet type, next
 scheduled race in the same meeting, then next scheduled race in the same zone if
 the meeting has ended, otherwise the externally announced / determined target.

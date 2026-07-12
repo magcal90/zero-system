@@ -28,7 +28,14 @@ class LocalCalculatedTrioDividendTest {
     private static final Instant DECLARED_AT = Instant.parse("2026-07-12T00:00:00Z");
     private static final List<String> FIXTURES = List.of(
             "dividend/local/trio/local-trio-canonicalisation-backed.json",
-            "dividend/local/trio/local-trio-unbacked-winning-combo-carry-forward-with-additives.json"
+            "dividend/local/trio/local-trio-unbacked-winning-combo-carry-forward-with-additives.json",
+            "dividend/local/trio/local-trio-deadheat-first-two-backed.json",
+            "dividend/local/trio/local-trio-deadheat-first-three-backed.json",
+            "dividend/local/trio/local-trio-deadheat-second-three-backed.json",
+            "dividend/local/trio/local-trio-deadheat-third-three-backed.json",
+            "dividend/local/trio/local-trio-deadheat-second-three-one-unbacked.json",
+            "dividend/local/trio/local-trio-deadheat-third-three-two-unbacked.json",
+            "dividend/local/trio/local-trio-deadheat-second-three-all-unbacked-carry-forward.json"
     );
 
     @ParameterizedTest(name = "{0}")
@@ -115,12 +122,20 @@ class LocalCalculatedTrioDividendTest {
                     .as("race=%s pool=%s reversed TRIO input must canonicalise to the same selection index",
                             fixture.raceId(), fixture.poolId())
                     .isEqualTo(canonicalIndex);
+            List<Integer> expectedPayableIndexes = expected.theoreticalWinningSelections().stream()
+                    .filter(selection -> "PAYABLE".equals(selection.resultStatus()))
+                    .map(selection -> selectionIndex(selection.selectionKey()))
+                    .toList();
             softly.assertThat(declaration.dividends())
-                    .as("race=%s pool=%s payable map must use canonical TRIO key only", fixture.raceId(), fixture.poolId())
-                    .containsOnlyKeys(canonicalIndex);
-            assertMoney(softly, fixture, "TRIO:1,2,3", "payable map declared dividend",
-                    expected.theoreticalWinningSelections().getFirst().declaredDividend(),
-                    declaration.dividends().get(canonicalIndex));
+                    .as("race=%s pool=%s payable map must use canonical TRIO keys only", fixture.raceId(), fixture.poolId())
+                    .containsOnlyKeys(expectedPayableIndexes.toArray(Integer[]::new));
+            for (LocalDividendFixture.SelectionExpected selection : expected.theoreticalWinningSelections()) {
+                if ("PAYABLE".equals(selection.resultStatus())) {
+                    assertMoney(softly, fixture, selection.selectionKey(), "payable map declared dividend",
+                            selection.declaredDividend(),
+                            declaration.dividends().get(selectionIndex(selection.selectionKey())));
+                }
+            }
         }
 
         if ("CARRY_FORWARD".equals(expected.poolOutcome())) {

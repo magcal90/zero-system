@@ -165,6 +165,13 @@ Jackpot / carry-forward target products:
 - `DOUBLE_TRIO`
 - `TRIPLE_TRIO` / `TTR`
 
+Current Zero LOCAL_CALCULATED implementation phase has active jackpot coverage
+for `TIERCE` / `TCE`, `TRIO` / `TRO`, and `QUARTET` / `QTT`. `QUADRO` / `QDO`,
+`DOUBLE_TRIO` / `DTR`, and `TRIPLE_TRIO` / `TTR` are intentionally deferred.
+They remain jackpot-supported under the tote scheme, but must be treated as
+unsupported / pending before implementation rather than silently settled as
+WIN / PLACE / FCT / PFT-style void/refund products.
+
 Tote scheme Clause 3.14 routes jackpot carry-forward to the same bet type in the
 next scheduled race in the same meeting. If the meeting has ended, it carries to
 the next scheduled race in the same zone. If the meeting/zone is outside the
@@ -297,9 +304,9 @@ For jackpot-supported products such as `TCE`, `TRO`, `QDO`, `QTT`, and `TTR`,
 unbacked winning combinations trigger carry-forward / jackpot behavior according
 to the tote scheme. The pool is carried forward to the same bet type in the next
 scheduled race in the same meeting, or the next scheduled race in the same zone
-if the meeting has ended. The implementation may remain pending; pending jackpot
-fixtures should document the target behavior without failing the current
-LOCAL_CALCULATED MVP suite.
+if the meeting has ended. The current LOCAL_CALCULATED implementation phase
+completes QTT coverage only; `QDO`, `DOUBLE_TRIO` / `DTR`, and `TTR` remain
+deferred and should be unsupported / pending until explicitly implemented.
 
 `DOUBLE_TRIO` is also present in Zero's rule set and has jackpot behavior when
 all winning combinations are unbacked. It should be modelled separately when

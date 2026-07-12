@@ -5,7 +5,6 @@ import com.zero.common.domain.bets.BetPoolType;
 import com.zero.common.domain.bets.BetSelectionBitmapCodec;
 import com.zero.common.domain.bets.BetTypeDefinition;
 import com.zero.common.domain.bets.SelectionFormat;
-import com.zero.common.domain.bets.WinningSelectionKeyBuilder;
 import com.zero.common.domain.events.race.RaceRunnerResult;
 
 import java.math.BigDecimal;
@@ -39,6 +38,7 @@ final class LocalCalculatedDividendPolicy {
             case PLACE_FORECAST -> placeForecastAllocations(placings);
             case TIERCE -> tierceAllocations(placings);
             case TRIO -> trioAllocations(placings);
+            case QUARTET -> quartetAllocations(placings);
             default -> List.of();
         };
         if (theoreticalSelections.isEmpty()) {
@@ -65,7 +65,8 @@ final class LocalCalculatedDividendPolicy {
                 selectionTotals,
                 minimumDividendPolicy
         );
-        if (payableSelections.isEmpty() && (poolType == BetPoolType.TIERCE || poolType == BetPoolType.TRIO)) {
+        if (payableSelections.isEmpty()
+                && (poolType == BetPoolType.TIERCE || poolType == BetPoolType.TRIO || poolType == BetPoolType.QUARTET)) {
             return new Payout(Map.of(), netPool, false, resultRows);
         }
         if (payableSelections.isEmpty()) {
@@ -244,7 +245,7 @@ final class LocalCalculatedDividendPolicy {
     }
 
     private List<SelectionAllocation> tierceAllocations(List<RaceRunnerResult> placings) {
-        List<List<Integer>> slotOptions = tierceSlotOptions(placings);
+        List<List<Integer>> slotOptions = orderedSlotOptions(placings, PLACE_SLOTS);
         if (slotOptions.size() < 3) {
             return List.of();
         }
@@ -253,8 +254,25 @@ final class LocalCalculatedDividendPolicy {
     }
 
     private List<SelectionAllocation> trioAllocations(List<RaceRunnerResult> placings) {
-        List<String> keys = WinningSelectionKeyBuilder.winningKeys(BetPoolType.TRIO, placings);
+        List<List<Integer>> slotOptions = orderedSlotOptions(placings, PLACE_SLOTS);
+        if (slotOptions.size() < 3) {
+            return List.of();
+        }
+        List<String> keys = trioKeys(slotOptions.get(0), slotOptions.get(1), slotOptions.get(2));
         return equalAllocations(keys, "TRIO");
+    }
+
+    private List<SelectionAllocation> quartetAllocations(List<RaceRunnerResult> placings) {
+        List<List<Integer>> slotOptions = orderedSlotOptions(placings, 4);
+        if (slotOptions.size() < 4) {
+            return List.of();
+        }
+        List<String> keys = quartetKeys(
+                slotOptions.get(0),
+                slotOptions.get(1),
+                slotOptions.get(2),
+                slotOptions.get(3));
+        return equalAllocations(keys, "QUARTET");
     }
 
     private List<SelectionAllocation> firstTwoAndTripleThirdPlaceForecastAllocations(List<Integer> firstGroup,
@@ -553,12 +571,12 @@ final class LocalCalculatedDividendPolicy {
         return keys;
     }
 
-    private List<List<Integer>> tierceSlotOptions(List<RaceRunnerResult> placings) {
+    private List<List<Integer>> orderedSlotOptions(List<RaceRunnerResult> placings, int targetSlots) {
         List<PositionGroup> groups = tierceGroups(placings);
         List<List<Integer>> slotOptions = new ArrayList<>();
         int occupiedSlots = 0;
         for (PositionGroup group : groups) {
-            int consumedSlots = Math.min(group.runners().size(), PLACE_SLOTS - occupiedSlots);
+            int consumedSlots = Math.min(group.runners().size(), targetSlots - occupiedSlots);
             if (consumedSlots <= 0) {
                 break;
             }
@@ -566,7 +584,7 @@ final class LocalCalculatedDividendPolicy {
                 slotOptions.add(group.runners());
             }
             occupiedSlots += consumedSlots;
-            if (occupiedSlots >= PLACE_SLOTS) {
+            if (occupiedSlots >= targetSlots) {
                 break;
             }
         }
@@ -617,6 +635,46 @@ final class LocalCalculatedDividendPolicy {
                         continue;
                     }
                     addTierceKeyIfDistinct(keys, seen, first, second, third);
+                }
+            }
+        }
+        return keys;
+    }
+
+    private List<String> trioKeys(List<Integer> firstSlot, List<Integer> secondSlot, List<Integer> thirdSlot) {
+        List<String> keys = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (Integer first : firstSlot) {
+            for (Integer second : secondSlot) {
+                if (second.equals(first)) {
+                    continue;
+                }
+                for (Integer third : thirdSlot) {
+                    if (third.equals(first) || third.equals(second)) {
+                        continue;
+                    }
+                    String key = trioKey(first, second, third);
+                    if (seen.add(key)) {
+                        keys.add(key);
+                    }
+                }
+            }
+        }
+        return keys;
+    }
+
+    private List<String> quartetKeys(List<Integer> firstSlot,
+                                     List<Integer> secondSlot,
+                                     List<Integer> thirdSlot,
+                                     List<Integer> fourthSlot) {
+        List<String> keys = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (Integer first : firstSlot) {
+            for (Integer second : secondSlot) {
+                for (Integer third : thirdSlot) {
+                    for (Integer fourth : fourthSlot) {
+                        addQuartetKeyIfDistinct(keys, seen, first, second, third, fourth);
+                    }
                 }
             }
         }
@@ -682,10 +740,25 @@ final class LocalCalculatedDividendPolicy {
                                         Integer first,
                                         Integer second,
                                         Integer third) {
-        if (Set.of(first, second, third).size() != 3) {
+        if (new LinkedHashSet<>(List.of(first, second, third)).size() != 3) {
             return;
         }
         String key = "TIERCE:" + first + "-" + second + "-" + third;
+        if (seen.add(key)) {
+            keys.add(key);
+        }
+    }
+
+    private void addQuartetKeyIfDistinct(List<String> keys,
+                                         Set<String> seen,
+                                         Integer first,
+                                         Integer second,
+                                         Integer third,
+                                         Integer fourth) {
+        if (new LinkedHashSet<>(List.of(first, second, third, fourth)).size() != 4) {
+            return;
+        }
+        String key = "QUARTET:" + first + "-" + second + "-" + third + "-" + fourth;
         if (seen.add(key)) {
             keys.add(key);
         }
@@ -697,6 +770,13 @@ final class LocalCalculatedDividendPolicy {
 
     private String forecastPairKey(int left, int right) {
         return "FORECAST:" + Math.min(left, right) + "," + Math.max(left, right);
+    }
+
+    private String trioKey(int first, int second, int third) {
+        return "TRIO:" + java.util.stream.Stream.of(first, second, third)
+                .sorted()
+                .map(String::valueOf)
+                .collect(Collectors.joining(","));
     }
 
     private BigDecimal winningUnits(BetPoolType poolType,

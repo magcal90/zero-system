@@ -192,6 +192,18 @@ unbacked winning combination must not be modelled as local void/refund. The
 target business behavior is `CARRY_FORWARD` / jackpot. Implementation and
 active fixtures may remain pending until jackpot handling is explicitly in scope.
 
+Current Zero LOCAL_CALCULATED implementation phase:
+
+- active jackpot coverage: `TIERCE` / `TCE`, `TRIO` / `TRO`, and
+  `QUARTET` / `QTT`
+- deferred jackpot products: `QUADRO` / `QDO`, `DOUBLE_TRIO` / `DTR`, and
+  `TRIPLE_TRIO` / `TTR`
+
+Deferred jackpot products remain governed by the tote scheme, but must not be
+silently settled as fallback / redistribution / void-refund products. If they
+are encountered before implementation, treat them as unsupported or pending
+rather than incorrectly settled.
+
 ---
 
 ## 5. Allocation Behavior
@@ -657,9 +669,14 @@ from `availableDividendPool`; meeting / zone target lookup belongs outside
 dividend arithmetic.
 
 For `TIERCE` / `TCE` / `TRI`, `TRIO` / `TRO`, `QUARTET` / `QTT`,
-`QUADRO` / `QDO`, `DOUBLE_TRIO`, and `TRIPLE_TRIO` / `TTR`, unbacked winning
+`QUADRO` / `QDO`, `DOUBLE_TRIO` / `DTR`, and `TRIPLE_TRIO` / `TTR`, unbacked winning
 combinations trigger jackpot / carry-forward target behavior. Do not model
 all-unbacked outcomes for these products as local void/refund.
+
+Zero's current LOCAL_CALCULATED implementation phase completes QTT coverage
+only. `QUADRO` / `QDO`, `DOUBLE_TRIO` / `DTR`, and `TRIPLE_TRIO` / `TTR` are
+intentionally deferred; until implemented they should remain unsupported /
+pending, not settled with a WIN / PLACE / FCT / PFT-style void-refund outcome.
 
 Product-specific appendix rules determine whether a product uses fallback,
 redistribution, void/refund, or jackpot/carry-forward. Do not generalise one

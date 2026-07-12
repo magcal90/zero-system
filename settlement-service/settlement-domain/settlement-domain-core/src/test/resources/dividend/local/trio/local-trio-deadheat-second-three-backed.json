@@ -1,0 +1,78 @@
+{
+  "name": "local-trio-deadheat-second-three-backed",
+  "raceId": "race-local-trio-deadheat-second-three-backed",
+  "product": "TRIO",
+  "poolId": "pool-local-trio-deadheat-second-three-backed",
+  "poolType": "TRIO",
+  "declaredStarterCount": 5,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1000",
+  "bets": [
+    { "betId": "tro-dh3-1", "selectionKey": "TRIO:1,2,3", "units": "36.00", "refunded": false },
+    { "betId": "tro-dh3-2", "selectionKey": "TRIO:1,4,2", "units": "45.00", "refunded": false },
+    { "betId": "tro-dh3-3", "selectionKey": "TRIO:4,3,1", "units": "60.00", "refunded": false },
+    { "betId": "tro-dh3-4", "selectionKey": "TRIO:2,3,5", "units": "1059.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 2, "runnerNumber": "2" },
+    { "position": 2, "runnerNumber": "3" },
+    { "position": 2, "runnerNumber": "4" }
+  ],
+  "expected": {
+    "winningSelections": ["TRIO:1,2,3", "TRIO:1,2,4", "TRIO:1,3,4"],
+    "grossPool": "1200.00",
+    "refundAmount": "0.00",
+    "netInvestment": "1200.00",
+    "takeout": "120.00",
+    "netPool": "1080.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "TRIO:1,2,3",
+        "backedStatus": "BACKED",
+        "winningUnits": "36.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.33333333",
+        "allocatedNetPool": "360.00",
+        "rawDividend": "10.00000000",
+        "declaredDividend": "10.00",
+        "dividendPayable": "360.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "TRIO:1,2,4",
+        "backedStatus": "BACKED",
+        "winningUnits": "45.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.33333333",
+        "allocatedNetPool": "360.00",
+        "rawDividend": "8.00000000",
+        "declaredDividend": "8.00",
+        "dividendPayable": "360.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "TRIO:1,3,4",
+        "backedStatus": "BACKED",
+        "winningUnits": "60.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.33333333",
+        "allocatedNetPool": "360.00",
+        "rawDividend": "6.00000000",
+        "declaredDividend": "6.00",
+        "dividendPayable": "360.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      }
+    ],
+    "settlementTotal": "1080.00",
+    "poolOutcome": "PAYABLE",
+    "carryForwardAmount": "0.00",
+    "voidRefundAmount": "0.00"
+  }
+}
