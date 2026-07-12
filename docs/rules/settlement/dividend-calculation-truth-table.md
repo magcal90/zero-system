@@ -134,6 +134,15 @@ If unbacked:
 
 CarryForward = NetPool
 
+This target behavior applies to jackpot products such as TCE/TRO/QDO/QTT/TTR
+when the winning combination is unbacked. Double Trio also carries forward as
+jackpot when all winning combinations are unbacked. Do not model all-unbacked
+TCE, TRO, QDO, QTT, TTR, or Double Trio outcomes as local void/refund.
+
+Carry-forward target follows tote scheme Clause 3.14: same bet type, next
+scheduled race in the same meeting, then next scheduled race in the same zone if
+the meeting has ended, otherwise the externally announced / determined target.
+
 If partially unbacked tiered pool:
 
 1.  Allocate winning tier portion.

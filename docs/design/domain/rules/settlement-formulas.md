@@ -30,6 +30,39 @@ Out of current MVP scope:
 If business reference material contains commingling-like behavior, treat those
 rows as future validation material, not as the current MVP oracle.
 
+## Rule source hierarchy
+
+Use this precedence when product rules, worked examples, fixtures, and
+implementation appear to disagree:
+
+1. Tote scheme / official game rules
+   - Canonical source of truth for product rules.
+   - Authoritative for bet type definitions, winning selection derivation, dead
+     heat behavior, unbacked selection behavior, jackpot / carry-forward,
+     refund, insufficient finishers, void races, and product-specific
+     exceptions.
+2. Dividend calculation spreadsheet
+   - Worked examples / golden-master style validation aid.
+   - Useful for checking calculation examples, fraction, subsidy/top-up, and
+     settlement totals.
+   - Must not override the tote scheme.
+   - If spreadsheet behavior appears to conflict with the tote scheme, raise an
+     open question and follow the tote scheme unless business explicitly
+     confirms otherwise.
+3. LLM-wiki / project documentation
+   - Engineering interpretation of the tote scheme for Zero.
+   - Translates legal/business rules into domain language.
+   - Must cite or refer back to the tote scheme section when documenting complex
+     behavior.
+4. Test fixtures
+   - Executable examples derived from the tote scheme and reviewed spreadsheet
+     cases.
+   - Fixtures should mention which rule or spreadsheet scenario they represent.
+5. Production code
+   - Implementation of the documented rules.
+   - Must not invent rules not found in the tote scheme or approved
+     documentation.
+
 ---
 
 ## 2. Local Dividend Inputs
@@ -122,6 +155,10 @@ Some business labels differ from the domain model. Current aliases:
 | `QU` or `FCT` | `FORECAST` | Forecast |
 | `OMN` or `PFT` | `PLACE_FORECAST` | Place Forecast |
 | `TRI` or `TCE` | `TIERCE` | Tierce |
+| `TRO` | `TRIO` | Trio |
+| `QTT` | `QUARTET` | Quartet |
+| `QDO` | `QUADRO` | Quadro |
+| `TTR` | `TRIPLE_TRIO` | Triple Trio |
 
 Current MVP winning-selection derivation:
 
@@ -132,8 +169,28 @@ Current MVP winning-selection derivation:
 - `TIERCE`: winning selection is the exact ordered sequence of the first three finishers.
 
 Only backed winning selections have winning units. If a winning selection is not
-backed, its units are zero and the pool may carry forward or be handled by a
-product-specific rule if that rule is explicitly implemented.
+backed, its units are zero and the pool is handled by the product-specific
+unbacked rule.
+
+Current local unbacked rule split:
+
+- Fallback / redistribution / void-refund products:
+  - `WIN`
+  - `PLACE` / `SHW` / `PLA`
+  - `FORECAST` / `QU` / `FCT`
+  - `PLACE_FORECAST` / `OMN` / `PFT`
+- Jackpot / carry-forward target products:
+  - `TIERCE` / `TCE` / `TRI`
+  - `TRIO` / `TRO`
+  - `QUARTET` / `QTT`
+  - `QUADRO` / `QDO`
+  - `DOUBLE_TRIO`
+  - `TRIPLE_TRIO` / `TTR`
+
+For `TIERCE`, `TRIO`, `QUARTET`, `QUADRO`, `DOUBLE_TRIO`, and `TRIPLE_TRIO`, an
+unbacked winning combination must not be modelled as local void/refund. The
+target business behavior is `CARRY_FORWARD` / jackpot. Implementation and
+active fixtures may remain pending until jackpot handling is explicitly in scope.
 
 ---
 
@@ -192,7 +249,7 @@ An `unbackedWinningSelection` must be displayed with:
 - `declaredDividend = 0`
 - `dividendPayable = 0`
 
-Pool defaults:
+Pool defaults for backed winners:
 
 - `WIN`: full net pool allocated to the winning horse selection.
 - `PLACE`: net pool split across place-winning selections according to the active place allocation rule; current simple MVP vectors use equal allocation by place slot.
@@ -415,17 +472,73 @@ then uses `finalPayoutAllocationWeight` after backed/unbacked resolution.
 Cross-pool jackpot carry-forward is not part of the local dividend formula unless
 the relevant product rule is explicitly implemented and tested.
 
-Older draft notes mention examples such as retaining or redistributing unbacked
-net pools for Tierce, Forecast, Place Forecast, and related products. Treat
-those as product-specific future validation rules unless a current implementation
-and fixture says otherwise.
+Tote scheme Clause 3.14 states that where one or more winning combinations /
+selections are unbacked and the relevant product rule calls for jackpot, the net
+betting pool plus any declared added money that forms part of that net betting
+pool is carried forward as jackpot.
+
+Carry-forward target:
+
+- same bet type
+- next scheduled race in the same meeting
+- if no races remain in that meeting, the next scheduled race in the same zone
+- if the race belongs to a meeting outside the scheme table, the carry-forward
+  target is externally announced / determined by Singapore Pools
+
+Amount carried forward:
+
+- use the net betting pool for the product / pool
+- include declared added money / jackpot addition only where it forms part of the
+  net betting pool under the scheme
+- subtract any amount already payable if the product rule allows partial payout
+  to backed winning combinations
+- do not carry forward gross investment
+- do not include refunded stake
+- do not treat jackpot as dividend payable
+- do not treat jackpot as void/refund
+
+For `TIERCE` / `TCE` / `TRI`, `TRIO` / `TRO`, `QUARTET` / `QTT`,
+`QUADRO` / `QDO`, `DOUBLE_TRIO`, and `TRIPLE_TRIO` / `TTR`, unbacked winning
+combinations trigger jackpot / carry-forward target behavior. Do not model
+all-unbacked outcomes for these products as local void/refund.
+
+Product-specific appendix rules determine whether a product uses fallback,
+redistribution, void/refund, or jackpot/carry-forward. Do not generalise one
+product's unbacked behavior to all products.
+
+`DOUBLE_TRIO` is present in the Zero rule set. Its tote-scheme unbacked rule
+shares the net betting pool among backed winning combinations when some winning
+combinations are backed; if all winning combinations are unbacked, the net
+betting pool is carried forward as jackpot to the next `DOUBLE_TRIO` betting
+pool unless otherwise decided by Singapore Pools.
+
+Result reporting for jackpot products where no payout is made:
+
+- theoretical winning combination remains visible
+- status should be `UNBACKED` or `CARRY_FORWARD` depending on the active model
+- declared dividend is `0`
+- dividend payable is `0`
+- final payout allocation weight is `0`
+- pool outcome target is `CARRY_FORWARD` / jackpot
+- carried-forward amount should be exposed by the model when jackpot
+  implementation is added
+
+Difference from `VOID_REFUND`:
+
+- `VOID_REFUND`: customer stake is refunded and no jackpot is carried forward
+- `CARRY_FORWARD` / jackpot: pool is not refunded; no dividend is payable for
+  the unbacked winning combination; the eligible net pool amount is carried
+  forward to a future pool of the same bet type
+
+Current implementation may not yet support jackpot carry-forward declaration for
+these products. Until it does, jackpot fixtures should be disabled or stored as
+pending future fixtures and must not be used as active MVP failures.
 
 ---
 
 ## 12. Future Test Plan
 
-The next implementation step after documentation is to create local-only
-fixture tests under:
+The next implementation step is to extend local-only fixture tests under:
 
 - `src/test/resources/dividend/local/local-win-simple.json`
 - `src/test/resources/dividend/local/local-place-simple.json`
@@ -434,6 +547,36 @@ fixture tests under:
 - `src/test/resources/dividend/local/local-tierce-simple.json`
 - `src/test/resources/dividend/local/local-fraction-rounding.json`
 - `src/test/resources/dividend/local/local-minimum-dividend-topup.json`
+
+Additional active FORECAST fixture plan:
+
+- `src/test/resources/dividend/local/unbacked/local-forecast-unbacked-normal-fallback-1st-3rd.json`
+- `src/test/resources/dividend/local/unbacked/local-forecast-unbacked-normal-fallback-2nd-3rd.json`
+- `src/test/resources/dividend/local/unbacked/local-forecast-all-fallback-unbacked-void-refund.json`
+- `src/test/resources/dividend/local/dead-heat/local-forecast-deadheat-first-two-backed.json`
+- `src/test/resources/dividend/local/dead-heat/local-forecast-deadheat-second-two-backed.json`
+
+Additional TIERCE fixture plan:
+
+Active, backed calculation fixtures:
+
+- `src/test/resources/dividend/local/local-tierce-simple-backed.json`
+- `src/test/resources/dividend/local/dead-heat/local-tierce-deadheat-first-two-backed.json`
+- `src/test/resources/dividend/local/dead-heat/local-tierce-deadheat-third-two-backed.json`
+
+Pending jackpot fixtures:
+
+- `src/test/resources/dividend/local/jackpot/local-tierce-unbacked-winning-combo-carry-forward-pending.json`
+- `src/test/resources/dividend/local/jackpot/local-trio-unbacked-winning-combo-carry-forward-pending.json`
+- `src/test/resources/dividend/local/jackpot/local-quartet-unbacked-winning-combo-carry-forward-pending.json`
+- `src/test/resources/dividend/local/jackpot/local-quadro-unbacked-winning-combo-carry-forward-pending.json`
+- `src/test/resources/dividend/local/jackpot/local-triple-trio-unbacked-winning-combo-carry-forward-pending.json`
+
+Pending jackpot fixtures should document that the theoretical winning
+combination remains visible, no payable dividend is produced, the pool is not
+void/refunded, and the target pool outcome is `CARRY_FORWARD` / jackpot. They
+must remain disabled or pending until jackpot/carry-forward implementation is
+explicitly in scope.
 
 Each fixture should include:
 
@@ -524,6 +667,20 @@ Dividend:
     - Commission rate
     - Rounding policy
 - This ensures re-settlement produces identical results, even if rules evolve later.
+
+### 14.1 Dividend Result Row Persistence TODO
+
+Current LOCAL_CALCULATED MVP stores declaration result rows in
+`settlement_declared_dividend.result_rows VARCHAR(8000)`. This is acceptable for
+the current MVP fixture set only.
+
+Future TCE, QTT, and complex dead-heat expansion should replace the compact
+string column with a normalized table:
+
+`settlement_declared_dividend_result_line`
+
+This avoids VARCHAR size limits, delimiter escaping concerns, compact-string
+parsing fragility, and supports richer reporting and audit queries.
 
 ---
 

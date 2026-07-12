@@ -14,6 +14,36 @@ Canonical source:
 - `docs/design/domain/rules/settlement-formulas.md`
 - `docs/contracts/dividends/ROUNDING-POLICY.md`
 
+## Rule source hierarchy
+
+1. Tote scheme / official game rules
+   - Canonical source for product rules.
+   - Authoritative for bet type definitions, winning selection derivation, dead
+     heat behavior, unbacked selection behavior, jackpot / carry-forward,
+     refund, insufficient finishers, void races, and product-specific
+     exceptions.
+2. Dividend calculation spreadsheet
+   - Worked examples / golden-master style validation aid.
+   - Useful for checking calculation examples, fraction, subsidy/top-up, and
+     settlement totals.
+   - Must not override the tote scheme.
+   - If spreadsheet behavior appears to conflict with the tote scheme, raise an
+     open question and follow the tote scheme unless business explicitly
+     confirms otherwise.
+3. LLM-wiki / project documentation
+   - Engineering interpretation of the tote scheme for Zero.
+   - Translates legal/business rules into domain language.
+   - Must cite or refer back to the tote scheme section when documenting complex
+     behavior.
+4. Test fixtures
+   - Executable examples derived from the tote scheme and reviewed spreadsheet
+     cases.
+   - Fixtures should mention which rule or spreadsheet scenario they represent.
+5. Production code
+   - Implementation of the documented rules.
+   - Must not invent rules not found in the tote scheme or approved
+     documentation.
+
 ## Inputs
 
 - accepted bet records
@@ -51,6 +81,10 @@ In normal local-calculated cases, `subsidyOrTopUp` is zero.
 | `QU` / `FCT` | `FORECAST` |
 | `OMN` / `PFT` | `PLACE_FORECAST` |
 | `TRI` / `TCE` | `TIERCE` |
+| `TRO` | `TRIO` |
+| `QTT` | `QUARTET` |
+| `QDO` | `QUADRO` |
+| `TTR` | `TRIPLE_TRIO` |
 
 ## Winning Selection Rules
 
@@ -112,6 +146,51 @@ For `unbackedWinningSelection`, result output keeps the selection visible with
 - `FORECAST`: net pool to backed winning forecast selection(s).
 - `PLACE_FORECAST`: net pool across backed winning place-forecast combinations.
 - `TIERCE`: net pool to backed exact-order winning tierce selection(s).
+
+## Unbacked Product Outcomes
+
+Fallback / redistribution / void-refund products:
+
+- `WIN`
+- `PLACE` / `SHW` / `PLA`
+- `FORECAST` / `QU` / `FCT`
+- `PLACE_FORECAST` / `OMN` / `PFT`
+
+Jackpot / carry-forward target products:
+
+- `TIERCE` / `TCE` / `TRI`
+- `TRIO` / `TRO`
+- `QUARTET` / `QTT`
+- `QUADRO` / `QDO`
+- `DOUBLE_TRIO`
+- `TRIPLE_TRIO` / `TTR`
+
+Tote scheme Clause 3.14 routes jackpot carry-forward to the same bet type in the
+next scheduled race in the same meeting. If the meeting has ended, it carries to
+the next scheduled race in the same zone. If the meeting/zone is outside the
+scheme table, Singapore Pools announces / determines the target.
+
+The carried-forward amount is the eligible net betting pool, plus declared added
+money / jackpot addition where that forms part of the net pool, less any amount
+already payable if the product rule allows partial payout to backed winning
+combinations. It is not gross investment, not refunded stake, not dividend
+payable, and not void/refund.
+
+Product-specific appendix rules determine whether a product uses fallback,
+redistribution, void/refund, or jackpot/carry-forward. Do not generalise one
+product's unbacked behavior to all products.
+
+For jackpot-supported products such as `TCE`, `TRO`, `QDO`, `QTT`, and `TTR`,
+unbacked winning combinations trigger carry-forward / jackpot behavior according
+to the tote scheme. The pool is carried forward to the same bet type in the next
+scheduled race in the same meeting, or the next scheduled race in the same zone
+if the meeting has ended. The implementation may remain pending; pending jackpot
+fixtures should document the target behavior without failing the current
+LOCAL_CALCULATED MVP suite.
+
+`DOUBLE_TRIO` is also present in Zero's rule set and has jackpot behavior when
+all winning combinations are unbacked. It should be modelled separately when
+multi-leg jackpot support is in scope.
 
 ### PLACE / PLA Group Rule
 
@@ -216,6 +295,32 @@ Current fixture groups cover:
 - unbacked WIN / PLACE / PLACE FORECAST fallback, redistribution, and
   void/refund scenarios under `unbacked/`
 - backed and unbacked dead-heat allocation scenarios under `dead-heat/`
+
+Next FORECAST fixtures may be active because `FCT` uses fallback / void-refund
+behavior:
+
+- `local-forecast-unbacked-normal-fallback-1st-3rd.json`
+- `local-forecast-unbacked-normal-fallback-2nd-3rd.json`
+- `local-forecast-all-fallback-unbacked-void-refund.json`
+- `local-forecast-deadheat-first-two-backed.json`
+- `local-forecast-deadheat-second-two-backed.json`
+
+Next TIERCE fixtures should be split:
+
+- active backed fixtures: `local-tierce-simple-backed.json`,
+  `local-tierce-deadheat-first-two-backed.json`,
+  `local-tierce-deadheat-third-two-backed.json`
+- pending jackpot fixtures under `local/jackpot/`:
+  `local-tierce-unbacked-winning-combo-carry-forward-pending.json`
+  `local-trio-unbacked-winning-combo-carry-forward-pending.json`
+  `local-quartet-unbacked-winning-combo-carry-forward-pending.json`
+  `local-quadro-unbacked-winning-combo-carry-forward-pending.json`
+  `local-triple-trio-unbacked-winning-combo-carry-forward-pending.json`
+
+Pending jackpot fixtures should document that no payable dividend is produced,
+the pool is not void/refunded, and the target pool outcome is `CARRY_FORWARD` /
+jackpot. They should remain disabled or pending until jackpot/carry-forward
+implementation is in scope.
 
 Each fixture includes bet data, race result, expected winning selections,
 winning units, allocation weights, raw dividend, declared dividend, dividend

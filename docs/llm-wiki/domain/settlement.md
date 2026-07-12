@@ -6,6 +6,33 @@ Settlement uses declared local dividends produced from the `LOCAL_CALCULATED`
 flow. It does not currently model commingling, host-declared dividends, STC
 dividends, or imported official dividends as MVP behavior.
 
+## Rule source hierarchy
+
+1. Tote scheme / official game rules
+   - Canonical source for product rules.
+   - Authoritative for bet type definitions, winning selection derivation, dead
+     heat behavior, unbacked selection behavior, jackpot / carry-forward,
+     refund, insufficient finishers, void races, and product-specific
+     exceptions.
+2. Dividend calculation spreadsheet
+   - Worked examples / golden-master style validation aid.
+   - Must not override the tote scheme.
+   - If spreadsheet behavior appears to conflict with the tote scheme, raise an
+     open question and follow the tote scheme unless business explicitly
+     confirms otherwise.
+3. LLM-wiki / project documentation
+   - Engineering interpretation of the tote scheme for Zero.
+   - Must cite or refer back to the tote scheme section when documenting complex
+     behavior.
+4. Test fixtures
+   - Executable examples derived from the tote scheme and reviewed spreadsheet
+     cases.
+   - Fixtures should mention which rule or spreadsheet scenario they represent.
+5. Production code
+   - Implementation of the documented rules.
+   - Must not invent rules not found in the tote scheme or approved
+     documentation.
+
 ## Settlement Calculation
 
 For each pool:
