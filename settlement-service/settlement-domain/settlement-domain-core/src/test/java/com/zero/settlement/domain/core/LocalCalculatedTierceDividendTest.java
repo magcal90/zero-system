@@ -33,7 +33,9 @@ class LocalCalculatedTierceDividendTest {
             "dividend/local/tierce/local-tierce-deadheat-first-two-backed.json",
             "dividend/local/tierce/local-tierce-deadheat-third-two-backed.json",
             "dividend/local/tierce/local-tierce-deadheat-second-three-backed.json",
-            "dividend/local/tierce/local-tierce-deadheat-first-three-backed.json"
+            "dividend/local/tierce/local-tierce-deadheat-first-three-backed.json",
+            "dividend/local/tierce/local-tierce-unbacked-winning-combo-carry-forward.json",
+            "dividend/local/tierce/local-tierce-unbacked-winning-combo-carry-forward-with-additives.json"
     );
 
     @ParameterizedTest(name = "{0}")
@@ -71,6 +73,8 @@ class LocalCalculatedTierceDividendTest {
                 fixture.poolType(),
                 grossPool,
                 netPool,
+                fixture.incomingCarryForwardAmount(),
+                fixture.declaredAddedMoney(),
                 selectionTotals(fixture),
                 raceResult,
                 DECLARED_AT,
@@ -81,15 +85,48 @@ class LocalCalculatedTierceDividendTest {
         softly.assertThat(declaration.poolOutcome())
                 .as("race=%s pool=%s declaration pool outcome", fixture.raceId(), fixture.poolId())
                 .isEqualTo(expected.poolOutcome());
+        assertMoney(softly, fixture, "ALL", "carry forward amount", expected.carryForwardAmount(), declaration.carryForwardAmount());
+        if (fixture.incomingCarryForwardAmount().signum() > 0 || fixture.declaredAddedMoney().signum() > 0) {
+            BigDecimal availableDividendPool = netPool
+                    .add(fixture.incomingCarryForwardAmount())
+                    .add(fixture.declaredAddedMoney())
+                    .setScale(2, RoundingMode.UNNECESSARY);
+            BigDecimal doubleCommissionedIncoming = netPool
+                    .add(fixture.incomingCarryForwardAmount()
+                            .multiply(BigDecimal.ONE.subtract(fixture.takeoutRate()))
+                            .setScale(2, RoundingMode.HALF_UP))
+                    .add(fixture.declaredAddedMoney())
+                    .setScale(2, RoundingMode.UNNECESSARY);
+            BigDecimal commissionedGrossPlusAdditives = grossPool
+                    .add(fixture.incomingCarryForwardAmount())
+                    .add(fixture.declaredAddedMoney())
+                    .multiply(BigDecimal.ONE.subtract(fixture.takeoutRate()))
+                    .setScale(2, RoundingMode.HALF_UP);
+
+            assertMoney(softly, fixture, "ALL", "available dividend pool", expected.carryForwardAmount(), availableDividendPool);
+            softly.assertThat(declaration.carryForwardAmount())
+                    .as("race=%s pool=%s incoming carry-forward and declared added money must not be commissioned again",
+                            fixture.raceId(), fixture.poolId())
+                    .isNotEqualByComparingTo(doubleCommissionedIncoming)
+                    .isNotEqualByComparingTo(commissionedGrossPlusAdditives);
+        }
         softly.assertThat(declaration.resultRows().stream().map(DividendDeclarationLine::selectionKey).toList())
                 .as("race=%s pool=%s declaration result rows", fixture.raceId(), fixture.poolId())
                 .containsExactlyElementsOf(expected.winningSelections());
         assertValidTierceDeclarationKeys(softly, fixture, expected, declaration);
+        List<LocalDividendFixture.SelectionExpected> payableExpectedSelections = expected.theoreticalWinningSelections().stream()
+                .filter(selection -> "PAYABLE".equals(selection.resultStatus()))
+                .toList();
         softly.assertThat(declaration.dividends().keySet())
                 .as("race=%s pool=%s payable dividend map keys", fixture.raceId(), fixture.poolId())
-                .containsExactlyInAnyOrderElementsOf(expected.theoreticalWinningSelections().stream()
+                .containsExactlyInAnyOrderElementsOf(payableExpectedSelections.stream()
                         .map(selection -> selectionIndex(selection.selectionKey()))
                         .toList());
+        if ("CARRY_FORWARD".equals(expected.poolOutcome())) {
+            softly.assertThat(declaration.dividends())
+                    .as("race=%s pool=%s carry-forward payable map must be empty", fixture.raceId(), fixture.poolId())
+                    .isEmpty();
+        }
         if (fixture.name().equals("local-tierce-deadheat-first-three-backed")) {
             softly.assertThat(declaration.resultRows())
                     .as("race=%s pool=%s triple first-place dead heat result rows", fixture.raceId(), fixture.poolId())
@@ -98,9 +135,12 @@ class LocalCalculatedTierceDividendTest {
         BigDecimal finalAllocationTotal = declaration.resultRows().stream()
                 .map(DividendDeclarationLine::finalPayoutAllocationWeight)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        softly.assertThat(finalAllocationTotal.subtract(BigDecimal.ONE).abs())
-                .as("race=%s pool=%s final payout allocation total expected=1 actual=%s",
-                        fixture.raceId(), fixture.poolId(), finalAllocationTotal)
+        BigDecimal expectedFinalAllocationTotal = "CARRY_FORWARD".equals(expected.poolOutcome())
+                ? BigDecimal.ZERO
+                : BigDecimal.ONE;
+        softly.assertThat(finalAllocationTotal.subtract(expectedFinalAllocationTotal).abs())
+                .as("race=%s pool=%s final payout allocation total expected=%s actual=%s",
+                        fixture.raceId(), fixture.poolId(), expectedFinalAllocationTotal, finalAllocationTotal)
                 .isLessThanOrEqualTo(new BigDecimal("0.00000005"));
 
         for (LocalDividendFixture.SelectionExpected selection : expected.theoreticalWinningSelections()) {
@@ -113,7 +153,7 @@ class LocalCalculatedTierceDividendTest {
                 softly.assertThat(resultRow.status())
                         .as("race=%s pool=%s selection=%s declaration result status",
                                 fixture.raceId(), fixture.poolId(), selection.selectionKey())
-                        .isEqualTo("PAYABLE");
+                        .isEqualTo(selection.resultStatus());
                 assertMoney(softly, fixture, selection.selectionKey(), "declaration theoretical allocation weight",
                         selection.theoreticalAllocationWeight(), resultRow.theoreticalAllocationWeight());
                 assertMoney(softly, fixture, selection.selectionKey(), "declaration final payout allocation weight",

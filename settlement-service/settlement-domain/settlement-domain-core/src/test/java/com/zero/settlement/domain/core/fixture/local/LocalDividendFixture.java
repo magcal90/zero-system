@@ -11,6 +11,8 @@ public record LocalDividendFixture(String name,
                                    int declaredStarterCount,
                                    String roundingPolicy,
                                    BigDecimal takeoutRate,
+                                   BigDecimal incomingCarryForwardAmount,
+                                   BigDecimal declaredAddedMoney,
                                    List<Bet> bets,
                                    List<Placing> raceResult,
                                    Expected expected) {
@@ -34,6 +36,7 @@ public record LocalDividendFixture(String name,
                            List<SelectionExpected> theoreticalWinningSelections,
                            BigDecimal settlementTotal,
                            String poolOutcome,
+                           BigDecimal carryForwardAmount,
                            BigDecimal voidRefundAmount) {
     }
 

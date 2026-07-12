@@ -38,6 +38,7 @@ final class LocalCalculatedDividendPolicy {
             case FORECAST -> forecastAllocations(placings);
             case PLACE_FORECAST -> placeForecastAllocations(placings);
             case TIERCE -> tierceAllocations(placings);
+            case TRIO -> trioAllocations(placings);
             default -> List.of();
         };
         if (theoreticalSelections.isEmpty()) {
@@ -64,7 +65,7 @@ final class LocalCalculatedDividendPolicy {
                 selectionTotals,
                 minimumDividendPolicy
         );
-        if (payableSelections.isEmpty() && poolType == BetPoolType.TIERCE) {
+        if (payableSelections.isEmpty() && (poolType == BetPoolType.TIERCE || poolType == BetPoolType.TRIO)) {
             return new Payout(Map.of(), netPool, false, resultRows);
         }
         if (payableSelections.isEmpty()) {
@@ -249,6 +250,11 @@ final class LocalCalculatedDividendPolicy {
         }
         List<String> keys = tierceKeys(slotOptions.get(0), slotOptions.get(1), slotOptions.get(2));
         return equalAllocations(keys, "TIERCE");
+    }
+
+    private List<SelectionAllocation> trioAllocations(List<RaceRunnerResult> placings) {
+        List<String> keys = WinningSelectionKeyBuilder.winningKeys(BetPoolType.TRIO, placings);
+        return equalAllocations(keys, "TRIO");
     }
 
     private List<SelectionAllocation> firstTwoAndTripleThirdPlaceForecastAllocations(List<Integer> firstGroup,
@@ -743,6 +749,7 @@ final class LocalCalculatedDividendPolicy {
             case FORECAST -> BetTypeDefinition.FCT;
             case PLACE_FORECAST -> BetTypeDefinition.PFT;
             case TIERCE -> BetTypeDefinition.TCE;
+            case TRIO -> BetTypeDefinition.TRI;
             default -> null;
         };
     }

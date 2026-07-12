@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -86,6 +87,17 @@ public final class DividendCalculator {
                 context.placings(),
                 minimumDividendPolicy
         );
+        if ((poolType == BetPoolType.TIERCE || poolType == BetPoolType.TRIO)
+                && payout.dividends().isEmpty()
+                && !payout.voidRefund()
+                && payout.carryForward().signum() > 0) {
+            return new DividendPayout(
+                    payout.dividends(),
+                    context.availableDividendPool(),
+                    payout.voidRefund(),
+                    payout.resultRows()
+            );
+        }
         return new DividendPayout(payout.dividends(), payout.carryForward(), payout.voidRefund(), payout.resultRows());
     }
 
@@ -94,7 +106,8 @@ public final class DividendCalculator {
                 || poolType == BetPoolType.PLACE
                 || poolType == BetPoolType.FORECAST
                 || poolType == BetPoolType.PLACE_FORECAST
-                || poolType == BetPoolType.TIERCE;
+                || poolType == BetPoolType.TIERCE
+                || poolType == BetPoolType.TRIO;
     }
 
     private DividendPayout computeWinDividends(DividendContext context, BetPoolType poolType) {
@@ -332,8 +345,12 @@ public final class DividendCalculator {
     }
 
     private BetPoolType parsePoolType(String poolType) {
+        String normalized = poolType == null ? "" : poolType.trim().toUpperCase(Locale.ROOT);
+        if ("TRO".equals(normalized) || "TRI".equals(normalized)) {
+            return BetPoolType.TRIO;
+        }
         try {
-            return BetPoolType.valueOf(poolType);
+            return BetPoolType.valueOf(normalized);
         } catch (IllegalArgumentException | NullPointerException ex) {
             return BetPoolType.WIN;
         }
@@ -448,11 +465,38 @@ public final class DividendCalculator {
                                   String poolType,
                                   BigDecimal grossPool,
                                   BigDecimal netPool,
+                                  BigDecimal incomingCarryForwardAmount,
+                                  BigDecimal declaredAddedMoney,
                                   Map<Integer, BigDecimal> selectionTotals,
                                   List<RaceRunnerResult> placings,
                                   Instant declaredAt,
                                   String ruleVersion,
                                   String currency) {
+
+        public DividendContext(String poolId,
+                               String raceId,
+                               String poolType,
+                               BigDecimal grossPool,
+                               BigDecimal netPool,
+                               Map<Integer, BigDecimal> selectionTotals,
+                               List<RaceRunnerResult> placings,
+                               Instant declaredAt,
+                               String ruleVersion,
+                               String currency) {
+            this(poolId, raceId, poolType, grossPool, netPool, BigDecimal.ZERO, BigDecimal.ZERO,
+                    selectionTotals, placings, declaredAt, ruleVersion, currency);
+        }
+
+        public DividendContext {
+            incomingCarryForwardAmount = incomingCarryForwardAmount == null ? BigDecimal.ZERO : incomingCarryForwardAmount;
+            declaredAddedMoney = declaredAddedMoney == null ? BigDecimal.ZERO : declaredAddedMoney;
+        }
+
+        private BigDecimal availableDividendPool() {
+            return netPool()
+                    .add(incomingCarryForwardAmount())
+                    .add(declaredAddedMoney());
+        }
     }
 
     private record DividendPayout(Map<Integer, BigDecimal> dividends,

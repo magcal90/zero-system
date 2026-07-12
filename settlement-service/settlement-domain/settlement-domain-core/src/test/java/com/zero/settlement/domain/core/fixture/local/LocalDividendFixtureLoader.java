@@ -37,6 +37,8 @@ public final class LocalDividendFixtureLoader {
                 integer(root.get("declaredStarterCount")),
                 text(root.get("roundingPolicy")),
                 decimal(root.get("takeoutRate")),
+                decimalOrDefault(root.get("incomingCarryForwardAmount"), "0.00"),
+                decimalOrDefault(root.get("declaredAddedMoney"), "0.00"),
                 ((List<?>) root.get("bets")).stream()
                         .map(row -> bet(map(row)))
                         .toList(),
@@ -55,6 +57,7 @@ public final class LocalDividendFixtureLoader {
                                 .toList(),
                         decimal(expected.get("settlementTotal")),
                         textOrDefault(expected.get("poolOutcome"), "PAYABLE"),
+                        decimalOrDefault(expected.get("carryForwardAmount"), "0.00"),
                         decimalOrDefault(expected.get("voidRefundAmount"), "0.00")
                 )
         );
