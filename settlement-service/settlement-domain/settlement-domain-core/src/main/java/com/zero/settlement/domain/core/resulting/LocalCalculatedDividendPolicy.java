@@ -589,6 +589,9 @@ final class LocalCalculatedDividendPolicy {
     }
 
     private List<String> tierceKeys(List<Integer> firstSlot, List<Integer> secondSlot, List<Integer> thirdSlot) {
+        if (firstSlot.equals(secondSlot) && secondSlot.equals(thirdSlot)) {
+            return tiercePermutations(firstSlot);
+        }
         if (firstSlot.equals(secondSlot)) {
             return tierceKeysForFirstTwoDeadHeat(firstSlot, thirdSlot);
         }
@@ -607,10 +610,7 @@ final class LocalCalculatedDividendPolicy {
                     if (third.equals(first) || third.equals(second)) {
                         continue;
                     }
-                    String key = "TIERCE:" + first + "-" + second + "-" + third;
-                    if (seen.add(key)) {
-                        keys.add(key);
-                    }
+                    addTierceKeyIfDistinct(keys, seen, first, second, third);
                 }
             }
         }
@@ -622,8 +622,11 @@ final class LocalCalculatedDividendPolicy {
         for (int i = 0; i < deadHeatRunners.size(); i++) {
             for (int j = i + 1; j < deadHeatRunners.size(); j++) {
                 for (Integer third : thirdSlot) {
-                    keys.add("TIERCE:" + deadHeatRunners.get(i) + "-" + deadHeatRunners.get(j) + "-" + third);
-                    keys.add("TIERCE:" + deadHeatRunners.get(j) + "-" + deadHeatRunners.get(i) + "-" + third);
+                    if (third.equals(deadHeatRunners.get(i)) || third.equals(deadHeatRunners.get(j))) {
+                        continue;
+                    }
+                    addTierceKeyIfDistinct(keys, deadHeatRunners.get(i), deadHeatRunners.get(j), third);
+                    addTierceKeyIfDistinct(keys, deadHeatRunners.get(j), deadHeatRunners.get(i), third);
                 }
             }
         }
@@ -635,12 +638,51 @@ final class LocalCalculatedDividendPolicy {
         for (Integer first : firstSlot) {
             for (int i = 0; i < deadHeatRunners.size(); i++) {
                 for (int j = i + 1; j < deadHeatRunners.size(); j++) {
-                    keys.add("TIERCE:" + first + "-" + deadHeatRunners.get(i) + "-" + deadHeatRunners.get(j));
-                    keys.add("TIERCE:" + first + "-" + deadHeatRunners.get(j) + "-" + deadHeatRunners.get(i));
+                    if (first.equals(deadHeatRunners.get(i)) || first.equals(deadHeatRunners.get(j))) {
+                        continue;
+                    }
+                    addTierceKeyIfDistinct(keys, first, deadHeatRunners.get(i), deadHeatRunners.get(j));
+                    addTierceKeyIfDistinct(keys, first, deadHeatRunners.get(j), deadHeatRunners.get(i));
                 }
             }
         }
         return keys;
+    }
+
+    private List<String> tiercePermutations(List<Integer> runners) {
+        List<String> keys = new ArrayList<>();
+        for (Integer first : runners) {
+            for (Integer second : runners) {
+                if (second.equals(first)) {
+                    continue;
+                }
+                for (Integer third : runners) {
+                    if (third.equals(first) || third.equals(second)) {
+                        continue;
+                    }
+                    addTierceKeyIfDistinct(keys, first, second, third);
+                }
+            }
+        }
+        return keys;
+    }
+
+    private void addTierceKeyIfDistinct(List<String> keys, Integer first, Integer second, Integer third) {
+        addTierceKeyIfDistinct(keys, new LinkedHashSet<>(), first, second, third);
+    }
+
+    private void addTierceKeyIfDistinct(List<String> keys,
+                                        Set<String> seen,
+                                        Integer first,
+                                        Integer second,
+                                        Integer third) {
+        if (Set.of(first, second, third).size() != 3) {
+            return;
+        }
+        String key = "TIERCE:" + first + "-" + second + "-" + third;
+        if (seen.add(key)) {
+            keys.add(key);
+        }
     }
 
     private String pairKey(int left, int right) {

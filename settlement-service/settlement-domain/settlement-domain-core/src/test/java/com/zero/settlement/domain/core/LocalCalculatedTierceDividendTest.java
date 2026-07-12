@@ -17,9 +17,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,7 +32,8 @@ class LocalCalculatedTierceDividendTest {
     private static final List<String> FIXTURES = List.of(
             "dividend/local/tierce/local-tierce-deadheat-first-two-backed.json",
             "dividend/local/tierce/local-tierce-deadheat-third-two-backed.json",
-            "dividend/local/tierce/local-tierce-deadheat-second-three-backed.json"
+            "dividend/local/tierce/local-tierce-deadheat-second-three-backed.json",
+            "dividend/local/tierce/local-tierce-deadheat-first-three-backed.json"
     );
 
     @ParameterizedTest(name = "{0}")
@@ -81,11 +84,24 @@ class LocalCalculatedTierceDividendTest {
         softly.assertThat(declaration.resultRows().stream().map(DividendDeclarationLine::selectionKey).toList())
                 .as("race=%s pool=%s declaration result rows", fixture.raceId(), fixture.poolId())
                 .containsExactlyElementsOf(expected.winningSelections());
+        assertValidTierceDeclarationKeys(softly, fixture, expected, declaration);
         softly.assertThat(declaration.dividends().keySet())
                 .as("race=%s pool=%s payable dividend map keys", fixture.raceId(), fixture.poolId())
                 .containsExactlyInAnyOrderElementsOf(expected.theoreticalWinningSelections().stream()
                         .map(selection -> selectionIndex(selection.selectionKey()))
                         .toList());
+        if (fixture.name().equals("local-tierce-deadheat-first-three-backed")) {
+            softly.assertThat(declaration.resultRows())
+                    .as("race=%s pool=%s triple first-place dead heat result rows", fixture.raceId(), fixture.poolId())
+                    .hasSize(6);
+        }
+        BigDecimal finalAllocationTotal = declaration.resultRows().stream()
+                .map(DividendDeclarationLine::finalPayoutAllocationWeight)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        softly.assertThat(finalAllocationTotal.subtract(BigDecimal.ONE).abs())
+                .as("race=%s pool=%s final payout allocation total expected=1 actual=%s",
+                        fixture.raceId(), fixture.poolId(), finalAllocationTotal)
+                .isLessThanOrEqualTo(new BigDecimal("0.00000005"));
 
         for (LocalDividendFixture.SelectionExpected selection : expected.theoreticalWinningSelections()) {
             DividendDeclarationLine resultRow = declarationLine(declaration, selection.selectionKey());
@@ -145,6 +161,46 @@ class LocalCalculatedTierceDividendTest {
         assertThat(ordered123)
                 .as("TCE must preserve order and not canonicalise like FCT")
                 .isNotEqualTo(ordered213);
+    }
+
+    @Test
+    void generatesTripleFirstDeadHeatPermutationsForAnyRunnerNumbers() {
+        List<String> expectedSelections = List.of(
+                "TIERCE:5-7-9",
+                "TIERCE:5-9-7",
+                "TIERCE:7-5-9",
+                "TIERCE:7-9-5",
+                "TIERCE:9-5-7",
+                "TIERCE:9-7-5"
+        );
+        Map<Integer, BigDecimal> selectionTotals = new LinkedHashMap<>();
+        for (String selectionKey : expectedSelections) {
+            selectionTotals.put(selectionIndex(selectionKey), new BigDecimal("10.00"));
+        }
+
+        DividendDeclaration declaration = new DividendCalculator().declare(new DividendCalculator.DividendContext(
+                "pool-local-tierce-deadheat-first-three-nonsequential",
+                "race-local-tierce-deadheat-first-three-nonsequential",
+                "TIERCE",
+                new BigDecimal("600.00"),
+                new BigDecimal("600.00"),
+                selectionTotals,
+                List.of(
+                        new RaceRunnerResult(1, "5", false),
+                        new RaceRunnerResult(1, "7", false),
+                        new RaceRunnerResult(1, "9", false)
+                ),
+                DECLARED_AT,
+                "LOCAL_CALCULATED_MVP",
+                "SGD"
+        ));
+
+        assertThat(declaration.resultRows().stream().map(DividendDeclarationLine::selectionKey).toList())
+                .as("TCE triple first-place dead heat should generate generic ordered permutations")
+                .containsExactlyElementsOf(expectedSelections);
+        assertThat(declaration.resultRows().stream().map(DividendDeclarationLine::selectionKey).toList())
+                .as("TCE generated keys must not repeat a runner")
+                .allMatch(this::hasNoDuplicateRunners);
     }
 
     static Stream<LocalDividendFixture> fixtures() {
@@ -246,6 +302,96 @@ class LocalCalculatedTierceDividendTest {
     private CanonicalSelectionRef selectionRef(String selectionKey) {
         return CanonicalSelectionRef.fromSelectionKey(selectionKey)
                 .orElseThrow(() -> new IllegalArgumentException("Unable to resolve selection ref " + selectionKey));
+    }
+
+    private void assertValidTierceDeclarationKeys(SoftAssertions softly,
+                                                  LocalDividendFixture fixture,
+                                                  LocalDividendFixture.Expected expected,
+                                                  DividendDeclaration declaration) {
+        List<String> resultRowKeys = declaration.resultRows().stream()
+                .map(DividendDeclarationLine::selectionKey)
+                .toList();
+        List<String> expectedDividendKeys = expected.theoreticalWinningSelections().stream()
+                .map(LocalDividendFixture.SelectionExpected::selectionKey)
+                .toList();
+
+        softly.assertThat(resultRowKeys)
+                .as("race=%s pool=%s TCE result rows must have exactly 3 distinct ordered runners",
+                        fixture.raceId(), fixture.poolId())
+                .allSatisfy(this::assertValidOrderedTierceKey);
+        softly.assertThat(resultRowKeys)
+                .as("race=%s pool=%s invalid duplicate-runner TCE rows must not exist", fixture.raceId(), fixture.poolId())
+                .doesNotContainAnyElementsOf(invalidDuplicateRunnerKeys(fixture));
+
+        for (Integer dividendKey : declaration.dividends().keySet()) {
+            List<String> matchingExpectedKeys = expectedDividendKeys.stream()
+                    .filter(selectionKey -> selectionIndex(selectionKey) == dividendKey)
+                    .toList();
+            softly.assertThat(matchingExpectedKeys)
+                    .as("race=%s pool=%s dividend key=%s must map to exactly one ordered TCE selection key",
+                            fixture.raceId(), fixture.poolId(), dividendKey)
+                    .hasSize(1);
+            matchingExpectedKeys.forEach(this::assertValidOrderedTierceKey);
+        }
+
+        softly.assertThat(declaration.dividends().keySet())
+                .as("race=%s pool=%s duplicate-runner TCE payable map keys must not be generated", fixture.raceId(), fixture.poolId())
+                .doesNotContainAnyElementsOf(invalidDuplicateRunnerKeys(fixture).stream()
+                        .map(this::selectionIndex)
+                        .toList());
+
+        for (int i = 0; i < resultRowKeys.size(); i++) {
+            for (int j = i + 1; j < resultRowKeys.size(); j++) {
+                String left = resultRowKeys.get(i);
+                String right = resultRowKeys.get(j);
+                if (sameRunnerSet(left, right) && !left.equals(right)) {
+                    softly.assertThat(selectionIndex(left))
+                            .as("race=%s pool=%s TCE ordered keys must not be unordered-canonicalised: %s vs %s",
+                                    fixture.raceId(), fixture.poolId(), left, right)
+                            .isNotEqualTo(selectionIndex(right));
+                }
+            }
+        }
+    }
+
+    private void assertValidOrderedTierceKey(String selectionKey) {
+        List<String> runners = tierceRunners(selectionKey);
+        assertThat(runners)
+                .as("TCE key=%s should have exactly 3 runner numbers", selectionKey)
+                .hasSize(3);
+        assertThat(new HashSet<>(runners))
+                .as("TCE key=%s should have 3 distinct runner numbers", selectionKey)
+                .hasSize(3);
+        assertThat(selectionRef(selectionKey).ordered())
+                .as("TCE key=%s should preserve ordered selection identity", selectionKey)
+                .isTrue();
+    }
+
+    private boolean hasNoDuplicateRunners(String selectionKey) {
+        List<String> runners = tierceRunners(selectionKey);
+        Set<String> unique = new HashSet<>(runners);
+        return unique.size() == runners.size();
+    }
+
+    private boolean sameRunnerSet(String left, String right) {
+        return new HashSet<>(tierceRunners(left)).equals(new HashSet<>(tierceRunners(right)));
+    }
+
+    private List<String> tierceRunners(String selectionKey) {
+        return List.of(selectionKey.substring(selectionKey.indexOf(':') + 1).split("-"));
+    }
+
+    private List<String> invalidDuplicateRunnerKeys(LocalDividendFixture fixture) {
+        List<String> runners = fixture.raceResult().stream()
+                .map(LocalDividendFixture.Placing::runnerNumber)
+                .distinct()
+                .toList();
+        return runners.stream()
+                .flatMap(first -> runners.stream()
+                        .flatMap(second -> runners.stream()
+                                .map(third -> "TIERCE:" + first + "-" + second + "-" + third)))
+                .filter(key -> !hasNoDuplicateRunners(key))
+                .toList();
     }
 
     private void assertMoney(SoftAssertions softly,
