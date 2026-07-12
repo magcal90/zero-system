@@ -3,6 +3,7 @@ package com.zero.settlement.domain.application.service;
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.common.domain.events.race.RaceResultPublishedData;
 import com.zero.settlement.domain.application.service.model.DividendRecord;
+import com.zero.settlement.domain.core.resulting.DividendDeclarationLine;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -22,7 +23,34 @@ class DividendQueryServiceTest {
                 new DividendRecord(
                         "dividend-1", "pool-1", "race-1", declaredAt,
                         Map.of(1, new BigDecimal("2.05")), "v1", "DOWN", "HKD",
-                        BigDecimal.ZERO, false
+                        BigDecimal.ZERO, false,
+                        List.of(
+                                new DividendDeclarationLine(
+                                        "WIN:1",
+                                        new BigDecimal("1.00000000"),
+                                        new BigDecimal("1.00000000"),
+                                        new BigDecimal("10.00"),
+                                        new BigDecimal("2.05000000"),
+                                        new BigDecimal("2.05"),
+                                        new BigDecimal("20.50"),
+                                        BigDecimal.ZERO,
+                                        BigDecimal.ZERO,
+                                        "PAYABLE"
+                                ),
+                                new DividendDeclarationLine(
+                                        "WIN:2",
+                                        new BigDecimal("0.00000000"),
+                                        BigDecimal.ZERO,
+                                        BigDecimal.ZERO,
+                                        BigDecimal.ZERO,
+                                        BigDecimal.ZERO,
+                                        BigDecimal.ZERO,
+                                        BigDecimal.ZERO,
+                                        BigDecimal.ZERO,
+                                        "UNBACKED"
+                                )
+                        ),
+                        "PAYABLE"
                 )
         );
         List<PoolSnapshotData> snapshots = List.of(
@@ -41,7 +69,13 @@ class DividendQueryServiceTest {
 
         assertThat(snapshot.dividendsByType()).containsEntry("WIN", "2.05");
         assertThat(snapshot.declarations()).singleElement()
-                .satisfies(declaration -> assertThat(declaration.poolType()).isEqualTo("WIN"));
+                .satisfies(declaration -> {
+                    assertThat(declaration.poolType()).isEqualTo("WIN");
+                    assertThat(declaration.dividends()).containsEntry(1, new BigDecimal("2.05"));
+                    assertThat(declaration.poolOutcome()).isEqualTo("PAYABLE");
+                    assertThat(declaration.resultRows()).extracting(DividendDeclarationLine::status)
+                            .containsExactly("PAYABLE", "UNBACKED");
+                });
     }
 
     private record StubDividendRepository(List<DividendRecord> records) implements DividendRepository {

@@ -38,6 +38,16 @@ class DividendApiPayloadContractTest {
         assertThat(requiredDeclarationFields).containsExactlyInAnyOrder("poolId", "raceId");
 
         Map<String, Object> declarationProps = (Map<String, Object>) declaration.get("properties");
-        assertThat(declarationProps).containsKeys("poolType", "declaredAt", "dividends", "ruleVersion", "roundingMode", "currency");
+        assertThat(declarationProps).containsKeys(
+                "poolType",
+                "declaredAt",
+                "dividends",
+                "poolOutcome",
+                "resultRows",
+                "ruleVersion",
+                "roundingMode",
+                "currency"
+        );
+        assertThat(schemas).containsKey("DividendResultRowResponse");
     }
 }

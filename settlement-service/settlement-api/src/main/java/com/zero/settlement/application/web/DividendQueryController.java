@@ -1,11 +1,13 @@
 package com.zero.settlement.application.web;
 
 import com.zero.settlement.domain.application.service.DividendQueryService;
+import com.zero.settlement.domain.core.resulting.DividendDeclarationLine;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -37,7 +39,26 @@ public class DividendQueryController {
                 view.dividends(),
                 view.ruleVersion(),
                 view.roundingMode(),
-                view.currency()
+                view.currency(),
+                view.resultRows().stream()
+                        .map(this::toResponse)
+                        .toList(),
+                view.poolOutcome()
+        );
+    }
+
+    private RaceDividendResponse.DividendResultRowResponse toResponse(DividendDeclarationLine row) {
+        return new RaceDividendResponse.DividendResultRowResponse(
+                row.selectionKey(),
+                row.theoreticalAllocationWeight(),
+                row.finalPayoutAllocationWeight(),
+                row.winningUnits(),
+                row.rawDividend(),
+                row.declaredDividend(),
+                row.dividendPayable(),
+                row.fraction(),
+                row.subsidyTopUp(),
+                row.status()
         );
     }
 
@@ -54,7 +75,23 @@ public class DividendQueryController {
                 Map<Integer, java.math.BigDecimal> dividends,
                 String ruleVersion,
                 String roundingMode,
-                String currency
+                String currency,
+                List<DividendResultRowResponse> resultRows,
+                String poolOutcome
+        ) {
+        }
+
+        public record DividendResultRowResponse(
+                String selectionKey,
+                BigDecimal theoreticalAllocationWeight,
+                BigDecimal finalPayoutAllocationWeight,
+                BigDecimal winningUnits,
+                BigDecimal rawDividend,
+                BigDecimal declaredDividend,
+                BigDecimal dividendPayable,
+                BigDecimal fraction,
+                BigDecimal subsidyTopUp,
+                String status
         ) {
         }
     }

@@ -162,11 +162,40 @@ components:
           type: object
           additionalProperties:
             type: number
+        poolOutcome:
+          type: string
+        resultRows:
+          type: array
+          items:
+            $ref: '#/components/schemas/DividendResultRowResponse'
         ruleVersion:
           type: string
         roundingMode:
           type: string
         currency:
+          type: string
+    DividendResultRowResponse:
+      type: object
+      properties:
+        selectionKey:
+          type: string
+        theoreticalAllocationWeight:
+          type: number
+        finalPayoutAllocationWeight:
+          type: number
+        winningUnits:
+          type: number
+        rawDividend:
+          type: number
+        declaredDividend:
+          type: number
+        dividendPayable:
+          type: number
+        fraction:
+          type: number
+        subsidyTopUp:
+          type: number
+        status:
           type: string
     SettlementView:
       type: object

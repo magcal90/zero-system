@@ -1,6 +1,7 @@
 package com.zero.settlement.application.web;
 
 import com.zero.settlement.domain.application.service.DividendQueryService;
+import com.zero.settlement.domain.core.resulting.DividendDeclarationLine;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -33,7 +34,34 @@ class DividendQueryControllerTest {
                                 Map.of(1, new BigDecimal("2.05")),
                                 "v1",
                                 "DOWN",
-                                "HKD"
+                                "HKD",
+                                List.of(
+                                        new DividendDeclarationLine(
+                                                "WIN:1",
+                                                new BigDecimal("1.00000000"),
+                                                new BigDecimal("1.00000000"),
+                                                new BigDecimal("10.00"),
+                                                new BigDecimal("2.05000000"),
+                                                new BigDecimal("2.05"),
+                                                new BigDecimal("20.50"),
+                                                BigDecimal.ZERO,
+                                                BigDecimal.ZERO,
+                                                "PAYABLE"
+                                        ),
+                                        new DividendDeclarationLine(
+                                                "WIN:2",
+                                                new BigDecimal("0.00000000"),
+                                                BigDecimal.ZERO,
+                                                BigDecimal.ZERO,
+                                                BigDecimal.ZERO,
+                                                BigDecimal.ZERO,
+                                                BigDecimal.ZERO,
+                                                BigDecimal.ZERO,
+                                                BigDecimal.ZERO,
+                                                "UNBACKED"
+                                        )
+                                ),
+                                "PAYABLE"
                         ))
                 )
         );
@@ -43,6 +71,13 @@ class DividendQueryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.raceId").value("race-123"))
                 .andExpect(jsonPath("$.dividendsByType.WIN").value("2.05"))
-                .andExpect(jsonPath("$.declarations[0].poolId").value("pool-win"));
+                .andExpect(jsonPath("$.declarations[0].poolId").value("pool-win"))
+                .andExpect(jsonPath("$.declarations[0].dividends.1").value(2.05))
+                .andExpect(jsonPath("$.declarations[0].poolOutcome").value("PAYABLE"))
+                .andExpect(jsonPath("$.declarations[0].resultRows[0].selectionKey").value("WIN:1"))
+                .andExpect(jsonPath("$.declarations[0].resultRows[0].status").value("PAYABLE"))
+                .andExpect(jsonPath("$.declarations[0].resultRows[1].selectionKey").value("WIN:2"))
+                .andExpect(jsonPath("$.declarations[0].resultRows[1].status").value("UNBACKED"))
+                .andExpect(jsonPath("$.declarations[0].resultRows[1].declaredDividend").value(0));
     }
 }

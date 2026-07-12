@@ -2,6 +2,7 @@ package com.zero.settlement.domain.application.service;
 
 import com.zero.common.domain.events.pool.PoolSnapshotData;
 import com.zero.settlement.domain.application.service.model.DividendRecord;
+import com.zero.settlement.domain.core.resulting.DividendDeclarationLine;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -54,7 +55,9 @@ public class DividendQueryService {
                 record.dividends(),
                 record.ruleVersion(),
                 record.roundingMode(),
-                record.currency()
+                record.currency(),
+                record.resultRows(),
+                record.poolOutcome()
         );
     }
 
@@ -98,7 +101,9 @@ public class DividendQueryService {
             Map<Integer, BigDecimal> dividends,
             String ruleVersion,
             String roundingMode,
-            String currency
+            String currency,
+            List<DividendDeclarationLine> resultRows,
+            String poolOutcome
     ) {
     }
 }

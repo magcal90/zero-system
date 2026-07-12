@@ -67,7 +67,9 @@ public class ResultingDeclarationService {
                 declaration.currency(),
                 declaration.carryForwardAmount(),
                 declaration.carryForward(),
-                declaration.declaredAt()
+                declaration.declaredAt(),
+                declaration.resultRows(),
+                declaration.poolOutcome()
         )));
     }
 }

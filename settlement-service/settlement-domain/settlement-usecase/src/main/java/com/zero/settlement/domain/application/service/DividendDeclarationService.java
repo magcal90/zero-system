@@ -53,7 +53,9 @@ public class DividendDeclarationService {
                 command.roundingMode(),
                 command.currency(),
                 command.carryForwardAmount(),
-                command.carryForward()
+                command.carryForward(),
+                command.resultRows(),
+                command.poolOutcome()
         );
         dividendRepository.save(record);
 

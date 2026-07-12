@@ -2,6 +2,7 @@ package com.zero.settlement.dataaccess;
 
 import com.zero.settlement.domain.application.service.DividendRepository;
 import com.zero.settlement.domain.application.service.model.DividendRecord;
+import com.zero.settlement.domain.core.resulting.DividendDeclarationLine;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -37,6 +38,9 @@ class JpaDividendRepositoryTest {
                 .containsExactly("dividend-1", "dividend-2");
         assertThat(records.getFirst().dividends()).containsEntry(1, new BigDecimal("8.00"));
         assertThat(records.getFirst().currency()).isEqualTo("HKD");
+        assertThat(records.getFirst().poolOutcome()).isEqualTo("PAYABLE");
+        assertThat(records.getFirst().resultRows()).extracting(DividendDeclarationLine::status)
+                .containsExactly("PAYABLE", "UNBACKED");
     }
 
     private DividendRecord record(String dividendId,
@@ -53,7 +57,34 @@ class JpaDividendRepositoryTest {
                 "WHOLE_DOLLAR_DOWN",
                 "HKD",
                 BigDecimal.ZERO,
-                false
+                false,
+                List.of(
+                        new DividendDeclarationLine(
+                                "WIN:1",
+                                new BigDecimal("1.00000000"),
+                                new BigDecimal("1.00000000"),
+                                new BigDecimal("10.00"),
+                                new BigDecimal("8.00000000"),
+                                new BigDecimal("8.00"),
+                                new BigDecimal("80.00"),
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                "PAYABLE"
+                        ),
+                        new DividendDeclarationLine(
+                                "WIN:2",
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                "UNBACKED"
+                        )
+                ),
+                "PAYABLE"
         );
     }
 }
