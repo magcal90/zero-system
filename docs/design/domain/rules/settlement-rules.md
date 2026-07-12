@@ -23,7 +23,8 @@
 ## 4) Minimum guaranteed / added money / carryforwards
 
 * Pools may have a **minimum guaranteed net pool**; if the actual net pool is below this, Pools may top it up **except** when a race is void, cancelled, or there are insufficient starters/finishers in any relevant leg.
-* Pools may have **added sums**; if a winning combination is **unbacked**, the (net + added) amount **jackpots** to the next race of the **same bet type** within the meeting/zone sequence specified by the Rules.
+* Pools may have **added sums**; if a winning combination is **unbacked**, the eligible net pool plus added money **jackpots** to the next race of the **same bet type** within the meeting/zone sequence specified by the Rules.
+* Commission applies to new betting turnover only. Incoming jackpot / carry-forward money is already net of source-race commission and is added to the receiving race's distributable pool without a second commission deduction.
 
 ## 5) Dead Heats
 

@@ -176,6 +176,119 @@ already payable if the product rule allows partial payout to backed winning
 combinations. It is not gross investment, not refunded stake, not dividend
 payable, and not void/refund.
 
+### Jackpot Commission Treatment
+
+Commission applies to new betting turnover only. Incoming jackpot /
+carry-forward money is already net of the source-race commission and must not be
+commissioned again.
+
+For the source race:
+
+```text
+commissionBase =
+    grossInvestment
+  - refundAmount
+
+commission =
+    commissionBase * commissionRate
+
+currentRaceNetPool =
+    commissionBase
+  - commission
+
+carriedForwardAmount =
+    currentRaceNetPool
+  + declaredAddedMoney
+  + incomingCarryForwardAmount
+```
+
+For the receiving race:
+
+```text
+commissionBase =
+    grossInvestment
+  - refundAmount
+
+commission =
+    commissionBase * commissionRate
+
+currentRaceNetPool =
+    commissionBase
+  - commission
+
+availableDividendPool =
+    currentRaceNetPool
+  + incomingCarryForwardAmount
+  + declaredAddedMoney
+```
+
+Dividend calculation uses `availableDividendPool`. Do not calculate commission
+from:
+
+```text
+grossInvestment
++ incomingCarryForwardAmount
++ declaredAddedMoney
+```
+
+Commission applies only to:
+
+```text
+grossInvestment - refundAmount
+```
+
+Declared added money is added to the distributable / carry-forward pool
+according to the product rule; it is not customer betting turnover.
+
+Terminology:
+
+- `currentRaceNetPool`: the net pool created from the current race's new betting
+  turnover after refund and commission
+- `incomingCarryForwardAmount`: jackpot money already netted in a previous race
+- `availableDividendPool`: the amount available either for payout or for further
+  carry-forward
+- `carriedForwardAmount`: the amount leaving this race as jackpot when no backed
+  payable winning combination exists
+
+Example:
+
+```text
+Race 1 grossInvestment = 10000
+Race 1 commissionRate = 25%
+Race 1 currentRaceNetPool = 7500
+unbacked TCE carriedForwardAmount = 7500
+
+Race 2 grossInvestment = 8000
+Race 2 commissionRate = 25%
+Race 2 currentRaceNetPool = 6000
+Race 2 incomingCarryForwardAmount = 7500
+Race 2 availableDividendPool = 13500
+
+If winning units = 15:
+rawDividend = 13500 / 15 = 900
+```
+
+Do not deduct another 25% from the `7500` incoming jackpot. If a legacy finance
+/ accounting policy explicitly treats incoming jackpot as commissionable again,
+that is a business override and must be documented separately. The default Zero
+interpretation follows the tote-scheme wording that the net betting pool is
+carried forward.
+
+Design guidance:
+
+- `PoolMoney` / `PoolFinancials` should expose `grossInvestment`,
+  `refundAmount`, `commissionBase`, `commission`, `currentRaceNetPool`,
+  `incomingCarryForwardAmount`, `declaredAddedMoney`, and
+  `availableDividendPool`.
+- `CarryForwardAmountCalculator` should calculate carried-forward amount from
+  already-net pool money.
+- `PoolOutcomeResolver` should decide `PAYABLE`, `VOID_REFUND`, or
+  `CARRY_FORWARD`.
+- `CarryForwardTargetResolver` should resolve meeting / zone target separately
+  from dividend arithmetic.
+- `DividendCalculator` should calculate payout from `availableDividendPool`; it
+  should not perform carry-forward target lookup.
+
 Product-specific appendix rules determine whether a product uses fallback,
 redistribution, void/refund, or jackpot/carry-forward. Do not generalise one
 product's unbacked behavior to all products.

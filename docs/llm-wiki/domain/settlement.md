@@ -47,6 +47,30 @@ For each pool:
 7. Calculate raw dividend and declared dividend.
 8. Settle each winning bet from declared dividend.
 
+For jackpot / carry-forward products, commission applies only to new betting
+turnover:
+
+- incoming carry-forward money is already net of source-race commission
+- declared added money is not customer betting turnover
+
+```text
+commissionBase =
+    grossInvestment
+  - refundAmount
+
+currentRaceNetPool =
+    commissionBase
+  - commission
+
+availableDividendPool =
+    currentRaceNetPool
+  + incomingCarryForwardAmount
+  + declaredAddedMoney
+```
+
+Do not treat incoming jackpot as part of gross investment, and do not deduct
+commission from it again.
+
 Settlement terminology:
 
 - `theoreticalWinningSelection`: selection derived from race result and product

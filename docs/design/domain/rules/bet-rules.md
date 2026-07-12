@@ -149,6 +149,14 @@ bet total once; per-selection investment totals receive the divided shares.
 - **Unbacked outcomes**: redistribute the pool across backed winning combinations. If none exist, void and refund.
 - **Insufficient finishers / void race**: treat surviving finishers as winners (two finishers → that pair wins; one finisher → combinations containing it win). No finishers or void race → refund.
 
+### Jackpot carry-forward money treatment
+
+For jackpot-supported products below, carry-forward money is already net of the
+source pool's deductions. Commission / takeout applies to new betting turnover
+only; incoming jackpot is added to the receiving product's available dividend
+pool and is not commissioned again. Declared added money is added according to
+the product rule and is not customer betting turnover.
+
 ### TIERCE
 - **Winning selection**: select the 1st, 2nd, and 3rd finishers in exact order.
 - **Unit bet**: `$2` per combination.

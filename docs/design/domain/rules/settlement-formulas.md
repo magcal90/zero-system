@@ -497,6 +497,165 @@ Amount carried forward:
 - do not treat jackpot as dividend payable
 - do not treat jackpot as void/refund
 
+### 11.1 Jackpot Commission Treatment
+
+Commission / takeout applies to new betting turnover only. The tote scheme
+describes jackpot carry-forward as carrying the net betting pool forward. Zero
+therefore treats outgoing jackpot as already net of source-race commission and
+does not deduct commission from that same money again when it arrives in a later
+race.
+
+Race N current product pool:
+
+```text
+commissionBase =
+    grossInvestment
+  - refundAmount
+
+commission =
+    commissionBase * commissionRate
+
+currentRaceNetPool =
+    commissionBase
+  - commission
+```
+
+If a jackpot-supported product has no backed payable winning combination:
+
+```text
+carriedForwardAmount =
+    currentRaceNetPool
+  + declaredAddedMoney
+  + incomingCarryForwardAmount
+
+poolOutcome = CARRY_FORWARD
+dividends() = empty payable map
+resultRows = theoretical winning selections with zero dividend and UNBACKED /
+             CARRY_FORWARD status
+```
+
+For partial-payout products, subtract any amount already payable only when the
+product-specific rule carries forward the remaining eligible pool.
+
+Race N+1 current product pool:
+
+```text
+commissionBase =
+    grossInvestment
+  - refundAmount
+
+commission =
+    commissionBase * commissionRate
+
+currentRaceNetPool =
+    commissionBase
+  - commission
+
+availableDividendPool =
+    currentRaceNetPool
+  + incomingCarryForwardAmount
+  + declaredAddedMoney
+```
+
+Dividend calculation uses `availableDividendPool`. Do not calculate commission
+from:
+
+```text
+grossInvestment
++ incomingCarryForwardAmount
++ declaredAddedMoney
+```
+
+Commission applies only to:
+
+```text
+grossInvestment - refundAmount
+```
+
+Incoming carry-forward is already net pool money from the source race.
+Declared added money is added to the distributable / carry-forward pool
+according to product rules and is not customer betting turnover.
+
+Terminology:
+
+- `currentRaceNetPool`: the net pool created from the current race's new betting
+  turnover after refund and commission
+- `incomingCarryForwardAmount`: jackpot money already netted in a previous race
+- `availableDividendPool`: the amount available either for payout or for further
+  carry-forward
+- `carriedForwardAmount`: the amount leaving this race as jackpot when no backed
+  payable winning combination exists
+
+Example:
+
+Race 1:
+
+```text
+grossInvestment = 10000
+refundAmount = 0
+commissionRate = 25%
+commissionBase = 10000
+commission = 2500
+currentRaceNetPool = 7500
+```
+
+If the winning `TCE` combination is unbacked:
+
+```text
+carriedForwardAmount = 7500
+poolOutcome = CARRY_FORWARD
+```
+
+Race 2:
+
+```text
+grossInvestment = 8000
+refundAmount = 0
+commissionRate = 25%
+commissionBase = 8000
+commission = 2000
+currentRaceNetPool = 6000
+incomingCarryForwardAmount = 7500
+availableDividendPool = 13500
+```
+
+If the winning `TCE` combination has `15` winning units:
+
+```text
+rawDividend = 13500 / 15 = 900
+```
+
+Do not deduct another 25% from the `7500` incoming jackpot.
+
+If a legacy finance / accounting policy explicitly treats incoming jackpot as
+commissionable again, that is a business override and must be documented
+separately. The default Zero interpretation follows the tote-scheme wording that
+the net betting pool is carried forward, so no second commission is applied to
+incoming jackpot.
+
+Design recommendation:
+
+- `PoolMoney` / `PoolFinancials`
+  - `grossInvestment`
+  - `refundAmount`
+  - `commissionBase`
+  - `commission`
+  - `currentRaceNetPool`
+  - `incomingCarryForwardAmount`
+  - `declaredAddedMoney`
+  - `availableDividendPool`
+- `CarryForwardAmountCalculator`
+  - calculates `carriedForwardAmount` from already-net pool money
+- `PoolOutcomeResolver`
+  - decides `PAYABLE`, `VOID_REFUND`, or `CARRY_FORWARD`
+- `CarryForwardTargetResolver`
+  - resolves the future race / pool target separately from dividend arithmetic
+
+Do not hide jackpot / takeout behavior inside generic dividend arithmetic.
+`DividendCalculator` / `LocalCalculatedDividendPolicy` should calculate payout
+from `availableDividendPool`; meeting / zone target lookup belongs outside
+dividend arithmetic.
+
 For `TIERCE` / `TCE` / `TRI`, `TRIO` / `TRO`, `QUARTET` / `QTT`,
 `QUADRO` / `QDO`, `DOUBLE_TRIO`, and `TRIPLE_TRIO` / `TTR`, unbacked winning
 combinations trigger jackpot / carry-forward target behavior. Do not model
