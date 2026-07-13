@@ -701,6 +701,65 @@ Existing schedule data in Zero:
   `meetingId`, `raceNumber`, `scheduledStart`, and opened pool identifiers, but
   do not currently carry scheme zone.
 
+Settlement keeps its own carry-forward schedule projection in
+`settlement_carry_forward_race_schedule`. This projection is populated from
+Event / Event-Info integration events and is the only schedule table used by
+carry-forward target resolution. Settlement must not query Event Service or
+Event Info Service persistence tables directly.
+
+Projection maintenance rules:
+
+- `RaceCreatedData` inserts or updates race facts: `raceId`, `meetingId`,
+  meeting code / name, race number, scheduled start time, and scheduled status.
+- `RaceOpenedData`, `RaceClosedData`, and `RaceCancelledData` update lifecycle
+  status.
+- `PoolActivatedData` marks active jackpot pool types (`TCE`, `TRO`, `QTT`) as
+  offered for carry-forward target eligibility.
+- `PoolCancelledData` marks the pool type unavailable for carry-forward target
+  eligibility.
+- Repeated delivery is idempotent because the projection identity is `raceId`.
+- Race facts and pool facts use separate source timestamps:
+  `raceFactsUpdatedAt` and `poolFactsUpdatedAt`. A newer pool event must not
+  block an older-but-necessary race creation event from completing meeting,
+  schedule, and zone data.
+- Stale race updates are rejected only against `raceFactsUpdatedAt`; stale pool
+  updates are rejected only against `poolFactsUpdatedAt`.
+- Pool events that arrive before the corresponding race projection are stored in
+  `settlement_carry_forward_pending_pool_event` by deterministic key
+  `raceId + poolType`.
+- `RaceCreatedData` creates or completes the race projection and atomically
+  applies any pending pool facts. Applied pending records are removed.
+- Pending pool events must not create guessed race rows. Incomplete race rows are
+  not returned by `RaceScheduleRepository`.
+
+Current active jackpot pool aliases for projection eligibility:
+
+- `TIERCE` / `TCE`
+- `TRIO` / `TRO` / `TRI`
+- `QUARTET` / `QTT`
+
+Deferred jackpot products (`QDO`, `DTR`, `TTR`) may be recognised by adapters but
+must not be activated for settlement target resolution until their product
+implementation is explicitly added.
+
+Race events do not currently carry scheme zone. The projection must resolve zone
+from the effective-dated `MeetingZoneMapping` using actual Event meeting
+codes/names. If mapping data is absent, the projection update is skipped and the
+mapping-data gap must be fixed through approved reference data. Do not derive
+zone from venue heuristics.
+
+Future reconciliation / backfill:
+
+```java
+interface RaceScheduleSnapshotSource {
+    List<RaceScheduleSnapshot> findUpcomingRaces(Instant from, Instant to);
+}
+```
+
+The event stream should maintain the projection continuously. A future snapshot
+source should backfill or repair missed events by reading an explicit Event Info
+API / contract, not by querying Event/Event-Info database tables.
+
 Proposed application/domain service:
 
 ```java
@@ -778,6 +837,7 @@ fields on the declared dividend / carry-forward record are:
 - `carryForwardResolvedAt`
 
 Do not put target lookup inside `DividendCalculator` or
+`LocalCalculatedDividendPolicy`.
 `LocalCalculatedDividendPolicy`. The declaration model can expose the amount and
 pool outcome; a use-case service should coordinate target resolution and
 persistence after declaration.

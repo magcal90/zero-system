@@ -356,6 +356,40 @@ Existing Zero schedule data:
 - Common race events carry race and meeting identifiers plus scheduled start,
   but they do not currently carry scheme zone.
 
+Settlement-owned projection:
+
+- `settlement_carry_forward_race_schedule` is the schedule projection used by
+  carry-forward target resolution.
+- It is populated from Event / Event-Info integration events. Settlement must
+  not read Event Service or Event Info Service database tables directly.
+- `RaceCreatedData` creates or updates race facts.
+- `RaceOpenedData`, `RaceClosedData`, and `RaceCancelledData` update race
+  lifecycle status.
+- `PoolActivatedData` adds active jackpot pool eligibility for `TCE`, `TRO`, and
+  `QTT`.
+- `PoolCancelledData` removes eligibility by marking the pool unavailable.
+- Projection identity is `raceId`; repeated events must be idempotent.
+- Race facts and pool facts use separate timestamps:
+  `raceFactsUpdatedAt` and `poolFactsUpdatedAt`.
+- Stale race updates are ignored only against `raceFactsUpdatedAt`; stale pool
+  updates are ignored only against `poolFactsUpdatedAt`.
+- Pool events before race events are retained in
+  `settlement_carry_forward_pending_pool_event` by deterministic key
+  `raceId + poolType`.
+- Race creation completes the schedule projection and applies pending pool facts;
+  applied pending rows are removed.
+- Pending pool events do not create guessed race rows, and incomplete data is not
+  returned as resolver candidates.
+
+Race events do not carry scheme zone. Use effective-dated `MeetingZoneMapping`
+with actual Event meeting codes/names. Do not derive zone from venue heuristics.
+If mapping is missing, skip the projection update and treat mapping data as an
+approved-reference-data gap.
+
+Future reconciliation should use an explicit `RaceScheduleSnapshotSource` backed
+by Event Info API / contract data. It must not query Event/Event-Info persistence
+tables directly.
+
 `MeetingZoneMapping` should be a separate rule/configuration source based on
 tote scheme Clause 3.4. Unknown mapping should return
 `PENDING_EXTERNAL_ANNOUNCEMENT`, not a guessed target.
