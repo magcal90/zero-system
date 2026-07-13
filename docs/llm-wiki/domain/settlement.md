@@ -71,6 +71,14 @@ availableDividendPool =
 Do not treat incoming jackpot as part of gross investment, and do not deduct
 commission from it again.
 
+Carry-forward target resolution is separate from dividend calculation. A
+`CARRY_FORWARD` dividend declaration exposes the amount and empty payable map;
+an application/domain service should later resolve the target using the same bet
+type, next scheduled race in the same meeting, then next scheduled race in the
+same zone. Unsupported meeting / zone mappings remain pending for external
+announcement / determination. Do not put target lookup inside
+`DividendCalculator` or `LocalCalculatedDividendPolicy`.
+
 Settlement terminology:
 
 - `theoreticalWinningSelection`: selection derived from race result and product

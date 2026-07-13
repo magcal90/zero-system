@@ -296,6 +296,83 @@ Design guidance:
 - `DividendCalculator` should calculate payout from `availableDividendPool`; it
   should not perform carry-forward target lookup.
 
+### Carry-Forward Target Resolution
+
+Target resolution starts after dividend declaration. The declaration supplies
+`poolOutcome = CARRY_FORWARD`, an empty payable dividend map, and
+`carriedForwardAmount = availableDividendPool`. It does not decide the next race.
+
+Tote scheme Clause 3.14 resolution order:
+
+1. same bet type / pool type
+2. next scheduled race in the same meeting after the source race
+3. next scheduled race in the same zone if the source meeting has no later race
+4. external announcement / determination when the meeting or zone is outside the
+   scheme table
+
+Proposed service boundary:
+
+```text
+CarryForwardTargetResolver
+  input:
+    sourceRaceId
+    sourceRaceNumber / sequence
+    sourceRaceStartTime
+    sourceMeetingId / sourceMeetingName
+    sourceZone
+    betPoolType
+    future race schedule
+    meeting-to-zone mapping
+  output:
+    targetRaceId, if resolved
+    targetMeetingId / targetMeetingName
+    targetZone
+    targetBetPoolType
+    resolutionStatus
+```
+
+Resolution statuses:
+
+- `RESOLVED_NEXT_RACE_SAME_MEETING`
+- `RESOLVED_NEXT_RACE_SAME_ZONE`
+- `PENDING_EXTERNAL_ANNOUNCEMENT`
+- `NO_TARGET_FOUND`
+
+Required schedule port capability:
+
+- find the next scheduled race in the same meeting after the source race
+- find the next scheduled race in the same zone after the source race
+- exclude cancelled, void, unavailable, or closed races where jackpot allocation
+  is no longer possible
+- filter by whether the same bet type is offered in the target race when pool
+  availability data exists
+
+Existing Zero schedule data:
+
+- Event Service `RaceEntity` stores `raceId`, `meetingId`, `raceNumber`,
+  `scheduledStartTime`, `meetingName`, `venue`, `status`, and race pool rows.
+- Event Info `RaceViewEntity` exposes similar read-side race fields plus pool
+  codes through `RacePoolViewEntity`.
+- Common race events carry race and meeting identifiers plus scheduled start,
+  but they do not currently carry scheme zone.
+
+`MeetingZoneMapping` should be a separate rule/configuration source based on
+tote scheme Clause 3.4. Unknown mapping should return
+`PENDING_EXTERNAL_ANNOUNCEMENT`, not a guessed target.
+
+Recommended persistence fields, when implementation starts:
+
+- `carryForwardTargetRaceId`
+- `carryForwardTargetMeetingId`
+- `carryForwardTargetZone`
+- `carryForwardTargetPoolType`
+- `carryForwardResolutionStatus`
+- `carryForwardResolutionReason`
+- `carryForwardResolvedAt`
+
+Keep this out of `DividendCalculator` and `LocalCalculatedDividendPolicy`.
+Target resolution belongs in an application/domain service after declaration.
+
 Product-specific appendix rules determine whether a product uses fallback,
 redistribution, void/refund, or jackpot/carry-forward. Do not generalise one
 product's unbacked behavior to all products.

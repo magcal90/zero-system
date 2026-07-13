@@ -668,6 +668,120 @@ Do not hide jackpot / takeout behavior inside generic dividend arithmetic.
 from `availableDividendPool`; meeting / zone target lookup belongs outside
 dividend arithmetic.
 
+### 11.2 Carry-Forward Target Resolution
+
+Carry-forward target resolution is separate from dividend arithmetic. Dividend
+calculation ends when it has declared:
+
+```text
+poolOutcome = CARRY_FORWARD
+carriedForwardAmount = availableDividendPool
+dividends() = empty payable map
+```
+
+A later application/domain service should resolve where that amount goes. The
+resolver must follow tote scheme Clause 3.14:
+
+1. target the same bet type / pool type
+2. prefer the next scheduled race in the same meeting after the source race
+3. if no later race exists in that meeting, use the next scheduled race in the
+   same zone
+4. if the source meeting / zone is outside the scheme table, leave the target
+   pending for external announcement / determination
+
+Existing schedule data in Zero:
+
+- Event Service `RaceEntity` owns `raceId`, `meetingId`, `raceNumber`,
+  `scheduledStartTime`, `meetingName`, `venue`, `status`, and `RacePoolEntity`
+  pool availability (`poolCode`, `status`).
+- Event Info `RaceViewEntity` exposes a read model with `raceId`, `meetingId`,
+  `raceNumber`, `scheduledStartTime`, `meetingName`, `venue`, `phase`, and
+  `RacePoolViewEntity.poolCode`.
+- Common race events (`RaceCreatedData`, `RaceOpenedData`) carry `raceId`,
+  `meetingId`, `raceNumber`, `scheduledStart`, and opened pool identifiers, but
+  do not currently carry scheme zone.
+
+Proposed application/domain service:
+
+```java
+interface CarryForwardTargetResolver {
+    CarryForwardTargetResolution resolve(CarryForwardTargetRequest request);
+}
+```
+
+`CarryForwardTargetRequest` should contain:
+
+- `sourceRaceId`
+- `sourceRaceNumber` or sequence
+- `sourceRaceStartTime`
+- `sourceMeetingId`
+- `sourceMeetingName`
+- `sourceZone`
+- `betPoolType`
+- available future races / schedule view
+- meeting-to-zone mapping version
+
+`CarryForwardTargetResolution` should contain:
+
+- `targetRaceId`, when resolved
+- `targetMeetingId`
+- `targetMeetingName`
+- `targetZone`
+- `targetBetPoolType`
+- `resolutionStatus`
+- optional `reason` for pending / unresolved outcomes
+
+Recommended statuses:
+
+- `RESOLVED_NEXT_RACE_SAME_MEETING`
+- `RESOLVED_NEXT_RACE_SAME_ZONE`
+- `PENDING_EXTERNAL_ANNOUNCEMENT`
+- `NO_TARGET_FOUND`
+
+Recommended port:
+
+```java
+interface RaceScheduleRepository {
+    Optional<ScheduledRace> findNextRaceInMeeting(
+            String meetingId,
+            int sourceRaceNumber,
+            Instant sourceRaceStartTime,
+            String betPoolType);
+
+    Optional<ScheduledRace> findNextRaceInZone(
+            String zone,
+            Instant sourceRaceStartTime,
+            String betPoolType);
+}
+```
+
+The port should exclude cancelled, void, unavailable, or closed schedule rows
+where the target pool can no longer accept jackpot allocation. If target pool
+availability is modelled, the query must require the same bet type to be offered
+in the target race. If availability is not yet modelled, the resolver should
+return a pending / no-target status rather than guessing.
+
+`MeetingZoneMapping` should be a separate rule/configuration source based on
+tote scheme Clause 3.4. It should answer whether a meeting belongs to a listed
+scheme zone. Unknown or unsupported meeting / zone values should produce
+`PENDING_EXTERNAL_ANNOUNCEMENT`, not an invented same-zone target.
+
+Target persistence should be added only when implementation starts. Likely
+fields on the declared dividend / carry-forward record are:
+
+- `carryForwardTargetRaceId`
+- `carryForwardTargetMeetingId`
+- `carryForwardTargetZone`
+- `carryForwardTargetPoolType`
+- `carryForwardResolutionStatus`
+- `carryForwardResolutionReason`
+- `carryForwardResolvedAt`
+
+Do not put target lookup inside `DividendCalculator` or
+`LocalCalculatedDividendPolicy`. The declaration model can expose the amount and
+pool outcome; a use-case service should coordinate target resolution and
+persistence after declaration.
+
 For `TIERCE` / `TCE` / `TRI`, `TRIO` / `TRO`, `QUARTET` / `QTT`,
 `QUADRO` / `QDO`, `DOUBLE_TRIO` / `DTR`, and `TRIPLE_TRIO` / `TTR`, unbacked winning
 combinations trigger jackpot / carry-forward target behavior. Do not model
