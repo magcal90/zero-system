@@ -27,9 +27,6 @@ public record CarryForwardTargetRequest(String sourceDividendDeclarationId,
         sourceZone = normalizeOptional(sourceZone);
         poolType = requireText(poolType, "poolType").toUpperCase(Locale.ROOT);
         carryForwardAmount = carryForwardAmount == null ? BigDecimal.ZERO : carryForwardAmount;
-        if (carryForwardAmount.signum() < 0) {
-            throw new IllegalArgumentException("carryForwardAmount must be >= 0");
-        }
     }
 
     public String businessKey() {
