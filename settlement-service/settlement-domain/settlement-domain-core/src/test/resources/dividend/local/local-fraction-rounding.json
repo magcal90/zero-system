@@ -1,0 +1,44 @@
+{
+  "name": "local-fraction-rounding",
+  "raceId": "race-local-fraction-rounding",
+  "product": "WIN",
+  "poolId": "pool-local-fraction-rounding",
+  "poolType": "WIN",
+  "declaredStarterCount": 4,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1650",
+  "bets": [
+    { "betId": "frac-1", "selectionKey": "WIN:1", "units": "500.00", "refunded": false },
+    { "betId": "frac-2", "selectionKey": "WIN:2", "units": "200.00", "refunded": true },
+    { "betId": "frac-3", "selectionKey": "WIN:3", "units": "83.00", "refunded": false },
+    { "betId": "frac-4", "selectionKey": "WIN:4", "units": "417.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "3" }
+  ],
+  "expected": {
+    "winningSelections": ["WIN:3"],
+    "grossPool": "1200.00",
+    "refundAmount": "200.00",
+    "netInvestment": "1000.00",
+    "takeout": "165.00",
+    "netPool": "835.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "WIN:3",
+        "backedStatus": "BACKED",
+        "winningUnits": "83.00",
+        "theoreticalAllocationWeight": "1.00000000",
+        "finalPayoutAllocationWeight": "1.00000000",
+        "allocatedNetPool": "835.00",
+        "rawDividend": "10.06024096",
+        "declaredDividend": "10.00",
+        "dividendPayable": "830.00",
+        "fraction": "5.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      }
+    ],
+    "settlementTotal": "830.00"
+  }
+}

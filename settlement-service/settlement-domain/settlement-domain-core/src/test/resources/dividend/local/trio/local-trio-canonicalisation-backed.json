@@ -1,0 +1,47 @@
+{
+  "name": "local-trio-canonicalisation-backed",
+  "raceId": "race-local-trio-canonicalisation-backed",
+  "product": "TRIO",
+  "poolId": "pool-local-trio-canonicalisation-backed",
+  "poolType": "TRIO",
+  "declaredStarterCount": 5,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1200",
+  "bets": [
+    { "betId": "tro-backed-1", "selectionKey": "TRIO:3,2,1", "units": "44.00", "refunded": false },
+    { "betId": "tro-backed-2", "selectionKey": "TRIO:1,2,4", "units": "956.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 2, "runnerNumber": "2" },
+    { "position": 3, "runnerNumber": "3" }
+  ],
+  "expected": {
+    "winningSelections": ["TRIO:1,2,3"],
+    "grossPool": "1000.00",
+    "refundAmount": "0.00",
+    "netInvestment": "1000.00",
+    "takeout": "120.00",
+    "netPool": "880.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "TRIO:1,2,3",
+        "backedStatus": "BACKED",
+        "winningUnits": "44.00",
+        "theoreticalAllocationWeight": "1.00000000",
+        "finalPayoutAllocationWeight": "1.00000000",
+        "allocatedNetPool": "880.00",
+        "rawDividend": "20.00000000",
+        "declaredDividend": "20.00",
+        "dividendPayable": "880.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      }
+    ],
+    "settlementTotal": "880.00",
+    "poolOutcome": "PAYABLE",
+    "carryForwardAmount": "0.00",
+    "voidRefundAmount": "0.00"
+  }
+}

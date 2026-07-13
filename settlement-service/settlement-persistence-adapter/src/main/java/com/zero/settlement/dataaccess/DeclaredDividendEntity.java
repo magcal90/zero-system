@@ -1,5 +1,6 @@
 package com.zero.settlement.dataaccess;
 
+import com.zero.settlement.domain.core.resulting.DividendDeclarationLine;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -8,6 +9,7 @@ import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 @Entity
@@ -22,6 +24,9 @@ class DeclaredDividendEntity {
 
     @Column(nullable = false)
     private String raceId;
+
+    @Column(length = 64)
+    private String poolType;
 
     @Column(nullable = false)
     private Instant declaredAt;
@@ -42,22 +47,33 @@ class DeclaredDividendEntity {
     @Column(nullable = false)
     private boolean carryForward;
 
+    @Convert(converter = DividendDeclarationLineListConverter.class)
+    @Column(length = 8000)
+    private List<DividendDeclarationLine> resultRows;
+
+    @Column(length = 64)
+    private String poolOutcome;
+
     protected DeclaredDividendEntity() {
     }
 
     DeclaredDividendEntity(String dividendId,
                            String poolId,
                            String raceId,
+                           String poolType,
                            Instant declaredAt,
                            Map<Integer, BigDecimal> dividends,
                            String ruleVersion,
                            String roundingMode,
                            String currency,
                            BigDecimal carryForwardAmount,
-                           boolean carryForward) {
+                           boolean carryForward,
+                           List<DividendDeclarationLine> resultRows,
+                           String poolOutcome) {
         this.dividendId = dividendId;
         this.poolId = poolId;
         this.raceId = raceId;
+        this.poolType = poolType;
         this.declaredAt = declaredAt;
         this.dividends = dividends;
         this.ruleVersion = ruleVersion;
@@ -65,6 +81,8 @@ class DeclaredDividendEntity {
         this.currency = currency;
         this.carryForwardAmount = carryForwardAmount;
         this.carryForward = carryForward;
+        this.resultRows = resultRows;
+        this.poolOutcome = poolOutcome;
     }
 
     String getDividendId() {
@@ -77,6 +95,10 @@ class DeclaredDividendEntity {
 
     String getRaceId() {
         return raceId;
+    }
+
+    String getPoolType() {
+        return poolType;
     }
 
     Instant getDeclaredAt() {
@@ -105,5 +127,13 @@ class DeclaredDividendEntity {
 
     boolean isCarryForward() {
         return carryForward;
+    }
+
+    List<DividendDeclarationLine> getResultRows() {
+        return resultRows;
+    }
+
+    String getPoolOutcome() {
+        return poolOutcome;
     }
 }

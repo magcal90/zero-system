@@ -11,8 +11,8 @@ Zero MVP supports `LOCAL_CALCULATED` dividends only.
 
 `LOCAL_CALCULATED` means Settlement derives dividends from local accepted bet
 records, local race results, local pool deductions, and the active rounding
-policy. Production code must not parse Excel workbooks or depend on spreadsheet
-formulas.
+policy. Production code must not parse spreadsheet files or depend on
+spreadsheet formulas.
 
 Out of current MVP scope:
 
@@ -24,10 +24,44 @@ Out of current MVP scope:
 - external totalisator settlement
 - cross-pool jackpot carry-forward unless explicitly implemented elsewhere
 - bracketed starters unless explicitly implemented elsewhere
-- complex dead-heat settlement unless explicitly implemented elsewhere
+- dead-heat variants beyond the documented `LOCAL_CALCULATED` rules unless
+  explicitly implemented elsewhere
 
-If a business spreadsheet contains commingling-like behavior, treat those rows
-as future validation material, not as the current MVP oracle.
+If business reference material contains commingling-like behavior, treat those
+rows as future validation material, not as the current MVP oracle.
+
+## Rule source hierarchy
+
+Use this precedence when product rules, worked examples, fixtures, and
+implementation appear to disagree:
+
+1. Tote scheme / official game rules
+   - Canonical source of truth for product rules.
+   - Authoritative for bet type definitions, winning selection derivation, dead
+     heat behavior, unbacked selection behavior, jackpot / carry-forward,
+     refund, insufficient finishers, void races, and product-specific
+     exceptions.
+2. Dividend calculation spreadsheet
+   - Worked examples / golden-master style validation aid.
+   - Useful for checking calculation examples, fraction, subsidy/top-up, and
+     settlement totals.
+   - Must not override the tote scheme.
+   - If spreadsheet behavior appears to conflict with the tote scheme, raise an
+     open question and follow the tote scheme unless business explicitly
+     confirms otherwise.
+3. LLM-wiki / project documentation
+   - Engineering interpretation of the tote scheme for Zero.
+   - Translates legal/business rules into domain language.
+   - Must cite or refer back to the tote scheme section when documenting complex
+     behavior.
+4. Test fixtures
+   - Executable examples derived from the tote scheme and reviewed spreadsheet
+     cases.
+   - Fixtures should mention which rule or spreadsheet scenario they represent.
+5. Production code
+   - Implementation of the documented rules.
+   - Must not invent rules not found in the tote scheme or approved
+     documentation.
 
 ---
 
@@ -112,16 +146,19 @@ isolation.
 
 ## 4. Winning Selection Rules For MVP Pools
 
-The spreadsheet at `docs/dividend-calculation/div_calc_normal_result.xlsx` uses
-some pool labels that differ from the domain model. Current aliases:
+Some business labels differ from the domain model. Current aliases:
 
-| Spreadsheet label | Domain pool type | Meaning |
+| Business label | Domain pool type | Meaning |
 |---|---|---|
 | `WIN` | `WIN` | Win |
 | `SHW` or `PLA` | `PLACE` | Place |
 | `QU` or `FCT` | `FORECAST` | Forecast |
 | `OMN` or `PFT` | `PLACE_FORECAST` | Place Forecast |
 | `TRI` or `TCE` | `TIERCE` | Tierce |
+| `TRO` | `TRIO` | Trio |
+| `QTT` | `QUARTET` | Quartet |
+| `QDO` | `QUADRO` | Quadro |
+| `TTR` | `TRIPLE_TRIO` | Triple Trio |
 
 Current MVP winning-selection derivation:
 
@@ -132,8 +169,40 @@ Current MVP winning-selection derivation:
 - `TIERCE`: winning selection is the exact ordered sequence of the first three finishers.
 
 Only backed winning selections have winning units. If a winning selection is not
-backed, its units are zero and the pool may carry forward or be handled by a
-product-specific rule if that rule is explicitly implemented.
+backed, its units are zero and the pool is handled by the product-specific
+unbacked rule.
+
+Current local unbacked rule split:
+
+- Fallback / redistribution / void-refund products:
+  - `WIN`
+  - `PLACE` / `SHW` / `PLA`
+  - `FORECAST` / `QU` / `FCT`
+  - `PLACE_FORECAST` / `OMN` / `PFT`
+- Jackpot / carry-forward target products:
+  - `TIERCE` / `TCE` / `TRI`
+  - `TRIO` / `TRO`
+  - `QUARTET` / `QTT`
+  - `QUADRO` / `QDO`
+  - `DOUBLE_TRIO`
+  - `TRIPLE_TRIO` / `TTR`
+
+For `TIERCE`, `TRIO`, `QUARTET`, `QUADRO`, `DOUBLE_TRIO`, and `TRIPLE_TRIO`, an
+unbacked winning combination must not be modelled as local void/refund. The
+target business behavior is `CARRY_FORWARD` / jackpot. Implementation and
+active fixtures may remain pending until jackpot handling is explicitly in scope.
+
+Current Zero LOCAL_CALCULATED implementation phase:
+
+- active jackpot coverage: `TIERCE` / `TCE`, `TRIO` / `TRO`, and
+  `QUARTET` / `QTT`
+- deferred jackpot products: `QUADRO` / `QDO`, `DOUBLE_TRIO` / `DTR`, and
+  `TRIPLE_TRIO` / `TTR`
+
+Deferred jackpot products remain governed by the tote scheme, but must not be
+silently settled as fallback / redistribution / void-refund products. If they
+are encountered before implementation, treat them as unsupported or pending
+rather than incorrectly settled.
 
 ---
 
@@ -192,7 +261,7 @@ An `unbackedWinningSelection` must be displayed with:
 - `declaredDividend = 0`
 - `dividendPayable = 0`
 
-Pool defaults:
+Pool defaults for backed winners:
 
 - `WIN`: full net pool allocated to the winning horse selection.
 - `PLACE`: net pool split across place-winning selections according to the active place allocation rule; current simple MVP vectors use equal allocation by place slot.
@@ -200,8 +269,8 @@ Pool defaults:
 - `PLACE_FORECAST`: net pool allocated across backed winning place-forecast combinations.
 - `TIERCE`: net pool allocated to backed exact-order winning tierce selection(s).
 
-If a product-specific future rule redistributes an unbacked winner's allocation,
-that rule must be documented here before implementation.
+Unbacked redistribution is product-specific and must be documented here before
+implementation.
 
 Example, WIN dead heat:
 
@@ -328,61 +397,69 @@ treated as winning units.
 
 ---
 
-## 8. Spreadsheet-Derived Validation Approach
+## 8. Business-Reference Validation Approach
 
-The workbook `docs/dividend-calculation/div_calc_normal_result.xlsx` is a
-business reference / golden-master source. It contains:
+Business validation material has been distilled into domain rules and committed
+test fixtures. The useful `LOCAL_CALCULATED` concepts are:
 
-- scenario sheet `Test Scenario`
-- race sheets `HR_Race1` through `HR_Race7`
-- summary sheet `HRsummary`
-- pool areas for `WIN`, `SHW`, `QU`, `OMN`, and `TRI`
-- expected-like output columns for declared dividend, dividend payable,
-  fraction, subsidy/top-up, and settlement totals
+- race scenarios with pool areas for `WIN`, `SHW`/Place, `QU`/Forecast,
+  `OMN`/Place Forecast, and `TRI`/Tierce
+- winning selection derivation
+- winning units
+- declared dividend
+- dividend payable
+- fraction / surplus
+- subsidy/top-up when a local minimum-dividend policy applies
+- pool settlement, race settlement, and meeting summary totals
 
-Use it carefully:
+Validation rules:
 
-- Do not parse the spreadsheet in production code.
-- Do not copy Excel formulas into production wording or code.
-- Translate behavior into domain rules first.
-- Convert spreadsheet-derived values into explicit test fixtures later.
+- Do not parse spreadsheet files in production code.
+- Do not copy spreadsheet formulas into production wording or code.
+- Translate business examples into domain rules first.
+- Convert reference values into explicit committed test fixtures.
 - Fixture loading belongs under `src/test` only.
-- Production dividend logic must remain independent of Excel, Apache POI, and live workbook formulas.
+- Production dividend logic must remain independent of Excel, Apache POI, and
+  spreadsheet formula execution.
 
-The current MVP documentation treats spreadsheet rows that imply commingling,
-STC/host-derived dividends, host subsidy/top-up, imported declared dividends, or
-external totalisator settlement as future / out of MVP scope.
-
-Observed workbook coverage for future validation:
-
-- `HR_Race1` through `HR_Race7` cover normal and special race outputs.
-- Pools shown: `WIN`, `SHW`/Place, `QU`/Forecast, `OMN`/Place Forecast, `TRI`/Tierce.
-- Outputs shown include winning selections, declared dividends, dividend payable,
-  fraction, subsidy/top-up, pool settlement, race settlement, and meeting summary totals.
+Rows or examples that imply commingling, STC/host-derived dividends, host
+subsidy/top-up, imported declared dividends, or external totalisator settlement
+remain future / out of MVP scope.
 
 ---
 
-## 9. Special Cases / Future Validation Scenarios
+## 9. LOCAL_CALCULATED Dead-Heat Validation Scenarios
 
-### 9.1 Two-Way Dead Heat
-- Stake on tied selections is divided by 2.
-- Each half is treated as a winning unit at full dividend.
+Dead heat does not reduce the original bet stake in the current local dividend
+formula. Dead heat produces theoretical allocation weights. Dividend arithmetic
+then uses `finalPayoutAllocationWeight` after backed/unbacked resolution.
 
-### 9.2 Three-Way Dead Heat
-- Stake is divided by 3.
-- Each third is treated as a winning unit at full dividend.
+### 9.1 WIN Dead Heat
 
-### 9.3 Example
-- $6 Win bet on Horse #3.
-- Horse #3 ties with two others (3-way dead heat).
-- Stake reduced: $6 ÷ 3 = $2 effective winning stake.
-- Dividend applied on $2, remainder refunded.
+- Two horses dead heat for 1st: each theoretical allocation is `1/2`.
+- If both are backed, each final payout allocation remains `1/2`.
+- If one is unbacked and one is backed, the backed winner receives final payout
+  allocation `1`, and the unbacked winner remains visible with zero dividend and
+  zero payable.
 
-Dead-heat and bracketed-starter behavior should remain in this section until the
-specific MVP implementation and fixture coverage are explicitly agreed. When
-dead-heat allocation is implemented, its output must be treated as
-`theoreticalAllocationWeight`; backed/unbacked resolution still determines
-`finalPayoutAllocationWeight` before dividend calculation.
+### 9.2 PLACE Dead Heat
+
+- A two-horse dead heat for 1st consumes the 1st and 2nd place slots.
+- In a 3-place race with a normal 3rd placed horse, allocations are `1/3`,
+  `1/3`, and `1/3`.
+- If three horses dead heat for 3rd, the remaining 3rd-place allocation is split
+  across them, so each receives `1/9`.
+
+### 9.3 PLACE FORECAST Dead Heat
+
+- With two horses dead heating for 1st and one horse placed 3rd, combinations
+  `1-2`, `1-3`, and `2-3` each receive allocation `1/3`.
+- With two horses dead heating for 1st and three horses dead heating for 3rd:
+  - the `1st+1st` combination receives allocation `1/3`
+  - each `1st+3rd` combination receives allocation `2/27`
+  - each `3rd+3rd` combination receives allocation `2/27`
+- If only some combinations in an allocation group are backed, backed
+  combinations share that group's total applicable allocation.
 
 ---
 
@@ -407,17 +484,411 @@ dead-heat allocation is implemented, its output must be treated as
 Cross-pool jackpot carry-forward is not part of the local dividend formula unless
 the relevant product rule is explicitly implemented and tested.
 
-Older draft notes mention examples such as retaining or redistributing unbacked
-net pools for Tierce, Forecast, Place Forecast, and related products. Treat
-those as product-specific future validation rules unless a current implementation
-and fixture says otherwise.
+Tote scheme Clause 3.14 states that where one or more winning combinations /
+selections are unbacked and the relevant product rule calls for jackpot, the net
+betting pool plus any declared added money that forms part of that net betting
+pool is carried forward as jackpot.
+
+Carry-forward target:
+
+- same bet type
+- next scheduled race in the same meeting
+- if no races remain in that meeting, the next scheduled race in the same zone
+- if the race belongs to a meeting outside the scheme table, the carry-forward
+  target is externally announced / determined by Singapore Pools
+
+Amount carried forward:
+
+- use the net betting pool for the product / pool
+- include declared added money / jackpot addition only where it forms part of the
+  net betting pool under the scheme
+- subtract any amount already payable if the product rule allows partial payout
+  to backed winning combinations
+- do not carry forward gross investment
+- do not include refunded stake
+- do not treat jackpot as dividend payable
+- do not treat jackpot as void/refund
+
+### 11.1 Jackpot Commission Treatment
+
+Commission / takeout applies to new betting turnover only. The tote scheme
+describes jackpot carry-forward as carrying the net betting pool forward. Zero
+therefore treats outgoing jackpot as already net of source-race commission and
+does not deduct commission from that same money again when it arrives in a later
+race.
+
+Race N current product pool:
+
+```text
+commissionBase =
+    grossInvestment
+  - refundAmount
+
+commission =
+    commissionBase * commissionRate
+
+currentRaceNetPool =
+    commissionBase
+  - commission
+```
+
+If a jackpot-supported product has no backed payable winning combination:
+
+```text
+carriedForwardAmount =
+    currentRaceNetPool
+  + declaredAddedMoney
+  + incomingCarryForwardAmount
+
+poolOutcome = CARRY_FORWARD
+dividends() = empty payable map
+resultRows = theoretical winning selections with zero dividend and UNBACKED /
+             CARRY_FORWARD status
+```
+
+For partial-payout products, subtract any amount already payable only when the
+product-specific rule carries forward the remaining eligible pool.
+
+Race N+1 current product pool:
+
+```text
+commissionBase =
+    grossInvestment
+  - refundAmount
+
+commission =
+    commissionBase * commissionRate
+
+currentRaceNetPool =
+    commissionBase
+  - commission
+
+availableDividendPool =
+    currentRaceNetPool
+  + incomingCarryForwardAmount
+  + declaredAddedMoney
+```
+
+Dividend calculation uses `availableDividendPool`. Do not calculate commission
+from:
+
+```text
+grossInvestment
++ incomingCarryForwardAmount
++ declaredAddedMoney
+```
+
+Commission applies only to:
+
+```text
+grossInvestment - refundAmount
+```
+
+Incoming carry-forward is already net pool money from the source race.
+Declared added money is added to the distributable / carry-forward pool
+according to product rules and is not customer betting turnover.
+
+Terminology:
+
+- `currentRaceNetPool`: the net pool created from the current race's new betting
+  turnover after refund and commission
+- `incomingCarryForwardAmount`: jackpot money already netted in a previous race
+- `availableDividendPool`: the amount available either for payout or for further
+  carry-forward
+- `carriedForwardAmount`: the amount leaving this race as jackpot when no backed
+  payable winning combination exists
+
+Example:
+
+Race 1:
+
+```text
+grossInvestment = 10000
+refundAmount = 0
+commissionRate = 25%
+commissionBase = 10000
+commission = 2500
+currentRaceNetPool = 7500
+```
+
+If the winning `TCE` combination is unbacked:
+
+```text
+carriedForwardAmount = 7500
+poolOutcome = CARRY_FORWARD
+```
+
+Race 2:
+
+```text
+grossInvestment = 8000
+refundAmount = 0
+commissionRate = 25%
+commissionBase = 8000
+commission = 2000
+currentRaceNetPool = 6000
+incomingCarryForwardAmount = 7500
+availableDividendPool = 13500
+```
+
+If the winning `TCE` combination has `15` winning units:
+
+```text
+rawDividend = 13500 / 15 = 900
+```
+
+Do not deduct another 25% from the `7500` incoming jackpot.
+
+If a legacy finance / accounting policy explicitly treats incoming jackpot as
+commissionable again, that is a business override and must be documented
+separately. The default Zero interpretation follows the tote-scheme wording that
+the net betting pool is carried forward, so no second commission is applied to
+incoming jackpot.
+
+Design recommendation:
+
+- `PoolMoney` / `PoolFinancials`
+  - `grossInvestment`
+  - `refundAmount`
+  - `commissionBase`
+  - `commission`
+  - `currentRaceNetPool`
+  - `incomingCarryForwardAmount`
+  - `declaredAddedMoney`
+  - `availableDividendPool`
+- `CarryForwardAmountCalculator`
+  - calculates `carriedForwardAmount` from already-net pool money
+- `PoolOutcomeResolver`
+  - decides `PAYABLE`, `VOID_REFUND`, or `CARRY_FORWARD`
+- `CarryForwardTargetResolver`
+  - resolves the future race / pool target separately from dividend arithmetic
+
+Do not hide jackpot / takeout behavior inside generic dividend arithmetic.
+`DividendCalculator` / `LocalCalculatedDividendPolicy` should calculate payout
+from `availableDividendPool`; meeting / zone target lookup belongs outside
+dividend arithmetic.
+
+### 11.2 Carry-Forward Target Resolution
+
+Carry-forward target resolution is separate from dividend arithmetic. Dividend
+calculation ends when it has declared:
+
+```text
+poolOutcome = CARRY_FORWARD
+carriedForwardAmount = availableDividendPool
+dividends() = empty payable map
+```
+
+A later application/domain service should resolve where that amount goes. The
+resolver must follow tote scheme Clause 3.14:
+
+1. target the same bet type / pool type
+2. prefer the next scheduled race in the same meeting after the source race
+3. if no later race exists in that meeting, use the next scheduled race in the
+   same zone
+4. if the source meeting / zone is outside the scheme table, leave the target
+   pending for external announcement / determination
+
+Existing schedule data in Zero:
+
+- Event Service `RaceEntity` owns `raceId`, `meetingId`, `raceNumber`,
+  `scheduledStartTime`, `meetingName`, `venue`, `status`, and `RacePoolEntity`
+  pool availability (`poolCode`, `status`).
+- Event Info `RaceViewEntity` exposes a read model with `raceId`, `meetingId`,
+  `raceNumber`, `scheduledStartTime`, `meetingName`, `venue`, `phase`, and
+  `RacePoolViewEntity.poolCode`.
+- Common race events (`RaceCreatedData`, `RaceOpenedData`) carry `raceId`,
+  `meetingId`, `raceNumber`, `scheduledStart`, and opened pool identifiers, but
+  do not currently carry scheme zone.
+
+Settlement keeps its own carry-forward schedule projection in
+`settlement_carry_forward_race_schedule`. This projection is populated from
+Event / Event-Info integration events and is the only schedule table used by
+carry-forward target resolution. Settlement must not query Event Service or
+Event Info Service persistence tables directly.
+
+Projection maintenance rules:
+
+- `RaceCreatedData` inserts or updates race facts: `raceId`, `meetingId`,
+  meeting code / name, race number, scheduled start time, and scheduled status.
+- `RaceOpenedData`, `RaceClosedData`, and `RaceCancelledData` update lifecycle
+  status.
+- `PoolActivatedData` marks active jackpot pool types (`TCE`, `TRO`, `QTT`) as
+  offered for carry-forward target eligibility.
+- `PoolCancelledData` marks the pool type unavailable for carry-forward target
+  eligibility.
+- Repeated delivery is idempotent because the projection identity is `raceId`.
+- Race facts and pool facts use separate source timestamps:
+  `raceFactsUpdatedAt` and `poolFactsUpdatedAt`. A newer pool event must not
+  block an older-but-necessary race creation event from completing meeting,
+  schedule, and zone data.
+- Stale race updates are rejected only against `raceFactsUpdatedAt`; stale pool
+  updates are rejected only against `poolFactsUpdatedAt`.
+- Pool events that arrive before the corresponding race projection are stored in
+  `settlement_carry_forward_pending_pool_event` by deterministic key
+  `raceId + poolType`.
+- `RaceCreatedData` creates or completes the race projection and atomically
+  applies any pending pool facts. Applied pending records are removed.
+- Pending pool events must not create guessed race rows. Incomplete race rows are
+  not returned by `RaceScheduleRepository`.
+
+Current active jackpot pool aliases for projection eligibility:
+
+- `TIERCE` / `TCE`
+- `TRIO` / `TRO` / `TRI`
+- `QUARTET` / `QTT`
+
+Deferred jackpot products (`QDO`, `DTR`, `TTR`) may be recognised by adapters but
+must not be activated for settlement target resolution until their product
+implementation is explicitly added.
+
+Race events do not currently carry scheme zone. The projection must resolve zone
+from the effective-dated `MeetingZoneMapping` using actual Event meeting
+codes/names. If mapping data is absent, the projection update is skipped and the
+mapping-data gap must be fixed through approved reference data. Do not derive
+zone from venue heuristics.
+
+Future reconciliation / backfill:
+
+```java
+interface RaceScheduleSnapshotSource {
+    List<RaceScheduleSnapshot> findUpcomingRaces(Instant from, Instant to);
+}
+```
+
+The event stream should maintain the projection continuously. A future snapshot
+source should backfill or repair missed events by reading an explicit Event Info
+API / contract, not by querying Event/Event-Info database tables.
+
+Proposed application/domain service:
+
+```java
+interface CarryForwardTargetResolver {
+    CarryForwardTargetResolution resolve(CarryForwardTargetRequest request);
+}
+```
+
+`CarryForwardTargetRequest` should contain:
+
+- `sourceRaceId`
+- `sourceRaceNumber` or sequence
+- `sourceRaceStartTime`
+- `sourceMeetingId`
+- `sourceMeetingName`
+- `sourceZone`
+- `betPoolType`
+- available future races / schedule view
+- meeting-to-zone mapping version
+
+`CarryForwardTargetResolution` should contain:
+
+- `targetRaceId`, when resolved
+- `targetMeetingId`
+- `targetMeetingName`
+- `targetZone`
+- `targetBetPoolType`
+- `resolutionStatus`
+- optional `reason` for pending / unresolved outcomes
+
+Recommended statuses:
+
+- `RESOLVED_NEXT_RACE_SAME_MEETING`
+- `RESOLVED_NEXT_RACE_SAME_ZONE`
+- `PENDING_EXTERNAL_ANNOUNCEMENT`
+- `NO_TARGET_FOUND`
+
+Recommended port:
+
+```java
+interface RaceScheduleRepository {
+    Optional<ScheduledRace> findNextRaceInMeeting(
+            String meetingId,
+            int sourceRaceNumber,
+            Instant sourceRaceStartTime,
+            String betPoolType);
+
+    Optional<ScheduledRace> findNextRaceInZone(
+            String zone,
+            Instant sourceRaceStartTime,
+            String betPoolType);
+}
+```
+
+The port should exclude cancelled, void, unavailable, or closed schedule rows
+where the target pool can no longer accept jackpot allocation. If target pool
+availability is modelled, the query must require the same bet type to be offered
+in the target race. If availability is not yet modelled, the resolver should
+return a pending / no-target status rather than guessing.
+
+`MeetingZoneMapping` should be a separate rule/configuration source based on
+tote scheme Clause 3.4. It should answer whether a meeting belongs to a listed
+scheme zone. Unknown or unsupported meeting / zone values should produce
+`PENDING_EXTERNAL_ANNOUNCEMENT`, not an invented same-zone target.
+
+Target persistence should be added only when implementation starts. Likely
+fields on the declared dividend / carry-forward record are:
+
+- `carryForwardTargetRaceId`
+- `carryForwardTargetMeetingId`
+- `carryForwardTargetZone`
+- `carryForwardTargetPoolType`
+- `carryForwardResolutionStatus`
+- `carryForwardResolutionReason`
+- `carryForwardResolvedAt`
+
+Do not put target lookup inside `DividendCalculator` or
+`LocalCalculatedDividendPolicy`.
+`LocalCalculatedDividendPolicy`. The declaration model can expose the amount and
+pool outcome; a use-case service should coordinate target resolution and
+persistence after declaration.
+
+For `TIERCE` / `TCE` / `TRI`, `TRIO` / `TRO`, `QUARTET` / `QTT`,
+`QUADRO` / `QDO`, `DOUBLE_TRIO` / `DTR`, and `TRIPLE_TRIO` / `TTR`, unbacked winning
+combinations trigger jackpot / carry-forward target behavior. Do not model
+all-unbacked outcomes for these products as local void/refund.
+
+Zero's current LOCAL_CALCULATED implementation phase completes QTT coverage
+only. `QUADRO` / `QDO`, `DOUBLE_TRIO` / `DTR`, and `TRIPLE_TRIO` / `TTR` are
+intentionally deferred; until implemented they should remain unsupported /
+pending, not settled with a WIN / PLACE / FCT / PFT-style void-refund outcome.
+
+Product-specific appendix rules determine whether a product uses fallback,
+redistribution, void/refund, or jackpot/carry-forward. Do not generalise one
+product's unbacked behavior to all products.
+
+`DOUBLE_TRIO` is present in the Zero rule set. Its tote-scheme unbacked rule
+shares the net betting pool among backed winning combinations when some winning
+combinations are backed; if all winning combinations are unbacked, the net
+betting pool is carried forward as jackpot to the next `DOUBLE_TRIO` betting
+pool unless otherwise decided by Singapore Pools.
+
+Result reporting for jackpot products where no payout is made:
+
+- theoretical winning combination remains visible
+- status should be `UNBACKED` or `CARRY_FORWARD` depending on the active model
+- declared dividend is `0`
+- dividend payable is `0`
+- final payout allocation weight is `0`
+- pool outcome target is `CARRY_FORWARD` / jackpot
+- carried-forward amount should be exposed by the model when jackpot
+  implementation is added
+
+Difference from `VOID_REFUND`:
+
+- `VOID_REFUND`: customer stake is refunded and no jackpot is carried forward
+- `CARRY_FORWARD` / jackpot: pool is not refunded; no dividend is payable for
+  the unbacked winning combination; the eligible net pool amount is carried
+  forward to a future pool of the same bet type
+
+Current implementation may not yet support jackpot carry-forward declaration for
+these products. Until it does, jackpot fixtures should be disabled or stored as
+pending future fixtures and must not be used as active MVP failures.
 
 ---
 
 ## 12. Future Test Plan
 
-The next implementation step after documentation is to create local-only
-fixture tests under:
+The next implementation step is to extend local-only fixture tests under:
 
 - `src/test/resources/dividend/local/local-win-simple.json`
 - `src/test/resources/dividend/local/local-place-simple.json`
@@ -426,6 +897,36 @@ fixture tests under:
 - `src/test/resources/dividend/local/local-tierce-simple.json`
 - `src/test/resources/dividend/local/local-fraction-rounding.json`
 - `src/test/resources/dividend/local/local-minimum-dividend-topup.json`
+
+Additional active FORECAST fixture plan:
+
+- `src/test/resources/dividend/local/unbacked/local-forecast-unbacked-normal-fallback-1st-3rd.json`
+- `src/test/resources/dividend/local/unbacked/local-forecast-unbacked-normal-fallback-2nd-3rd.json`
+- `src/test/resources/dividend/local/unbacked/local-forecast-all-fallback-unbacked-void-refund.json`
+- `src/test/resources/dividend/local/dead-heat/local-forecast-deadheat-first-two-backed.json`
+- `src/test/resources/dividend/local/dead-heat/local-forecast-deadheat-second-two-backed.json`
+
+Additional TIERCE fixture plan:
+
+Active, backed calculation fixtures:
+
+- `src/test/resources/dividend/local/local-tierce-simple-backed.json`
+- `src/test/resources/dividend/local/dead-heat/local-tierce-deadheat-first-two-backed.json`
+- `src/test/resources/dividend/local/dead-heat/local-tierce-deadheat-third-two-backed.json`
+
+Pending jackpot fixtures:
+
+- `src/test/resources/dividend/local/jackpot/local-tierce-unbacked-winning-combo-carry-forward-pending.json`
+- `src/test/resources/dividend/local/jackpot/local-trio-unbacked-winning-combo-carry-forward-pending.json`
+- `src/test/resources/dividend/local/jackpot/local-quartet-unbacked-winning-combo-carry-forward-pending.json`
+- `src/test/resources/dividend/local/jackpot/local-quadro-unbacked-winning-combo-carry-forward-pending.json`
+- `src/test/resources/dividend/local/jackpot/local-triple-trio-unbacked-winning-combo-carry-forward-pending.json`
+
+Pending jackpot fixtures should document that the theoretical winning
+combination remains visible, no payable dividend is produced, the pool is not
+void/refunded, and the target pool outcome is `CARRY_FORWARD` / jackpot. They
+must remain disabled or pending until jackpot/carry-forward implementation is
+explicitly in scope.
 
 Each fixture should include:
 
@@ -517,6 +1018,20 @@ Dividend:
     - Rounding policy
 - This ensures re-settlement produces identical results, even if rules evolve later.
 
+### 14.1 Dividend Result Row Persistence TODO
+
+Current LOCAL_CALCULATED MVP stores declaration result rows in
+`settlement_declared_dividend.result_rows VARCHAR(8000)`. This is acceptable for
+the current MVP fixture set only.
+
+Future TCE, QTT, and complex dead-heat expansion should replace the compact
+string column with a normalized table:
+
+`settlement_declared_dividend_result_line`
+
+This avoids VARCHAR size limits, delimiter escaping concerns, compact-string
+parsing fragility, and supports richer reporting and audit queries.
+
 ---
 
 ## 15. References
@@ -524,4 +1039,4 @@ Dividend:
 - `rounding-rules.md` — rounding strategy details.
 - ADR-003 — Settlement Formula Standardization.
 - `docs/contracts/dividends/ROUNDING-POLICY.md` — active rounding policy.
-- `docs/dividend-calculation/div_calc_normal_result.xlsx` — business reference workbook for future fixture extraction.
+- `src/test/resources/dividend/local/` — committed LOCAL_CALCULATED validation fixtures.

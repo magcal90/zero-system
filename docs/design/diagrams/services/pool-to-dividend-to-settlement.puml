@@ -2,7 +2,7 @@
 ' Explicit sequence diagram declaration
 !pragma teoz true
 
-title Zero Project – Pool → Dividend → Settlement Handover Flow (Current Topology)
+title Zero Project – Pool → Settlement Resulting Handover Flow (Current Topology)
 
 ' Enable auto-numbering for audit trail
 autonumber
@@ -17,16 +17,13 @@ end box
 
 box "Core Betting Services" #LightBlue
   participant "Pool Service" as Pool
-  participant "Dividend Service\n(current topology)" as Dividend
   participant "Settlement Service" as Settlement
 end box
 
-note over Dividend, Settlement
-Target architecture note:
-The modularization plan moves Resulting/Dividend
-inside Settlement Service as `resulting-module`.
-This sequence remains useful for describing
-the current standalone-service handover.
+note over Settlement
+Current architecture note:
+Resulting/Dividend calculation now lives
+inside Settlement Service.
 end note
 
 note right of Pool
@@ -71,8 +68,8 @@ Pool -> Event : PoolLocked(poolId, timestamp)
 Pool --> Event : Success
 deactivate Pool
 
-Pool -> Dividend : emit PoolSnapshot(poolId, totals, state=CLOSED)
-activate Dividend
+Pool -> Settlement : emit PoolSnapshot(poolId, totals, state=CLOSED)
+activate Settlement
 
 Event -> EventInfo : RaceClosed event (for UI)
 activate EventInfo
@@ -84,16 +81,16 @@ deactivate Event
 
 Operator -> Event : Publish Race Result
 activate Event
-Event -> Dividend : RaceResultPublished(raceId, winners)
+Event -> Settlement : RaceResultPublished(raceId, winners)
 
-Dividend -> Pool : Fetch PoolSnapshot(poolId)
+Settlement -> Pool : Fetch PoolSnapshot(poolId)
 activate Pool
-Pool --> Dividend : PoolSnapshot data\n{gross: $10000, net: $9200,\nselections: [{id: 1, total: $3000}, ...]}
+Pool --> Settlement : PoolSnapshot data\n{gross: $10000, net: $9200,\nselections: [{id: 1, total: $3000}, ...]}
 deactivate Pool
 
-Dividend -> Dividend : Compute Dividends
+Settlement -> Settlement : Resulting computes dividends
 
-note right of Dividend
+note right of Settlement
   **Dividend Calculation Logic**
 
   1. Apply commission/takeout
@@ -107,16 +104,13 @@ note right of Dividend
   Produces: **DividendDeclared** event
 end note
 
-Dividend -> Settlement : DividendDeclared(poolId, dividends)
-activate Settlement
-Settlement --> Dividend : Acknowledged
+Settlement -> Settlement : Persist DividendDeclared\nand outbox event
 
-Dividend -> EventInfo : DividendDeclared (for public display)
+Settlement -> EventInfo : DividendDeclared (for public display)
 activate EventInfo
-EventInfo --> Dividend : Acknowledged
+EventInfo --> Settlement : Acknowledged
 deactivate EventInfo
 
-deactivate Dividend
 deactivate Event
 
 == Settlement Phase ==
@@ -184,7 +178,7 @@ note over Event, Settlement
 
   All services emit final state:
   • Pool: PoolClosed
-  • Dividend: DividendDeclared
+  • Settlement Resulting: DividendDeclared
   • Settlement: BetSettled
 
   Event Info Service aggregates all events

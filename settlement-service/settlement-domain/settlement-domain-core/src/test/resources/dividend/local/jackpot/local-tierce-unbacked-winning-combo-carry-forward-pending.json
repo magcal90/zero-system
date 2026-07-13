@@ -1,0 +1,52 @@
+{
+  "name": "local-tierce-unbacked-winning-combo-carry-forward-pending",
+  "pending": true,
+  "pendingReason": "TIERCE all-unbacked winning combinations target jackpot/carry-forward behavior, not local void/refund. Jackpot implementation is not in current LOCAL_CALCULATED MVP scope.",
+  "raceId": "race-local-tierce-unbacked-winning-combo-carry-forward-pending",
+  "product": "TIERCE",
+  "poolId": "pool-local-tierce-unbacked-winning-combo-carry-forward-pending",
+  "poolType": "TIERCE",
+  "declaredStarterCount": 5,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1200",
+  "bets": [
+    { "betId": "tce-pending-1", "selectionKey": "TIERCE:1-2-4", "units": "400.00", "refunded": false },
+    { "betId": "tce-pending-2", "selectionKey": "TIERCE:2-1-3", "units": "300.00", "refunded": false },
+    { "betId": "tce-pending-3", "selectionKey": "TIERCE:4-3-1", "units": "300.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 2, "runnerNumber": "3" },
+    { "position": 3, "runnerNumber": "2" }
+  ],
+  "expected": {
+    "winningSelections": ["TIERCE:1-3-2"],
+    "grossPool": "1000.00",
+    "refundAmount": "0.00",
+    "netInvestment": "1000.00",
+    "takeout": "120.00",
+    "netPool": "880.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "TIERCE:1-3-2",
+        "backedStatus": "UNBACKED",
+        "winningUnits": "0.00",
+        "theoreticalAllocationWeight": "1.00000000",
+        "finalPayoutAllocationWeight": "0.00000000",
+        "allocatedNetPool": "0.00",
+        "rawDividend": "0.00000000",
+        "declaredDividend": "0.00",
+        "dividendPayable": "0.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "CARRY_FORWARD_PENDING"
+      }
+    ],
+    "settlementTotal": "0.00",
+    "poolOutcome": "CARRY_FORWARD_PENDING",
+    "targetPoolOutcome": "CARRY_FORWARD",
+    "jackpotCarryForwardAmount": "880.00",
+    "voidRefundAmount": "0.00",
+    "carryForwardTargetRule": "same bet type, next scheduled race in same meeting, then next scheduled race in same zone, otherwise externally announced"
+  }
+}

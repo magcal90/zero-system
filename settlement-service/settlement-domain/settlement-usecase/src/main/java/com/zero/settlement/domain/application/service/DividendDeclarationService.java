@@ -1,6 +1,7 @@
 package com.zero.settlement.domain.application.service;
 
 import com.zero.common.domain.events.EventEnvelope;
+import com.zero.common.domain.events.dividend.CarryForwardDividendDeclaredData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.settlement.domain.application.service.model.DeclareDividendCommand;
 import com.zero.settlement.domain.application.service.model.DividendRecord;
@@ -17,6 +18,7 @@ import java.util.UUID;
 public class DividendDeclarationService {
 
     private static final String EVENT_TYPE_DIVIDEND_DECLARED = "betting.dividend.declared.v1";
+    private static final String EVENT_TYPE_CARRY_FORWARD_DIVIDEND_DECLARED = "settlement.carry-forward.dividend-declared.v1";
     private static final String EVENT_VERSION = "v1";
     private static final String EVENT_SOURCE = "settlement-service";
 
@@ -53,7 +55,10 @@ public class DividendDeclarationService {
                 command.roundingMode(),
                 command.currency(),
                 command.carryForwardAmount(),
-                command.carryForward()
+                command.carryForward(),
+                command.resultRows(),
+                command.poolOutcome(),
+                command.poolType()
         );
         dividendRepository.save(record);
 
@@ -82,6 +87,42 @@ public class DividendDeclarationService {
                 payload
         );
         eventGateway.publishDividendDeclared(envelope);
+        if (shouldPublishCarryForwardDeclared(command)) {
+            CarryForwardDividendDeclaredData carryForwardPayload = new CarryForwardDividendDeclaredData(
+                    dividendId,
+                    command.raceId(),
+                    command.poolType(),
+                    command.carryForwardAmount(),
+                    declaredAt
+            );
+            EventEnvelope<CarryForwardDividendDeclaredData> carryForwardEnvelope = new EventEnvelope<>(
+                    UUID.randomUUID().toString(),
+                    EVENT_TYPE_CARRY_FORWARD_DIVIDEND_DECLARED,
+                    EVENT_VERSION,
+                    declaredAt,
+                    dividendId,
+                    EVENT_SOURCE,
+                    carryForwardPayload
+            );
+            eventGateway.publishCarryForwardDividendDeclared(carryForwardEnvelope);
+        }
         return record;
+    }
+
+    private boolean shouldPublishCarryForwardDeclared(DeclareDividendCommand command) {
+        return "CARRY_FORWARD".equals(command.poolOutcome())
+                && command.carryForwardAmount() != null
+                && command.carryForwardAmount().signum() > 0
+                && isActiveJackpotProduct(command.poolType());
+    }
+
+    private boolean isActiveJackpotProduct(String poolType) {
+        if (poolType == null || poolType.isBlank()) {
+            return false;
+        }
+        return switch (poolType.trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "TIERCE", "TCE", "TRIO", "TRO", "TRI", "QUARTET", "QTT" -> true;
+            default -> false;
+        };
     }
 }

@@ -1,0 +1,47 @@
+{
+  "name": "local-quartet-ordered-key-preserved",
+  "raceId": "race-local-quartet-ordered-key-preserved",
+  "product": "QUARTET",
+  "poolId": "pool-local-quartet-ordered-key-preserved",
+  "poolType": "QUARTET",
+  "declaredStarterCount": 5,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1200",
+  "bets": [
+    { "betId": "qtt-ordered-1", "selectionKey": "QUARTET:4-3-2-1", "units": "1000.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 2, "runnerNumber": "2" },
+    { "position": 3, "runnerNumber": "3" },
+    { "position": 4, "runnerNumber": "4" }
+  ],
+  "expected": {
+    "winningSelections": ["QUARTET:1-2-3-4"],
+    "grossPool": "1000.00",
+    "refundAmount": "0.00",
+    "netInvestment": "1000.00",
+    "takeout": "120.00",
+    "netPool": "880.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "QUARTET:1-2-3-4",
+        "backedStatus": "UNBACKED",
+        "winningUnits": "0.00",
+        "theoreticalAllocationWeight": "1.00000000",
+        "finalPayoutAllocationWeight": "0.00000000",
+        "allocatedNetPool": "0.00",
+        "rawDividend": "0.00",
+        "declaredDividend": "0.00",
+        "dividendPayable": "0.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "UNBACKED"
+      }
+    ],
+    "settlementTotal": "0.00",
+    "poolOutcome": "CARRY_FORWARD",
+    "carryForwardAmount": "880.00",
+    "voidRefundAmount": "0.00"
+  }
+}

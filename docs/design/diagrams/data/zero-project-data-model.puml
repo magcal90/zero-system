@@ -67,7 +67,7 @@ entity "PoolSnapshot" <<core>> {
 }
 
 ' ===================================================
-' Dividend Service
+' Settlement Resulting
 ' ===================================================
 entity "DividendRecord" <<core>> {
   * dividend_id : UUID
@@ -161,11 +161,11 @@ end note
 note right of PoolSnapshot
 **Owned by:** Pool Service
 Aggregated totals per pool and selection.
-Input for Dividend Service.
+Input for Settlement resulting.
 end note
 
 note right of DividendRecord
-**Owned by:** Dividend Service
+**Owned by:** Settlement Service
 Stores declared dividends and rule versions.
 end note
 

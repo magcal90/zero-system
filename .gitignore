@@ -4,8 +4,10 @@ target/
 out/
 build/
 
+
 # IntelliJ IDEA
 .idea/
+.vscode/
 *.iml
 *.ipr
 *.iws
@@ -54,3 +56,8 @@ failsafe-reports/
 # Maven cache
 .m2/
 .m2-temp/
+
+
+# Other
+/dividend-calculation/
+*.xlsx

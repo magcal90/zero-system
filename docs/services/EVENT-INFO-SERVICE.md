@@ -7,8 +7,7 @@
   - `RaceOpened` (Event Service)
   - `RaceResultPublished`, `RaceResultCorrected` (Event Service)
   - `BetPlaced`, `BetRegistered` (Wagering/Pool)
-  - `DividendDeclared` (currently from Dividend Service; target architecture
-    places resulting inside Settlement)
+  - `DividendDeclared` (from Settlement resulting via `zero.dividend.evt.v1`)
   - `SettlementCompleted` (Settlement Service)
   - `RollBetCompleted` (Orchestrator Service)
 - Additional events mentioned in design notes (for example `RaceClosed`, `HorseScratched`, `PoolTotalsUpdated`, `RaceResultPublished`, `TicketUpdated`) are planned/non-canonical until added to `docs/contracts/events/event-catalog.yaml`.

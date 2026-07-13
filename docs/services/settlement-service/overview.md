@@ -3,8 +3,7 @@
 ## Responsibilities
 - Own post-result financial processing: dividend application, settlement,
   refunds where applicable, and wallet credit request emission.
-- Target architecture also places resulting/dividend calculation inside this
-  service as `resulting-module`.
+- Own resulting/dividend calculation inside this service.
 - Maintain compatibility with canonical contracts and schemas.
 
 ## APIs
@@ -29,16 +28,16 @@
 ## Operational Notes
 - Follow [EVENT-GOVERNANCE.md](../../contracts/events/EVENT-GOVERNANCE.md) and [GOVERNANCE.md](../../GOVERNANCE.md).
 - Read [service modularization and event strategy plan](../../plans/service-modularization-and-event-strategy-plan.md) before changing the resulting/settlement split.
-- Settlement now contains the first compatibility-safe resulting foundation:
+- Settlement contains the resulting foundation:
   `ResultingDeclarationService` can publish `DividendDeclared` through
   Settlement when `zero.settlement.resulting.publisher-enabled=true`; the
-  Compose runtime default is now true after isolated cutover proof completed.
-  Standalone Dividend remains available only through the explicit
-  `legacy-dividend` Compose profile for passive regression proof.
+  Compose runtime default is true after isolated cutover proof completed.
+  The standalone Dividend deployable and legacy profile have been removed.
 - Settlement now also stores resulting inputs (`PoolSnapshot` and
   `RaceResultPublished`) under its own persistence boundary and coordinates
-  declaration once both inputs are present. Publishing is still gated by
-  `zero.settlement.resulting.publisher-enabled`.
+  declaration once both inputs are present. Publishing remains controlled by
+  `zero.settlement.resulting.publisher-enabled`, which defaults to true in
+  Compose.
 - The official-dividend read endpoint now exists under Settlement with the
   previous response contract so Race Portal can move off standalone Dividend.
 - Settlement persists declared dividends in its own

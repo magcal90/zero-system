@@ -25,9 +25,9 @@ public final class WinningSelectionKeyBuilder {
             case WIN -> finishersAtPosition(placings, 1).stream()
                     .map(runner -> "WIN:" + runner)
                     .toList();
-            case PLACE -> placeKeys(topFour);
+            case PLACE -> placeKeysFromPlacings(placings);
             case FORECAST -> topFour.size() < 2 ? List.of() : List.of(unorderedKey("FORECAST", topFour.subList(0, 2)));
-            case PLACE_FORECAST -> placeForecastKeys(topFour);
+            case PLACE_FORECAST -> placeForecastKeysFromPlacings(placings);
             case TIERCE -> topFour.size() < 3 ? List.of() : List.of(orderedKey("TIERCE", topFour.subList(0, 3)));
             case TRIO -> topFour.size() < 3 ? List.of() : List.of(unorderedKey("TRIO", topFour.subList(0, 3)));
             case QUARTET -> topFour.size() < 4 ? List.of() : List.of(orderedKey("QUARTET", topFour.subList(0, 4)));
@@ -39,6 +39,12 @@ public final class WinningSelectionKeyBuilder {
     private static List<String> placeKeys(List<Integer> topFour) {
         return topFour.stream()
                 .limit(DEFAULT_PLACE_SLOTS)
+                .map(runner -> "PLACE:" + runner)
+                .toList();
+    }
+
+    private static List<String> placeKeysFromPlacings(List<RaceRunnerResult> placings) {
+        return placeRunnerNumbers(placings).stream()
                 .map(runner -> "PLACE:" + runner)
                 .toList();
     }
@@ -65,6 +71,33 @@ public final class WinningSelectionKeyBuilder {
         keys.add(unorderedKey("PLACE_FORECAST", List.of(topThree.get(0), topThree.get(2))));
         keys.add(unorderedKey("PLACE_FORECAST", List.of(topThree.get(1), topThree.get(2))));
         return keys;
+    }
+
+    private static List<String> placeForecastKeysFromPlacings(List<RaceRunnerResult> placings) {
+        List<Integer> runners = placeRunnerNumbers(placings);
+        if (runners.size() < 2) {
+            return List.of();
+        }
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < runners.size(); i++) {
+            for (int j = i + 1; j < runners.size(); j++) {
+                keys.add(unorderedKey("PLACE_FORECAST", List.of(runners.get(i), runners.get(j))));
+            }
+        }
+        return keys;
+    }
+
+    private static List<Integer> placeRunnerNumbers(List<RaceRunnerResult> placings) {
+        if (placings == null || placings.isEmpty()) {
+            return List.of();
+        }
+        return placings.stream()
+                .filter(result -> result.position() != null && result.position() >= 1 && result.position() <= DEFAULT_PLACE_SLOTS)
+                .sorted(Comparator.comparingInt(RaceRunnerResult::position)
+                        .thenComparing(WinningSelectionKeyBuilder::parseRunnerNumber))
+                .map(WinningSelectionKeyBuilder::parseRunnerNumber)
+                .filter(runner -> runner > 0)
+                .toList();
     }
 
     private static List<Integer> topFinishers(List<RaceRunnerResult> placings, int count) {

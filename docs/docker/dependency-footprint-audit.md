@@ -7,7 +7,6 @@ Source: `application.jar` contents from `ms-v3-all` images
 
 | Image | BOOT-INF libs | jackson 2.x jars | jackson 3.x jars | spring-cloud jars | opentelemetry jars |
 |---|---:|---:|---:|---:|---:|
-| `zero/dividend-boot` | 156 | 3 | 3 | 2 | 15 |
 | `zero/event-info-boot` | 160 | 5 | 2 | 2 | 15 |
 | `zero/event-boot` | 170 | 5 | 3 | 2 | 15 |
 | `zero/notification-boot` | 205 | 5 | 3 | 2 | 15 |

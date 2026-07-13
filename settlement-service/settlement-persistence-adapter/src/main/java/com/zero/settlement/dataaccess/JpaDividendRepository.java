@@ -21,13 +21,16 @@ class JpaDividendRepository implements DividendRepository {
                 record.dividendId(),
                 record.poolId(),
                 record.raceId(),
+                record.poolType(),
                 record.declaredAt(),
                 record.dividends(),
                 record.ruleVersion(),
                 record.roundingMode(),
                 record.currency(),
                 record.carryForwardAmount(),
-                record.carryForward()
+                record.carryForward(),
+                record.resultRows(),
+                record.poolOutcome()
         ));
     }
 
@@ -49,7 +52,10 @@ class JpaDividendRepository implements DividendRepository {
                 entity.getRoundingMode(),
                 entity.getCurrency(),
                 entity.getCarryForwardAmount(),
-                entity.isCarryForward()
+                entity.isCarryForward(),
+                entity.getResultRows(),
+                entity.getPoolOutcome(),
+                entity.getPoolType()
         );
     }
 }

@@ -44,6 +44,24 @@ The **settlement logic will be versioned**:
 - ❌ Extra complexity in storing formula versions.
 - ❌ Requires training and testing to validate against historical data.
 
+## Implementation Note: Dividend Result Rows
+
+Current LOCAL_CALCULATED MVP stores dividend result rows in
+`settlement_declared_dividend.result_rows VARCHAR(8000)`.
+
+This is acceptable for current MVP scenarios, but it is a temporary storage
+shape. Future jackpot-supported products such as TCE, TRO, QDO, QTT, TTR, and
+Double Trio, plus complex dead-heat result-row expansion, should move to a
+normalized table:
+
+`settlement_declared_dividend_result_line`
+
+Rationale:
+- avoids VARCHAR size limits
+- avoids delimiter escaping concerns
+- avoids compact-string parsing fragility
+- supports richer reporting and audit queries
+
 ## Alternatives Considered
 - **Code-only settlement logic (no doc/spec)**:
 - + Faster to implement.

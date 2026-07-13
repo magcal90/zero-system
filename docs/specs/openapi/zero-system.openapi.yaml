@@ -24,6 +24,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RaceDividendResponse'
+  /api/v1/dividends/{sourceDividendDeclarationId}/carry-forward:
+    get:
+      tags:
+      - Dividend
+      operationId: getCarryForwardInstruction
+      description: Side-effect-free lookup of the persisted carry-forward instruction for a dividend declaration.
+      parameters:
+      - in: path
+        name: sourceDividendDeclarationId
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Carry-forward instruction for the dividend declaration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarryForwardInstructionResponse'
+        '404':
+          description: No carry-forward instruction exists for the dividend declaration
   /api/v1/event-info/races:
     get:
       tags:
@@ -1151,11 +1172,104 @@ components:
           type: object
           additionalProperties:
             type: number
+        carryForwardAmount:
+          type: number
+        poolOutcome:
+          type: string
+        carryForwardInstruction:
+          $ref: '#/components/schemas/CarryForwardInstructionResponse'
+        resultRows:
+          type: array
+          items:
+            $ref: '#/components/schemas/DividendResultRowResponse'
         ruleVersion:
           type: string
         roundingMode:
           type: string
         currency:
+          type: string
+    CarryForwardInstructionResponse:
+      type: object
+      description: Persisted carry-forward target resolution. Target fields may be absent or null while unresolved.
+      properties:
+        instructionId:
+          type: string
+        sourceDividendDeclarationId:
+          type: string
+        sourceRaceId:
+          type: string
+        sourceMeetingId:
+          type: string
+        sourceMeetingCode:
+          type: string
+        sourceZone:
+          type: string
+        sourceScheduledStartTime:
+          type: string
+          format: date-time
+        sourceRaceNumber:
+          type: integer
+        poolType:
+          type: string
+        carryForwardAmount:
+          type: number
+        targetRaceId:
+          type: string
+          nullable: true
+        targetMeetingId:
+          type: string
+          nullable: true
+        targetZone:
+          type: string
+          nullable: true
+        targetPoolType:
+          type: string
+          description: Same bet type as the source pool.
+        resolutionStatus:
+          type: string
+          enum:
+          - RESOLVED_NEXT_RACE_SAME_MEETING
+          - RESOLVED_NEXT_RACE_SAME_ZONE
+          - PENDING_EXTERNAL_ANNOUNCEMENT
+          - NO_TARGET_FOUND
+        resolutionReason:
+          type: string
+          nullable: true
+          description: NO_TARGET_FOUND is automatically retryable; PENDING_EXTERNAL_ANNOUNCEMENT requires manual determination.
+        retryable:
+          type: boolean
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    DividendResultRowResponse:
+      type: object
+      properties:
+        selectionKey:
+          type: string
+        theoreticalAllocationWeight:
+          type: number
+        finalPayoutAllocationWeight:
+          type: number
+        winningUnits:
+          type: number
+        rawDividend:
+          type: number
+        declaredDividend:
+          type: number
+        dividendPayable:
+          type: number
+        fraction:
+          type: number
+        subsidyTopUp:
+          type: number
+        status:
           type: string
     RaceViewResponse:
       type: object

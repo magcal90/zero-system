@@ -1,0 +1,75 @@
+{
+  "name": "local-place-forecast-two-winning-combos-unbacked",
+  "raceId": "race-local-place-forecast-two-winning-combos-unbacked",
+  "product": "PLACE_FORECAST",
+  "poolId": "pool-local-place-forecast-two-winning-combos-unbacked",
+  "poolType": "PLACE_FORECAST",
+  "declaredStarterCount": 7,
+  "roundingPolicy": "WHOLE_DOLLAR_DOWN",
+  "takeoutRate": "0.1000",
+  "bets": [
+    { "betId": "pft-u2-1", "selectionKey": "PLACE_FORECAST:1,2", "units": "30.00", "refunded": false },
+    { "betId": "pft-u2-2", "selectionKey": "PLACE_FORECAST:1,4", "units": "370.00", "refunded": false },
+    { "betId": "pft-u2-3", "selectionKey": "PLACE_FORECAST:2,4", "units": "500.00", "refunded": false }
+  ],
+  "raceResult": [
+    { "position": 1, "runnerNumber": "1" },
+    { "position": 2, "runnerNumber": "2" },
+    { "position": 3, "runnerNumber": "3" }
+  ],
+  "expected": {
+    "winningSelections": ["PLACE_FORECAST:1,2", "PLACE_FORECAST:1,3", "PLACE_FORECAST:2,3"],
+    "grossPool": "900.00",
+    "refundAmount": "0.00",
+    "netInvestment": "900.00",
+    "takeout": "90.00",
+    "netPool": "810.00",
+    "theoreticalWinningSelections": [
+      {
+        "selectionKey": "PLACE_FORECAST:1,2",
+        "backedStatus": "BACKED",
+        "winningUnits": "30.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "1.00000000",
+        "allocatedNetPool": "810.00",
+        "rawDividend": "27.00000000",
+        "declaredDividend": "27.00",
+        "dividendPayable": "810.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "PAYABLE"
+      },
+      {
+        "selectionKey": "PLACE_FORECAST:1,3",
+        "backedStatus": "UNBACKED",
+        "winningUnits": "0.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.00000000",
+        "allocatedNetPool": "0.00",
+        "rawDividend": "0.00000000",
+        "declaredDividend": "0.00",
+        "dividendPayable": "0.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "UNBACKED"
+      },
+      {
+        "selectionKey": "PLACE_FORECAST:2,3",
+        "backedStatus": "UNBACKED",
+        "winningUnits": "0.00",
+        "theoreticalAllocationWeight": "0.33333333",
+        "finalPayoutAllocationWeight": "0.00000000",
+        "allocatedNetPool": "0.00",
+        "rawDividend": "0.00000000",
+        "declaredDividend": "0.00",
+        "dividendPayable": "0.00",
+        "fraction": "0.00",
+        "subsidyTopUp": "0.00",
+        "resultStatus": "UNBACKED"
+      }
+    ],
+    "settlementTotal": "810.00",
+    "poolOutcome": "PAYABLE",
+    "voidRefundAmount": "0.00"
+  }
+}

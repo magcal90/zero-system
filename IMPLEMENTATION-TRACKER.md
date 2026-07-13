@@ -1,6 +1,6 @@
 # Zero System Artifact Status Map
 
-Updated 2026-03-27 — snapshot refreshed after MVP2.1 hardening/status reconciliation (runtime proofs, readiness gates, and task closeout updates).
+Updated 2026-06-04 — snapshot refreshed after standalone Dividend removal and Settlement-owned resulting cutover.
 
 ## Legend
 - `GREEN` – documented and aligned with the latest implementation.
@@ -15,9 +15,9 @@ Updated 2026-03-27 — snapshot refreshed after MVP2.1 hardening/status reconcil
 | Use cases | DEA | `docs/design/domain/usecases/*.md` | GREEN | Core horse-racing MVP use cases remain covered and match implemented place-bet/dividend/settlement flow. |
 | YAML schemas | DSA | `docs/schemas/**`, `docs/schemas/SCHEMAS.md` | AMBER | Schemas exist, and payload validation is type-dispatchable, but full schema-registry enforcement is still not active in consumers. |
 | PlantUML diagrams | SAA / EWA | `docs/design/diagrams/**`, `docs/generated/*.puml` | GREEN | Existing architecture/event diagrams plus generated module/context/container/sequence views now reflect current code paths. |
-| Service implementation | SDA | `wagering-service`, `wallet-service`, `pool-service`, `dividend-service`, `settlement-service`, `event-service` | GREEN | MVP core services have active domain + messaging + outbox flows with Debezium connector manifests in place. |
+| Service implementation | SDA | `wagering-service`, `wallet-service`, `pool-service`, `settlement-service`, `event-service`, `event-info-service` | GREEN | MVP core services have active domain + messaging + outbox flows with Debezium connector manifests in place. Settlement now owns resulting/dividend calculation. |
 | Kafka topics/contracts | EWA | `common/.../KafkaTopics.java`, `docs/contracts/events/**` | AMBER | Most consumers/producers use `KafkaTopics`; notable exception remains pool bet-cancel path (`bet.cancelled`) plus mixed legacy event-type aliases. |
-| CDC Outbox / Debezium | EWA / DOA | `ops/debezium/connectors/manifest.yaml`, `ops/debezium/connectors/*.json` | GREEN | Active local runtime connectors include event, wagering, pool, dividend, settlement, wallet, and notification in bounded compose proofs. |
+| CDC Outbox / Debezium | EWA / DOA | `ops/debezium/connectors/manifest.yaml`, `ops/debezium/connectors/*.json` | GREEN | Active local runtime connectors include event, wagering, pool, settlement, wallet, and notification in bounded compose proofs. Settlement publishes `DividendDeclared` through its own outbox. |
 | Domain models | DEA | `common/common-domain`, service domain modules | AMBER | Canonical models are centralized, but service-local duplicates/adapters still exist for some bounded contexts. |
 | Workflow orchestration | EWA | `orchestrator-service/**`, `docs/design/events/flows/**` | GREEN | Roll-bet runtime/recovery hardening slices are implemented with readiness-gate evidence; continue monitoring residual event-info completeness separately. |
 
@@ -27,8 +27,7 @@ Updated 2026-03-27 — snapshot refreshed after MVP2.1 hardening/status reconcil
 | Wagering Service | Bet, Ticket, Saga | 90% | Continued schema-governance hardening and optional API ergonomics | None for MVP core path | Unit + integration coverage on place-bet and refund flows | 2026-03-27 |
 | Wallet Service | Ledger, Transactions | 90% | Additional admin/query APIs and dashboards | None for MVP core path | Unit + messaging + integration tests present | 2026-03-27 |
 | Bet Pool Service | Pool, Odds | 88% | Remaining projection/perf optimization backlog | None blocking MVP2.1 readiness | Domain/application/messaging tests; load benchmark available | 2026-03-27 |
-| Dividend Service | Dividend calc | 86% | Extra correction/revision scenario depth | None blocking MVP2.1 readiness | Domain + messaging tests with runtime proof coverage | 2026-03-27 |
-| Settlement Service | Settlement, Wallet payout | 88% | Extended negative-path and audit query surfaces | None for MVP core path | Domain + messaging + outbox tests | 2026-03-27 |
+| Settlement Service | Resulting, dividend calc, settlement, wallet payout | 88% | Extended negative-path and audit query surfaces | None for MVP core path | Domain + messaging + outbox tests plus INT-001 cutover proof | 2026-06-04 |
 | Event Service | Races, Meetings | 88% | Optional lifecycle API depth and runbook polish | None for MVP core path | Domain/controller + messaging publisher tests | 2026-03-27 |
 | Event Info Service | Projections, Query | 70% | Projection completeness and richer query surface (Task 096) | Event-info completeness remains open | Messaging + controller tests; runtime checks in place | 2026-03-27 |
 | Notification Service | Alerts, Channels | 80% | Channel integration hardening and retry policy tuning | No runtime-activation blocker | Listener/publisher tests + runtime proof script | 2026-03-27 |
@@ -91,11 +90,8 @@ Use these to seed focused Codex sessions.
 ### Pool Service
 - Replace literal Kafka topics in `PoolRegistrationConsumer`/`BetCancelledConsumer`, add schema references, and create Flyway migrations for pool tables.
 
-### Dividend Service
-- Wire Kafka listeners for `PoolSnapshotData` and `RaceResultPublishedData`, persist snapshots via `dividend-persistence-adapter`, and emit `DividendDeclaredData` through the gateway.
-
 ### Settlement Service
-- Connect `DividendDeclaredConsumer` → `SettlementProcessingService` → wallet instruction gateway with canonical topics + DLQ handling and add integration tests.
+- Settlement owns resulting/dividend calculation and official dividend reads. Continue hardening `DividendDeclaredConsumer` → `SettlementProcessingService` → wallet instruction gateway with canonical topics, DLQ handling, and full product-matrix integration tests.
 
 ### Event Service
 - Back `KafkaRaceEventPublisher` with the shared outbox and document the service in `docs/design/services/EVENT-SERVICE.md` before exposing webhooks.

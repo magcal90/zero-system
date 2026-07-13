@@ -6,6 +6,33 @@ Settlement uses declared local dividends produced from the `LOCAL_CALCULATED`
 flow. It does not currently model commingling, host-declared dividends, STC
 dividends, or imported official dividends as MVP behavior.
 
+## Rule source hierarchy
+
+1. Tote scheme / official game rules
+   - Canonical source for product rules.
+   - Authoritative for bet type definitions, winning selection derivation, dead
+     heat behavior, unbacked selection behavior, jackpot / carry-forward,
+     refund, insufficient finishers, void races, and product-specific
+     exceptions.
+2. Dividend calculation spreadsheet
+   - Worked examples / golden-master style validation aid.
+   - Must not override the tote scheme.
+   - If spreadsheet behavior appears to conflict with the tote scheme, raise an
+     open question and follow the tote scheme unless business explicitly
+     confirms otherwise.
+3. LLM-wiki / project documentation
+   - Engineering interpretation of the tote scheme for Zero.
+   - Must cite or refer back to the tote scheme section when documenting complex
+     behavior.
+4. Test fixtures
+   - Executable examples derived from the tote scheme and reviewed spreadsheet
+     cases.
+   - Fixtures should mention which rule or spreadsheet scenario they represent.
+5. Production code
+   - Implementation of the documented rules.
+   - Must not invent rules not found in the tote scheme or approved
+     documentation.
+
 ## Settlement Calculation
 
 For each pool:
@@ -19,6 +46,38 @@ For each pool:
 6. Allocate net pool using final payout allocation weights.
 7. Calculate raw dividend and declared dividend.
 8. Settle each winning bet from declared dividend.
+
+For jackpot / carry-forward products, commission applies only to new betting
+turnover:
+
+- incoming carry-forward money is already net of source-race commission
+- declared added money is not customer betting turnover
+
+```text
+commissionBase =
+    grossInvestment
+  - refundAmount
+
+currentRaceNetPool =
+    commissionBase
+  - commission
+
+availableDividendPool =
+    currentRaceNetPool
+  + incomingCarryForwardAmount
+  + declaredAddedMoney
+```
+
+Do not treat incoming jackpot as part of gross investment, and do not deduct
+commission from it again.
+
+Carry-forward target resolution is separate from dividend calculation. A
+`CARRY_FORWARD` dividend declaration exposes the amount and empty payable map;
+an application/domain service should later resolve the target using the same bet
+type, next scheduled race in the same meeting, then next scheduled race in the
+same zone. Unsupported meeting / zone mappings remain pending for external
+announcement / determination. Do not put target lookup inside
+`DividendCalculator` or `LocalCalculatedDividendPolicy`.
 
 Settlement terminology:
 
@@ -70,19 +129,23 @@ For the pool:
 Refunds are separate from dividend payable. Refunded stake is deducted before
 net-pool calculation and should not be counted as winning units.
 
-## Spreadsheet-Derived Validation
+## Extracted Validation Concepts
 
-The workbook `docs/dividend-calculation/div_calc_normal_result.xlsx` captures
-business examples with declared dividends, payable amounts, fractions,
-subsidy/top-up fields, and settlement totals across seven race sheets.
+The original business validation material demonstrated the settlement outputs
+that Zero must make explicit in domain fixtures:
+
+- winning selections and winning units
+- declared dividends
+- dividend payable
+- fraction / surplus
+- subsidy / top-up when a local minimum dividend requires it
+- pool, race, and meeting settlement totals
 
 For current MVP:
 
-- treat the workbook as reference material only
-- translate behavior into local domain rules before implementation
-- convert spreadsheet-derived local-only values into explicit test fixtures
+- encode validation inputs and expected outputs as explicit JSON fixtures
 - keep fixture loading in `src/test`
-- keep production settlement independent of Excel and workbook formulas
-
-Rows that depend on commingling, STC/host-derived dividends, host top-up, or
-external totalisator settlement are future / out of MVP scope.
+- keep production settlement independent of Excel, Apache POI, and spreadsheet
+  formulas
+- treat commingling, STC/host-derived dividends, host top-up, and external
+  totalisator settlement as future / out of MVP scope

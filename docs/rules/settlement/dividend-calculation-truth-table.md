@@ -21,6 +21,12 @@ rectification (recalculation).
     -   Applies result logic
     -   Declares dividend
     -   Handles rectification via versioning
+-   **Jackpot / carry-forward commission rule**:
+    -   Commission applies to new betting turnover only
+    -   Outgoing jackpot is already net of source-race commission
+    -   Incoming jackpot is added to the receiving pool's available dividend
+        pool and is not commissioned again
+    -   Declared added money is not customer betting turnover
 -   **Rounding Rule (MVP)**:
     -   Dividend per unit: round down to nearest whole dollar
     -   Payout: round down to nearest whole dollar
@@ -103,7 +109,14 @@ TotalWinningUnits = 0
 Then:
 
 -   Dividend = NONE
--   CarryForwardAmount = NetPool
+-   CarryForwardAmount:
+
+```text
+carriedForwardAmount =
+    currentRaceNetPool
+  + declaredAddedMoney
+  + incomingCarryForwardAmount
+```
 
 Important:
 
@@ -132,7 +145,26 @@ must be explicit per bet type.
 
 If unbacked:
 
-CarryForward = NetPool
+```text
+carriedForwardAmount =
+    currentRaceNetPool
+  + declaredAddedMoney
+  + incomingCarryForwardAmount
+```
+
+This target behavior applies to jackpot products such as TCE/TRO/QDO/QTT/TTR
+when the winning combination is unbacked. Double Trio also carries forward as
+jackpot when all winning combinations are unbacked. Do not model all-unbacked
+TCE, TRO, QDO, QTT, TTR, or Double Trio outcomes as local void/refund.
+
+Current Zero LOCAL_CALCULATED implementation work is completing QTT coverage.
+QDO / Quadro, Double Trio / DTR, and Triple Trio / TTR are intentionally
+deferred. If encountered before implementation, they should be treated as
+unsupported or pending jackpot products, not silently settled as void/refund.
+
+Carry-forward target follows tote scheme Clause 3.14: same bet type, next
+scheduled race in the same meeting, then next scheduled race in the same zone if
+the meeting has ended, otherwise the externally announced / determined target.
 
 If partially unbacked tiered pool:
 
@@ -140,6 +172,38 @@ If partially unbacked tiered pool:
 2.  Carry unallocated tier portion.
 
 Jackpot carry-forward must not re-trigger commission deduction.
+
+Receiving-race dividend pool:
+
+```text
+availableDividendPool =
+    currentRaceNetPool
+  + incomingCarryForwardAmount
+  + declaredAddedMoney
+```
+
+Do not calculate commission from:
+
+```text
+grossInvestment
++ incomingCarryForwardAmount
++ declaredAddedMoney
+```
+
+Commission is calculated from new turnover only:
+
+```text
+commissionBase =
+    grossInvestment
+  - refundAmount
+
+commission =
+    commissionBase × commissionRate
+
+currentRaceNetPool =
+    commissionBase
+  - commission
+```
 
 ------------------------------------------------------------------------
 
