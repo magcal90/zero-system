@@ -16,4 +16,7 @@ interface CarryForwardInstructionJpaRepository extends JpaRepository<CarryForwar
 
     List<CarryForwardInstructionEntity> findBySourceDividendDeclarationIdOrderByCreatedAtAsc(
             String sourceDividendDeclarationId);
+
+    List<CarryForwardInstructionEntity> findBySourceDividendDeclarationIdInOrderByCreatedAtAsc(
+            Collection<String> sourceDividendDeclarationIds);
 }

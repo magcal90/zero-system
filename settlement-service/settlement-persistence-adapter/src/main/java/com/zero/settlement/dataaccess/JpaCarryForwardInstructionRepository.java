@@ -5,6 +5,7 @@ import com.zero.settlement.domain.application.service.carryforward.CarryForwardI
 import com.zero.settlement.domain.application.service.carryforward.CarryForwardResolutionStatus;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -62,6 +63,17 @@ class JpaCarryForwardInstructionRepository implements CarryForwardInstructionRep
     @Override
     public List<CarryForwardInstruction> findBySourceDividendDeclarationId(String sourceDividendDeclarationId) {
         return repository.findBySourceDividendDeclarationIdOrderByCreatedAtAsc(sourceDividendDeclarationId).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<CarryForwardInstruction> findBySourceDividendDeclarationIds(
+            Collection<String> sourceDividendDeclarationIds) {
+        if (sourceDividendDeclarationIds == null || sourceDividendDeclarationIds.isEmpty()) {
+            return List.of();
+        }
+        return repository.findBySourceDividendDeclarationIdInOrderByCreatedAtAsc(sourceDividendDeclarationIds).stream()
                 .map(this::toDomain)
                 .toList();
     }

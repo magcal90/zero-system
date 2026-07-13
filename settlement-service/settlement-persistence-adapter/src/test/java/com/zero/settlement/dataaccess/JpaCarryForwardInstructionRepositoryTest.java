@@ -165,6 +165,28 @@ class JpaCarryForwardInstructionRepositoryTest {
     }
 
     @Test
+    void findsInstructionsBySourceDividendDeclarationIdsForListQueries() {
+        repository.saveNew(unresolved("instruction-7", "div-7:TRIO",
+                CarryForwardResolutionStatus.NO_TARGET_FOUND, "no target", true));
+        repository.saveNew(resolved(
+                "instruction-8",
+                "div-8:QUARTET",
+                CarryForwardResolutionStatus.RESOLVED_NEXT_RACE_SAME_ZONE,
+                "race-zone",
+                "meeting-zone",
+                "AUSTRALIA"
+        ));
+
+        List<CarryForwardInstruction> instructions =
+                repository.findBySourceDividendDeclarationIds(List.of("div-7", "div-8", "missing"));
+
+        assertThat(instructions).extracting(CarryForwardInstruction::sourceDividendDeclarationId)
+                .containsExactly("div-7", "div-8");
+        assertThat(instructions).extracting(CarryForwardInstruction::carryForwardAmount)
+                .allSatisfy(amount -> assertThat(amount).isEqualByComparingTo("1050.00"));
+    }
+
+    @Test
     void enforcesUniqueSourceDividendAndPoolTypeBusinessKey() {
         repository.saveNew(unresolved(
                 "instruction-6",

@@ -23,6 +23,10 @@ class DividendApiPayloadContractTest {
         Map<String, Object> raceEndpoint = (Map<String, Object>) paths.get("/api/v1/dividends/races/{raceId}");
         assertThat(raceEndpoint).as("dividend race endpoint must exist").isNotNull();
         assertThat(raceEndpoint.containsKey("get")).isTrue();
+        Map<String, Object> carryForwardEndpoint =
+                (Map<String, Object>) paths.get("/api/v1/dividends/{sourceDividendDeclarationId}/carry-forward");
+        assertThat(carryForwardEndpoint).as("carry-forward instruction endpoint must exist").isNotNull();
+        assertThat(carryForwardEndpoint.containsKey("get")).isTrue();
 
         Map<String, Object> components = (Map<String, Object>) spec.get("components");
         Map<String, Object> schemas = (Map<String, Object>) components.get("schemas");
@@ -43,6 +47,7 @@ class DividendApiPayloadContractTest {
                 "declaredAt",
                 "dividends",
                 "carryForwardAmount",
+                "carryForwardInstruction",
                 "poolOutcome",
                 "resultRows",
                 "ruleVersion",
@@ -50,5 +55,37 @@ class DividendApiPayloadContractTest {
                 "currency"
         );
         assertThat(schemas).containsKey("DividendResultRowResponse");
+        assertThat(schemas).containsKey("CarryForwardInstructionResponse");
+        Map<String, Object> carryForwardInstruction =
+                (Map<String, Object>) schemas.get("CarryForwardInstructionResponse");
+        Map<String, Object> instructionProps = (Map<String, Object>) carryForwardInstruction.get("properties");
+        assertThat(instructionProps).containsKeys(
+                "sourceDividendDeclarationId",
+                "sourceRaceId",
+                "sourceMeetingId",
+                "sourceMeetingCode",
+                "sourceZone",
+                "sourceScheduledStartTime",
+                "sourceRaceNumber",
+                "poolType",
+                "carryForwardAmount",
+                "targetRaceId",
+                "targetMeetingId",
+                "targetZone",
+                "targetPoolType",
+                "resolutionStatus",
+                "resolutionReason",
+                "retryable",
+                "resolvedAt",
+                "createdAt",
+                "updatedAt"
+        );
+        Map<String, Object> resolutionStatus = (Map<String, Object>) instructionProps.get("resolutionStatus");
+        assertThat((List<String>) resolutionStatus.get("enum")).containsExactlyInAnyOrder(
+                "RESOLVED_NEXT_RACE_SAME_MEETING",
+                "RESOLVED_NEXT_RACE_SAME_ZONE",
+                "PENDING_EXTERNAL_ANNOUNCEMENT",
+                "NO_TARGET_FOUND"
+        );
     }
 }

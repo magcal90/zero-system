@@ -12,6 +12,7 @@ import com.zero.settlement.domain.application.service.SettlementEventGateway;
 import com.zero.settlement.domain.application.service.SettlementProcessingService;
 import com.zero.settlement.domain.application.service.SettlementRepository;
 import com.zero.settlement.domain.application.service.WalletSettlementGateway;
+import com.zero.settlement.domain.application.service.carryforward.CarryForwardInstructionRepository;
 import com.zero.settlement.domain.core.PlaceForecastDeadHeatTable;
 import com.zero.settlement.domain.core.SettlementCalculator;
 import org.springframework.beans.factory.annotation.Value;
@@ -54,8 +55,9 @@ public class SettlementApplicationConfiguration {
 
     @Bean
     DividendQueryService dividendQueryService(DividendRepository repository,
-                                              ResultingInputRepository resultingInputRepository) {
-        return new DividendQueryService(repository, resultingInputRepository);
+                                              ResultingInputRepository resultingInputRepository,
+                                              CarryForwardInstructionRepository carryForwardInstructionRepository) {
+        return new DividendQueryService(repository, resultingInputRepository, carryForwardInstructionRepository);
     }
 
     @Bean

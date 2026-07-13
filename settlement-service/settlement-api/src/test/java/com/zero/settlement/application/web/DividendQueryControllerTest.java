@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -62,7 +63,8 @@ class DividendQueryControllerTest {
                                                 "UNBACKED"
                                         )
                                 ),
-                                "PAYABLE"
+                                "PAYABLE",
+                                null
                         ), new DividendQueryService.DeclaredDividendView(
                                 "pool-tce",
                                 "race-123",
@@ -74,10 +76,22 @@ class DividendQueryControllerTest {
                                 "HKD",
                                 new BigDecimal("123.45"),
                                 List.of(),
-                                "CARRY_FORWARD"
+                                "CARRY_FORWARD",
+                                instructionView("instruction-1",
+                                        "pool-tce",
+                                        "RESOLVED_NEXT_RACE_SAME_MEETING",
+                                        "race-124",
+                                        false)
                         ))
                 )
         );
+        when(queryService.findCarryForwardInstruction("pool-tce"))
+                .thenReturn(Optional.of(instructionView("instruction-1",
+                        "pool-tce",
+                        "RESOLVED_NEXT_RACE_SAME_MEETING",
+                        "race-124",
+                        false)));
+        when(queryService.findCarryForwardInstruction("missing")).thenReturn(Optional.empty());
         MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new DividendQueryController(queryService)).build();
 
         mockMvc.perform(get("/api/v1/dividends/races/{raceId}", "race-123"))
@@ -88,6 +102,7 @@ class DividendQueryControllerTest {
                 .andExpect(jsonPath("$.declarations[0].dividends.1").value(2.05))
                 .andExpect(jsonPath("$.declarations[0].carryForwardAmount").value(0))
                 .andExpect(jsonPath("$.declarations[0].poolOutcome").value("PAYABLE"))
+                .andExpect(jsonPath("$.declarations[0].carryForwardInstruction").doesNotExist())
                 .andExpect(jsonPath("$.declarations[0].resultRows[0].selectionKey").value("WIN:1"))
                 .andExpect(jsonPath("$.declarations[0].resultRows[0].status").value("PAYABLE"))
                 .andExpect(jsonPath("$.declarations[0].resultRows[1].selectionKey").value("WIN:2"))
@@ -95,6 +110,50 @@ class DividendQueryControllerTest {
                 .andExpect(jsonPath("$.declarations[0].resultRows[1].declaredDividend").value(0))
                 .andExpect(jsonPath("$.declarations[1].poolId").value("pool-tce"))
                 .andExpect(jsonPath("$.declarations[1].carryForwardAmount").value(123.45))
-                .andExpect(jsonPath("$.declarations[1].poolOutcome").value("CARRY_FORWARD"));
+                .andExpect(jsonPath("$.declarations[1].poolOutcome").value("CARRY_FORWARD"))
+                .andExpect(jsonPath("$.declarations[1].carryForwardInstruction.instructionId").value("instruction-1"))
+                .andExpect(jsonPath("$.declarations[1].carryForwardInstruction.sourceDividendDeclarationId")
+                        .value("pool-tce"))
+                .andExpect(jsonPath("$.declarations[1].carryForwardInstruction.targetRaceId").value("race-124"))
+                .andExpect(jsonPath("$.declarations[1].carryForwardInstruction.resolutionStatus")
+                        .value("RESOLVED_NEXT_RACE_SAME_MEETING"))
+                .andExpect(jsonPath("$.declarations[1].carryForwardInstruction.retryable").value(false));
+
+        mockMvc.perform(get("/api/v1/dividends/{sourceDividendDeclarationId}/carry-forward", "pool-tce"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.instructionId").value("instruction-1"))
+                .andExpect(jsonPath("$.targetRaceId").value("race-124"));
+
+        mockMvc.perform(get("/api/v1/dividends/{sourceDividendDeclarationId}/carry-forward", "missing"))
+                .andExpect(status().isNotFound());
+    }
+
+    private DividendQueryService.CarryForwardInstructionView instructionView(String instructionId,
+                                                                            String sourceDividendDeclarationId,
+                                                                            String resolutionStatus,
+                                                                            String targetRaceId,
+                                                                            boolean retryable) {
+        return new DividendQueryService.CarryForwardInstructionView(
+                instructionId,
+                sourceDividendDeclarationId,
+                "race-123",
+                "meeting-1",
+                "SHA_TIN",
+                "HK",
+                Instant.parse("2026-05-31T00:00:00Z"),
+                1,
+                "TIERCE",
+                new BigDecimal("123.45"),
+                targetRaceId,
+                "meeting-1",
+                "HK",
+                "TIERCE",
+                resolutionStatus,
+                "resolved",
+                retryable,
+                Instant.parse("2026-05-31T00:01:00Z"),
+                Instant.parse("2026-05-31T00:01:00Z"),
+                Instant.parse("2026-05-31T00:01:00Z")
+        );
     }
 }
