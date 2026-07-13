@@ -21,7 +21,8 @@ public record DeclareDividendCommand(String poolId,
                                      boolean carryForward,
                                      Instant declaredAt,
                                      List<DividendDeclarationLine> resultRows,
-                                     String poolOutcome) {
+                                     String poolOutcome,
+                                     String poolType) {
 
     public DeclareDividendCommand {
         Objects.requireNonNull(poolId, "poolId");
@@ -36,6 +37,7 @@ public record DeclareDividendCommand(String poolId,
         carryForwardAmount = carryForwardAmount == null ? BigDecimal.ZERO : carryForwardAmount;
         resultRows = resultRows == null ? List.of() : List.copyOf(resultRows);
         poolOutcome = poolOutcome == null ? (carryForward ? "CARRY_FORWARD" : "PAYABLE") : poolOutcome;
+        poolType = poolType == null || poolType.isBlank() ? null : poolType.trim().toUpperCase(java.util.Locale.ROOT);
         if (dividends.isEmpty() && !carryForward && carryForwardAmount.signum() <= 0 && !"VOID_REFUND".equals(poolOutcome)) {
             throw new IllegalArgumentException("dividends must contain entries unless the pool is carried forward");
         }
@@ -49,8 +51,23 @@ public record DeclareDividendCommand(String poolId,
                                   String currency,
                                   BigDecimal carryForwardAmount,
                                   boolean carryForward,
+                                  Instant declaredAt,
+                                  List<DividendDeclarationLine> resultRows,
+                                  String poolOutcome) {
+        this(poolId, raceId, dividends, ruleVersion, roundingMode, currency,
+                carryForwardAmount, carryForward, declaredAt, resultRows, poolOutcome, null);
+    }
+
+    public DeclareDividendCommand(String poolId,
+                                  String raceId,
+                                  Map<Integer, BigDecimal> dividends,
+                                  String ruleVersion,
+                                  String roundingMode,
+                                  String currency,
+                                  BigDecimal carryForwardAmount,
+                                  boolean carryForward,
                                   Instant declaredAt) {
         this(poolId, raceId, dividends, ruleVersion, roundingMode, currency,
-                carryForwardAmount, carryForward, declaredAt, List.of(), carryForward ? "CARRY_FORWARD" : "PAYABLE");
+                carryForwardAmount, carryForward, declaredAt, List.of(), carryForward ? "CARRY_FORWARD" : "PAYABLE", null);
     }
 }

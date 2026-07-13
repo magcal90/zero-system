@@ -25,6 +25,9 @@ class DeclaredDividendEntity {
     @Column(nullable = false)
     private String raceId;
 
+    @Column(length = 64)
+    private String poolType;
+
     @Column(nullable = false)
     private Instant declaredAt;
 
@@ -57,6 +60,7 @@ class DeclaredDividendEntity {
     DeclaredDividendEntity(String dividendId,
                            String poolId,
                            String raceId,
+                           String poolType,
                            Instant declaredAt,
                            Map<Integer, BigDecimal> dividends,
                            String ruleVersion,
@@ -69,6 +73,7 @@ class DeclaredDividendEntity {
         this.dividendId = dividendId;
         this.poolId = poolId;
         this.raceId = raceId;
+        this.poolType = poolType;
         this.declaredAt = declaredAt;
         this.dividends = dividends;
         this.ruleVersion = ruleVersion;
@@ -90,6 +95,10 @@ class DeclaredDividendEntity {
 
     String getRaceId() {
         return raceId;
+    }
+
+    String getPoolType() {
+        return poolType;
     }
 
     Instant getDeclaredAt() {

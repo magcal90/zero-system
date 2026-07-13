@@ -1,5 +1,7 @@
 package com.zero.settlement.dataaccess;
 
+import com.zero.common.domain.events.dividend.CarryForwardDividendDeclaredData;
+import com.zero.settlement.domain.application.service.carryforward.CarryForwardPostDeclarationOrchestrator;
 import com.zero.settlement.domain.application.service.carryforward.CarryForwardInstructionRepository;
 import com.zero.settlement.domain.application.service.carryforward.CarryForwardPoolAvailabilityUpdateCommand;
 import com.zero.settlement.domain.application.service.carryforward.CarryForwardResolutionStatus;
@@ -62,6 +64,7 @@ class JpaCarryForwardTargetResolutionIntegrationTest {
     private PendingCarryForwardPoolEventJpaRepository pendingPoolEventJpaRepository;
 
     private ResolveCarryForwardTargetUseCase useCase;
+    private CarryForwardPostDeclarationOrchestrator orchestrator;
 
     @SpringBootApplication
     static class JpaFixtureApplication {
@@ -76,6 +79,7 @@ class JpaCarryForwardTargetResolutionIntegrationTest {
                 CLOCK
         );
         useCase = new ResolveCarryForwardTargetUseCase(instructionRepository, resolver, CLOCK);
+        orchestrator = new CarryForwardPostDeclarationOrchestrator(raceScheduleRepository, useCase);
     }
 
     @Test
@@ -140,6 +144,33 @@ class JpaCarryForwardTargetResolutionIntegrationTest {
 
         assertThat(instruction.resolutionStatus()).isEqualTo(CarryForwardResolutionStatus.RESOLVED_NEXT_RACE_SAME_MEETING);
         assertThat(instruction.targetRaceId()).contains("race-2");
+    }
+
+    @Test
+    void postDeclarationOrchestratorPersistsInstructionFromCommittedCarryForwardEvent() {
+        map("perth-map", "PERTH", "AUSTRALIA", "2026-01-01T00:00:00Z", null);
+        upsertProjectionRace("source-race", "meeting-perth", "PERTH", "AUSTRALIA", 1,
+                "2026-07-13T10:00:00Z", CarryForwardRaceStatus.COMPLETED, "2026-07-13T09:00:00Z");
+        upsertProjectionRace("race-2", "meeting-perth", "PERTH", "AUSTRALIA", 2,
+                "2026-07-13T11:00:00Z", CarryForwardRaceStatus.SCHEDULED, "2026-07-13T09:00:00Z");
+        offerPool("race-2", "QUARTET", "2026-07-13T09:01:00Z");
+
+        var instruction = orchestrator.process(new CarryForwardDividendDeclaredData(
+                "div-post-declaration",
+                "source-race",
+                "QTT",
+                new BigDecimal("1050.00"),
+                Instant.parse("2026-07-13T10:05:00Z")
+        ));
+
+        assertThat(instruction).isPresent();
+        assertThat(instruction.get().resolutionStatus())
+                .isEqualTo(CarryForwardResolutionStatus.RESOLVED_NEXT_RACE_SAME_MEETING);
+        assertThat(instructionRepository.findByBusinessKey("div-post-declaration:QUARTET"))
+                .isPresent()
+                .get()
+                .extracting(saved -> saved.targetRaceId().orElseThrow())
+                .isEqualTo("race-2");
     }
 
     @Test

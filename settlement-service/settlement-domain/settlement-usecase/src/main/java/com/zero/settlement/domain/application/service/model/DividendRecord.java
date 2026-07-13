@@ -22,7 +22,8 @@ public record DividendRecord(String dividendId,
                              BigDecimal carryForwardAmount,
                              boolean carryForward,
                              List<DividendDeclarationLine> resultRows,
-                             String poolOutcome) {
+                             String poolOutcome,
+                             String poolType) {
 
     public DividendRecord {
         Objects.requireNonNull(dividendId, "dividendId");
@@ -36,6 +37,23 @@ public record DividendRecord(String dividendId,
         carryForwardAmount = carryForwardAmount == null ? BigDecimal.ZERO : carryForwardAmount;
         resultRows = resultRows == null ? List.of() : List.copyOf(resultRows);
         poolOutcome = poolOutcome == null ? (carryForward ? "CARRY_FORWARD" : "PAYABLE") : poolOutcome;
+        poolType = poolType == null || poolType.isBlank() ? null : poolType.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    public DividendRecord(String dividendId,
+                          String poolId,
+                          String raceId,
+                          Instant declaredAt,
+                          Map<Integer, BigDecimal> dividends,
+                          String ruleVersion,
+                          String roundingMode,
+                          String currency,
+                          BigDecimal carryForwardAmount,
+                          boolean carryForward,
+                          List<DividendDeclarationLine> resultRows,
+                          String poolOutcome) {
+        this(dividendId, poolId, raceId, declaredAt, dividends, ruleVersion, roundingMode, currency,
+                carryForwardAmount, carryForward, resultRows, poolOutcome, null);
     }
 
     public DividendRecord(String dividendId,
@@ -49,6 +67,6 @@ public record DividendRecord(String dividendId,
                           BigDecimal carryForwardAmount,
                           boolean carryForward) {
         this(dividendId, poolId, raceId, declaredAt, dividends, ruleVersion, roundingMode, currency,
-                carryForwardAmount, carryForward, List.of(), carryForward ? "CARRY_FORWARD" : "PAYABLE");
+                carryForwardAmount, carryForward, List.of(), carryForward ? "CARRY_FORWARD" : "PAYABLE", null);
     }
 }

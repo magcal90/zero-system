@@ -4,6 +4,7 @@ import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
 import com.zero.common.domain.events.bets.BetSettlementStatus;
+import com.zero.common.domain.events.dividend.CarryForwardDividendDeclaredData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
 import com.zero.common.domain.events.settlement.BetAdjustmentReason;
@@ -100,6 +101,24 @@ class OutboxPublishingSettlementEventGatewayTest {
         gateway.publishDividendDeclared(envelope);
 
         verifyPersist("pool-9", KafkaTopics.DIVIDEND_EVENTS, "betting.dividend.declared.v1");
+    }
+
+    @Test
+    void persistsCarryForwardDividendDeclaredOutboxEvent() {
+        CarryForwardDividendDeclaredData payload = new CarryForwardDividendDeclaredData(
+                "div-9",
+                "race-9",
+                "TIERCE",
+                new BigDecimal("1050.00"),
+                Instant.parse("2025-01-06T11:00:00Z")
+        );
+        EventEnvelope<CarryForwardDividendDeclaredData> envelope = new EventEnvelope<>(
+                "cf-1", "settlement.carry-forward.dividend-declared.v1", "v1",
+                payload.declaredAt(), payload.sourceDividendDeclarationId(), "settlement-service", payload);
+
+        gateway.publishCarryForwardDividendDeclared(envelope);
+
+        verifyPersist("div-9", KafkaTopics.DIVIDEND_EVENTS, "settlement.carry-forward.dividend-declared.v1");
     }
 
     private void verifyPersist(String aggregateId, String topic, String eventType) {

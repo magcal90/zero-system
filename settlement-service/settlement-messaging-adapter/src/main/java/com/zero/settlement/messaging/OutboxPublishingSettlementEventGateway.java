@@ -3,6 +3,7 @@ package com.zero.settlement.messaging;
 import com.zero.common.application.kafka.KafkaTopics;
 import com.zero.common.domain.events.EventEnvelope;
 import com.zero.common.domain.events.bets.BetSettledData;
+import com.zero.common.domain.events.dividend.CarryForwardDividendDeclaredData;
 import com.zero.common.domain.events.dividend.DividendDeclaredData;
 import com.zero.common.domain.events.settlement.BetAdjustmentComputedData;
 import com.zero.common.domain.events.settlement.LegSettledData;
@@ -53,6 +54,12 @@ class OutboxPublishingSettlementEventGateway implements SettlementEventGateway {
     @Transactional
     public void publishDividendDeclared(EventEnvelope<DividendDeclaredData> envelope) {
         persist(envelope, envelope.payload().poolId(), KafkaTopics.DIVIDEND_EVENTS);
+    }
+
+    @Override
+    @Transactional
+    public void publishCarryForwardDividendDeclared(EventEnvelope<CarryForwardDividendDeclaredData> envelope) {
+        persist(envelope, envelope.payload().sourceDividendDeclarationId(), KafkaTopics.DIVIDEND_EVENTS);
     }
 
     private void persist(EventEnvelope<?> envelope, String aggregateId, String topic) {

@@ -69,7 +69,8 @@ public class ResultingDeclarationService {
                 declaration.carryForward(),
                 declaration.declaredAt(),
                 declaration.resultRows(),
-                declaration.poolOutcome()
+                declaration.poolOutcome(),
+                snapshot.poolType()
         )));
     }
 }

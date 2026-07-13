@@ -45,6 +45,7 @@ class JpaDividendRepositoryTest {
                 .containsExactly("PAYABLE", "UNBACKED");
         assertThat(records.get(1).carryForwardAmount()).isEqualByComparingTo("123.45");
         assertThat(records.get(1).poolOutcome()).isEqualTo("CARRY_FORWARD");
+        assertThat(records.get(1).poolType()).isEqualTo("TIERCE");
     }
 
     private DividendRecord record(String dividendId,
@@ -66,7 +67,8 @@ class JpaDividendRepositoryTest {
                 carryForwardAmount,
                 carryForward,
                 resultRows(poolOutcome),
-                poolOutcome
+                poolOutcome,
+                carryForward ? "TIERCE" : "WIN"
         );
     }
 
